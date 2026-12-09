@@ -32,8 +32,10 @@
      | a verse with `D - D U`, a chorus with `D D U U D U D U` | 4/4 | 8 | `bzzzczcz`, then `bccccccc` | a line before each part's first bar |
      | none | 4/4 | 8 | abcjs's `fzczfzcz` | no line written |
 
-5. **`guitar-tab`: alphaTab's score written as ABC.** alphaTab reads the Guitar Pro, MusicXML or alphaTex file as it does now, and the pack writes the score it read as ABC: each bar's beats with their notes (a string's open pitch plus the fret), their durations (dots and tuplets included), the tempo and the metre. The first track plays, as drawn; repeats are written out. alphaTab's own player is left off: it needs a SoundFont of its own and a worker, which the strict frame refuses, and the decision is abcjs.
-   - **The cursor:** alphaTab's layout gives each beat's place (`boundsLookup.findBeat`). A line is drawn over the score at the beat playing, and a mark on each fret number sounding, in an overlay the pack owns, so alphaTab's drawing isn't touched.
+5. **`guitar-tab`: alphaTab's own player, its synth on the frame's thread (proposed in round 4, CR-413 c12).** A Guitar Pro file says much that ABC can't: bends, slides, hammer-ons, vibrato, palm mutes, dead notes, brush strokes. alphaTab's player (alphaSynth) plays them all from the score it already read. Its MIDI generator has a handler for each, and it runs a SoundFont synth. Nothing is converted and nothing is mapped back: alphaTab's own cursor follows its own timing. Its player normally synthesizes in a web worker, which a strict frame can't start. The pack replaces the one method that makes the player (`api.uiFacade.createWorkerPlayer`) with alphaTab's synth class made on the frame's thread (`new synth.AlphaSynth(new synth.AlphaSynthScriptProcessorOutput(), 500)`, both public exports), then turns the player on (`updateSettings`). It loads the SoundFont from the pack's bytes (`loadSoundFont`), so nothing is fetched. (*alphaTab's player*, below, has what was checked.)
+   - **The cursor:** alphaTab's, with `enableCursor`: a bar cursor, a beat cursor moving through the beat, and the notes playing highlighted (`.at-highlight`), in the scheme's colours as the rest of the drawing.
+   - **The sounds:** the SoundFont alphaTab ships, Sonivox (General MIDI: guitars and a piano among them, 1.35 MB as `.sf2`, 0.98 MB as `.sf3`), in the library pack (settled 1). The file's own instrument plays, a steel-string guitar for most tabs; `sound=piano` asks for the piano.
+   - **The risk:** `createWorkerPlayer` is a method of alphaTab's own, not documented as a place to hook. A version of alphaTab that changes it breaks playing, and the page test in Chrome and WebKit catches that on the upgrade. Asking alphaTab upstream for a main-thread player setting would remove the hook.
 
 6. **The tempo, by default 100 beats a minute** (a quarter note) when the component gives none: `chord-sheet` without `{tempo}`, `guitar-tab` with no tempo in its file, `chord` always. abcjs's default is 180, too fast for practising.
 
@@ -55,23 +57,36 @@ Checked on 2026-12-09 in Chrome and WebKit (CR-413 c1), with a page that wrote e
 |---|---|
 | `chord`: G (320003), D (xx0232), a ukulele's C (0003) | One event a string, 18.75 ms apart, each mapped to its string; muted strings left out; the ukulele's re-entrant G first, as strummed. Notes scheduled at 0, 1/128, 2/128 … of a whole note. Rendered to audio (peak 0.75 for G). |
 | `chord-sheet`: two parts, 12 chords, two patterns | An event for each chord's invisible rest, mapped to its chord: the cursor needs nothing more. Every chord voiced right, `C/E` with E in the bass, `F#m7b5`, `Bb`, `Dsus4`, `Cadd9`, `A7sus4`, `G6` and `E7#9` too. The second part's `%%MIDI gchord` line changed the pattern from its first bar. |
-| `guitar-tab`: Greensleeves (Guitar Pro), a pentatonic run (MusicXML), alphaTex with a two-note chord and a rest | Each file read by alphaTab's `ScoreLoader` and written as ABC from beats' `playbackDuration` (dotted notes and the chord included). Every note's event mapped to its beat; rests have events and no part, so the cursor waits on the last beat. alphaTab drew the Greensleeves score, and `boundsLookup.findBeat` gave the place of all 18 beats written. |
+| `guitar-tab`: Greensleeves (Guitar Pro), a pentatonic run (MusicXML), alphaTex with a two-note chord and a rest | Each file read by alphaTab's `ScoreLoader` and written as ABC from beats' `playbackDuration` (dotted notes and the chord included). Every note's event mapped to its beat; rests have events and no part, so the cursor waits on the last beat. alphaTab drew the Greensleeves score, and `boundsLookup.findBeat` gave the place of all 18 beats written. It works, but plays a bend or a slide as a plain note: decision 5 now uses alphaTab's player instead (*alphaTab's player*, below). |
 
 Two things the examples settled for the writers: abcjs may start a note's text at the space before it, so a component maps an event to the part whose text starts there or just after; and the chord's lengths warn, as decision 3 says. Not checked: ties and grace notes (none in these files), repeats, and how any of it sounds; those are for the packs' own tests and an ear.
 
+## alphaTab's player
+
+Checked on 2026-12-09 for CR-413 c12, in guitar-tab's own strict frame on its test page, in Chrome and WebKit, with the pack built with the player as decision 5 says:
+
+- **As alphaTab ships it, it doesn't start:** `useWorkers: false` moves only the layout off workers. The player still starts a worker for its synth, and alphaTab's core build has none to start ("Failed to create worker for synthesizing audio").
+- **With the synth made on the frame's thread, it plays:** the SoundFont loaded from the pack's bytes, the player was ready at once, and `play()` from the reader's click played Greensleeves. 2.8 s in, it was at tick 4013, the beat cursor had moved from x = 110 to 249 and on to the second bar, and the notes playing were highlighted. Nothing was fetched and the frame's policy refused nothing.
+- **The techniques:** an alphaTex line with a bend, a slide, a hammer-on, vibrato, a strum down and up, a palm mute and a dead note was read with each on its note or beat. Its MIDI had 106 of alphaTab's per-note pitch-bend events, against 20 for Greensleeves, which has none: the bend, slide and vibrato are played.
+- **How Songsterr does it:** Songsterr doesn't publish its player's workings. Its app names a "Realistic Guitar Engine", and its help describes playback synthesized from the tab, a track per instrument and a mixer. That is what alphaTab's player is: a SoundFont synth driven by the score, with a cursor and a track per instrument. Songsterr's sound is its own samples. Ours would be Sonivox's, as alphaTab's own site plays.
+- Not checked: how it sounds, `.sf3` (smaller, Vorbis inside) against `.sf2`, and the main thread's load with several tabs playing at once.
+
+## Question for the maintainer (round 4)
+
+**`chord` and `chord-sheet`: abcjs, or alphaTab's player too?** With guitar-tab on alphaTab's player, the two others could write alphaTex instead of ABC and play through the same player. A chord is one beat of its strings with a brush down (`{bd}`). A sheet is its chords a bar each, its `{x_strum}` strokes as beats with brushes down and up, and accents as accents. That would give real up and down strums and accents (what decision 4 can't), the guitar's sound from the same SoundFont, and one player for the three guitar packs, music-abc staying on abcjs. The cost: alphaTab's core (about 1.5 MB) loaded by `chord` and `chord-sheet` too, through the library pack, where they would need only abcjs otherwise; and the alphaTex writers aren't checked yet as the ABC ones were. My recommendation: alphaTab's player for all three, once a chord and a sheet are checked the same way.
+
 ## Gaps
 
-- A tab's bends, slides and hammer-ons play as plain notes: ABC has no way to say them.
-- `chord`'s strum and a tab's grace notes depend on abcjs's timing of very short notes, to verify by ear.
+- `chord`'s strum depends on abcjs's timing of very short notes, to verify by ear (while it plays through abcjs).
 
 ## Tests
 
-Unit tests, with abcjs's timing mocked: the ABC each component writes (a chord's voices, a sheet's bars and patterns, a tab's beats) and each cursor's steps from a list of events. Each pack's page test in Chrome and WebKit: Play plays, the cursor moves and the right parts are marked, Stop clears them, nothing is refused, and nothing shows on paper.
+Unit tests, with abcjs's timing mocked: the ABC each component writes (a chord's voices, a sheet's bars and patterns) and each cursor's steps from a list of events. Each pack's page test in Chrome and WebKit: Play plays (for guitar-tab, alphaTab's player made on the frame's thread, which catches an alphaTab upgrade that breaks the hook), the cursor moves and the right parts are marked, Stop clears them, nothing is refused, and nothing shows on paper.
 
 ## What changes
 
-- `compmd-packs/abc-player`: the new library pack, with abcjs, the piano and the guitar, and its publishing and index listing.
+- `compmd-packs/abc-player`: the new library pack, with abcjs, the piano and the guitar, and its publishing and index listing. With decision 5, the Sonivox SoundFont for alphaTab's player too, in this library pack or a second one (to settle with the question above).
 - `compmd-packs/music-abc`: the player moved to the library pack, and the `sound` param.
-- `compmd-packs/chord`, `chord-sheet`, `guitar-tab`: an ABC writer, a cursor, a play button and the `sound` param each, a new minor version each, their READMEs and signatures.
+- `compmd-packs/chord`, `chord-sheet`: an ABC writer, a cursor, a play button and the `sound` param each; `guitar-tab`: alphaTab's player on the frame's thread, its cursor, a play button and the `sound` param; a new minor version each, their READMEs and signatures.
 - `chord-sheet` reads `{time}` too, which it skips now; its demo's `{tempo: 3/4}` becomes `{time: 3/4}`, the metre it means.
 - CMD-621: skipped, pointing to this task.
