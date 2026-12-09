@@ -3431,14 +3431,14 @@
       "description": "A strict frame's policy loads images only from `data:` and `blob:` (spec §15, rule 2), so a component written in code can't show an image the document links: a zoom, a lightbox or a before-and-after slider ([the first components](docs/first-components.md), G1). `compmd` definitions (`figure`, the card gallery) need none of this: their images are the document's own.\n\n## Decided (2026-12-08, with the maintainer)\nNo new design: a code component's images are `file` params ([a component's files](docs/component-files.md)), delivered to its strict frame under the images' rules (the document's folder, the pack's files, the host's schemes, the reader's consent for remote sites), in both page modes. Handing a slot's own images to the frame is left out.\n\n## Do\n- A short section in `docs/component-files.md`: images reach a code component as `file` params with `accept: [image/*]`, read as a `blob:` URL in the frame; what that gives and doesn't (no image it wasn't given).\n- The first component, a before-and-after slider pack: params `before` and `after` (`file`, `accept: [image/*]`), the slot's text as the caption and the fallback (both images, one after the other). Keyboard and pointer move the divider; on paper, both images side by side. A demo, tests in Chrome and WebKit, its picture for the index.\n- The zoom and the lightbox stay for later tasks.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/first-components.md",
         "docs/component-files.md"
       ],
       "created_at": "2026-11-19T19:04:03Z",
-      "updated_at": "2026-12-09T00:33:50Z",
+      "updated_at": "2026-12-09T09:53:41Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -3456,7 +3456,7 @@
       "sprint": "Packs 5: embeds",
       "started_at": "2026-12-09T00:28:36Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "60f7423257e532c56bf48824ef07f5553f264aa2",
+      "commit": "7591f039e44d805cbff047e82ed4af2a2e45d3ef",
       "code_reviews": [
         {
           "id": "01a25838-8c2e-7301-940f-bc57cac34e2e",
@@ -3464,15 +3464,35 @@
         }
       ],
       "review_requested_at": "2026-12-09T00:33:50Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-09T00:33:50Z",
           "kind": "review",
           "text": "CR-409: before-after: images in a component, as file params",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-09T09:53:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-409 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-09T09:53:41Z",
+          "kind": "outcome",
+          "text": "Approved in CR-409: zoom, lightbox and before-after (drag from anywhere, a grip with arrows).",
+          "by": "claude:b9a31f8c"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-09T00:33:50Z",
+          "to": "2026-12-09T09:53:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-09T09:53:41Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57c47890f586",
@@ -4881,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4890,9 +4910,9 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T10:26:04Z",
+      "updated_at": "2026-12-09T10:09:03Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:b9a31f8c",
       "with": "user",
       "number": 332,
       "sprint_history": [
@@ -4901,7 +4921,9 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "started_at": "2026-12-09T10:09:03Z",
+      "started_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
@@ -22038,14 +22060,14 @@
       "description": "Asked for by the maintainer on 2026-12-07. A PDF the document links, its pages drawn in place, with a link to open it whole as the fallback.\n\nHow a component gets a file's bytes is being settled with CMD-330's question (Guitar Pro files), together with file and web page embeds: one model for all of them. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a25198-6033-71b1-b6f2-3444a3fd50dd",
         "01a251a6-c3e1-7510-a646-ff7d0929479c"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-09T09:29:22Z",
+      "updated_at": "2026-12-09T09:54:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22087,6 +22109,18 @@
           "kind": "review",
           "text": "CR-414: expand(on): a component shows its box over the window; embed-pdf expands to fill it",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-09T09:53:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-414 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-09T09:54:01Z",
+          "kind": "outcome",
+          "text": "Approved in CR-414: embed-pdf, with expand(on) in the spec and the sandbox.",
+          "by": "claude:b9a31f8c"
         }
       ],
       "reviews": [
@@ -22094,10 +22128,16 @@
           "from": "2026-12-09T00:44:48Z",
           "to": "2026-12-09T09:25:55Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-09T09:29:22Z",
+          "to": "2026-12-09T09:53:56Z",
+          "outcome": "approved"
         }
       ],
       "review_requested_at": "2026-12-09T09:29:22Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-09T09:54:01Z",
+      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a25195-7b7a-700e-a27a-b94b589332c0",
