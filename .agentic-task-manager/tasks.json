@@ -22045,7 +22045,7 @@
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-09T08:30:46Z",
+      "updated_at": "2026-12-09T09:01:29Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:b9a31f8c",
       "sprint_history": [
@@ -22058,7 +22058,7 @@
       "number": 629,
       "started_at": "2026-12-09T00:37:34Z",
       "started_by": "claude:b9a31f8c",
-      "commit": "2235db2f5047a6919ea3f368594bf2507320ebdf",
+      "commit": "0c79ef243d819f7c0957e5ae8d0dd735266b1dc4",
       "code_reviews": [
         {
           "id": "01a25842-96dd-740d-b0e9-baab430bd7cd",
