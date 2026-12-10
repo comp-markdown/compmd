@@ -1,8 +1,11 @@
 // The component and the sheet it draws: the heading, chords over their words, the chorus set off, transposing, and
 // how it fails on a song with a mistake.
 import { mountForTest } from "@compmd/pack/testing";
-import { describe, expect, it } from "vitest";
-import component, { type Params } from "./chord-sheet.ts";
+import { describe, expect, it, vi } from "vitest";
+import component, { accentOf, colourOf, fretsOf, type Params } from "./chord-sheet.ts";
+
+// The synth runs in a page (test/page.test.ts); here the button is only drawn.
+vi.mock("./player.ts", () => ({ play: vi.fn() }));
 
 const SONG = `{title: Amazing Grace}
 {subtitle: John Newton, 1779}
@@ -102,11 +105,53 @@ describe("chord-sheet", () => {
     shown.destroy();
   });
 
+  it("puts a play button beside the menu, which stays after a capo is chosen, and none on a song without chords", async () => {
+    const shown = drawing({ code: "{key: Bb}\n[Bb]La [Eb]la" });
+    await shown.settled();
+    const button = shown.target.querySelector(".chord-sheet-controls .chord-sheet-play");
+    expect(button?.textContent).toBe("▶ Play");
+    const select = shown.target.querySelector<HTMLSelectElement>(".chord-sheet-menu select");
+    if (select === null) throw new Error("no menu");
+    select.value = "1";
+    select.dispatchEvent(new Event("change"));
+    expect(shown.target.querySelector(".chord-sheet-play")).toBe(button);
+    shown.destroy();
+    const words = drawing({ code: "No chords here" });
+    await words.settled();
+    expect(words.target.querySelector(".chord-sheet-play")).toBeNull();
+    words.destroy();
+  });
+
+  it("marks the line and the chord playing in the document's colours, or in a blue", async () => {
+    vi.stubGlobal("CSS", { supports: (_: string, value: string) => value !== "not a colour" });
+    const shown = drawing({ code: "[G]La", cursor: "#d1242f", highlight: "not a colour" });
+    await shown.settled();
+    const sheet = shown.target.querySelector<HTMLElement>(".chord-sheet");
+    expect(sheet?.style.getPropertyValue("--chord-sheet-cursor")).toBe("#d1242f");
+    expect(sheet?.style.getPropertyValue("--chord-sheet-highlight")).toBe(accentOf("light"));
+    expect(colourOf(undefined, "dark")).toBe("#4493f8");
+    shown.destroy();
+    vi.unstubAllGlobals();
+  });
+
   it("fails on a song with a mistake, showing the fallback", async () => {
     const shown = drawing({ code: "{title: A}\n[G Amazing" });
     await shown.settled();
     expect(shown.failures).toEqual(["line 2: a chord's [ isn't closed by ]"]);
     expect(shown.target.textContent).toBe("Amazing Grace");
     shown.destroy();
+  });
+});
+
+describe("fretsOf", () => {
+  it("gives the frets from the nut of chords-db's first guitar voicing, the shape chord draws", () => {
+    expect(fretsOf("Am7")).toEqual([-1, 0, 2, 0, 1, 0]);
+    expect(fretsOf("Amin7")).toEqual(fretsOf("Am7"));
+    // A voicing up the neck is counted from its base fret: Bb's barre on the first fret.
+    expect(fretsOf("Bb")?.every((fret) => fret === -1 || fret >= 1)).toBe(true);
+  });
+
+  it("gives nothing for a chord it can't find, whose bar rests", () => {
+    expect(fretsOf("N.C.")).toBeUndefined();
   });
 });

@@ -27,6 +27,7 @@ describe("songOf", () => {
     const song = songOf(SUSANNA);
     expect(song).toMatchObject({ title: "Oh! Susanna", artist: "Stephen Foster", key: "C", capo: "2", tempo: "120" });
     expect(songOf("{t: A}\n{st: B}").subtitle).toBe("B");
+    expect(songOf("{time: 3/4}").time).toBe("3/4");
   });
 
   it("reads a line's runs: the words before its first chord, then each chord with the words after it", () => {

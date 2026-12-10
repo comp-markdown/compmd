@@ -1,7 +1,7 @@
 {
   "name": "@comp-markdown/chord-sheet",
-  "version": "0.1.1",
-  "description": "A CompMD pack that draws ```chordpro blocks, a song's lyrics in ChordPro, with its chords over the words, transposable, in the host's strict sandbox.",
+  "version": "0.2.0",
+  "description": "A CompMD pack that draws ```chordpro blocks, a song's lyrics in ChordPro, with its chords over the words, transposable, and plays its chords offline, in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "chordpro", "chords", "lyrics", "music"],
   "homepage": "https://compmd.dev/",
   "bugs": "https://github.com/comp-markdown/compmd/issues",
@@ -28,7 +28,14 @@
     "lint": "eslint . && tsc --noEmit",
     "prepublishOnly": "compmd-pack build && compmd-pack test"
   },
+  "peerDependencies": {
+    "@comp-markdown/chord-shapes": "^0.5.1",
+    "@comp-markdown/guitar-player": "^1.9.0"
+  },
   "devDependencies": {
+    "@coderline/alphatab": "1.9.0",
+    "@comp-markdown/chord-shapes": "workspace:*",
+    "@comp-markdown/guitar-player": "workspace:*",
     "@compmd/pack": "workspace:*",
     "@types/node": "26.6.5",
     "happy-dom": "21.0.3",

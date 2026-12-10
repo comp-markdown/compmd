@@ -1,9 +1,10 @@
-// `chord`: a guitar or ukulele chord diagram, from a chord's name (looked up in chords-db, transposed by chord-symbol)
-// or from a fingering, drawn as SVG by svguitar in the page's colours, with a play button that strums it offline on
-// the synth of the library pack the guitar packs share. A reader without the pack sees the fallback.
+// `chord`: a guitar or ukulele chord diagram, from a chord's name (looked up in chords-db, transposed, by the library
+// pack chord-shapes) or from a fingering, drawn as SVG by svguitar in the page's colours, with a play button that
+// strums it offline on the synth of the library pack the guitar packs share. A reader without the pack sees the
+// fallback.
+import { chordNamed } from "@comp-markdown/chord-shapes";
 import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
 import { SVGuitarChord } from "svguitar";
-import { chordNamed } from "./chord-book.ts";
 import { type Diagram, diagramOf } from "./diagram.ts";
 import { fingeringOf } from "./fingering.ts";
 import { PLAY_CLASS, playButton } from "./play-button.ts";

@@ -61,12 +61,26 @@ function strumElement(document: Document, strokes: readonly Stroke[]): HTMLEleme
   return shown;
 }
 
-/** A line of a part. */
-function lineElement(document: Document, line: SongLine): HTMLElement {
+/** A line of a part, its place in the part in `data-line`, for the cursor to find it. */
+function lineElement(document: Document, line: SongLine, index: number): HTMLElement {
+  const shown = lineContent(document, line);
+  shown.dataset["line"] = String(index);
+  return shown;
+}
+
+/** What a line of a part shows: a lyric line's runs, each in `data-run`, for the cursor to find its chord. */
+function lineContent(document: Document, line: SongLine): HTMLElement {
   switch (line.type) {
     case "lyrics": {
       const shown = element(document, "p", "line");
-      if (line.runs.some((run) => run.chord !== undefined)) shown.append(...line.runs.map((run) => runElement(document, run)));
+      if (line.runs.some((run) => run.chord !== undefined))
+        shown.append(
+          ...line.runs.map((run, index) => {
+            const shownRun = runElement(document, run);
+            shownRun.dataset["run"] = String(index);
+            return shownRun;
+          }),
+        );
       else shown.textContent = line.runs.map((run) => run.text).join("");
       return shown;
     }
@@ -95,7 +109,7 @@ function partElement(document: Document, part: SongPart): HTMLElement {
     shown.append(element(document, "p", "label", label));
     shown.setAttribute("aria-label", label);
   }
-  shown.append(...part.lines.map((line) => lineElement(document, line)));
+  shown.append(...part.lines.map((line, index) => lineElement(document, line, index)));
   return shown;
 }
 
@@ -111,7 +125,7 @@ export function sheetOf(song: Song, document: Document): HTMLElement {
   if (song.title !== undefined) sheet.append(element(document, "p", "title", song.title));
   const by = song.subtitle ?? song.artist;
   if (by !== undefined) sheet.append(element(document, "p", "subtitle", by));
-  const facts = [song.key === undefined ? undefined : `Key: ${song.key}`, song.capo === undefined ? undefined : `Capo: ${song.capo}`, song.tempo === undefined ? undefined : `Tempo: ${song.tempo}`].filter((fact) => fact !== undefined);
+  const facts = [song.key === undefined ? undefined : `Key: ${song.key}`, song.capo === undefined ? undefined : `Capo: ${song.capo}`, song.time === undefined ? undefined : `Time: ${song.time}`, song.tempo === undefined ? undefined : `Tempo: ${song.tempo}`].filter((fact) => fact !== undefined);
   if (facts.length > 0) sheet.append(element(document, "p", "facts", facts.join(" · ")));
   sheet.append(...song.parts.map((part) => partElement(document, part)));
   return sheet;

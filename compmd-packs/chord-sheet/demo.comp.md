@@ -9,7 +9,7 @@ Each example of `chord-sheet` shows its source, then what it draws. The songs ar
 
 # A verse
 
-A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}` and `{key: …}` head the sheet. `{x_strum: …}` is the strumming pattern, drawn as arrows: `D` down, `U` up, `-` a beat with no strum, `>` an accent. The menu above the sheet chooses the chords to play: with a capo, or the easy ones.
+A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a screen reader reads, and what shows where it can't draw. A chord in brackets is played on the word after it, and drawn over it. `{title: …}`, `{key: …}` and `{time: …}` head the sheet. `{x_strum: …}` is the strumming pattern, drawn as arrows: `D` down, `U` up, `-` a beat with no strum, `>` an accent. The menu above the sheet chooses the chords to play: with a capo, or the easy ones. The play button plays the chords, each a bar of 3/4 strummed as the pattern says, the chord playing marked.
 
 ````compmd {render=both}
 ---
@@ -23,7 +23,7 @@ md:
 {title: Amazing Grace}
 {subtitle: John Newton, 1779}
 {key: G}
-{tempo: 3/4}
+{time: 3/4}
 {x_strum: >D - D U D U}
 
 A[G]mazing [G7]grace, how [C]sweet the [G]sound
@@ -116,6 +116,28 @@ md:
 [Eb]Holy infant so [Bb]tender and mild,
 [F7]Sleep in heavenly [Bb]peace,
 [Bb]Sleep in [F7]heavenly [Bb]peace.
+```
+````
+
+# Playing
+
+The play button plays the chords offline, each a bar of `{time}` at `{tempo}`, strummed on the piano or, with `sound=guitar`, the guitar. `cursor` colours the mark beside the line playing, `highlight` the chord playing.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {sound=guitar cursor="#d1242f" highlight="#d1242f" alt="Twinkle, Twinkle, Little Star, its first line in C, played on the guitar"}
+{title: Twinkle, Twinkle, Little Star}
+{key: C}
+{tempo: 200}
+{x_strum: D - D U}
+
+[C]Twinkle, twinkle, [F]little [C]star,
 ```
 ````
 

@@ -1,6 +1,6 @@
 # @comp-markdown/chord
 
-A [CompMD](https://compmd.dev/) pack that draws guitar and ukulele chord diagrams in any document that imports it, with no support from the host: from a chord's name as people write it (`Am7`, `A-7`, `F#dim`, `C/E`), or from a fingering in frets. It bundles [svguitar](https://github.com/omnibrain/svguitar) 2.11.0, which draws the diagram as SVG, and [chord-symbol](https://github.com/no-chris/chord-symbol) 4.0.0, which reads and transposes the names, as one module, which runs in the host's strict sandbox and fetches nothing. The voicings are [chords-db](https://github.com/tombatossals/chords-db) 0.5.1's, from the library pack [`@comp-markdown/chord-shapes`](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/chord-shapes/README.md), which the packs that draw chords share. A play button strums the chord on alphaTab's synth and SoundFont, from the library pack [`@comp-markdown/guitar-player`](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/guitar-player/README.md), which the packs that play guitar share.
+A [CompMD](https://compmd.dev/) pack that draws guitar and ukulele chord diagrams in any document that imports it, with no support from the host: from a chord's name as people write it (`Am7`, `A-7`, `F#dim`, `C/E`), or from a fingering in frets. It bundles [svguitar](https://github.com/omnibrain/svguitar) 2.11.0, which draws the diagram as SVG, as one module, which runs in the host's strict sandbox and fetches nothing. The voicings are [chords-db](https://github.com/tombatossals/chords-db) 0.5.1's, found by the chord's name through [chord-symbol](https://github.com/no-chris/chord-symbol) 4.0.0, which reads and transposes the names, both from the library pack [`@comp-markdown/chord-shapes`](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/chord-shapes/README.md), which the packs that draw or play chords share. A play button strums the chord on alphaTab's synth and SoundFont, from the library pack [`@comp-markdown/guitar-player`](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/guitar-player/README.md), which the packs that play guitar share.
 
 A host offers the libraries to the frames: it installs `@comp-markdown/chord-shapes` and `@comp-markdown/guitar-player` (npm installs them with the pack, as peer dependencies) and names them in its configuration's `libraries`. A host without them renders the diagrams' fallbacks, and reports why as W121.
 
@@ -30,13 +30,13 @@ md:
 
 ## Size
 
-`dist/chord.js` is 225 KB minified (measured 2026-12-10): svguitar with svg.js and Rough.js, and chord-symbol with the lodash functions it uses, in one file, so a host can load it by URL or as text. The voicings, 453 KB, are one library's; alphaTab and its SoundFont, 2.6 MB, the other's. A host fetches each once per version, and only for documents that import the pack.
+`dist/chord.js` is 175 KB minified (measured 2026-12-10): svguitar with svg.js and Rough.js, in one file, so a host can load it by URL or as text. The voicings and the lookup by name, 503 KB, are one library's; alphaTab and its SoundFont, 2.6 MB, the other's. A host fetches each once per version, and only for documents that import the pack.
 
 Each use draws in a strict frame of its own, so each frame runs the module. A frame files the instrument's voicings by chord once, at the first diagram it draws, and then reads only the chord it draws: on the test page, its diagrams draw in 0.65 s in Chrome, as they did when the voicings were filed at build time.
 
 ## Licences
 
-The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: svguitar, chord-symbol and lodash, all MIT. chords-db, MIT too, comes with the library.
+The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: svguitar, MIT. chords-db and chord-symbol, MIT too, come with the library.
 
 ## Try it
 
@@ -48,13 +48,13 @@ pnpm --dir compmd-packs/chord test    # the build, the component in happy-dom, a
 pnpm --dir compmd-packs/chord lint    # the type check
 ```
 
-The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord.ts`, on `draw`), the lookup of a name (`src/chord-book.ts`) among the library's voicings, filed by chord (`src/chord-shape.ts`, `src/voicings.ts`), the fingering's reader (`src/fingering.ts`), the voicing as svguitar draws it (`src/diagram.ts`), the strum as alphaTex (`src/strum.ts`), its playing (`src/player.ts`, `src/play-button.ts`) and the strings' marks (`src/string-marks.ts`), its signature, `demo.comp.md` and its tests.
+The build, its checks and the test page are [`@compmd/pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/pack/README.md)'s, as for any pack: the pack holds its component (`src/chord.ts`, on `draw`, which finds a named chord with the library's `chordNamed`), the fingering's reader (`src/fingering.ts`), the voicing as svguitar draws it (`src/diagram.ts`), the strum as alphaTex (`src/strum.ts`), its playing (`src/player.ts`, `src/play-button.ts`) and the strings' marks (`src/string-marks.ts`), its signature, `demo.comp.md` and its tests.
 
 ## Releases
 
 The pack has its own version. `cargo make release-packs` tags it `chord-v<version>` and publishes it from CI (`RELEASING.md`).
 
-- **0.3.0:** the chord plays, strummed on the library pack `@comp-markdown/guitar-player`, its strings lit as they sound: `sound` and `highlight` params.
+- **0.3.0:** the chord plays, strummed on the library pack `@comp-markdown/guitar-player`, its strings lit as they sound: `sound` and `highlight` params. A chord's name is looked up by the library pack `@comp-markdown/chord-shapes`, which `chord-sheet` shares, and the module is 175 KB.
 - **0.2.0:** chords-db's voicings come from the library pack `@comp-markdown/chord-shapes`, which a host offers, and the module is less than half its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

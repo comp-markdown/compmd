@@ -319,9 +319,6 @@ importers:
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5
-      chord-symbol:
-        specifier: 4.0.0
-        version: 4.0.0
       happy-dom:
         specifier: 21.0.3
         version: 21.0.3
@@ -349,12 +346,30 @@ importers:
       '@tombatossals/chords-db':
         specifier: 0.5.1
         version: 0.5.1
+      chord-symbol:
+        specifier: 4.0.0
+        version: 4.0.0
+      happy-dom:
+        specifier: 21.0.3
+        version: 21.0.3
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
 
   compmd-packs/chord-sheet:
     devDependencies:
+      '@coderline/alphatab':
+        specifier: 1.9.0
+        version: 1.9.0
+      '@comp-markdown/chord-shapes':
+        specifier: workspace:*
+        version: link:../chord-shapes
+      '@comp-markdown/guitar-player':
+        specifier: workspace:*
+        version: link:../guitar-player
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack

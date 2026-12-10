@@ -1,5 +1,5 @@
 // Reads the part of ChordPro songs use: `[C]` chords in a line of lyrics, the heading's directives (title, subtitle,
-// artist, key, capo, tempo), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid,
+// artist, key, capo, tempo, time), comments, the start and end of a verse, a chorus, a bridge, a tab and a grid,
 // `{chorus}`, and a strumming pattern in the pack's own `{x_strum}`. Any other directive is skipped, as ChordPro's own readers skip what they don't know; a line ChordPro
 // can't be (an unclosed `[` or `{`, a part ended that isn't open) is an error, with its line number.
 import type { LyricRun, PartKind, Song, SongLine, SongPart, Stroke } from "./song.ts";
@@ -28,7 +28,7 @@ const SHORT_NAMES: Readonly<Record<string, string>> = {
 const PARTS: readonly PartKind[] = ["verse", "chorus", "bridge", "tab", "grid"];
 
 /** The heading's facts, by their directive. */
-const FACTS = ["title", "subtitle", "artist", "key", "capo", "tempo"] as const;
+const FACTS = ["title", "subtitle", "artist", "key", "capo", "tempo", "time"] as const;
 type Fact = (typeof FACTS)[number];
 
 const isPart = (name: string): name is PartKind => (PARTS as readonly string[]).includes(name);

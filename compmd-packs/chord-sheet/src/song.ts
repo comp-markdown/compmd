@@ -35,7 +35,10 @@ export interface SongPart {
   readonly lines: readonly SongLine[];
 }
 
-/** A song: its title, subtitle or artist, key, capo and tempo as its directives give them, and its parts in order. */
+/**
+ * A song: its title, subtitle or artist, key, capo, tempo (beats a minute) and time (its metre, `3/4`) as its
+ * directives give them, and its parts in order.
+ */
 export interface Song {
   readonly title?: string;
   readonly subtitle?: string;
@@ -43,5 +46,6 @@ export interface Song {
   readonly key?: string;
   readonly capo?: string;
   readonly tempo?: string;
+  readonly time?: string;
   readonly parts: readonly SongPart[];
 }

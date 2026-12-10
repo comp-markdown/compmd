@@ -1,8 +1,9 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each song in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every song draws, its chords over
 // their words; the transposed one in D minor's flats; the menu plays a song with the easy capo; a strumming pattern
-// draws as arrows; the song with a mistake shows its ChordPro and is reported as W118; and paper prints the sheet as
-// it shows, without the menu.
+// draws as arrows; the song with a mistake shows its ChordPro and is reported as W118; the play button plays a song's
+// chords on the synth in its frame, its line and chord marked as they play, cleared at the end or on Stop; and paper
+// prints the sheet as it shows, without the menu or the button.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -25,6 +26,7 @@ const SONGS = [
   ["Scarborough Fair, its first verse, two semitones down in D minor, with its chords", "Bb"],
   ["Silent Night, its first verse in B flat, with its chords", "F7"],
   ["Row, Row, Row Your Boat, in D, with its chords", "A"],
+  ["Twinkle, Twinkle, Little Star, its first line in C, played on the guitar", "F"],
 ] as const;
 
 let server: ViteDevServer;
@@ -123,13 +125,51 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await expect.poll(() => page.evaluate(reported), { timeout: 4_000 }).toEqual([expect.stringMatching(/^W118 chord-sheet shows its fallback in frame \d+: line 2: a chord's \[ isn't closed by \]/)]);
   });
 
-  it("prints the sheet as it shows, without its menu", async () => {
+  /** The sheet labelled `label`'s play button, its line playing and its chord playing. */
+  const player = async (label: string) => {
+    const frame = await frameWith(page, sheet(label));
+    return {
+      button: frame.locator(`${sheet(label)} .chord-sheet-play`),
+      line: frame.locator(`${sheet(label)} .chord-sheet-playing-line`),
+      chord: frame.locator(`${sheet(label)} .chord-sheet-playing-chord`),
+    };
+  };
+
+  it("plays Twinkle's chords, its line and each chord marked in the colours it gives, cleared at its end", async () => {
+    const { button, line, chord } = await player(SONGS[5][0]);
+    await button.click();
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+    await expect.poll(() => chord.count(), { timeout: 4_000 }).toBe(1);
+    expect(await line.count()).toBe(1);
+    expect(await chord.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(209, 36, 47)");
+    // It moves on to the second chord, F, on "little".
+    await expect.poll(() => chord.textContent(), { timeout: 4_000 }).toContain("F");
+    // Three bars of 4/4 at 200 beats a minute: 3.6 s.
+    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 8_000 }).toBe("false");
+    expect(await line.count()).toBe(0);
+    expect(await chord.count()).toBe(0);
+    expect(problems).toEqual([]);
+  });
+
+  it("stops Amazing Grace on Stop, its marks cleared, marked in a blue without colours of its own", async () => {
+    const { button, line, chord } = await player(SONGS[0][0]);
+    await button.click();
+    await expect.poll(() => chord.count(), { timeout: 4_000 }).toBe(1);
+    expect(await chord.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(9, 105, 218)");
+    await button.click();
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    expect(await line.count()).toBe(0);
+    expect(await chord.count()).toBe(0);
+  });
+
+  it("prints the sheet as it shows, without its menu or its button", async () => {
     const [label] = SONGS[0];
     const frame = await frameWith(page, sheet(label));
     const menuShown = () => frame.locator(`${sheet(label)} .chord-sheet-menu`).isVisible();
     try {
       await page.emulateMedia({ media: "print" });
       await expect.poll(menuShown).toBe(false);
+      expect(await frame.locator(`${sheet(label)} .chord-sheet-play`).isVisible()).toBe(false);
       expect(await frame.locator(sheet(label)).isVisible()).toBe(true);
       expect(await frame.locator(`${sheet(label)} .chord-sheet-chord`, { hasText: "G7" }).first().isVisible()).toBe(true);
     } finally {
