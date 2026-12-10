@@ -4901,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T18:52:05Z",
+      "updated_at": "2026-12-10T19:05:20Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4922,11 +4922,15 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "commit": "d2f69a73488071451ed6f1985c3c9576338b198b",
+      "commit": "e9c1ce433d75cf593df144f591a0635e348aa9f9",
       "code_reviews": [
         {
           "id": "01a25a58-2484-7696-bb81-41797f094c2b",
           "ref": "CR-415"
+        },
+        {
+          "id": "01a26158-820e-7645-b5b6-bc585866264e",
+          "ref": "CR-417"
         }
       ],
       "notes": [
@@ -4963,6 +4967,12 @@
           "at": "2026-12-10T18:47:50Z",
           "kind": "failure",
           "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-10T19:05:20Z",
+          "kind": "review",
+          "text": "CR-417: Embeds: the host frames a provider's player on the reader's click (implementation)",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
@@ -4987,7 +4997,9 @@
         }
       ],
       "started_at": "2026-12-10T18:47:54Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "review_requested_at": "2026-12-10T19:05:20Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
@@ -23709,7 +23721,7 @@
       "description": "`compmd-pack dev` serves a pack's test page on `localhost` only, so it can't be opened from another machine on the network (a phone, a tablet, another computer), as the website's `pnpm --dir website dev --host` can.\n\n## Today\n- `servePack` (`npm-packages/pack/src/dev.ts`) starts Vite with `configFile: false` and sets only `server.port`: nothing turns `server.host` on.\n- The CLI (`npm-packages/pack/src/cli.ts`) reads `--port` alone.\n\n## Change\n- `compmd-pack dev --host` listens on every address, as `vite --host` does; `--host <address>` on that one. Vite prints the network addresses as it does for the website.\n- `servePack` takes a `host` option (`true` or an address), passed to `server.host`; its TSDoc and example say so.\n- The CLI's help, and `npm-packages/pack/README.md` and `docs/writing-a-pack.md` where they describe `dev`, name the flag.\n- Without the flag, nothing changes: `localhost` only.\n\n## Tests\nIn `npm-packages/pack/src/dev.test.ts`: a server started with `host: true` listens on all addresses (its resolved network URLs aren't empty), and one without listens on `localhost` only; the CLI's parsing of `--host` and `--host <address>`.\n\nThis changes what `@compmd/pack` ships: the task joins the open CompMD release task as a dependency (AGENTS.md, *Tasks and reviews*).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/dev.ts",
@@ -23719,7 +23731,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-12-10T08:58:40Z",
-      "updated_at": "2026-12-10T08:58:40Z",
+      "updated_at": "2026-12-10T19:05:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23729,7 +23741,9 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 653
+      "number": 653,
+      "started_at": "2026-12-10T19:05:25Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a26148-7959-7574-bf6c-d223307ba2ec",

@@ -81,6 +81,23 @@ describe("the test page", () => {
     await expect(servePack(await readPack(dir), { document: "test/none.comp.md" })).rejects.toThrow("test/none.comp.md isn't in");
   });
 
+  it("listens on localhost only, unless told every address (--host)", async () => {
+    await write(dir, { "demo.comp.md": "# Demo\n" });
+    const bound = (server: ViteDevServer) => (server.httpServer?.address() as { address: string } | null)?.address;
+    const local = await servePack(await readPack(dir), { port: 4186 });
+    try {
+      expect(["127.0.0.1", "::1"]).toContain(bound(local));
+    } finally {
+      await local.close();
+    }
+    const shared = await servePack(await readPack(dir), { port: 4187, host: true });
+    try {
+      expect(["0.0.0.0", "::"]).toContain(bound(shared));
+    } finally {
+      await shared.close();
+    }
+  });
+
   it("asks the host for the document it renders, by its path", () => {
     expect(pageScript("test/two.comp.md")).toContain('path: "test/two.comp.md"');
   });

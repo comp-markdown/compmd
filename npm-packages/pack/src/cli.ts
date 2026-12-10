@@ -5,17 +5,20 @@ import { parseArgs } from "node:util";
 import { buildModules } from "./build.ts";
 import { checkPack, packWarnings } from "./check.ts";
 import { servePack } from "./dev.ts";
+import { hostOption } from "./host-option.ts";
 import { PackError, readPack } from "./pack.ts";
 import { testPack } from "./test.ts";
 
 const USAGE = `Builds, tests and serves the CompMD pack in this folder.
 
-  compmd-pack build              each module the pack publishes, then the publish check
-  compmd-pack dev [--port <n>]   the test page, demo.comp.md in the sandbox, built again on save
-  compmd-pack test [filter…]     the pack's tests, src/**/*.test.ts, in happy-dom
+  compmd-pack build                                  each module the pack publishes, then the publish check
+  compmd-pack dev [--port <n>] [--host [address]]   the test page, demo.comp.md in the sandbox, built again on save;
+                                                     --host serves it on the network too, every address or one
+  compmd-pack test [filter…]                         the pack's tests, src/**/*.test.ts, in happy-dom
 `;
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: "string" }, help: { type: "boolean", short: "h" } } });
+const { args, host } = hostOption(process.argv.slice(2));
+const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { port: { type: "string" }, help: { type: "boolean", short: "h" } } });
 const [command, ...rest] = positionals;
 
 try {
@@ -32,7 +35,7 @@ try {
     process.exitCode = problems.length > 0 ? 1 : 0;
   } else if (command === "dev") {
     const port = values.port === undefined ? undefined : Number(values.port);
-    const server = await servePack(await readPack(process.cwd()), port === undefined ? {} : { port });
+    const server = await servePack(await readPack(process.cwd()), { ...(port === undefined ? {} : { port }), ...(host === undefined ? {} : { host }) });
     server.printUrls();
   } else if (command === "test") {
     process.exitCode = (await testPack(await readPack(process.cwd()), { filters: rest })) ? 0 : 1;

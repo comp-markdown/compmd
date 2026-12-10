@@ -207,15 +207,17 @@ function rebuild(pack: Pack): Plugin {
 /**
  * Builds `pack`'s modules, then serves its test page on `port` (Vite's default without one), rendering `document`, a
  * `/`-separated path in the pack's folder: `demo.comp.md` without one, or another page a test renders, such as one
- * that times how fast a few uses settle.
+ * that times how fast a few uses settle. It listens on `localhost` only, unless `host` says every address (`true`),
+ * for a phone or another computer on the network, or names one, as Vite's `server.host` does.
  *
  * @throws when `document` isn't in the pack's folder.
  * @example
  * const server = await servePack(await readPack("."), { port: 4200 });
  * server.printUrls();
  * const timed = await servePack(await readPack("."), { port: 4201, document: "test/two-diagrams.comp.md" });
+ * const shared = await servePack(await readPack("."), { host: true }); // its network addresses in printUrls()
  */
-export async function servePack(pack: Pack, options: { port?: number; document?: string } = {}): Promise<ViteDevServer> {
+export async function servePack(pack: Pack, options: { port?: number; host?: true | string; document?: string } = {}): Promise<ViteDevServer> {
   const document = options.document ?? DEMO;
   if (!existsSync(join(pack.dir, document))) throw new Error(`${document} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
   for (const note of await buildModules(pack)) console.log(note);
@@ -224,7 +226,7 @@ export async function servePack(pack: Pack, options: { port?: number; document?:
     root: pack.dir,
     logLevel: "info",
     appType: "custom",
-    server: options.port === undefined ? {} : { port: options.port, strictPort: true },
+    server: { ...(options.port === undefined ? {} : { port: options.port, strictPort: true }), ...(options.host === undefined ? {} : { host: options.host }) },
     // The tools' workers are files beside their code, which Vite builds only from the package as it is.
     optimizeDeps: { exclude: ["@compmd/devtools"] },
     worker: { format: "es" },
