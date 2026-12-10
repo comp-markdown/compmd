@@ -73,6 +73,16 @@ describe("HostFiles", () => {
     expect(await host.answer(param("app:page/3", { destination: "url" }))).toBe("app:page/3");
   });
 
+  it("gives a framed use a page's address with no question, and still asks about a file's origin", async () => {
+    const { files: host, requests } = files();
+    expect(await host.answer(param("https://tabs.example.org/talk", { destination: "url" }), true)).toBe("https://tabs.example.org/talk");
+    expect(await host.answer(param("./timetable", { destination: "url" }), true)).toBe("https://docs.example.com/notes/timetable");
+    expect(await host.answer(param("https://tabs.example.org/a.gp5"), true)).toEqual({ refused: "https://tabs.example.org" });
+    // A trusted use's ask, after the framed one, is still asked.
+    expect(await host.answer(param("https://tabs.example.org/talk", { destination: "url" }))).toEqual({ refused: "https://tabs.example.org" });
+    expect(requests).toEqual([]);
+  });
+
   it("can't have a file whose fetch fails", async () => {
     const host = new HostFiles(() => Promise.reject(new TypeError("offline")), BASE);
     expect(await host.answer(param("./a.gp5"))).toEqual({ unavailable: "missing" });

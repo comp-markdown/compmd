@@ -236,8 +236,8 @@ describe("a use's files", () => {
     const { view, values, frame } = open("host");
     view.render(doc(reading("stored/tab.gp5", { read: false })));
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
-    await frame().getByText("Open").click();
-    await expect.poll(() => downloads, { timeout: 5000 }).toEqual([{ name: "tab.gp5", blob: true }]);
+    await clickUntil(() => frame().getByText("Open").click(), () => downloads.length === 1);
+    expect(downloads).toEqual([{ name: "tab.gp5", blob: true }]);
   });
 
   it("views a file the host gives in a new tab, without openFile, rather than downloading it (host mode)", async () => {

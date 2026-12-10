@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T08:58:47Z",
+      "updated_at": "2026-12-10T17:59:45Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4922,7 +4922,7 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "commit": "163f68ee5145b16af0955e65d13480dcc9e41b9b",
+      "commit": "f83b4787946e4680bf0419197802d6436a51cc32",
       "code_reviews": [
         {
           "id": "01a25a58-2484-7696-bb81-41797f094c2b",
@@ -4951,6 +4951,12 @@
           "at": "2026-12-10T08:50:01Z",
           "kind": "note",
           "text": "Settled with the maintainer (2026-12-10): frame() for permissive packs only; frame, expand and open act only on a reader's click in the asking use's own frame; a refused ask shows the use's fallback (the author's link) with a host-worded line, never a component's URL; embeds take the address as a declared url param, the link written in the fallback too.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T17:59:45Z",
+          "kind": "note",
+          "text": "url params, settled with the maintainer on 2026-12-10: a strict or permissive component gets the address with no question about its origin (the reader's click in the box is the consent); a trusted one still gets it once the reader allows its origin. Spec §7.4 and §15, the changelog, docs/embeds.md decision 9 and docs/component-files.md decision 15. FileSource now gets the use's component name, so the sandbox answers by trust.",
           "by": "claude:310896f7"
         }
       ],
@@ -22207,9 +22213,9 @@
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-09T00:25:18Z",
+      "updated_at": "2026-12-10T17:59:45Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -22217,7 +22223,15 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 630
+      "number": 630,
+      "notes": [
+        {
+          "at": "2026-12-10T17:59:45Z",
+          "kind": "note",
+          "text": "Settled with the maintainer on 2026-12-10 (CMD-332, docs/embeds.md decision 9): a strict or permissive component gets its url param's address with no question about its site; the reader's click in its box, which opens the frame through frame(), is the consent. Only a trusted component still gets the address after the reader allows the site. So embed-page, as a permissive pack, shows its page on the click, and only for origins its pack is given; a page of any site needs a design of its own here.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a25198-6033-71b1-b6f2-3444a3fd50dd",

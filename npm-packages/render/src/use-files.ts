@@ -13,15 +13,15 @@ export type UseFiles =
   | { unavailable: { param: string; why: FileProblem } };
 
 /**
- * Asks `source` for each of `params`, and what their answers come to: a file that can't be had first, then an origin
+ * Asks `source` for each of `params` of a use of `component`, and what their answers come to: a file that can't be had first, then an origin
  * refused, else the values. Without a source, a `url` param's value is its address as written, and a file can't be had:
  * the host gives no files. An answer that isn't one a param takes (text for a file, a file for a page) can't be had.
  *
  * @example
- * await useFiles(fileParamsOf(node.params), files); // { values: { src: File } }
+ * await useFiles(fileParamsOf(node.params), files, node.name); // { values: { src: File } }
  */
-export async function useFiles(params: readonly FileParam[], source: FileSource | undefined): Promise<UseFiles> {
-  const answers = await Promise.all(params.map((param) => answerOf(param, source)));
+export async function useFiles(params: readonly FileParam[], source: FileSource | undefined, component: string): Promise<UseFiles> {
+  const answers = await Promise.all(params.map((param) => answerOf(param, source, component)));
   const values: Record<string, unknown> = {};
   let refused: string | undefined;
   for (const [index, answer] of answers.entries()) {
@@ -33,9 +33,9 @@ export async function useFiles(params: readonly FileParam[], source: FileSource 
   return refused === undefined ? { values } : { refused };
 }
 
-async function answerOf(param: FileParam, source: FileSource | undefined): Promise<FileAnswer> {
+async function answerOf(param: FileParam, source: FileSource | undefined, component: string): Promise<FileAnswer> {
   if (!source) return param.destination === "url" ? param.url : { unavailable: "missing" };
-  const answer = await source(param).catch((): FileAnswer => ({ unavailable: "missing" }));
+  const answer = await source(param, component).catch((): FileAnswer => ({ unavailable: "missing" }));
   return fits(param, answer) ? answer : { unavailable: "missing" };
 }
 

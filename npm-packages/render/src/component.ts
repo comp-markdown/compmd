@@ -332,7 +332,7 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     const key = filesKey(params);
     if (asking === key || unanswered === key) return false;
     asking = key;
-    const answered = useFiles(params, options.files).then((outcome) => {
+    const answered = useFiles(params, options.files, current.name).then((outcome) => {
       if (destroyed || asking !== key) return;
       asking = undefined;
       options.refused?.remove(retry);

@@ -40,8 +40,11 @@ export interface UnavailableFile {
  */
 export type FileAnswer = File | FileDetails | string | RefusedImage | UnavailableFile;
 
-/** Where a page's file params' files come from (`SurfaceOptions.files`). */
-export type FileSource = (param: FileParam) => Promise<FileAnswer>;
+/**
+ * Where a page's file params' files come from (`SurfaceOptions.files`), asked for `param` of a use of `component`, by
+ * name: a host answers a `url` param by the component's trust (spec §15).
+ */
+export type FileSource = (param: FileParam, component: string) => Promise<FileAnswer>;
 
 /**
  * The `file` and `url` params of a use's params, those for every width (a destination has no breakpoint), as the tree

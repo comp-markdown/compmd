@@ -3,7 +3,7 @@
 // autoplay; the component shows again when its use changes.
 
 import type { HostComponent } from "@compmd/processor";
-import type { ExpandedComponent, ExpandedInput } from "@compmd/render";
+import type { ExpandedComponent, ExpandedInput, Mount } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 /** A runtime, a place on the page for its uses, and a promise of the component's first `set`, once it has drawn. */
-function setup() {
+function setup(trusted: Readonly<Record<string, Mount>> = {}) {
   let drawnNow: () => void = () => undefined;
   const drawn = new Promise<void>((resolve) => (drawnNow = resolve));
   const events: HostEvents = {
@@ -27,7 +27,7 @@ function setup() {
     link: () => undefined,
     error: () => undefined,
   };
-  const runtime = new HostRuntime({ base: frames, timeout: 1500, compiled: null }, events);
+  const runtime = new HostRuntime({ base: frames, timeout: 1500, compiled: null, trusted }, events);
   runtimes.push(runtime);
   const area = document.body.appendChild(document.createElement("div"));
   area.style.height = "200px";
@@ -108,6 +108,37 @@ describe("a provider's page in a use's box", () => {
     });
     expect(component.style.visibility).toBe("hidden");
     await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
+  });
+
+  it("is framed from a `url` param the component gets with no question about its origin (decision 9)", async () => {
+    const tag = tagged();
+    const url = `${allowed}${tag}/embed`;
+    const { runtime, area, drawn } = setup();
+    const code = playerCode(url, []).replace(JSON.stringify(url), "context.params.url");
+    await runtime.set([{ name: "video", language: "js", code, trust: permissive([new URL(allowed).origin]) }]);
+    const use = video();
+    runtime.mountUse(area, { ...use, params: [...use.params, { key: "url", breakpoint: null, value: url, destination: "url" }] }, inputs());
+    // The runtime's gate asks no one and allows nothing: a question would leave the use on its fallback.
+    await drawn;
+    const component = area.querySelector("iframe");
+    if (!component) throw new Error("the use has no frame");
+    const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
+    for (let attempt = 0; attempt < 5 && pages().length === 0; attempt += 1) {
+      await page.frameLocator(page.elementLocator(component)).getByText("Play").click();
+      await expect.poll(() => pages().length, { timeout: 1000 }).toBe(1).catch(() => undefined);
+    }
+    expect(pages()[0]?.src).toBe(url);
+  });
+
+  it("gives a trusted use's `url` param only once the reader allows its origin: it makes its own frames", async () => {
+    const given: unknown[] = [];
+    const { runtime, area } = setup({ video: (_target, { params }) => void given.push(params.url) });
+    await runtime.set([{ name: "video", language: "js", code: "", trust: { level: "trusted" } }]);
+    const use = video();
+    runtime.mountUse(area, { ...use, params: [...use.params, { key: "url", breakpoint: null, value: `${allowed}${tagged()}/embed`, destination: "url" }] }, inputs());
+    await expect.poll(() => document.querySelector("dialog.compmd-origin-question"), { timeout: 5000 }).not.toBeNull();
+    expect(given).toEqual([]);
+    document.querySelector("dialog.compmd-origin-question")?.remove();
   });
 
   it("isn't framed for an origin the pack isn't given: the host's notice shows, with the use's fallback (T15)", async () => {

@@ -296,9 +296,17 @@ export class HostRuntime {
     });
   }
 
-  /** The answers for `params`, by `fileKeyOf`, as a use frame gets them with its part. */
+  /**
+   * The answer for `param` of a use of `component` in the host's page: a page's address unasked unless the component
+   * is trusted, which makes its own frames (spec §15). A trusted component runs only in the document, never an example.
+   */
+  answer(param: FileParam, component: string): Promise<FileAnswer> {
+    return this.files.answer(param, this.#trust.get(component)?.level !== "trusted");
+  }
+
+  /** The answers for `params`, by `fileKeyOf`, as a use frame gets them with its part, a page's address unasked. */
   async #answers(params: readonly FileParam[]): Promise<Record<string, FileAnswer>> {
-    return Object.fromEntries(await Promise.all(params.map(async (param) => [fileKeyOf(param), await this.files.answer(param)] as const)));
+    return Object.fromEntries(await Promise.all(params.map(async (param) => [fileKeyOf(param), await this.files.answer(param, true)] as const)));
   }
 
   /**
@@ -320,7 +328,7 @@ export class HostRuntime {
       ownSchemes: this.schemes,
       ...(this.#options.packs === undefined ? {} : { packFile: packFileOf(this.#options.packs) }),
       printsFallback: (name) => this.printsFallback(name),
-      files: (param) => this.files.answer(param),
+      files: (param, component) => this.answer(param, component),
       openFile: (param, how) => {
         this.offer(param, how);
       },

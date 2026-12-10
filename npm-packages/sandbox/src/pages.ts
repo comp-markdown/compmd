@@ -82,7 +82,7 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     fonts: hostFonts(packs, folder),
     allowOrigin: (origin) => void runtime.gate.allow(origin),
     // The uses' files as images come, under the same gate; a trusted component's `open` after a reader's click (spec §7.4).
-    files: (param) => runtime.files.answer(param),
+    files: (param, component) => runtime.answer(param, component),
     openFile: (param, how) => {
       runtime.offer(param, how);
     },
@@ -196,7 +196,13 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   const blocks = sentBlocks();
   /** The file params of the trees and splices sent, which alone the frame gets files for, or offers. */
   const files = sentFiles();
-  images.alsoAskAbout((origin) => files.some((key) => runtime.files.originOf(fileParamOfKey(key)) === origin));
+  // A page's origin is never asked about here: the frame can't load it (spec §15).
+  images.alsoAskAbout((origin) =>
+    files.some((key) => {
+      const param = fileParamOfKey(key);
+      return param.destination !== "url" && runtime.files.originOf(param) === origin;
+    }),
+  );
   const { port1, port2 } = new MessageChannel();
   const id = observer.frame("strict", { kind: "page" });
   const port = observer.port(id, port1);
@@ -209,7 +215,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
     image: (url) => images.file(url),
     allowOrigin: (origin) => void images.allowOrigin(origin),
     highlight: forSent(blocks, runtime.framesHighlight),
-    file: (param) => (files.has(fileKeyOf(param)) ? runtime.files.answer(param) : Promise.resolve({ unavailable: "missing" })),
+    file: (param) => (files.has(fileKeyOf(param)) ? runtime.files.answer(param, true) : Promise.resolve({ unavailable: "missing" })),
     open: (param, how) => {
       // On the reader's click in the page's frame, never one elsewhere on the host's page.
       if (files.has(fileKeyOf(param)) && readerClickIn(iframe)) runtime.offer(param, how);

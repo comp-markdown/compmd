@@ -54,9 +54,11 @@ export class HostFiles {
   /**
    * What a use gets for `param`: a file param's `File`, or its details when it isn't read; a page's address; `{ refused:
    * origin }` until the reader allows a remote origin (asked the first time); or `{ unavailable }`, with why. A refused
-   * or unavailable answer is asked for anew the next time.
+   * or unavailable answer is asked for anew the next time. A `framed` use, a strict or permissive one, gets a page's
+   * address with no question: nothing loads from it before the reader's click in its box (spec §15).
    */
-  answer(param: FileParam): Promise<FileAnswer> {
+  answer(param: FileParam, framed = false): Promise<FileAnswer> {
+    if (framed && param.destination === "url") return Promise.resolve(this.#pageAddress(param));
     const key = fileKeyOf(param);
     const known = this.#answers.get(key);
     if (known) return known;
@@ -144,11 +146,16 @@ export class HostFiles {
   }
 
   async #page(param: FileParam): Promise<FileAnswer> {
-    const address = this.address(param);
+    const address = this.#pageAddress(param);
     if (isOwn(param.url, this.#own.schemes)) return address;
-    const url = new URL(address, this.#base).href;
-    const decision = await this.#gate.decide(url);
-    return "refused" in decision ? decision : url;
+    const decision = await this.#gate.decide(address);
+    return "refused" in decision ? decision : address;
+  }
+
+  /** A page's address: as written for one of the host's own schemes, else resolved against the base. */
+  #pageAddress(param: FileParam): string {
+    const address = this.address(param);
+    return isOwn(param.url, this.#own.schemes) ? address : new URL(address, this.#base).href;
   }
 
   async #file(param: FileParam): Promise<FileAnswer> {

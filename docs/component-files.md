@@ -87,10 +87,12 @@ the frame its file, under the reader's consent for a remote site. This note give
     to `View.filesChanged`, and the images and uses that read the file ask for it again, in both page modes, keeping
     what they show until the new file is there. A file that changes without the page having asked for it isn't
     watched: nothing shows it.
-15. **A page param shares 2, 3 and 5, not 4.** A `url` param is resolved, marked and consented to as a file param,
-    but never fetched into the component: the component shows the address in a frame of its own, after the reader
-    allowed its site. The type comes with this spec change, so the model is one change; how that frame is made and
-    what its policy allows is the provider embeds' frame's design (CMD-332), which `embed-page` follows.
+15. **A page param shares 2, 3 and 5, not 4.** A `url` param is resolved and marked as a file param, but never
+    fetched into the component: the component shows the address in a frame of its own. The type comes with this spec
+    change, so the model is one change; how that frame is made and what its policy allows is the provider embeds'
+    frame's design (CMD-332), which `embed-page` follows. Its consent is that design's too (its decision 9): a strict
+    or permissive component gets the address with no question, the reader's click in its box being the consent; a
+    trusted one gets it after the reader allowed its site.
 16. **Data imports stay as they are.** A data import gives values to expressions; a file param gives a component
     something to draw. A CSV a table shows stays a data import.
 17. **A code block's text from a file is not this note's.** A code renderer (Mermaid, alphaTex) takes its text from
