@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 654,
+    "next_number": 655,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -4901,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T18:41:25Z",
+      "updated_at": "2026-12-10T18:47:50Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4922,7 +4922,7 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "commit": "ac1e7e7d0c9dbe7f599db74ff6b66fab3f9c11f1",
+      "commit": "67075c8c39c5636502d4d9f9619ebde572d1b3b3",
       "code_reviews": [
         {
           "id": "01a25a58-2484-7696-bb81-41797f094c2b",
@@ -4958,6 +4958,11 @@
           "kind": "note",
           "text": "url params, settled with the maintainer on 2026-12-10: a strict or permissive component gets the address with no question about its origin (the reader's click in the box is the consent); a trusted one still gets it once the reader allows its origin. Spec §7.4 and §15, the changelog, docs/embeds.md decision 9 and docs/component-files.md decision 15. FileSource now gets the use's component name, so the sandbox answers by trust.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T18:47:50Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
         }
       ],
       "reviews": [
@@ -4973,10 +4978,14 @@
           "to": "2026-12-10T08:35:16Z",
           "outcome": "lapsed",
           "by": "claude:310896f7"
+        },
+        {
+          "from": "2026-12-10T08:58:47Z",
+          "to": "2026-12-10T18:45:04Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
         }
-      ],
-      "started_at": "2026-12-10T08:58:47Z",
-      "started_by": "claude:310896f7"
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
@@ -23719,6 +23728,34 @@
       ],
       "sprint": "Packs 5: embeds",
       "number": 653
+    },
+    {
+      "id": "01a26148-7959-7574-bf6c-d223307ba2ec",
+      "name": "Cargo.lock: serde off its yanked 1.0.229",
+      "type": "infra",
+      "priority": "P0",
+      "description": "`cargo make ci` fails at cargo-deny: `serde`, `serde_core` and `serde_derive` 1.0.229 were yanked from crates.io. `cargo update -p serde` moves the three to 1.0.230; `Cargo.lock` only, no crate's own requirements change.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "Cargo.lock"
+      ],
+      "created_at": "2026-12-10T18:47:49Z",
+      "updated_at": "2026-12-10T18:47:50Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T18:47:49Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 654,
+      "started_at": "2026-12-10T18:47:50Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }
