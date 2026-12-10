@@ -559,16 +559,14 @@ export class HostRuntime {
       expand: (on) => {
         if (readerClickIn(frame.iframe)) expand(on);
       },
-      // A permissive use's page, of an origin its pack is given, framed in its box; a strict use's ask is dropped
-      // (docs/embeds.md, decision 2; T15 to T17).
-      ...(permissive
-        ? {
-            frame: (url: string, allow: readonly string[]) => {
-              const page = readerClickIn(frame.iframe) ? providerPageOf(url, permissive.network, allow) : undefined;
-              if (page) frame.showPage(page);
-            },
-          }
-        : {}),
+      // A permissive use's page, of an origin its pack is given, framed in its box; any other ask, a strict use's
+      // included, shows the host's notice with the use's fallback (docs/embeds.md, decisions 2 and 6; T15 to T17).
+      frame: (url, allow) => {
+        if (!readerClickIn(frame.iframe)) return;
+        const page = permissive ? providerPageOf(url, permissive.network, allow) : undefined;
+        if (page) frame.showPage(page);
+        else frame.showRefusal();
+      },
       allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
       ...(this.#options.observer ? { observer: this.#options.observer } : {}),

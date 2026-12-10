@@ -9,6 +9,7 @@ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { placeFrame } from "./frame-placement.ts";
 import { framedNode } from "./framed-node.ts";
 import { networkPolicy } from "./frame/narrow.ts";
+import { pageRefusedNotice } from "./page-refused.ts";
 import { playerFrame } from "./player-frame.ts";
 import type { ProviderPage } from "./provider-page.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
@@ -102,6 +103,11 @@ export interface UseFrame {
    * changes: then the page goes, and the component shows again (docs/embeds.md).
    */
   showPage(page: ProviderPage): void;
+  /**
+   * Shows the host's notice of a page it won't frame, with the use's fallback, in place of the component's frame, until
+   * the use or its code changes, as `showPage` does. Nothing without a fallback.
+   */
+  showRefusal(): void;
   destroy(): void;
 }
 
@@ -311,13 +317,20 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   });
   loads.load();
   sizer.append(iframe);
-  /** The provider's page the box shows in place of the component's frame, while it shows one. */
-  let page: HTMLIFrameElement | undefined;
+  /** What the box shows in place of the component's frame, a provider's page or the notice of a refused one. */
+  let covering: Element | undefined;
   const closePage = () => {
-    if (!page) return;
-    page.remove();
-    page = undefined;
+    if (!covering) return;
+    covering.remove();
+    covering = undefined;
     iframe.style.visibility = "";
+  };
+  const cover = (element: Element) => {
+    closePage();
+    covering = element;
+    // Hidden, not removed: moving or removing a frame reloads it, and the component keeps its state for when it shows again.
+    iframe.style.visibility = "hidden";
+    sizer.append(element);
   };
   return {
     iframe,
@@ -384,11 +397,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       child?.expanded(on);
     },
     showPage: (next) => {
-      closePage();
-      page = playerFrame(document, next, iframe.title);
-      // Hidden, not removed: moving or removing a frame reloads it, and the component keeps its state for when it shows again.
-      iframe.style.visibility = "hidden";
-      sizer.append(page);
+      cover(playerFrame(document, next, iframe.title));
+    },
+    showRefusal: () => {
+      if (options.fallback) cover(pageRefusedNotice(document, options.fallback));
     },
     destroy: () => {
       closePage();

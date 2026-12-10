@@ -57,6 +57,9 @@ const reader: HostComponent = {
   trust: { level: "strict" },
 };
 
+/** `reader`, but asking to offer its file as soon as it has reported it, with no click of its own. */
+const eager: HostComponent = { ...reader, code: reader.code.replace("void report(context.params);", 'void report(context.params).then(() => context.open("src"));') };
+
 /** A use of `reader` whose `src` is a file param of `url`, marked as the processor marks it. */
 const reading = (url: string, marks: Partial<ExpandedParam> = {}): ExpandedComponent => ({
   type: "componentLeaf",
@@ -72,6 +75,11 @@ const doc = (...uses: ExpandedComponent[]): ExpandedRoot => ({ type: "root", chi
 
 /** A view of `reader` in `mode`, whose reader answers `answers` in order, with what it reports. */
 function open(mode: "frame" | "host", options: Partial<SandboxOptions> = {}, ...answers: OriginAnswer[]) {
+  return openWith(reader, mode, options, ...answers);
+}
+
+/** `open`, with `component` as `reader`. */
+function openWith(component: HostComponent, mode: "frame" | "host", options: Partial<SandboxOptions> = {}, ...answers: OriginAnswer[]) {
   const area = document.body.appendChild(document.createElement("div"));
   area.style.height = "300px";
   areas.push(area);
@@ -80,7 +88,7 @@ function open(mode: "frame" | "host", options: Partial<SandboxOptions> = {}, ...
     asked.push(origin);
     return Promise.resolve(answers.shift() ?? "deny");
   };
-  const view = createSandbox({ base: frames, page: mode, origins: { ask, answers: memoryAnswers() }, ...options }).open(area, { components: [reader], resolve, files: stored });
+  const view = createSandbox({ base: frames, page: mode, origins: { ask, answers: memoryAnswers() }, ...options }).open(area, { components: [component], resolve, files: stored });
   views.push(view);
   const values: unknown[] = [];
   const errors: ViewEvents["error"][] = [];
@@ -89,6 +97,18 @@ function open(mode: "frame" | "host", options: Partial<SandboxOptions> = {}, ...
   /** The frame the use draws in: the page's (frame mode) or the use's own (host mode). */
   const frame = () => page.frameLocator(page.elementLocator(area.querySelector("iframe")!));
   return { area, view, values, errors, asked, frame };
+}
+
+/**
+ * Clicks with `click` until `done`. The test files run side by side in one browser, and another file's click can take
+ * the focus between this click and the ask, which then isn't a reader's click in the use: a reader's is never raced so.
+ */
+async function clickUntil(click: () => Promise<void>, done: () => boolean) {
+  for (let attempt = 0; attempt < 5 && !done(); attempt += 1) {
+    await click();
+    await expect.poll(done, { timeout: 1000 }).toBe(true).catch(() => undefined);
+  }
+  expect(done()).toBe(true);
 }
 
 describe("a use's files", () => {
@@ -156,10 +176,27 @@ describe("a use's files", () => {
       const { view, values, frame } = open(mode, { openFile: (url, name, how) => opened.push([url, name, how]) });
       view.render(doc(reading("stored/tab.gp5", { read: false })));
       await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
-      await frame().getByText("Open").click();
-      await expect.poll(() => opened, { timeout: 5000 }).toEqual([[resolve("stored/tab.gp5"), "tab.gp5", undefined]]);
-      await frame().getByText("View").click();
-      await expect.poll(() => opened.at(-1), { timeout: 5000 }).toEqual([resolve("stored/tab.gp5"), "tab.gp5", "view"]);
+      await clickUntil(() => frame().getByText("Open").click(), () => opened.length === 1);
+      expect(opened).toEqual([[resolve("stored/tab.gp5"), "tab.gp5", undefined]]);
+      await clickUntil(() => frame().getByText("View").click(), () => opened.length === 2);
+      expect(opened.at(-1)).toEqual([resolve("stored/tab.gp5"), "tab.gp5", "view"]);
+    });
+  }
+
+  for (const mode of MODES) {
+    it(`offers no file after a reader's click elsewhere on the page, not in the use (${mode} mode)`, async () => {
+      const text = document.body.appendChild(document.createElement("p"));
+      text.textContent = "Some of the host's text";
+      await page.elementLocator(text).click();
+      text.remove();
+      const opened: unknown[] = [];
+      const { view, values } = openWith(eager, mode, { openFile: (url) => opened.push(url) });
+      view.render(doc(reading("stored/tab.gp5", { read: false })));
+      await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
+      // The page still has the reader's click as the use asks, but not in the use's frame.
+      expect(navigator.userActivation.isActive).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(opened).toEqual([]);
     });
   }
 

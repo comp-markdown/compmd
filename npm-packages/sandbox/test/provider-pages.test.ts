@@ -74,18 +74,23 @@ async function mounted(trust: HostComponent["trust"], code: string) {
   if (!component) throw new Error("the use has no frame");
   const play = () => page.frameLocator(page.elementLocator(component)).getByText("Play").click();
   const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
+  const notice = () => area.querySelector(".compmd-page-refused");
   /**
-   * Clicks "Play" until the player opens. The test files run side by side in one browser, and another file's click
-   * can take the focus between this click and the ask: a reader's click is never raced so.
+   * Clicks "Play" until `shown`. The test files run side by side in one browser, and another file's click can take the
+   * focus between this click and the ask: a reader's click is never raced so.
    */
-  const open = async () => {
-    for (let attempt = 0; attempt < 5 && pages().length === 0; attempt += 1) {
+  const playUntil = async (shown: () => boolean) => {
+    for (let attempt = 0; attempt < 5 && !shown(); attempt += 1) {
       await play();
-      await expect.poll(() => pages().length, { timeout: 1000 }).toBe(1).catch(() => undefined);
+      await expect.poll(shown, { timeout: 1000 }).toBe(true).catch(() => undefined);
     }
-    expect(pages()).toHaveLength(1);
+    expect(shown()).toBe(true);
   };
-  return { area, use, component, play, open, pages };
+  /** Clicks "Play" until the player opens. */
+  const open = () => playUntil(() => pages().length === 1);
+  /** Clicks "Play" until the host's notice shows. */
+  const refused = () => playUntil(() => notice() !== null);
+  return { area, use, component, play, open, refused, pages, notice };
 }
 
 describe("a provider's page in a use's box", () => {
@@ -105,28 +110,30 @@ describe("a provider's page in a use's box", () => {
     await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
   });
 
-  it("isn't framed for an origin the pack isn't given (T15)", async () => {
+  it("isn't framed for an origin the pack isn't given: the host's notice shows, with the use's fallback (T15)", async () => {
     const tag = tagged();
-    const { play, pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${denied}${tag}/embed`, []));
-    await play();
-    await pause(500);
+    const { component, refused, pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${denied}${tag}/embed`, []));
+    await refused();
     expect(pages()).toEqual([]);
+    expect(notice()?.textContent).toBe("This can't open here:A talk");
+    expect(notice()?.textContent).not.toContain(denied);
+    expect(component.style.visibility).toBe("hidden");
     expect(await hits(denied, tag)).toEqual([]);
   });
 
-  it("isn't framed when the component asks with no reader's click (T16)", async () => {
+  it("isn't framed, and shows no notice, when the component asks with no reader's click (T16)", async () => {
     const tag = tagged();
-    const { pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
+    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
     await pause(500);
     expect(pages()).toEqual([]);
+    expect(notice()).toBeNull();
     expect(await hits(allowed, tag)).toEqual([]);
   });
 
-  it("isn't framed for a strict use, even on the reader's click (T17)", async () => {
+  it("isn't framed for a strict use, even on the reader's click: the host's notice shows (T17)", async () => {
     const tag = tagged();
-    const { play, pages } = await mounted({ level: "strict" }, playerCode(`${allowed}${tag}/embed`, []));
-    await play();
-    await pause(500);
+    const { refused, pages } = await mounted({ level: "strict" }, playerCode(`${allowed}${tag}/embed`, []));
+    await refused();
     expect(pages()).toEqual([]);
     expect(await hits(allowed, tag)).toEqual([]);
   });
@@ -139,10 +146,19 @@ describe("a provider's page in a use's box", () => {
     text.remove();
     // The page has the reader's click, as an ask in the next moments finds it, but not in the use's frame.
     expect(navigator.userActivation.isActive).toBe(true);
-    const { pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
+    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
     await pause(500);
     expect(pages()).toEqual([]);
+    expect(notice()).toBeNull();
     expect(await hits(allowed, tag)).toEqual([]);
+  });
+
+  it("puts the component back when the use changes after a notice", async () => {
+    const { component, refused, notice, use } = await mounted({ level: "strict" }, playerCode(`${allowed}${tagged()}/embed`, []));
+    await refused();
+    use.update(video("Another talk"), inputs());
+    expect(notice()).toBeNull();
+    expect(component.style.visibility).toBe("");
   });
 
   it("stays while another input changes, and goes when the use changes, the component shown again", async () => {
