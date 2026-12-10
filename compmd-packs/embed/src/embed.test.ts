@@ -53,6 +53,13 @@ describe("embed", () => {
     expect(target.querySelector<HTMLElement>(`.${CLASSES.facade}`)?.style.height).toBe("152px");
   });
 
+  it("takes the size of the player of its address, for a provider whose players differ", () => {
+    const sized = { ...video, size: (url: string) => ({ height: url.endsWith("album") ? 352 : 152 }) };
+    const facadeOf = (url: string) => shown(url, "Music", sized).target.querySelector<HTMLElement>(`.${CLASSES.facade}`);
+    expect(facadeOf("https://share.example/album")?.style.height).toBe("352px");
+    expect(facadeOf("https://share.example/track")?.style.height).toBe("152px");
+  });
+
   it("shows the address when the author wrote no label", () => {
     const { target } = shown("https://share.example/abc", " ");
     expect(target.querySelector(`.${CLASSES.label}`)?.textContent).toBe("https://share.example/abc");

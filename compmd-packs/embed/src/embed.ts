@@ -6,7 +6,7 @@ import { facade } from "./facade.ts";
 import type { Provider } from "./provider.ts";
 
 export { CLASSES, facade } from "./facade.ts";
-export type { Provider } from "./provider.ts";
+export type { PlayerSize, Provider } from "./provider.ts";
 
 /** An embed's params: the address the author wrote, a declared `url` param (decision 9). */
 export interface EmbedParams {
@@ -29,8 +29,9 @@ export function embed(provider: Provider): Mount {
         return;
       }
       const label = context.fallback.text.trim() || url;
+      const size = typeof provider.size === "function" ? provider.size(url) : provider.size;
       target.replaceChildren(
-        facade(target.ownerDocument, provider, label, () => {
+        facade(target.ownerDocument, provider, size, label, () => {
           context.frame(player, provider.allow);
         }),
       );

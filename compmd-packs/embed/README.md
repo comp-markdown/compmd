@@ -16,6 +16,8 @@ export default embed({
 });
 ```
 
+`size` is the player's, a ratio or a height in pixels, or a function of the address for a provider whose players differ: Spotify's is a row for a song and a list for an album.
+
 Its signature declares the address as a `url` param, says `print: fallback`, and its uses write the share link as their fallback:
 
 ```compmd

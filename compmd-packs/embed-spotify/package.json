@@ -1,0 +1,40 @@
+{
+  "name": "@comp-markdown/embed-spotify",
+  "version": "0.1.0",
+  "description": "A CompMD pack: embed-spotify, a Spotify track, album, playlist, episode or show from its share link. A facade the reader clicks opens Spotify's player; nothing reaches Spotify before. A permissive pack; its fallback is the link.",
+  "keywords": ["compmd", "compmd-pack", "embed", "spotify", "music", "podcast"],
+  "homepage": "https://compmd.dev/",
+  "bugs": "https://github.com/comp-markdown/compmd/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comp-markdown/compmd.git",
+    "directory": "compmd-packs/embed-spotify"
+  },
+  "author": "Hakan Serce",
+  "license": "Apache-2.0",
+  "type": "module",
+  "compmd": {
+    "document": "./index.comp.md",
+    "category": "media",
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png"
+  },
+  "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+  "scripts": {
+    "build": "compmd-pack build",
+    "dev": "compmd-pack dev",
+    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
+    "lint": "eslint . && tsc --noEmit",
+    "prepublishOnly": "compmd-pack build && compmd-pack test"
+  },
+  "devDependencies": {
+    "@comp-markdown/embed": "workspace:*",
+    "@compmd/pack": "workspace:*",
+    "@types/node": "26.6.5",
+    "happy-dom": "21.0.3",
+    "playwright": "1.64.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

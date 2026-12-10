@@ -27,8 +27,11 @@ export interface Provider {
    */
   allow: readonly string[];
   /**
-   * The player's size, which the facade takes, so the player opens in its place: a ratio of width to height for one
-   * that scales (`16 / 9`), or a height in pixels for one of a fixed height.
+   * The player's size, which the facade takes, so the player opens in its place; or, for a provider whose players
+   * differ, the size of the player of an address it plays (a song's against an album's).
    */
-  size: { ratio: string } | { height: number };
+  size: PlayerSize | ((url: string) => PlayerSize);
 }
+
+/** A ratio of width to height for a player that scales (`16 / 9`), or a height in pixels for one of a fixed height. */
+export type PlayerSize = { ratio: string } | { height: number };
