@@ -9,7 +9,7 @@ import { type Diagram, diagramOf } from "./diagram.ts";
 import { fingeringOf } from "./fingering.ts";
 import { PLAY_CLASS, playButton } from "./play-button.ts";
 import { SOUNDING_CLASS, StringMarks } from "./string-marks.ts";
-import { pitchesOf, type Sound, strumOf } from "./strum.ts";
+import { type Duration, pitchesOf, type Sound, strumOf } from "./strum.ts";
 import { type Instrument, STRINGS, type Voicing } from "./voicing.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
@@ -25,6 +25,8 @@ export interface Params {
   voicing: number;
   /** The instrument the play button strums it on. */
   sound: Sound;
+  /** How long the strum sounds, a note value at 80 beats a minute. */
+  duration: Duration;
   /** The sounding strings' colour, a CSS colour; a blue for the scheme without one. */
   highlight?: string;
 }
@@ -120,7 +122,7 @@ export default draw<Params>((params, { scheme, fallback, signal }) => {
   const pitches = pitchesOf(voicing, params.instrument);
   if (svg !== null && pitches.some((pitch) => pitch !== undefined)) {
     drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(params.highlight, scheme));
-    drawing.append(playButton(strumOf(voicing, params.instrument, params.sound), new StringMarks(svg, voicing), pitches, signal));
+    drawing.append(playButton(strumOf(voicing, params.instrument, params.sound, params.duration), new StringMarks(svg, voicing), pitches, signal));
   }
   if (sheet === undefined) {
     sheet = new DrawingSheet(document.documentElement);

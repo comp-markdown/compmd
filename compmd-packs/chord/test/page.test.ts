@@ -25,7 +25,7 @@ const DIAGRAMS: [string, string][] = [
   ["G, two semitones up: A", "A"],
   ["F on a ukulele: 2010", "F"],
   ["A at the fifth fret: 577655", "A"],
-  ["A minor, lit in red: x02210", "Am"],
+  ["A minor, a whole note lit in red: x02210", "Am"],
 ];
 
 /** `inkOf` in `src/chord.ts`: the diagram's colour in each scheme. */
@@ -118,14 +118,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     // Em sounds all six strings: two dots and four open strings.
     await expect.poll(() => lit.count(), { timeout: 4_000 }).toBe(6);
     expect(await lit.first().evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(9, 105, 218)");
-    // A whole note at 100 beats a minute: 2.4 s.
-    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 6_000 }).toBe("false");
+    // A quarter note at 80 beats a minute: 0.75 s.
+    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 3_000 }).toBe("false");
     expect(await lit.count()).toBe(0);
     expect(problems).toEqual([]);
   });
 
-  it("stops on Stop, its strings cleared, lit in the colour the use gives", async () => {
-    const { button, lit } = await player("A minor, lit in red: x02210");
+  it("stops a whole note on Stop, its strings cleared, lit in the colour the use gives", async () => {
+    const { button, lit } = await player("A minor, a whole note lit in red: x02210");
     await button.click();
     await expect.poll(() => lit.count(), { timeout: 4_000 }).toBeGreaterThan(0);
     expect(await lit.first().evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(209, 36, 47)");

@@ -23,7 +23,7 @@ md:
 - **`instrument`** is `guitar` (standard tuning, the default) or `ukulele` (G C E A).
 - **The text in `[…]`** is the diagram's text alternative, and what a reader without the pack sees: write the chord and its frets.
 - **Colours and size** follow the page: the diagram in the page's text colour, in light and dark, 8rem wide unless a use says otherwise. It prints as drawn, without its button.
-- **It plays:** the play button under the diagram strums the chord once, down, low string to high, a whole note at 100 beats a minute, offline. Each string's mark (its dot, its barre, or the circle over an open string) lights in a blue as it sounds, and all clear at the end or on Stop. The synth reports the notes in batches, so the strings light in two or three steps rather than one by one.
+- **It plays:** the play button under the diagram strums the chord once, down, low string to high, offline, at 80 beats a minute: a quarter note, or as long as **`duration`** says (`double`, `whole`, `half`, `quarter`, `eighth` or `sixteenth`). Each string's mark (its dot, its barre, or the circle over an open string) lights in a blue as it sounds, and all clear at the end or on Stop. The synth reports the notes in batches, so the strings light in two or three steps rather than one by one.
   - **`sound`** is `piano` (the default) or `guitar`, the steel-string guitar, a ukulele's chords too.
   - **`highlight`** colours the sounding strings, a CSS colour, as `music-abc`'s; a blue for the scheme without it.
 - **A name it can't read**, or a chord chords-db has no voicing of, shows its fallback, and the host reports why as W118.

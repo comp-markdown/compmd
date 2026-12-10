@@ -33,7 +33,7 @@
    - **The cursor:** alphaTab's, with `enableCursor`: a bar cursor, a beat cursor moving through the beat, and the notes playing highlighted (`.at-highlight`), in the scheme's colours as the rest of the drawing.
    - **The risk:** `createWorkerPlayer` is a method of alphaTab's own, not documented as a place to hook. A version of alphaTab that changes it breaks playing, and the page test in Chrome and WebKit catches that on the upgrade. Asking alphaTab upstream for a main-thread player setting would remove the hook. `chord` and `chord-sheet` don't need it: they make the synth themselves.
 
-6. **The tempo, by default 100 beats a minute** (a quarter note) when the component gives none: `chord-sheet` without `{tempo}`, `guitar-tab` with no tempo in its file, `chord` always.
+6. **The tempo, by default 100 beats a minute** (a quarter note) when the component gives none: `chord-sheet` without `{tempo}`, `guitar-tab` with no tempo in its file. `chord` plays at 80, a quarter note by default, with a `duration` param from a double whole note to a sixteenth (the maintainer's review of CMD-658, 2026-12-10).
 
 7. **The same checks for each, as music-abc:** no button and no cursor on paper; for a reader who prefers reduced motion, the marks without a moving line; the colours from the scheme, the same blue as music-abc. `cursor` and `highlight` params as music-abc's, for a document that wants others.
 

@@ -23,7 +23,7 @@ md:
 
 The text in `[…]` is what a reader without the component sees, and the diagram's text alternative: write the chord and its frets. The diagram is drawn in the page's text colour, 8rem wide unless a use says otherwise; it prints as drawn, without its button.
 
-Its play button strums the chord once, down, offline, on the piano or, with `sound=guitar`, the steel-string guitar, from the SoundFont of `@comp-markdown/guitar-player`. Each string's mark lights as it sounds, and clears when the chord ends.
+Its play button strums the chord once, down, offline, a quarter note at 80 beats a minute or as long as `duration` says, on the piano or, with `sound=guitar`, the steel-string guitar, from the SoundFont of `@comp-markdown/guitar-player`. Each string's mark lights as it sounds, and clears when the chord ends.
 
 ```compmd component=chord signature {width=8rem max-width=100%}
 keywords: [chord, guitar, ukulele, fingering, chord diagram, music]
@@ -56,6 +56,10 @@ params:
     type: piano | guitar
     default: piano
     doc: The instrument the play button strums the chord on.
+  duration:
+    type: double | whole | half | quarter | eighth | sixteenth
+    default: quarter
+    doc: How long the strum sounds, as a note value at 80 beats a minute (a quarter is 0.75 s, a whole 3 s).
   highlight:
     type: string?
     doc: The colour of each string's mark as it sounds, a CSS colour (`#d1242f`, `rebeccapurple`); a blue without it, or for one the browser can't read.

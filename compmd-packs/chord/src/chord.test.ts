@@ -4,7 +4,7 @@ import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
 import component, { inkOf, type Params } from "./chord.ts";
 
-const PARAMS: Params = { instrument: "guitar", transpose: 0, voicing: 1, sound: "piano" };
+const PARAMS: Params = { instrument: "guitar", transpose: 0, voicing: 1, sound: "piano", duration: "quarter" };
 
 /** The component drawing `params` in `scheme`. */
 const drawing = (params: Partial<Params>, scheme: "light" | "dark" = "light") => mountForTest(component, { params: { ...PARAMS, ...params }, fallback: "The chord", scheme });
