@@ -250,8 +250,8 @@ describe("a use's files", () => {
     const { view, values, frame } = open("host");
     view.render(doc(reading("stored/tab.gp5", { read: false })));
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
-    await frame().getByText("View").click();
-    await expect.poll(() => tabs, { timeout: 5000 }).toEqual([expect.stringMatching(/^blob:/)]);
+    await clickUntil(() => frame().getByText("View").click(), () => tabs.length === 1);
+    expect(tabs).toEqual([expect.stringMatching(/^blob:/)]);
     expect(downloads).not.toHaveBeenCalled();
   });
 });

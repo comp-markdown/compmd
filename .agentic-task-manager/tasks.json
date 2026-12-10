@@ -4901,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T18:47:50Z",
+      "updated_at": "2026-12-10T18:47:54Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4985,7 +4985,9 @@
           "outcome": "lapsed",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-10T18:47:54Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
@@ -23737,13 +23739,13 @@
       "description": "`cargo make ci` fails at cargo-deny: `serde`, `serde_core` and `serde_derive` 1.0.229 were yanked from crates.io. `cargo update -p serde` moves the three to 1.0.230; `Cargo.lock` only, no crate's own requirements change.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "Cargo.lock"
       ],
       "created_at": "2026-12-10T18:47:49Z",
-      "updated_at": "2026-12-10T18:47:50Z",
+      "updated_at": "2026-12-10T18:47:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23755,7 +23757,24 @@
       "sprint": "Packs 5: embeds",
       "number": 654,
       "started_at": "2026-12-10T18:47:50Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "0d2b71bd32eb84d335a108191c46386d4970bcc6",
+      "code_reviews": [
+        {
+          "id": "01a26148-9af3-72eb-b0e7-cc0ef1f3ced1",
+          "ref": "CR-416"
+        }
+      ],
+      "review_requested_at": "2026-12-10T18:47:57Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-10T18:47:57Z",
+          "kind": "review",
+          "text": "CR-416: Cargo.lock: serde off its yanked 1.0.229",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
