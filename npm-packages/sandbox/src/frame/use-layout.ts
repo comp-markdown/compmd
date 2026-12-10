@@ -26,6 +26,19 @@ export const USE_FRAME_CSS = [
 ].join(" ");
 
 /**
+ * The use's box in `part`: its first element, or, in a wrapper with no box of its own (`display: contents`, as the
+ * renderer wraps the box of a use that prints its fallback), the wrapper's first.
+ *
+ * @example
+ * for (const drawn of useBoxIn(part)?.children ?? []) sizes.observe(drawn);
+ */
+export function useBoxIn(part: HTMLElement): Element | null {
+  let box = part.firstElementChild;
+  while (box && getComputedStyle(box).display === "contents") box = box.firstElementChild;
+  return box;
+}
+
+/**
  * The natural size of what `part` holds, laid out with no size from the frame, as CSS sizes content before it knows
  * its container: its height at `inside`, the width of the box's inside as the page last said (the frame's own width until it did),
  * then its width. Both in one task, so nothing is painted or observed in between, and neither depends on the frame's
@@ -36,7 +49,7 @@ export const USE_FRAME_CSS = [
  * const { width, height } = naturalSize(document.documentElement, part, 464);
  */
 export function naturalSize(root: HTMLElement, part: HTMLElement, inside?: number): { width: number; height: number } {
-  const target = part.firstElementChild ?? part;
+  const target = useBoxIn(part) ?? part;
   if (inside !== undefined) root.style.setProperty(INSIDE, `${String(inside)}px`);
   root.classList.add(NATURAL_HEIGHT);
   const height = target.getBoundingClientRect().height;

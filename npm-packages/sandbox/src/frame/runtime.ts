@@ -24,7 +24,7 @@ import { narrowed, networkPolicy } from "./narrow.ts";
 import { withSource } from "./source.ts";
 import { SizeReports } from "./size-reports.ts";
 import { reportUncaught } from "./uncaught.ts";
-import { naturalSize, USE_FRAME } from "./use-layout.ts";
+import { naturalSize, USE_FRAME, useBoxIn } from "./use-layout.ts";
 import { ParentExpansion } from "./parent-expansion.ts";
 
 /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
@@ -134,7 +134,7 @@ function reportSize(parent: FrameEnd): (inside?: number) => void {
   sizes.observe(body);
   // What the component drew, whose size may change with nothing added or removed (an image that loads).
   const watch = () => {
-    for (const drawn of part?.firstElementChild?.children ?? []) sizes.observe(drawn);
+    for (const drawn of (part && useBoxIn(part))?.children ?? []) sizes.observe(drawn);
     report(true);
   };
   new MutationObserver(watch).observe(body, { subtree: true, childList: true, attributes: true, characterData: true });

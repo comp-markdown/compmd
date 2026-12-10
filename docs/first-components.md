@@ -252,7 +252,7 @@ player in a frame only when the reader clicks it, so nothing reaches the provide
 
 | Provider | Share URL → player | Origin to allow | Player's `allow` | Facade |
 |---|---|---|---|---|
-| YouTube | `youtu.be/ID` → `https://www.youtube-nocookie.com/embed/ID` | `https://www.youtube-nocookie.com` | `accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share`, `allowfullscreen`, `referrerpolicy="strict-origin-when-cross-origin"` | its label, or the thumbnail `i.ytimg.com/vi/ID/hqdefault.jpg` (a request to Google, so only as the reader's choice) |
+| YouTube | `youtu.be/ID` → `https://www.youtube-nocookie.com/embed/ID` | `https://www.youtube-nocookie.com` | `accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share`, `allowfullscreen`, `referrerpolicy="strict-origin-when-cross-origin"` | its label; no thumbnail, which would be a request to Google before the click ([embeds](embeds.md), decision 5) |
 | Spotify | `open.spotify.com/{track,album,playlist,episode,show}/ID` → `https://open.spotify.com/embed/…/ID` | `https://open.spotify.com` | `autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture` | its label; 152 or 352 px tall |
 | Vimeo | `vimeo.com/ID` → `https://player.vimeo.com/video/ID?dnt=1` | `https://player.vimeo.com` | `autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share` | its label |
 | SoundCloud | a track's URL → `https://w.soundcloud.com/player/?url=…` | `https://w.soundcloud.com` | `autoplay; encrypted-media` | its label |

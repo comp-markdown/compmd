@@ -7,6 +7,7 @@ import type { ExpandedComponent, ExpandedInput, Mount } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
+import { PLAYER_SANDBOX } from "../src/player-frame.ts";
 import { allowed, denied, frames, hits, pause, tagged } from "./harness.ts";
 
 const runtimes: HostRuntime[] = [];
@@ -102,7 +103,8 @@ describe("a provider's page in a use's box", () => {
     const [player] = pages();
     expect({ src: player?.src, sandbox: player?.getAttribute("sandbox"), allow: player?.getAttribute("allow"), referrer: player?.getAttribute("referrerpolicy") }).toEqual({
       src: url,
-      sandbox: "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation",
+      // `allow-presentation` only where the browser knows it: Chrome does, WebKit doesn't.
+      sandbox: PLAYER_SANDBOX.filter((flag) => document.createElement("iframe").sandbox.supports(flag)).join(" "),
       allow: "fullscreen",
       referrer: "strict-origin-when-cross-origin",
     });

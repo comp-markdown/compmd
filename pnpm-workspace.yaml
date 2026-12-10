@@ -26,6 +26,7 @@ packages:
   - compmd-packs/embed
   - compmd-packs/embed-file
   - compmd-packs/embed-pdf
+  - compmd-packs/embed-youtube
   - compmd-packs/figure
   - compmd-packs/gallery
   - compmd-packs/graphviz

@@ -4,7 +4,8 @@
 // `autoplay` is never delegated.
 import type { ProviderPage } from "./provider-page.ts";
 
-const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation";
+/** The flags the frame gets, of those the browser knows: WebKit has no `allow-presentation`, and logs an error for it. */
+export const PLAYER_SANDBOX = ["allow-scripts", "allow-same-origin", "allow-popups", "allow-popups-to-escape-sandbox", "allow-presentation"] as const;
 
 /**
  * A frame of `page` for `document`, over the whole of the box it is put in, named `title` for assistive technology.
@@ -14,7 +15,7 @@ const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-es
  */
 export function playerFrame(document: Document, page: ProviderPage, title: string): HTMLIFrameElement {
   const iframe = document.createElement("iframe");
-  iframe.setAttribute("sandbox", SANDBOX);
+  iframe.sandbox.add(...PLAYER_SANDBOX.filter((flag) => iframe.sandbox.supports(flag)));
   iframe.setAttribute("allow", page.allow.join("; "));
   iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
   iframe.title = title;

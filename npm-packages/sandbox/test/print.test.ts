@@ -102,6 +102,16 @@ describe("on paper", () => {
     expect(box).not.toBe("none");
     expect(paper).toBe("none");
   });
+
+  it("on screen, the component's frame has its natural height, though its box is in the wrapper for paper", async () => {
+    const tall: HostComponent = { ...map, code: "export default function mount(target) { const map = target.appendChild(document.createElement('div')); map.style.height = '120px'; map.textContent = 'the map'; }" };
+    const { area, view } = open("host", [tall]);
+    view.render(page(mapUse));
+    await view.settled();
+    await vi.waitFor(() => {
+      expect(area.querySelector("iframe")?.getBoundingClientRect().height).toBe(120);
+    });
+  });
 });
 
 describe("view.print()", () => {

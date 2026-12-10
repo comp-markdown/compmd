@@ -5025,7 +5025,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a YouTube video from its share URL (`youtu.be/ID`), the player `https://www.youtube-nocookie.com/embed/ID` opened by the facade's play button, as YouTube's terms allow (III.F.3.b), saying it is YouTube's. Its thumbnail only as the reader's choice.\n\n## Do\nThe leaf, a demo, tests in Chrome and WebKit that nothing reaches YouTube before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5033,9 +5033,9 @@
         "compmd-packs/embed-youtube/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:03Z",
+      "updated_at": "2026-12-10T21:10:41Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "number": 333,
       "sprint_history": [
         {
@@ -5043,7 +5043,9 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "started_at": "2026-12-10T21:10:41Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dd80489563",
@@ -23954,14 +23956,14 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 1 and 2): alphaTab and its SoundFont as a library pack, `compmd-packs/guitar-player`, which `chord`, `chord-sheet` and `guitar-tab` import.\n\n## Do\n- `src/index.ts` re-exports `@coderline/alphatab` (1.9.0, its version the pack's) and Sonivox's bytes from alphaTab's package, so nothing is fetched.\n- A helper that makes alphaSynth on the frame's thread (`AlphaSynthScriptProcessorOutput`) with the SoundFont loaded, as decision 1 says.\n- `guitar-tab` imports alphaTab from it instead of bundling it; a new minor version.\n\n## Tests\n`guitar-tab`'s tests and page test unchanged and passing; a unit test that the helper makes a synth with the SoundFont loaded.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/guitar-player",
         "compmd-packs/guitar-tab"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T21:00:30Z",
+      "updated_at": "2026-12-10T21:10:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23973,7 +23975,24 @@
       "sprint": "Packs 5: embeds",
       "number": 656,
       "started_at": "2026-12-10T21:00:30Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "b4d83dab6020fdbb8489f5ce391520bfaf34817b",
+      "code_reviews": [
+        {
+          "id": "01a261cb-1e80-70d4-a0e0-b5cd1272660a",
+          "ref": "CR-421"
+        }
+      ],
+      "review_requested_at": "2026-12-10T21:10:31Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-10T21:10:31Z",
+          "kind": "review",
+          "text": "CR-421: guitar-player, a library pack of alphaTab's core and its SoundFont, which guitar-tab imports",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05efad6957c8",
