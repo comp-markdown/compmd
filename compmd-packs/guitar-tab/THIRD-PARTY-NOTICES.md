@@ -1,10 +1,9 @@
 # The guitar-tab pack's notices
 
-The pack's module (`dist/guitar-tab.js`) bundles [alphaTab](https://github.com/CoderLine/alphaTab) 1.9.0 (MPL-2.0),
-unmodified, which `dist/LICENSES.md` lists with its licence; its source is at
-[CoderLine/alphaTab](https://github.com/CoderLine/alphaTab/tree/v1.9.0) and in the npm package
-`@coderline/alphatab@1.9.0`. alphaTab's licence asks that the "♪ alphaTab.net" mark it draws under each score stay
-visible; the pack doesn't hide it. The module also holds the music font below.
+The pack draws with [alphaTab](https://github.com/CoderLine/alphaTab) 1.9.0 (MPL-2.0), which its module imports from
+the library pack `@comp-markdown/guitar-player` rather than bundling; that pack has alphaTab's notices. alphaTab's
+licence asks that the "♪ alphaTab.net" mark it draws under each score stay visible; the pack doesn't hide it. The
+module holds the music font below, from alphaTab's npm package, which `dist/LICENSES.md` lists with its licence.
 
 ## The music font
 

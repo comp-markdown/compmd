@@ -18,6 +18,7 @@
     "@comp-markdown/figure": "workspace:*",
     "@comp-markdown/gallery": "workspace:*",
     "@comp-markdown/graphviz": "workspace:*",
+    "@comp-markdown/guitar-player": "workspace:*",
     "@comp-markdown/guitar-tab": "workspace:*",
     "@comp-markdown/jq": "workspace:*",
     "@comp-markdown/link-card": "workspace:*",

@@ -2,9 +2,9 @@
 // from alphaTex, its `tex`, which the pack's ```alphatex renderer gives. alphaTab runs in the frame with its workers off,
 // which a strict frame doesn't allow, and its music font, Bravura, from the pack as a `blob:` URL, which it does. It
 // lays the score out at its box's width, and again when the width changes. Drawing only: playing needs a worker.
-// alphaTab's core, without its main entry, which only says how to start its worker and its audio worklet.
-import { AlphaTabApi, FontFileFormat, type json } from "@coderline/alphatab/core";
+// alphaTab's core comes from the library pack the guitar packs share; its music font is the pack's own.
 import bravura from "@coderline/alphatab/font/Bravura.woff2?inline";
+import { AlphaTabApi, FontFileFormat, type json } from "@comp-markdown/guitar-player";
 import { component, type Scheme } from "@compmd/pack/component";
 
 /** The params, as the signatures in `index.comp.md` declare them. */

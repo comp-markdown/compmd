@@ -1,6 +1,6 @@
 // The component's settings for alphaTab. The component itself is the browser test's (`test/page.test.ts`): alphaTab
 // refuses to start outside a browser, happy-dom among them.
-import { FontFileFormat } from "@coderline/alphatab/core";
+import { FontFileFormat } from "@comp-markdown/guitar-player";
 import { describe, expect, it } from "vitest";
 import { bytesOf, inkOf, linesOf, settingsOf } from "./guitar-tab.ts";
 

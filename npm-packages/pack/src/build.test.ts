@@ -102,6 +102,17 @@ describe("buildModules", () => {
     expect(notes).toEqual(["index.comp.md has no compmd-pack:generated comments, so its signature is yours: the build leaves it"]);
   });
 
+  it("inlines a SoundFont imported with `?inline` as a data: URL, as it does a font", async () => {
+    await write(dir, {
+      "package.json": { name: "@kit/synth", version: "0.1.0", compmd: "./index.comp.md", files: ["dist", "index.comp.md"] },
+      "index.comp.md": documentOf(["dist/synth.js"]),
+      "src/piano.sf3": "RIFF-sfbk",
+      "src/synth.ts": 'import piano from "./piano.sf3?inline";\nexport default () => piano;\n',
+    });
+    await buildModules(await readPack(dir), { logLevel: "silent" });
+    expect(readFileSync(join(dir, "dist/synth.js"), "utf8")).toContain(`;base64,${Buffer.from("RIFF-sfbk").toString("base64")}`);
+  });
+
   it("builds a library pack as one module, and takes its library's version", async () => {
     await write(dir, {
       "package.json": { name: "@kit/tiny", version: "0.0.0", compmd: { library: "dist/index.js" }, files: ["dist"] },

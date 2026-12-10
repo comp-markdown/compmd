@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@comp-markdown/chord-shapes": "workspace:*",
+    "@comp-markdown/guitar-player": "workspace:*",
     "@compmd/devtools": "workspace:*",
     "@compmd/processor": "workspace:*",
     "@compmd/registry": "workspace:*",

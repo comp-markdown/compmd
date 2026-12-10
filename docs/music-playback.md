@@ -68,7 +68,7 @@ Checked on 2026-12-09 for CR-413 c12, in guitar-tab's own strict frame on its te
 - **With the synth made on the frame's thread, it plays:** the SoundFont loaded from the pack's bytes, the player was ready at once, and `play()` from the reader's click played Greensleeves. 2.8 s in, it was at tick 4013, the beat cursor had moved from x = 110 to 249 and on to the second bar, and the notes playing were highlighted. Nothing was fetched and the frame's policy refused nothing.
 - **The techniques:** an alphaTex line with a bend, a slide, a hammer-on, vibrato, a strum down and up, a palm mute and a dead note was read with each on its note or beat. Its MIDI had 106 of alphaTab's per-note pitch-bend events, against 20 for Greensleeves, which has none: the bend, slide and vibrato are played.
 - **How Songsterr does it:** Songsterr doesn't publish its player's workings. Its app names a "Realistic Guitar Engine", and its help describes playback synthesized from the tab, a track per instrument and a mixer. That is what alphaTab's player is: a SoundFont synth driven by the score, with a cursor and a track per instrument. Songsterr's sound is its own samples. Ours would be Sonivox's, as alphaTab's own site plays.
-- Not checked: `.sf3` (smaller, Vorbis inside) against `.sf2`.
+- **`.sf3` against `.sf2`** (checked 2026-12-10 for CMD-656): alphaSynth loads either in 1 to 2 ms, since it reads the SoundFont's index at load and decodes each sample the first time it plays. The library holds `.sf3`, 0.98 MB against 1.35 MB. Still to hear, in the playing packs' page tests: that the first notes don't stutter while their samples decode.
 
 ## Gaps
 

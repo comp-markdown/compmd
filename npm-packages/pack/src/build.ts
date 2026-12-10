@@ -58,6 +58,12 @@ export interface ModuleOptions {
   svelte?: boolean;
 }
 
+/**
+ * Files a pack ships in its module that Vite doesn't know as assets: SoundFonts, which a pack that plays music imports
+ * with `?inline` (`sonivox.sf3?inline`), since a strict frame fetches nothing.
+ */
+export const EXTRA_ASSETS = ["**/*.sf2", "**/*.sf3"];
+
 /** Vite's configuration for one of the pack's modules. */
 export function moduleConfig(pack: Pack, module: Pack["modules"][number], options: ModuleOptions = {}): InlineConfig {
   const shared = Object.keys(pack.manifest.peerDependencies ?? {});
@@ -67,6 +73,7 @@ export function moduleConfig(pack: Pack, module: Pack["modules"][number], option
     root: pack.dir,
     plugins: options.svelte ? [svelte({ configFile: false, emitCss: false, compilerOptions: { css: "injected" } })] : [],
     logLevel: options.logLevel ?? "warn",
+    assetsInclude: EXTRA_ASSETS,
     // What is published, whatever NODE_ENV the build runs under (a test runner sets `test`): the production JSX, and
     // the production branches of the libraries it bundles, with no `process` left, which a frame doesn't have.
     mode: "production",

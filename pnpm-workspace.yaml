@@ -29,6 +29,7 @@ packages:
   - compmd-packs/figure
   - compmd-packs/gallery
   - compmd-packs/graphviz
+  - compmd-packs/guitar-player
   - compmd-packs/guitar-tab
   - compmd-packs/jq
   - compmd-packs/link-card

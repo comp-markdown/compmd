@@ -1,6 +1,8 @@
 # @comp-markdown/guitar-tab
 
-A [CompMD](https://compmd.dev/) pack that draws guitar tabs and scores in any document that imports it, with no support from the host: from a Guitar Pro file (versions 3 to 8) or a MusicXML file in the document's folder, and from ` ```alphatex ` blocks. It bundles [alphaTab](https://www.alphatab.net/) 1.9.0 and its music font, Bravura, as one module, which runs in the host's strict sandbox and fetches nothing.
+A [CompMD](https://compmd.dev/) pack that draws guitar tabs and scores in any document that imports it, with no support from the host: from a Guitar Pro file (versions 3 to 8) or a MusicXML file in the document's folder, and from ` ```alphatex ` blocks, with [alphaTab](https://www.alphatab.net/) 1.9.0, from the library pack [`@comp-markdown/guitar-player`](https://github.com/comp-markdown/compmd/blob/main/compmd-packs/guitar-player/README.md) that the guitar packs share. It bundles alphaTab's music font, Bravura, in its module, which runs in the host's strict sandbox and fetches nothing.
+
+A host offers the library to the frames: it installs `@comp-markdown/guitar-player` (npm installs it with the pack, as a peer dependency) and names it in its configuration's `libraries`. A host without it renders the scores' fallbacks, and reports why as W121.
 
 ## Use it in a document
 
@@ -34,11 +36,11 @@ alphaTab usually draws in a worker and loads its font by URL; a strict frame all
 
 ## Size
 
-`dist/guitar-tab.js` is 1.67 MB minified (measured 2026-12-07): alphaTab and Bravura, in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
+`dist/guitar-tab.js` is 420 KB minified (measured 2026-12-10): the component and Bravura, in one file, so a host can load it by URL or as text. alphaTab is the library's, 2.6 MB with its SoundFont. A host fetches each once per version, and only for documents that import the pack. `@compmd/registry`'s default size cap is 10 MB.
 
 ## Licences
 
-The pack is Apache 2.0. `dist/LICENSES.md` lists what its module bundles from npm: alphaTab (MPL-2.0), unmodified. Bravura is under the SIL Open Font License 1.1; `THIRD-PARTY-NOTICES.md` holds its copyright and licence, and says where alphaTab's source is and where the demo's songs come from.
+The pack is Apache 2.0. alphaTab (MPL-2.0) comes with the library, which has its notices; `dist/LICENSES.md` lists alphaTab's package, which Bravura comes from. Bravura is under the SIL Open Font License 1.1; `THIRD-PARTY-NOTICES.md` holds its copyright and licence, and says where the demo's songs come from.
 
 ## Try it
 
@@ -54,7 +56,8 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 ## Releases
 
-The pack has its own version; a new alphaTab is a new version of the pack. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
+The pack has its own version; a new alphaTab is a new version of the library. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **0.2.0:** alphaTab comes from the library pack `@comp-markdown/guitar-player`, which a host offers, and the module is a quarter of its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

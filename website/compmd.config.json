@@ -3,5 +3,5 @@
   "packs": {
     "./app": { "trust": "trusted", "ambient": true }
   },
-  "libraries": ["d3", "@comp-markdown/chord-shapes"]
+  "libraries": ["d3", "@comp-markdown/chord-shapes", "@comp-markdown/guitar-player"]
 }

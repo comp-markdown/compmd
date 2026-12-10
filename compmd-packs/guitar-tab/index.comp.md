@@ -5,7 +5,7 @@ md:
       names: [guitar-tab]
   export:
     pack: "@comp-markdown/guitar-tab"
-    version: "0.1.1"
+    version: "0.2.0"
     names: [guitar-tab, alphatex]
 ---
 

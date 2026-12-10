@@ -567,11 +567,32 @@ importers:
         specifier: 5.0.5
         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
 
+  compmd-packs/guitar-player:
+    devDependencies:
+      '@coderline/alphatab':
+        specifier: 1.9.0
+        version: 1.9.0
+      '@compmd/pack':
+        specifier: workspace:*
+        version: link:../../npm-packages/pack
+      happy-dom:
+        specifier: 21.0.3
+        version: 21.0.3
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+
   compmd-packs/guitar-tab:
     devDependencies:
       '@coderline/alphatab':
         specifier: 1.9.0
         version: 1.9.0
+      '@comp-markdown/guitar-player':
+        specifier: workspace:*
+        version: link:../guitar-player
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1834,6 +1855,9 @@ importers:
       '@comp-markdown/chord-shapes':
         specifier: workspace:*
         version: link:../compmd-packs/chord-shapes
+      '@comp-markdown/guitar-player':
+        specifier: workspace:*
+        version: link:../compmd-packs/guitar-player
       '@compmd/devtools':
         specifier: workspace:*
         version: link:../npm-packages/devtools
@@ -1955,6 +1979,9 @@ importers:
       '@comp-markdown/graphviz':
         specifier: workspace:*
         version: link:../../compmd-packs/graphviz
+      '@comp-markdown/guitar-player':
+        specifier: workspace:*
+        version: link:../../compmd-packs/guitar-player
       '@comp-markdown/guitar-tab':
         specifier: workspace:*
         version: link:../../compmd-packs/guitar-tab

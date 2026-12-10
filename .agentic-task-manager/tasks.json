@@ -4901,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T19:05:20Z",
+      "updated_at": "2026-12-10T21:06:15Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4973,12 +4973,23 @@
           "kind": "review",
           "text": "CR-417: Embeds: the host frames a provider's player on the reader's click (implementation)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:06:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-417 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-09T10:27:35Z",
           "to": "2026-12-09T21:48:20Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-10T19:05:20Z",
+          "to": "2026-12-10T21:06:06Z",
           "outcome": "approved"
         }
       ],
@@ -4999,7 +5010,8 @@
       "started_at": "2026-12-10T18:47:54Z",
       "started_by": "claude:310896f7",
       "review_requested_at": "2026-12-10T19:05:20Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-10T21:06:15Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
@@ -23685,13 +23697,16 @@
         "01a25195-7b7a-700e-a27a-b949858ea09f",
         "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
         "01a257d9-0c88-754d-a516-899e5b10906b",
-        "01a259ec-d528-70c8-8682-053992fa049e"
+        "01a259ec-d528-70c8-8682-053992fa049e",
+        "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+        "01a2615b-e20d-703e-bdd8-05efad6957c8",
+        "01a2615b-e20d-703e-bdd8-05ee1781848f"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-09T08:30:26Z",
+      "updated_at": "2026-12-10T21:06:49Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -23700,7 +23715,15 @@
       ],
       "sprint": "Packs 5: embeds",
       "with": "user",
-      "number": 651
+      "number": 651,
+      "notes": [
+        {
+          "at": "2026-12-10T20:10:58Z",
+          "kind": "note",
+          "text": "chord 0.2.0 (CMD-655) reads its voicings from the library pack @comp-markdown/chord-shapes 0.5.1, which must be on npm first: library packs' release is CMD-657.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a259ec-d528-70c8-8682-053992fa049e",
@@ -23717,11 +23740,12 @@
       "dependencies": [
         "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
         "01a1f870-9ad9-761a-afe5-57dbe40450cc",
-        "01a25f2d-16af-70c7-a248-bc2189c05d19"
+        "01a25f2d-16af-70c7-a248-bc2189c05d19",
+        "01a2615b-e20d-703e-bdd8-05ee1781848f"
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-10T08:58:42Z",
+      "updated_at": "2026-12-10T21:06:49Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23867,14 +23891,14 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 4): chords-db's shapes move out of `chord` into a library pack, `compmd-packs/chord-shapes`, which `chord` (and later `chord-sheet`) imports, so a document loads them once.\n\n## Do\n- `compmd-packs/chord-shapes`: `compmd: { library }`, `src/index.ts` re-exporting `@tombatossals/chords-db`, its version chords-db's (0.5.1).\n- `chord`: names it in `peerDependencies` and imports it instead of bundling chords-db; a new minor version.\n- The host's configuration in the packs' test pages and the website offers it where `chord` is.\n\n## Tests\n`chord`'s tests and page test unchanged and passing; `chord`'s module no longer holds chords-db (its size drops by about 480 KB).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/chord-shapes",
         "compmd-packs/chord"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T19:09:05Z",
+      "updated_at": "2026-12-10T21:06:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23886,7 +23910,38 @@
       "sprint": "Packs 5: embeds",
       "number": 655,
       "started_at": "2026-12-10T19:09:05Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "2fec0ab0da3574ebcd310a309afe3447ea23e95f",
+      "code_reviews": [
+        {
+          "id": "01a26194-9bd4-7437-8294-ffc54ce40c96",
+          "ref": "CR-419"
+        }
+      ],
+      "review_requested_at": "2026-12-10T20:10:58Z",
+      "notes": [
+        {
+          "at": "2026-12-10T20:10:58Z",
+          "kind": "review",
+          "text": "CR-419: chord-shapes, a library pack of chords-db's chords, which chord reads",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:06:19Z",
+          "kind": "note",
+          "text": "Approved: in CR-419 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T20:10:58Z",
+          "to": "2026-12-10T21:06:19Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T21:06:33Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05ee1781848f",
@@ -23899,14 +23954,14 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 1 and 2): alphaTab and its SoundFont as a library pack, `compmd-packs/guitar-player`, which `chord`, `chord-sheet` and `guitar-tab` import.\n\n## Do\n- `src/index.ts` re-exports `@coderline/alphatab` (1.9.0, its version the pack's) and Sonivox's bytes from alphaTab's package, so nothing is fetched.\n- A helper that makes alphaSynth on the frame's thread (`AlphaSynthScriptProcessorOutput`) with the SoundFont loaded, as decision 1 says.\n- `guitar-tab` imports alphaTab from it instead of bundling it; a new minor version.\n\n## Tests\n`guitar-tab`'s tests and page test unchanged and passing; a unit test that the helper makes a synth with the SoundFont loaded.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "compmd-packs/guitar-player",
         "compmd-packs/guitar-tab"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T21:00:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23916,7 +23971,9 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 656
+      "number": 656,
+      "started_at": "2026-12-10T21:00:30Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05efad6957c8",
@@ -23940,7 +23997,7 @@
         "docs/releases.md"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T21:06:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23950,7 +24007,15 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 657
+      "number": 657,
+      "notes": [
+        {
+          "at": "2026-12-10T21:06:49Z",
+          "kind": "note",
+          "text": "Types for pack authors: guitar-player (CMD-656) publishes index.d.ts, which re-exports @coderline/alphatab/core's types (the pack that imports it has alphatab as a devDependency) and is checked against src/index.ts by a test. chord-shapes publishes none; chord declares the module itself (src/chord-shapes.d.ts). Settle one way for library packs here, and say it in @compmd/pack's README.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05f0e68d8098",
@@ -24058,19 +24123,42 @@
       "description": "`@comp-markdown/guitar-tab` is in the pack index's listing (`compmd-index/listing.json`) but not in the live `packs.json`, so the Components page doesn't show it. The builder can't process its document: `F037 :25 file isn't a type`. `file` params came with spec draft 30, in CompMD 0.18.0, and the builder pins `@compmd/processor` and `@compmd/registry` at `^0.17.0`, which excludes 0.18.\n\n## Change\n\nIn the `compmd-index` submodule, `@compmd/processor` and `@compmd/registry` at `^0.18.0`, with its `package-lock.json`. The submodule is pushed before the commit here that points to it.\n\n## Checks\n\n- `node builder/check-main.ts` with a base listing without guitar-tab against the current one passes, and the entry lists `guitar-tab` (`src`, `tex`) and `alphatex`.\n- `npm test` in `compmd-index` passes.\n- After the index's next build, `https://index.compmd.dev/v1/packs.json` lists guitar-tab.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-index/package.json",
         "compmd-index/package-lock.json"
       ],
       "created_at": "2026-12-10T20:03:50Z",
-      "updated_at": "2026-12-10T20:03:52Z",
+      "updated_at": "2026-12-10T21:01:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 661,
       "started_at": "2026-12-10T20:03:52Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "cee65ecd3c81e5dfa847ffd3824df9e530dd0238",
+      "code_reviews": [
+        {
+          "id": "01a261c1-d5e5-75d6-811b-09ca5c341530",
+          "ref": "CR-420"
+        }
+      ],
+      "review_requested_at": "2026-12-10T21:00:22Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-10T21:00:22Z",
+          "kind": "review",
+          "text": "CR-420: The pack index's builder on CompMD 0.18.0, so guitar-tab is listed",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:01:28Z",
+          "kind": "note",
+          "text": "After the push (index a3cafa9) the Pages build passed, and the live names.json lists guitar-tab and alphatex under @comp-markdown/guitar-tab.",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
