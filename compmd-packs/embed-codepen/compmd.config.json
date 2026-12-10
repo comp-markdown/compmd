@@ -1,0 +1,1 @@
+{ "packs": { "./": { "trust": "permissive", "network": ["https://codepen.io"] } } }

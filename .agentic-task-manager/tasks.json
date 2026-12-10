@@ -5178,7 +5178,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a SoundCloud track from its URL, the player `https://w.soundcloud.com/player/?url=…`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches SoundCloud before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5186,7 +5186,7 @@
         "compmd-packs/embed-soundcloud/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:25:08Z",
+      "updated_at": "2026-12-10T21:26:00Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 336,
@@ -5198,7 +5198,24 @@
       ],
       "sprint": "Packs 5: embeds",
       "started_at": "2026-12-10T21:25:08Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "244c27e27cceb543717fd76f571170e3bcb8841e",
+      "code_reviews": [
+        {
+          "id": "01a261d9-4cf1-7766-8976-1aa82b9bb179",
+          "ref": "CR-425"
+        }
+      ],
+      "review_requested_at": "2026-12-10T21:26:00Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-10T21:26:00Z",
+          "kind": "review",
+          "text": "CR-425: embed-soundcloud, a SoundCloud track or playlist opened on the reader's click",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e0f4291c04",
@@ -5212,7 +5229,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a Bluesky post from its URL, `https://embed.bsky.app/embed/…`; the facade is the post's text, which the author quotes in the label.\n\n## Do\nThe leaf, a demo, tests that nothing reaches Bluesky before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5220,9 +5237,9 @@
         "compmd-packs/embed-bluesky/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:06Z",
+      "updated_at": "2026-12-10T21:26:17Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "number": 337,
       "sprint_history": [
         {
@@ -5230,7 +5247,13 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "waiting_on": "user",
+      "questions": [
+        "Bluesky's embed address needs the post author's DID, and the link people copy names a handle: resolving it asks Bluesky before the click. Accept only links that name a DID (bsky.app/profile/did:plc:.../post/...), or resolve the handle on the reader's click, inside the provider's page?",
+        "A post's height isn't known before it loads, and Bluesky's embed tells its parent its height by postMessage. Give the post a fixed height that scrolls, or let the host's page take a height from a provider's page (a new sandbox feature, and a channel from the provider into the host's page)?"
+      ],
+      "blocked_at": "2026-12-10T21:26:17Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e14d51322b",
@@ -5244,7 +5267,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): an X post from its URL, through `platform.twitter.com`; the facade is the post's text, which the author quotes in the label.\n\n## Do\nThe leaf, a demo, tests that nothing reaches X before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5252,9 +5275,9 @@
         "compmd-packs/embed-x/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:06Z",
+      "updated_at": "2026-12-10T21:26:17Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "number": 338,
       "sprint_history": [
         {
@@ -5262,7 +5285,12 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "waiting_on": "user",
+      "questions": [
+        "An X post's height isn't known before it loads, and X's embed (platform.twitter.com) tells its parent its height by postMessage, as Bluesky's does (CMD-337). Give the post a fixed height that scrolls, or let the host's page take a height from a provider's page (a new sandbox feature, and a channel from the provider into the host's page)?"
+      ],
+      "blocked_at": "2026-12-10T21:26:17Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e2c628e5b9",
@@ -5276,7 +5304,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a CodePen pen from `codepen.io/U/pen/S`, the player `https://codepen.io/U/embed/S?default-tab=result`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches CodePen before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5284,9 +5312,9 @@
         "compmd-packs/embed-codepen/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:07Z",
+      "updated_at": "2026-12-10T21:26:17Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "number": 339,
       "sprint_history": [
         {
@@ -5294,7 +5322,9 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "started_at": "2026-12-10T21:26:17Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef58a5a1477",
@@ -23767,11 +23797,12 @@
         "01a2615b-e20d-703e-bdd8-05ee1781848f",
         "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
         "01a1f870-9ad9-761a-afe5-57dd80489563",
-        "01a1f870-9ad9-761a-afe5-57dee26e5d59"
+        "01a1f870-9ad9-761a-afe5-57dee26e5d59",
+        "01a1f870-9ad9-761a-afe5-57dff706534a"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-10T21:24:22Z",
+      "updated_at": "2026-12-10T21:26:01Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [

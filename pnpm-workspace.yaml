@@ -24,6 +24,7 @@ packages:
   - compmd-packs/columns
   - compmd-packs/data-table
   - compmd-packs/embed
+  - compmd-packs/embed-codepen
   - compmd-packs/embed-file
   - compmd-packs/embed-pdf
   - compmd-packs/embed-soundcloud
