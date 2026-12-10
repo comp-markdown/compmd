@@ -56,6 +56,17 @@ export function fretsOf(chord: string): readonly number[] | undefined {
   }
 }
 
+/**
+ * `fretsOf` with a capo on fret `capo`: the shapes the song's chords are written for, played above it, so each string
+ * played sounds `capo` semitones higher, an open one at the capo.
+ *
+ * @example
+ * withCapoOn(2, fretsOf)("Em"); // [2, 4, 4, 2, 2, 2]: F#m, as Em with a capo on fret 2 sounds
+ */
+export function withCapoOn(capo: number, frets: typeof fretsOf): typeof fretsOf {
+  return (chord) => frets(chord)?.map((fret) => (fret < 0 ? fret : fret + capo));
+}
+
 /** Whether `song` has a chord to play. */
 const hasChords = (song: Song): boolean => song.parts.some((part) => part.lines.some((line) => (line.type === "lyrics" && line.runs.some((run) => run.chord !== undefined)) || (part.kind === "grid" && line.type === "verbatim")));
 
@@ -92,12 +103,12 @@ export default draw<Params>(({ code, transpose, play, sound, cursor, highlight }
       drawing.replaceChildren(controls, ...sheetOf(withCapo(song, capo), document).childNodes);
     });
     controls.append(menu);
-    // The chords sound as written, whichever capo the menu shows them for.
+    // The chords sound as written, with the song's own capo, whichever capo the menu shows them for.
     const metre = metreOf(song.time);
     const bars = barsOf(song, metre);
     if (play && bars.length > 0) {
       const reducedMotion = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      controls.append(playButton(songTex(bars, metre, tempoOf(song.tempo), sound, fretsOf), bars, new SheetCursor(drawing, !reducedMotion), signal));
+      controls.append(playButton(songTex(bars, metre, tempoOf(song.tempo), sound, withCapoOn(writtenCapo(song), fretsOf)), bars, new SheetCursor(drawing, !reducedMotion), signal));
       drawing.style.setProperty(CURSOR_PROPERTY, colourOf(cursor, scheme));
       drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(highlight, scheme));
     }

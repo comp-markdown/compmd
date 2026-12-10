@@ -2,7 +2,7 @@
 // how it fails on a song with a mistake.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it, vi } from "vitest";
-import component, { accentOf, colourOf, fretsOf, type Params } from "./chord-sheet.ts";
+import component, { accentOf, colourOf, fretsOf, type Params, withCapoOn } from "./chord-sheet.ts";
 
 // The synth runs in a page (test/page.test.ts); here the button is only drawn.
 vi.mock("./player.ts", () => ({ play: vi.fn() }));
@@ -161,5 +161,12 @@ describe("fretsOf", () => {
 
   it("gives nothing for a chord it can't find, whose bar rests", () => {
     expect(fretsOf("N.C.")).toBeUndefined();
+  });
+
+  it("plays a shape above the song's capo: each string played that many frets up, an open one at the capo", () => {
+    expect(withCapoOn(2, fretsOf)("Em")).toEqual([2, 4, 4, 2, 2, 2]);
+    expect(withCapoOn(3, fretsOf)("C")).toEqual([-1, 6, 5, 3, 4, 3]);
+    expect(withCapoOn(0, fretsOf)("Em")).toEqual(fretsOf("Em"));
+    expect(withCapoOn(2, fretsOf)("N.C.")).toBeUndefined();
   });
 });
