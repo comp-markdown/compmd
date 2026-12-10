@@ -74,6 +74,7 @@ Checked on 2026-12-09 for CR-413 c12, in guitar-tab's own strict frame on its te
 
 - `chord`'s dots light in two or three steps rather than string by string (decision 3): the synth reports in batches.
 - How alphaTab's strums and Sonivox's guitar sound, to hear in the packs' tests.
+- alphaTab reads a score without a tempo as 120, the same as one that says 120. `guitar-tab` (CMD-660) looks in the source for decision 6: alphaTex's `\tempo`, MusicXML's `<sound tempo>` or `<metronome>`; a Guitar Pro file always has one.
 
 ## Tests
 

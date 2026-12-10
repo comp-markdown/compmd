@@ -56,6 +56,26 @@ md:
 :: guitar-tab[The A minor pentatonic scale, up one octave and back] {src=./songs/pentatonic.musicxml}
 ````
 
+# Playing
+
+Each score's play button plays it, offline: a line follows the beat and the notes playing are marked. A score plays on its file's own instrument, at its own tempo, or 100 beats a minute without one. `sound` plays it on the piano or the guitar instead, and `cursor` and `highlight` colour the line and the notes, here on a ` ```alphatex ` block at `\tempo 80`.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/guitar-tab@0"
+      names: [alphatex]
+---
+
+```alphatex {sound=piano cursor="#d1242f" highlight="#d1242f" alt="An A minor arpeggio, up and down, on the piano"}
+\title "Arpeggio"
+\tempo 80
+.
+0.5.8 2.4 2.3 1.2 0.1 1.2 2.3 2.4 |
+```
+````
+
 # A block with a mistake
 
 Its text alternative shows instead, and the host reports what alphaTab found.

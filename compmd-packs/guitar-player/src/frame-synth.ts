@@ -1,6 +1,7 @@
 // alphaTab's synth, alphaSynth, made on the frame's thread: alphaTab makes it in a web worker, which a strict frame
 // can't start (docs/music-playback.md, decision 1). Its output is the Web Audio script processor, which alphaTab's core
-// exports, though its types leave it out.
+// exports, though its types leave it out. alphaSynth reads a SoundFont's index as it loads it, at once, so the synth
+// is made ready to play: alphaTab's own player asks for one that way (`createWorkerPlayer`), with nothing to wait for.
 import { synth } from "@coderline/alphatab/core";
 import { soundFont } from "./sound-font.ts";
 
@@ -11,26 +12,35 @@ type SynthExports = typeof synth & { AlphaSynthScriptProcessorOutput: new () => 
 const BUFFER_TIME = 500;
 
 /**
- * A synth on the frame's thread, its SoundFont loaded: it resolves once the synth can play a MIDI file it is given, and
- * rejects if alphaTab can't read the SoundFont. Its audio context starts suspended; `play()`, called in the reader's
- * click, resumes it, as browsers require.
+ * A synth on the frame's thread, its SoundFont loaded, ready to play a MIDI file it is given. Its audio context starts
+ * suspended; `play()`, called in the reader's click, resumes it, as browsers require.
+ *
+ * @throws Error when alphaTab can't read the SoundFont.
  *
  * @example
- * const player = await frameSynth();
+ * const player = frameSynth();
  * player.loadMidiFile(midi);
  * button.onclick = () => player.play();
  */
-export function frameSynth(): Promise<synth.AlphaSynth> {
+export function frameSynth(): synth.AlphaSynth {
   const output = new (synth as SynthExports).AlphaSynthScriptProcessorOutput();
   const player = new synth.AlphaSynth(output, BUFFER_TIME);
-  return new Promise<synth.AlphaSynth>((resolve, reject) => {
+  // What alphaSynth reported as it loaded, before `loadSoundFont` returns.
+  const report: { loaded: boolean; failure?: unknown } = { loaded: false };
+  const stops = [
     player.soundFontLoaded.on(() => {
-      resolve(player);
-    });
+      report.loaded = true;
+    }),
     player.soundFontLoadFailed.on((error) => {
-      player.destroy();
-      reject(error);
-    });
-    player.loadSoundFont(soundFont(), false);
-  });
+      report.failure = error;
+    }),
+  ];
+  player.loadSoundFont(soundFont(), false);
+  for (const stop of stops) stop();
+  const { loaded, failure } = report;
+  if (!loaded) {
+    player.destroy();
+    throw failure instanceof Error ? failure : new Error(`alphaTab couldn't read the SoundFont: ${String(failure)}`);
+  }
+  return player;
 }

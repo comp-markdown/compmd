@@ -1,7 +1,7 @@
 {
   "name": "@comp-markdown/guitar-tab",
-  "version": "0.2.0",
-  "description": "A CompMD pack that draws guitar tabs and scores from Guitar Pro files, MusicXML or ```alphatex blocks with alphaTab, in the host's strict sandbox.",
+  "version": "0.3.0",
+  "description": "A CompMD pack that draws guitar tabs and scores from Guitar Pro files, MusicXML or ```alphatex blocks with alphaTab, and plays them offline, in the host's strict sandbox.",
   "keywords": [
     "compmd",
     "compmd-pack",

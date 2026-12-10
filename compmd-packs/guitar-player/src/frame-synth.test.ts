@@ -25,7 +25,7 @@ afterEach(() => {
 describe("frameSynth", () => {
   it("makes alphaSynth on the frame's thread with Sonivox loaded, its audio waiting for the reader's click", async () => {
     const { frameSynth } = await import("./frame-synth.ts");
-    const player = await frameSynth();
+    const player = frameSynth();
     expect(player.isReady).toBe(true);
     // Ready for a MIDI file, not for playback, which needs one.
     expect(player.isReadyForPlayback).toBe(false);
@@ -36,6 +36,6 @@ describe("frameSynth", () => {
   it("refuses a SoundFont alphaTab can't read", async () => {
     vi.doMock("./sound-font.ts", () => ({ soundFont: () => new Uint8Array([1, 2, 3]) }));
     const { frameSynth } = await import("./frame-synth.ts");
-    await expect(frameSynth()).rejects.toBeInstanceOf(Error);
+    expect(() => frameSynth()).toThrow(Error);
   });
 });

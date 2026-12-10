@@ -27,12 +27,18 @@ md:
 - **A block** of ` ```alphatex ` is drawn as a tab, through `guitar-tab`; its `alt` is the score's text alternative. A reader without the pack sees the alphaTex.
 - **Colours and size** follow the page: the notes, the tab and the staves in the page's text colour, in light and dark, the score as wide as its box and laid out again when the box's width changes.
 - **A file or a block alphaTab can't read** shows the use's fallback text, and the host reports what alphaTab said as W118 (an editor shows it on the use); the score draws again once it is fixed.
-- **Drawing only:** nothing plays. alphaTab's player needs a worker and an audio worklet, which a strict frame doesn't allow.
+- **It plays:** a play button under each score plays it in the page, offline, with alphaTab's player and the library's SoundFont, Sonivox. While it plays, a line follows the beat, the bar is shaded faintly and the notes playing are marked in a blue; Stop, or the end, clears them. A Guitar Pro file plays its bends, slides, hammer-ons, vibrato, palm mutes and strums.
+  - **The instrument** is the file's own, each track's; `sound=piano` or `sound=guitar` plays every track on the acoustic grand piano or the steel-string guitar, the drums aside.
+  - **The tempo** is the file's own, or 100 beats a minute when it gives none: alphaTex without `\tempo`, MusicXML without a `<sound tempo>` or a `<metronome>`. alphaTab reads a score without a tempo as 120, so the pack looks in the source; a Guitar Pro file always has one.
+  - **The colours:** `cursor` for the line and `highlight` for the notes, CSS colours, as `music-abc`'s; a blue for the scheme without them.
+  - **On paper** the score prints without its button or cursor. For a reader who prefers reduced motion, the notes are marked without the moving line.
 - **The "♪ alphaTab.net" mark** alphaTab draws under each score stays: alphaTab's licence asks for it.
 
 ## How it runs in a strict frame
 
 alphaTab usually draws in a worker and loads its font by URL; a strict frame allows neither. The pack turns alphaTab's workers off and draws in the frame itself, and imports alphaTab's core, which leaves out the code that starts its worker. Bravura comes in the module, and the frame gives it to alphaTab as a `blob:` URL, which a strict frame's fonts may use.
+
+alphaTab's player makes its synth in a worker too. The pack replaces the one method that makes it (`api.uiFacade.createWorkerPlayer`) with the library's `frameSynth`, a synth on the frame's thread with its SoundFont loaded, then turns the player on. The method isn't documented as a place to hook: a version of alphaTab that changes it stops the playing, which the test page in Chrome and WebKit catches.
 
 ## Size
 
@@ -48,7 +54,7 @@ From the repository (`pnpm install` at its root first):
 
 ```sh
 pnpm --dir compmd-packs/guitar-tab dev     # the test page, demo.comp.md in host mode, each score in a strict frame, with a light and dark switch
-pnpm --dir compmd-packs/guitar-tab test    # the build, alphaTab's settings in happy-dom, and the test page in Chrome and WebKit
+pnpm --dir compmd-packs/guitar-tab test    # the build, alphaTab's settings and the score's sound and tempo, and the test page in Chrome and WebKit
 pnpm --dir compmd-packs/guitar-tab lint    # the type check
 ```
 
@@ -58,6 +64,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new alphaTab is a new version of the library. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **0.3.0:** the scores play, with alphaTab's player and cursor: `sound`, `cursor` and `highlight` params, and 100 beats a minute for a score without a tempo.
 - **0.2.0:** alphaTab comes from the library pack `@comp-markdown/guitar-player`, which a host offers, and the module is a quarter of its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

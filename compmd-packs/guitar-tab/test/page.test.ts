@@ -1,8 +1,9 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The alphaTex block, the Guitar Pro
 // file and the MusicXML file each draw, the files given by the host's page, with nothing refused (no worker, the font
-// from a `blob:` URL); the block with a mistake shows its alphaTex and is reported as W118; and the notes take the
-// page's colour scheme.
+// from a `blob:` URL); the block with a mistake shows its alphaTex and is reported as W118; the notes take the page's
+// colour scheme; the Guitar Pro file plays on alphaTab's player in the frame, its cursor following, which catches an
+// alphaTab that no longer takes the pack's synth; and paper shows no button or cursor.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -22,6 +23,7 @@ const LABELS = {
   warmUp: "An open E minor chord, then the six open strings, low E to high E",
   greensleeves: "Greensleeves, the first phrase, in A minor",
   pentatonic: "The A minor pentatonic scale, up one octave and back",
+  arpeggio: "An A minor arpeggio, up and down, on the piano",
 };
 
 /** `inkOf` in `src/guitar-tab.ts`: the notes' colour in each scheme. */
@@ -87,6 +89,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(problems).toEqual([]);
   });
 
+  it("takes a block's `cursor` and `highlight` through `alphatex`", async () => {
+    const drawing = (await frameWith(page, score(LABELS.arpeggio))).locator(".guitar-tab");
+    const colours = await drawing.evaluate((element) => [element.style.getPropertyValue("--guitar-tab-cursor"), element.style.getPropertyValue("--guitar-tab-highlight")]);
+    expect(colours).toEqual(["#d1242f", "#d1242f"]);
+  });
+
   it("shows the text alternative of a block with a mistake, and reports what alphaTab found as W118", async () => {
     const frame = await frameWith(page, "text=A tab with a mistake");
     expect(await frame.locator("svg").count()).toBe(0);
@@ -103,6 +111,54 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     } finally {
       await page.getByLabel("Colour scheme").selectOption("light");
       await expect.poll(fills, { timeout: 4_000 }).toContain(INK.light);
+    }
+  });
+
+  /** The frame drawing the score labelled `label`, and its play button. */
+  const player = async (label: string) => {
+    const frame = await frameWith(page, score(label));
+    return { frame, button: frame.locator(".guitar-tab-play") };
+  };
+
+  it("plays the Guitar Pro file on alphaTab's player in the frame, its cursor moving and its notes marked, until Stop clears them", async () => {
+    const { frame, button } = await player(LABELS.greensleeves);
+    await expect.poll(() => button.isEnabled(), { timeout: 8_000 }).toBe(true);
+    expect(await button.textContent()).toBe("▶ Play");
+    const beat = frame.locator(".at-cursor-beat");
+    const cursors = frame.locator(".at-cursors");
+    const marked = frame.locator(".at-highlight");
+    expect(await cursors.evaluate((element) => getComputedStyle(element).visibility)).toBe("hidden");
+    await button.click();
+    try {
+      await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+      expect(await button.textContent()).toBe("■ Stop");
+      await expect.poll(() => marked.count(), { timeout: 4_000 }).toBeGreaterThan(0);
+      expect(await cursors.evaluate((element) => getComputedStyle(element).visibility)).toBe("visible");
+      const at = await beat.evaluate((element) => element.getBoundingClientRect().left);
+      await expect.poll(() => beat.evaluate((element) => element.getBoundingClientRect().left), { timeout: 4_000 }).toBeGreaterThan(at);
+      expect(await marked.first().evaluate((element) => getComputedStyle(element).fill)).toBe("rgb(9, 105, 218)");
+    } finally {
+      await button.click();
+    }
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    expect(await button.textContent()).toBe("▶ Play");
+    const fills = await marked.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).fill));
+    expect(fills).not.toContain("rgb(9, 105, 218)");
+    expect(await cursors.evaluate((element) => getComputedStyle(element).visibility)).toBe("hidden");
+    expect(problems).toEqual([]);
+  });
+
+  it("prints the score without its button or cursor, and shows no moving line to a reader who prefers less motion", async () => {
+    const { frame, button } = await player(LABELS.greensleeves);
+    try {
+      await page.emulateMedia({ media: "print" });
+      expect(await button.isVisible()).toBe(false);
+      expect(await frame.locator(".at-cursors").evaluate((element) => getComputedStyle(element).display)).toBe("none");
+      await page.emulateMedia({ media: "screen", reducedMotion: "reduce" });
+      expect(await button.isVisible()).toBe(true);
+      expect(await frame.locator(".at-cursor-beat").evaluate((element) => getComputedStyle(element).display)).toBe("none");
+    } finally {
+      await page.emulateMedia({ media: "screen", reducedMotion: "no-preference" });
     }
   });
 });

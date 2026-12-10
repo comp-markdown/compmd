@@ -10,7 +10,7 @@ A [CompMD](https://compmd.dev/) library pack: [alphaTab](https://github.com/Code
 
 It adds two things to alphaTab's core:
 
-- **`frameSynth()`**, alphaTab's synth made on the frame's thread with the SoundFont loaded. alphaTab makes its synth in a web worker, which a strict frame can't start. The synth's audio waits for the reader: call its `play()` from their click.
+- **`frameSynth()`**, alphaTab's synth made on the frame's thread with the SoundFont loaded, ready at once. alphaTab makes its synth in a web worker, which a strict frame can't start. Give it to alphaTab's own player (`api.uiFacade.createWorkerPlayer = frameSynth`, then turn the player on), or play a MIDI file on it yourself. The synth's audio waits for the reader: call `play()` from their click.
 - **`soundFont()`**, the SoundFont's bytes, for a synth of your own.
 
 A host offers it to the frames in its configuration's `libraries`. It gives every pack in a document one version: the newest that every pack's range matches.
