@@ -2,10 +2,11 @@
 // how it fails on a song with a mistake.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it, vi } from "vitest";
-import component, { accentOf, colourOf, fretsOf, type Params, withCapoOn } from "./chord-sheet.ts";
+import component, { accentOf, colourOf, fretsOf, type Params } from "./chord-sheet.ts";
+import { midiOf } from "./player.ts";
 
-// The synth runs in a page (test/page.test.ts); here the button is only drawn.
-vi.mock("./player.ts", () => ({ play: vi.fn() }));
+// The synth runs in a page (test/page.test.ts); here the button is only drawn, and the alphaTex it would play read.
+vi.mock("./player.ts", () => ({ play: vi.fn(() => ({ stop: vi.fn(), ended: new Promise(() => undefined) })), midiOf: vi.fn() }));
 
 const SONG = `{title: Amazing Grace}
 {subtitle: John Newton, 1779}
@@ -84,6 +85,30 @@ describe("chord-sheet", () => {
     shown.destroy();
   });
 
+  it("plays the chords the menu shows, as they are named, so a capo the reader chooses is heard", async () => {
+    /** The alphaTex the button of `code`'s sheet plays, with the capo on fret `capo` chosen in its menu. */
+    const played = async (code: string, capo?: number) => {
+      const shown = drawing({ code, sound: "guitar" });
+      await shown.settled();
+      const select = shown.target.querySelector<HTMLSelectElement>(".chord-sheet-menu select");
+      if (select === null) throw new Error("no menu");
+      if (capo !== undefined) {
+        select.value = String(capo);
+        select.dispatchEvent(new Event("change"));
+      }
+      vi.mocked(midiOf).mockClear();
+      shown.target.querySelector<HTMLButtonElement>(".chord-sheet-play")?.click();
+      shown.destroy();
+      return vi.mocked(midiOf).mock.calls[0]?.[0];
+    };
+    const bFlat = "{key: Bb}\n[Bb]La [Eb]la [F]la";
+    const withCapoOne = await played(bFlat, 1);
+    expect(withCapoOne).toBe(await played("{key: A}\n[A]La [D]la [E]la"));
+    expect(withCapoOne).not.toBe(await played(bFlat));
+    // A song's own capo is a choice like any other: its chords play as written.
+    expect(await played("{key: A}\n{capo: 2}\n[A]La [D]la [E]la")).toBe(withCapoOne);
+  });
+
   it("names the song's own capo in its first choice, and offers no menu for a song without chords", async () => {
     const shown = drawing({});
     await shown.settled();
@@ -105,7 +130,7 @@ describe("chord-sheet", () => {
     shown.destroy();
   });
 
-  it("puts a play button beside the menu, which stays after a capo is chosen, and none on a song without chords", async () => {
+  it("puts a play button beside the menu, one still after a capo is chosen, and none on a song without chords", async () => {
     const shown = drawing({ code: "{key: Bb}\n[Bb]La [Eb]la" });
     await shown.settled();
     const button = shown.target.querySelector(".chord-sheet-controls .chord-sheet-play");
@@ -114,7 +139,9 @@ describe("chord-sheet", () => {
     if (select === null) throw new Error("no menu");
     select.value = "1";
     select.dispatchEvent(new Event("change"));
-    expect(shown.target.querySelector(".chord-sheet-play")).toBe(button);
+    // A new button, for the chords now shown.
+    expect(shown.target.querySelectorAll(".chord-sheet-controls .chord-sheet-play")).toHaveLength(1);
+    expect(shown.target.querySelector(".chord-sheet-play")?.textContent).toBe("▶ Play");
     shown.destroy();
     const words = drawing({ code: "No chords here" });
     await words.settled();
@@ -161,12 +188,4 @@ describe("fretsOf", () => {
 
   it("gives nothing for a chord it can't find, whose bar rests", () => {
     expect(fretsOf("N.C.")).toBeUndefined();
-  });
-
-  it("plays a shape above the song's capo: each string played that many frets up, an open one at the capo", () => {
-    expect(withCapoOn(2, fretsOf)("Em")).toEqual([2, 4, 4, 2, 2, 2]);
-    expect(withCapoOn(3, fretsOf)("C")).toEqual([-1, 6, 5, 3, 4, 3]);
-    expect(withCapoOn(0, fretsOf)("Em")).toEqual(fretsOf("Em"));
-    expect(withCapoOn(2, fretsOf)("N.C.")).toBeUndefined();
-  });
-});
+  });});

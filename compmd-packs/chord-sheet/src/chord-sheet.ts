@@ -5,7 +5,7 @@
 // reads as a chord sheet too.
 import { chordNamed } from "@comp-markdown/chord-shapes";
 import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
-import { metreOf } from "./bar-beats.ts";
+import { type Metre, metreOf } from "./bar-beats.ts";
 import { easyCapo, withCapo, writtenCapo } from "./capo.ts";
 import { chordMenu, MENU_CSS } from "./chord-menu.ts";
 import { PLAY_CLASS, playButton } from "./play-button.ts";
@@ -57,14 +57,12 @@ export function fretsOf(chord: string): readonly number[] | undefined {
 }
 
 /**
- * `fretsOf` with a capo on fret `capo`: the shapes the song's chords are written for, played above it, so each string
- * played sounds `capo` semitones higher, an open one at the capo.
- *
- * @example
- * withCapoOn(2, fretsOf)("Em"); // [2, 4, 4, 2, 2, 2]: F#m, as Em with a capo on fret 2 sounds
+ * The button that plays the chords the sheet shows for the capo on fret `capo`, as they are named: a capo the reader
+ * chooses is heard, the song lower by its frets.
  */
-export function withCapoOn(capo: number, frets: typeof fretsOf): typeof fretsOf {
-  return (chord) => frets(chord)?.map((fret) => (fret < 0 ? fret : fret + capo));
+function playButtonFor(song: Song, capo: number, metre: Metre, sound: Sound, cursor: SheetCursor, signal: AbortSignal): HTMLButtonElement {
+  const bars = barsOf(withCapo(song, capo), metre);
+  return playButton(songTex(bars, metre, tempoOf(song.tempo), sound, fretsOf), bars, cursor, signal);
 }
 
 /** Whether `song` has a chord to play. */
@@ -99,16 +97,26 @@ export default draw<Params>(({ code, transpose, play, sound, cursor, highlight }
   if (hasChords(song)) {
     const controls = document.createElement("div");
     controls.className = `${SHEET}-controls`;
+    const metre = metreOf(song.time);
+    const sheetCursor = new SheetCursor(drawing, !globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // A choice in the menu stops the button it replaces.
+    let replaced = new AbortController();
+    const buttonFor = (capo: number) => {
+      replaced.abort();
+      replaced = new AbortController();
+      return playButtonFor(song, capo, metre, sound, sheetCursor, AbortSignal.any([signal, replaced.signal]));
+    };
+    let button = play && barsOf(song, metre).length > 0 ? buttonFor(writtenCapo(song)) : undefined;
     const menu = chordMenu(document, { written: writtenCapo(song), easy: easyCapo(song) }, (capo) => {
       drawing.replaceChildren(controls, ...sheetOf(withCapo(song, capo), document).childNodes);
+      if (button === undefined) return;
+      const next = buttonFor(capo);
+      button.replaceWith(next);
+      button = next;
     });
     controls.append(menu);
-    // The chords sound as written, with the song's own capo, whichever capo the menu shows them for.
-    const metre = metreOf(song.time);
-    const bars = barsOf(song, metre);
-    if (play && bars.length > 0) {
-      const reducedMotion = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      controls.append(playButton(songTex(bars, metre, tempoOf(song.tempo), sound, withCapoOn(writtenCapo(song), fretsOf)), bars, new SheetCursor(drawing, !reducedMotion), signal));
+    if (button !== undefined) {
+      controls.append(button);
       drawing.style.setProperty(CURSOR_PROPERTY, colourOf(cursor, scheme));
       drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(highlight, scheme));
     }

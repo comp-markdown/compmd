@@ -95,7 +95,7 @@ Re[Em]member [G]me to one who lives [D]there,
 
 # With a capo
 
-A song in a key whose chords are hard on a guitar: B♭ needs barre chords. Choose *Easy* in the menu for the capo whose chords are open ones, here the capo on fret 1 with A, D and E7, or any capo from 1 to 7; the song sounds the same.
+A song in a key whose chords are hard on a guitar: B♭ needs barre chords. Choose *Easy* in the menu for the capo whose chords are open ones, here the capo on fret 1 with A, D and E7, or any capo from 1 to 7. The play button plays the chords shown: with the capo on fret 1, A, D and E7, a semitone lower.
 
 ````compmd {render=both}
 ---
@@ -119,28 +119,6 @@ md:
 ```
 ````
 
-A song can be written for a capo: `{capo: 2}` here, its chords the G and D7 shapes a guitarist plays with the capo on fret 2. It plays as the guitarist sounds, two frets up, in A.
-
-````compmd {render=both}
----
-md:
-  import:
-    - from: "@comp-markdown/chord-sheet@0"
-      names: [chord-sheet]
----
-
-```chordpro {sound=guitar alt="Down in the Valley, in A with a capo on fret 2, played on the guitar"}
-{title: Down in the Valley}
-{subtitle: Traditional}
-{key: A}
-{capo: 2}
-{time: 3/4}
-{tempo: 120}
-
-[G]Down in the valley, the valley so [D7]low,
-Hang your head over, hear the wind [G]blow.
-```
-````
 
 # Playing
 
