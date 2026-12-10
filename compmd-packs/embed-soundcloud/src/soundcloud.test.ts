@@ -1,5 +1,5 @@
-// SoundCloud's links, its player and its sizes, and the component asking for the player only on the reader's click.
-// The host's side (the click in the box, the origin, the player's frame) is in the browser tests, `test/page.test.ts`.
+// SoundCloud's links, its player and its sizes, and the component asking for the player as it draws. The host's side
+// (the origin, the player's frame) is in the browser tests, `test/page.test.ts`.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
 import component from "./embed-soundcloud.ts";
@@ -37,11 +37,9 @@ describe("playerOf and sizeOf", () => {
 });
 
 describe("embed-soundcloud", () => {
-  it("shows the label and SoundCloud's name, and asks for the player on the reader's click only, without autoplay", () => {
+  it("shows the label and SoundCloud's name, and asks for the player as it draws, without autoplay", () => {
     const mounted = mountForTest(component, { params: { url: "https://soundcloud.com/forss/flickermood" }, fallback: "Flickermood, Forss" });
     expect(mounted.target.textContent).toBe("Flickermood, ForssSoundCloudPlay");
-    expect(mounted.frames).toEqual([]);
-    mounted.target.querySelector("button")?.click();
     expect(mounted.frames).toEqual([{ url: "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fforss%2Fflickermood", allow: ["encrypted-media"] }]);
     expect(soundcloud.allow).not.toContain("autoplay");
     mounted.destroy();

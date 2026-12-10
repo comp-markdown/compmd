@@ -21,7 +21,7 @@ import { messageOf } from "../message-of.ts";
 import { MountSet } from "../mount-set.ts";
 import { codeFor, Mounts } from "../mounts.ts";
 import { OriginRequests } from "../origin-requests.ts";
-import { providerPageOf } from "../provider-page.ts";
+import { confirmablePageOf, providerPageOf } from "../provider-page.ts";
 import { readerClickIn } from "../reader-click-in.ts";
 import { RefusedStyles, type RefusedStyle } from "../refused-styles.ts";
 import type { Observer } from "../observer.ts";
@@ -567,13 +567,17 @@ export class HostRuntime {
       expand: (on) => {
         if (readerClickIn(frame.iframe)) expand(on);
       },
-      // A permissive use's page, of an origin its pack is given, framed in its box; any other ask, a strict use's
-      // included, shows the host's notice with the use's fallback (docs/embeds.md, decisions 2 and 6; T15 to T17).
+      // A permissive use's page, of an origin its pack is given, framed in its box as soon as it asks: the host chose
+      // that by giving the pack the origin. A strict use's `https:` page waits for the reader to confirm it, its full
+      // address shown, on the host's own button. Any other ask shows the host's notice with the use's fallback, only on
+      // the reader's click in the box, so no component fills its box with the notice (docs/embeds.md, decisions 2 and
+      // 6; T15 to T17).
       frame: (url, allow) => {
-        if (!readerClickIn(frame.iframe)) return;
         const page = permissive ? providerPageOf(url, permissive.network, allow) : undefined;
+        const confirmable = permissive ? undefined : confirmablePageOf(url, allow);
         if (page) frame.showPage(page);
-        else frame.showRefusal();
+        else if (confirmable) frame.confirmPage(confirmable);
+        else if (readerClickIn(frame.iframe)) frame.showRefusal();
       },
       allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },

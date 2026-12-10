@@ -1,6 +1,6 @@
 # @comp-markdown/embed-youtube
 
-A [CompMD](https://compmd.dev/) pack: `embed-youtube`, a YouTube video from its share link. It shows a facade, the author's label, YouTube's name and a **Play** button, at the player's size. Nothing reaches YouTube until the reader clicks it; then the host opens YouTube's player, from `www.youtube-nocookie.com`, in its place, and the reader presses the player's own button to play. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md).
+A [CompMD](https://compmd.dev/) pack: `embed-youtube`, a YouTube video from its share link. The host opens YouTube's player, from `www.youtube-nocookie.com`, in its box, and the reader presses the player's own button to play. A host that makes the pack permissive opens it as the page draws; another asks the reader first, showing the player's address. Until then the box shows a facade: the author's label, YouTube's name and a **Play** button, at the player's size. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md).
 
 ## Use it in a document
 
@@ -18,18 +18,19 @@ md:
 - **`url`** is the share link YouTube's **Share** button copies, `https://youtu.be/…`, with `?t=` for the second it starts at; or a watch page's address, `https://www.youtube.com/watch?v=…`. Another address shows the fallback, and the host reports why.
 - **Its fallback is the link**, with the video's title: what a reader without the pack, a plain Markdown reader, a host that renders it in a frame of its own, and paper get. On paper it always prints the link, the player open or not.
 - **Its size** is the player's, 16:9, as wide as the column up to 40rem; `max-width` and `width` change it.
-- **No autoplay:** the click opens the player, and the reader plays it. The host never lets a player start on its own.
-- **Nothing of YouTube's before the click:** no title, thumbnail or script, so YouTube hears of no reader who didn't choose to watch.
+- **Its controls** are a diagram's: zoom, and **Expand**, which shows the player over the whole window, Escape putting it back. `{controls=expand}` keeps only Expand, and `{controls=false}` takes them away.
+- **No autoplay:** the player opens ready, and the reader plays it. The host never lets a player start on its own.
+- **Nothing of YouTube's from the pack:** no title, thumbnail or script. The host decides when YouTube hears of the reader, as its player opens.
 
 ## A host offers it
 
-The player is another origin's page, so a host opens it only for a pack it makes permissive and gives that origin (`compmd.config.json`):
+The player is another origin's page. A host that makes the pack permissive and gives it that origin (`compmd.config.json`) opens the player as the page draws, so YouTube sees every reader of the page:
 
 ```json
 { "packs": { "@comp-markdown/embed-youtube": { "trust": "permissive", "network": ["https://www.youtube-nocookie.com"] } } }
 ```
 
-The host's page then frames the player in the use's box on the reader's click there, with YouTube's own origin and the features a player uses, never `autoplay`. A host that doesn't, the pack left strict, shows its notice and the link on the click instead.
+A host that leaves the pack strict, as it is by default, asks the reader first, in the box: the player's full address and an **Open** button, which opens it. Either way the host's page frames the player with YouTube's own origin and the features a player uses, never `autoplay`.
 
 ## Size
 
@@ -49,7 +50,7 @@ pnpm --dir compmd-packs/embed-youtube test    # the build, the component in happ
 pnpm --dir compmd-packs/embed-youtube lint    # the type check
 ```
 
-The page tests stand in for YouTube: they record every request to Google's addresses, check none goes out before the click, and answer the player's own.
+The page tests stand in for YouTube: they record every request to Google's addresses, check only the players' go out, and answer the player's own.
 
 ## Releases
 

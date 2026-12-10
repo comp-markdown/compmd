@@ -5,7 +5,7 @@ md:
       names: [embed-soundcloud]
 ---
 
-Each example of `embed-soundcloud` shows its source, then what it draws. Nothing reaches SoundCloud until you click **Play**; then SoundCloud's player opens in its place, and its own button plays.
+Each example of `embed-soundcloud` shows its source, then what it draws. The pack is permissive here, with SoundCloud's player's origin, so the player opens as the page draws, and its own button plays.
 
 # A track
 

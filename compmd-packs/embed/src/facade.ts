@@ -1,5 +1,5 @@
 // The facade (docs/embeds.md, decision 5): what the author wrote, the provider's name and a button, at the player's
-// size. Nothing of the provider's is fetched or imitated before the reader's click: no title, thumbnail or logo.
+// size. Nothing of the provider's is fetched or imitated: no title, thumbnail or logo.
 import type { PlayerSize, Provider } from "./provider.ts";
 
 /** The classes the facade's parts have, for a pack's tests and print styles. */

@@ -1,6 +1,6 @@
-// The embed component in happy-dom, through the host contract as the renderer runs it: the facade, the ask on the
-// reader's click and only then, and an address the provider doesn't play. The host's side of `frame` (the click in the
-// box, the origin, the player's frame) is the sandbox's, tested in its browser tests.
+// The embed component in happy-dom, through the host contract as the renderer runs it: the facade, the ask as it draws
+// and on the button, and an address the provider doesn't play. The host's side of `frame` (the origin, the reader's
+// confirmation, the player's frame) is the sandbox's, tested in its browser tests.
 import { mountForTest } from "@compmd/pack/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { CLASSES, embed, type Provider } from "./embed.ts";
@@ -41,11 +41,12 @@ describe("embed", () => {
     expect(target.querySelector<HTMLElement>(`.${CLASSES.facade}`)?.style.aspectRatio).toBe("16 / 9");
   });
 
-  it("asks for the player only on the reader's click, with the provider's features", () => {
+  it("asks for the player as it draws, and again on the reader's click, with the provider's features", () => {
     const mounted = shown("https://share.example/abc");
-    expect(mounted.frames).toEqual([]);
+    const player = { url: "https://player.example/embed/abc", allow: ["fullscreen", "encrypted-media"] };
+    expect(mounted.frames).toEqual([player]);
     button(mounted.target)?.click();
-    expect(mounted.frames).toEqual([{ url: "https://player.example/embed/abc", allow: ["fullscreen", "encrypted-media"] }]);
+    expect(mounted.frames).toEqual([player, player]);
   });
 
   it("takes a fixed height for a player of one", () => {
@@ -70,8 +71,8 @@ describe("embed", () => {
     expect(mounted.failures).toEqual(["Example Video doesn't play https://elsewhere.example/abc"]);
     expect(mounted.target.textContent).toBe("The talk");
     expect(button(mounted.target)).toBeNull();
+    expect(mounted.frames).toEqual([]);
     mounted.update({ url: "https://share.example/def" });
-    button(mounted.target)?.click();
     expect(mounted.frames).toEqual([{ url: "https://player.example/embed/def", allow: ["fullscreen", "encrypted-media"] }]);
   });
 
@@ -79,6 +80,10 @@ describe("embed", () => {
     const mounted = shown("https://share.example/abc");
     mounted.update({ url: "https://share.example/xyz" });
     button(mounted.target)?.click();
-    expect(mounted.frames.map((frame) => frame.url)).toEqual(["https://player.example/embed/xyz"]);
+    expect(mounted.frames.map((frame) => frame.url)).toEqual([
+      "https://player.example/embed/abc",
+      "https://player.example/embed/xyz",
+      "https://player.example/embed/xyz",
+    ]);
   });
 });

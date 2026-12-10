@@ -1,6 +1,6 @@
-// A provider's page in a use's box (spec §7.4, `frame`; docs/embeds.md, T15 to T20): the host's page frames it for a
-// permissive use, of an origin its pack is given, on the reader's click, with the provider's own origin and no
-// autoplay; the component shows again when its use changes.
+// A provider's page in a use's box (spec §7.4, `frame`; docs/embeds.md, T15 to T20): the host's page frames it at once
+// for a permissive use, of an origin its pack is given, and for a strict use once the reader confirms it, with the
+// provider's own origin and no autoplay; the component shows again when its use changes.
 
 import type { HostComponent } from "@compmd/processor";
 import type { ExpandedComponent, ExpandedInput, Mount } from "@compmd/render";
@@ -154,24 +154,51 @@ describe("a provider's page in a use's box", () => {
     expect(await hits(denied, tag)).toEqual([]);
   });
 
-  it("isn't framed, and shows no notice, when the component asks with no reader's click (T16)", async () => {
+  it("is framed for a permissive use as soon as it asks, with no reader's click: the host gave the pack the origin", async () => {
     const tag = tagged();
-    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
-    await pause(500);
-    expect(pages()).toEqual([]);
+    const url = `${allowed}${tag}/embed`;
+    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, [], true));
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
+    expect(pages()[0]?.src).toBe(url);
     expect(notice()).toBeNull();
-    expect(await hits(allowed, tag)).toEqual([]);
+    await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
   });
 
-  it("isn't framed for a strict use, even on the reader's click: the host's notice shows (T17)", async () => {
-    const tag = tagged();
-    const { refused, pages } = await mounted({ level: "strict" }, playerCode(`${allowed}${tag}/embed`, []));
+  it("is framed for a strict use only once the reader confirms it on the host's button, its full address shown (T17)", async () => {
+    // Only an `https:` page is confirmed, and the tests' server is `http:`: the page's frame is checked, not its load.
+    const url = `https://player.invalid/${tagged()}/embed?carried=what-it-was-given`;
+    const { area, pages } = await mounted({ level: "strict" }, playerCode(url, ["fullscreen", "autoplay"], true));
+    const question = () => area.querySelector(".compmd-page-confirmation");
+    await expect.poll(question, { timeout: 5000 }).not.toBeNull();
+    expect(question()?.querySelector("code")?.textContent).toBe(url);
+    expect(question()?.textContent).toContain("A talk");
+    await pause(300);
+    expect(pages()).toEqual([]);
+    const open = question()?.querySelector("button");
+    if (!open) throw new Error("the question has no button");
+    await page.elementLocator(open).click();
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
+    expect({ src: pages()[0]?.src, allow: pages()[0]?.getAttribute("allow") }).toEqual({ src: url, allow: "fullscreen" });
+    expect(question()).toBeNull();
+  });
+
+  it("isn't framed for a strict use whose component clicks the host's button itself: only the reader's click opens it", async () => {
+    const url = `https://player.invalid/${tagged()}/embed`;
+    const { area, pages } = await mounted({ level: "strict" }, playerCode(url, [], true));
+    await expect.poll(() => area.querySelector(".compmd-page-confirmation button"), { timeout: 5000 }).not.toBeNull();
+    area.querySelector<HTMLButtonElement>(".compmd-page-confirmation button")?.click();
+    await pause(300);
+    expect(pages()).toEqual([]);
+  });
+
+  it("isn't framed for a strict use's address that isn't https: the host's notice shows on the reader's click", async () => {
+    const { area, refused, pages } = await mounted({ level: "strict" }, playerCode("http://player.example/embed", []));
     await refused();
     expect(pages()).toEqual([]);
-    expect(await hits(allowed, tag)).toEqual([]);
+    expect(area.querySelector(".compmd-page-confirmation")).toBeNull();
   });
 
-  it("isn't framed when the component asks after a click elsewhere on the page, not in its box (T16)", async () => {
+  it("shows no notice for an ask it refuses with no reader's click in the box, after a click elsewhere either", async () => {
     const tag = tagged();
     const text = document.body.appendChild(document.createElement("p"));
     text.textContent = "Some of the host's text";
@@ -179,15 +206,15 @@ describe("a provider's page in a use's box", () => {
     text.remove();
     // The page has the reader's click, as an ask in the next moments finds it, but not in the use's frame.
     expect(navigator.userActivation.isActive).toBe(true);
-    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
+    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${denied}${tag}/embed`, [], true));
     await pause(500);
     expect(pages()).toEqual([]);
     expect(notice()).toBeNull();
-    expect(await hits(allowed, tag)).toEqual([]);
+    expect(await hits(denied, tag)).toEqual([]);
   });
 
   it("puts the component back when the use changes after a notice", async () => {
-    const { component, refused, notice, use } = await mounted({ level: "strict" }, playerCode(`${allowed}${tagged()}/embed`, []));
+    const { component, refused, notice, use } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${denied}${tagged()}/embed`, []));
     await refused();
     use.update(video("Another talk"), inputs());
     expect(notice()).toBeNull();

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 662,
+    "next_number": 663,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -5025,7 +5025,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a YouTube video from its share URL (`youtu.be/ID`), the player `https://www.youtube-nocookie.com/embed/ID` opened by the facade's play button, as YouTube's terms allow (III.F.3.b), saying it is YouTube's. Its thumbnail only as the reader's choice.\n\n## Do\nThe leaf, a demo, tests in Chrome and WebKit that nothing reaches YouTube before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5033,7 +5033,7 @@
         "compmd-packs/embed-youtube/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:20:10Z",
+      "updated_at": "2026-12-10T21:42:19Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 333,
@@ -5054,15 +5054,29 @@
         }
       ],
       "review_requested_at": "2026-12-10T21:20:10Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-10T21:20:10Z",
           "kind": "review",
           "text": "CR-422: embed-youtube, a YouTube video opened on the reader's click, and a use that prints its fallback sized to its box",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:42:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-422 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T21:20:10Z",
+          "to": "2026-12-10T21:42:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T21:42:19Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dd80489563",
@@ -5076,7 +5090,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a Spotify track, album, playlist, episode or show from its URL, the player `https://open.spotify.com/embed/…`, 152 or 352 px tall, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches Spotify before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5084,7 +5098,7 @@
         "compmd-packs/embed-spotify/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:22:53Z",
+      "updated_at": "2026-12-10T21:44:27Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 334,
@@ -5105,15 +5119,29 @@
         }
       ],
       "review_requested_at": "2026-12-10T21:22:53Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-10T21:22:53Z",
           "kind": "review",
           "text": "CR-423: embed-spotify, a Spotify track, album, playlist, episode or show opened on the reader's click",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:44:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-423 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T21:22:53Z",
+          "to": "2026-12-10T21:44:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T21:44:27Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dee26e5d59",
@@ -5135,9 +5163,9 @@
         "compmd-packs/embed-vimeo/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:24:22Z",
+      "updated_at": "2026-12-10T21:51:52Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:310896f7",
+      "updated_by": "Hakan Serce",
       "number": 335,
       "sprint_history": [
         {
@@ -5156,15 +5184,22 @@
         }
       ],
       "review_requested_at": "2026-12-10T21:24:22Z",
-      "review_state": "waiting",
+      "review_state": "changes_requested",
       "notes": [
         {
           "at": "2026-12-10T21:24:22Z",
           "kind": "review",
           "text": "CR-424: embed-vimeo, a Vimeo video opened on the reader's click, asked not to track the reader",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:51:52Z",
+          "kind": "rejection",
+          "text": "CR-424 round 1: 1 open comment",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-10T21:51:52Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dff706534a",
@@ -5178,7 +5213,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a SoundCloud track from its URL, the player `https://w.soundcloud.com/player/?url=…`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches SoundCloud before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5186,7 +5221,7 @@
         "compmd-packs/embed-soundcloud/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:26:00Z",
+      "updated_at": "2026-12-10T21:55:18Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 336,
@@ -5207,15 +5242,29 @@
         }
       ],
       "review_requested_at": "2026-12-10T21:26:00Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-10T21:26:00Z",
           "kind": "review",
           "text": "CR-425: embed-soundcloud, a SoundCloud track or playlist opened on the reader's click",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:54:45Z",
+          "kind": "note",
+          "text": "Approved: in CR-425 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T21:26:00Z",
+          "to": "2026-12-10T21:54:45Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T21:55:18Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e0f4291c04",
@@ -5304,7 +5353,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a CodePen pen from `codepen.io/U/pen/S`, the player `https://codepen.io/U/embed/S?default-tab=result`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches CodePen before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5312,7 +5361,7 @@
         "compmd-packs/embed-codepen/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:26:17Z",
+      "updated_at": "2026-12-10T22:09:35Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 339,
@@ -5324,7 +5373,38 @@
       ],
       "sprint": "Packs 5: embeds",
       "started_at": "2026-12-10T21:26:17Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "dfb5f43624ab0aee3080ff10a10b3dbb8eb3c2df",
+      "code_reviews": [
+        {
+          "id": "01a261db-27aa-773a-85e0-444985ba4d05",
+          "ref": "CR-426"
+        }
+      ],
+      "review_requested_at": "2026-12-10T21:28:02Z",
+      "notes": [
+        {
+          "at": "2026-12-10T21:28:02Z",
+          "kind": "review",
+          "text": "CR-426: embed-codepen, a CodePen pen's result opened on the reader's click",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T22:08:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-426 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T21:28:02Z",
+          "to": "2026-12-10T22:08:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T22:09:35Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef58a5a1477",
@@ -22329,15 +22409,16 @@
       "description": "Asked for by the maintainer on 2026-12-07. A web page shown in place, from its own address, loaded only once the reader allows its site, as remote images are (spec §15, *Privacy*). A link to the page stays the fallback.\n\nIts frame is close to the provider embeds' (CMD-332); how a component names a destination is being settled with CMD-330's question, together with file and PDF embeds. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a25198-6033-71b1-b6f2-3444a3fd50dd",
         "01a251a6-c3e1-7510-a646-ff7d0929479c",
-        "01a1f870-9ad9-761a-afe5-57dbe40450cc"
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc",
+        "01a261f3-455d-72ce-984c-42177d654b42"
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-10T21:20:36Z",
+      "updated_at": "2026-12-10T21:54:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22354,13 +22435,21 @@
           "kind": "note",
           "text": "Settled with the maintainer on 2026-12-10 (CMD-332, docs/embeds.md decision 9): a strict or permissive component gets its url param's address with no question about its site; the reader's click in its box, which opens the frame through frame(), is the consent. Only a trusted component still gets the address after the reader allows the site. So embed-page, as a permissive pack, shows its page on the click, and only for origins its pack is given; a page of any site needs a design of its own here.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T21:54:26Z",
+          "kind": "answer",
+          "text": "embed-page: (A) only sites the host lists for the pack, as the provider embeds, nothing new in the threat model, or (B) any https page, the reader's click on a facade naming its site as consent, the host framing the use's declared url param itself (never an address the component gives, so a pack can't put data in it), a change to spec 7.4 and 15 and a new threat: a page of any site in the document's box, such as a login form that looks like the host's? → Option B, decided 2026-12-10: any https page. A permissive use opens it as it draws, for its listed origins. A strict use gets the host's confirmation naming the site, framing only the use's own url param (CMD-662).",
+          "by": "claude:310896f7"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "embed-page: (A) only sites the host lists for the pack, as the provider embeds, nothing new in the threat model, or (B) any https page, the reader's click on a facade naming its site as consent, the host framing the use's declared url param itself (never an address the component gives, so a pack can't put data in it), a change to spec 7.4 and 15 and a new threat: a page of any site in the document's box, such as a login form that looks like the host's?"
-      ],
-      "blocked_at": "2026-12-10T21:20:36Z"
+      "blocks": [
+        {
+          "from": "2026-12-10T21:20:36Z",
+          "to": "2026-12-10T21:54:26Z",
+          "on": "user"
+        }
+      ]
     },
     {
       "id": "01a25198-6033-71b1-b6f2-3444a3fd50dd",
@@ -23798,11 +23887,13 @@
         "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
         "01a1f870-9ad9-761a-afe5-57dd80489563",
         "01a1f870-9ad9-761a-afe5-57dee26e5d59",
-        "01a1f870-9ad9-761a-afe5-57dff706534a"
+        "01a1f870-9ad9-761a-afe5-57dff706534a",
+        "01a1f870-9ad9-761a-afe5-57e2c628e5b9",
+        "01a261f3-455d-72ce-984c-42177d654b42"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-10T21:26:01Z",
+      "updated_at": "2026-12-10T22:06:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23840,11 +23931,12 @@
         "01a1f870-9ad9-761a-afe5-57dbe40450cc",
         "01a25f2d-16af-70c7-a248-bc2189c05d19",
         "01a2615b-e20d-703e-bdd8-05ee1781848f",
-        "01a1f870-9ad9-761a-afe5-57dc2e07c59f"
+        "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
+        "01a261f3-455d-72ce-984c-42177d654b42"
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-10T21:20:10Z",
+      "updated_at": "2026-12-10T22:06:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24272,6 +24364,63 @@
           "at": "2026-12-10T21:01:28Z",
           "kind": "note",
           "text": "After the push (index a3cafa9) the Pages build passed, and the live names.json lists guitar-tab and alphatex under @comp-markdown/guitar-tab.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a261f3-455d-72ce-984c-42177d654b42",
+      "name": "Embeds: a permissive page opens as it draws, a strict one on the host's confirmation",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "security",
+        "component"
+      ],
+      "description": "Decided with the maintainer on 2026-12-10, replacing [embeds](docs/embeds.md) decisions 2 and 6. An embed that waits for a click before it draws isn't what most hosts want.\n\n## Decisions\n- **Permissive (and trusted):** `frame(url, allow)` opens the page as the component asks, with no reader's click, still only for an origin the configuration lists for the pack (`network`), still without `autoplay` (decision 4). The embed packs ask as they draw: no facade where the use is permissive. The host chose this by making the pack permissive and listing the origin: every reader who opens the page is seen by the provider.\n- **Strict:** the host's page shows its own confirmation in the box, naming the page's site; the page opens on the reader's click on the host's button, which no pack can skip or style. The host frames only the use's declared `url` param, the address the author wrote, never one the component gives, so nothing a strict component computes leaves by the click. The host's `origins` can allow a site ahead, as for remote images (spec §15, *Privacy*).\n- Settles CMD-630 (embed-page) as option B, with the host's confirmation for a strict use.\n\n## Do\n1. The design: [embeds](docs/embeds.md) decisions 2, 4, 6, 9, the threat model (T15 to T17 rewritten, the strict use's address), what was checked.\n2. The spec: §7.4 `frame`, §15, with the changelog; the configuration reference if it changes.\n3. `@compmd/sandbox`: the host's page opening a permissive page at once and a strict use's on its confirmation; browser tests in Chrome and WebKit, the old click tests replaced.\n4. `compmd-packs/embed` and the five embed packs: ask at draw; their READMEs, demos and page tests (no request before the confirmation for a strict use; the page at once for a permissive one).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc"
+      ],
+      "files": [
+        "docs/embeds.md",
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/sandbox/src/host/runtime.ts",
+        "compmd-packs/embed/",
+        "npm-packages/sandbox/src/page-confirmation.ts",
+        "npm-packages/sandbox/src/provider-page.ts",
+        "npm-packages/sandbox/src/use.ts",
+        "docs/sandbox-protocol.md"
+      ],
+      "created_at": "2026-12-10T21:54:22Z",
+      "updated_at": "2026-12-10T22:11:09Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T21:54:22Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 662,
+      "started_at": "2026-12-10T21:55:34Z",
+      "started_by": "claude:310896f7",
+      "notes": [
+        {
+          "at": "2026-12-10T21:58:14Z",
+          "kind": "note",
+          "text": "Decided 2026-12-10, replacing the strict rule above: the url param can't be framed as written (youtu.be is not the player's page). A strict use's confirmation is the host's, in the box, and shows the full address the component asks for, as for its links (spec 15 rule 4), https only. The host's origins setting allowing a site never skips showing the address.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T22:11:09Z",
+          "kind": "note",
+          "text": "Added at the maintainer's ask (2026-12-10): each embed's signature fence says controls, so its box has a diagram's zoom and expand. Expand shows the open player over the window, Escape puts it back, tested in each pack's page tests in Chrome and WebKit. Design decision 12.",
           "by": "claude:310896f7"
         }
       ]

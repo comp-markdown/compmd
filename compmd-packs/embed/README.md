@@ -24,4 +24,4 @@ Its signature declares the address as a `url` param, says `print: fallback`, and
 :: embed-youtube[[Talk: CompMD in ten minutes](https://youtu.be/M7lc1UVf-VE)]{url="https://youtu.be/M7lc1UVf-VE"}
 ```
 
-The facade shows the author's label, the provider's name and the button, at the player's size, and fetches nothing. The button asks the host for the player with `frame` (spec §7.4), which the host opens only for a permissive use given the player's origin, on the reader's click in the box.
+The facade shows the author's label, the provider's name and the button, at the player's size, and fetches nothing. The component asks the host for the player with `frame` (spec §7.4) as it draws, and the button asks again. The host opens the player at once for a permissive use given the player's origin, and for a strict one once the reader confirms it.

@@ -9,6 +9,7 @@ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { placeFrame } from "./frame-placement.ts";
 import { framedNode } from "./framed-node.ts";
 import { networkPolicy } from "./frame/narrow.ts";
+import { pageConfirmation } from "./page-confirmation.ts";
 import { pageRefusedNotice } from "./page-refused.ts";
 import { playerFrame } from "./player-frame.ts";
 import type { ProviderPage } from "./provider-page.ts";
@@ -108,6 +109,11 @@ export interface UseFrame {
    * the use or its code changes, as `showPage` does. Nothing without a fallback.
    */
   showRefusal(): void;
+  /**
+   * Shows the host's question about `page`, with its full address, in place of the component's frame, and `page` once
+   * the reader confirms it on the host's own button; both go, as `showPage`'s page does, when the use or its code changes.
+   */
+  confirmPage(page: ProviderPage): void;
   destroy(): void;
 }
 
@@ -401,6 +407,13 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     },
     showRefusal: () => {
       if (options.fallback) cover(pageRefusedNotice(document, options.fallback));
+    },
+    confirmPage: (next) => {
+      cover(
+        pageConfirmation(document, next.url, options.fallback, () => {
+          cover(playerFrame(document, next, iframe.title));
+        }),
+      );
     },
     destroy: () => {
       closePage();

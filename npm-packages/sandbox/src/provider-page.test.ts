@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { providerPageOf } from "./provider-page.ts";
+import { confirmablePageOf, providerPageOf } from "./provider-page.ts";
 
 const NETWORK = ["https://www.youtube-nocookie.com", "https://open.spotify.com/"];
 
@@ -30,5 +30,17 @@ describe("providerPageOf", () => {
 
   it("keeps only the features a player uses, each once, and never autoplay (T20)", () => {
     expect(providerPageOf("https://www.youtube-nocookie.com/embed/abc", NETWORK, ["autoplay", "fullscreen", "camera", "fullscreen", "encrypted-media", "geolocation"])?.allow).toEqual(["fullscreen", "encrypted-media"]);
+  });
+});
+
+describe("confirmablePageOf", () => {
+  it("takes any https address, resolved, with only the features a player uses", () => {
+    expect(confirmablePageOf("https://player.example/embed/abc?t=10", ["autoplay", "fullscreen"])).toEqual({ url: "https://player.example/embed/abc?t=10", allow: ["fullscreen"] });
+  });
+
+  it("refuses an address that isn't https", () => {
+    for (const url of ["http://player.example/embed/abc", "javascript:alert(1)", "data:text/html,<p>hi</p>", "/embed/abc", ""]) {
+      expect(confirmablePageOf(url, []), url).toBeUndefined();
+    }
   });
 });

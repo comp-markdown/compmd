@@ -1,6 +1,7 @@
 // The embeds' shared part (docs/embeds.md, decision 10), which each provider's pack bundles: its component, made from
-// the provider. It draws the facade, and on the reader's click asks the host for the player (`frame`, spec §7.4), which
-// the host opens in the box only for a permissive use given the player's origin (decision 2).
+// the provider. It draws the facade and asks the host for the player as it draws (`frame`, spec §7.4), which the host
+// opens over it at once for a permissive use given the player's origin (decision 2); the facade's button asks again,
+// for a host that shows its notice on the reader's click.
 import { component, type Mount } from "@compmd/pack/component";
 import { facade } from "./facade.ts";
 import type { Provider } from "./provider.ts";
@@ -30,11 +31,11 @@ export function embed(provider: Provider): Mount {
       }
       const label = context.fallback.text.trim() || url;
       const size = typeof provider.size === "function" ? provider.size(url) : provider.size;
-      target.replaceChildren(
-        facade(target.ownerDocument, provider, size, label, () => {
-          context.frame(player, provider.allow);
-        }),
-      );
+      const ask = () => {
+        context.frame(player, provider.allow);
+      };
+      target.replaceChildren(facade(target.ownerDocument, provider, size, label, ask));
+      ask();
     };
     draw(context.params);
     return { update: draw };

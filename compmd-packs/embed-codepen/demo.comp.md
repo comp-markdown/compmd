@@ -5,7 +5,7 @@ md:
       names: [embed-codepen]
 ---
 
-Each example of `embed-codepen` shows its source, then what it draws. Nothing reaches CodePen until you click **Run**; then the pen opens in its place, showing its result.
+Each example of `embed-codepen` shows its source, then what it draws. The pack is permissive here, with CodePen's origin, so each pen opens as the page draws, showing its result.
 
 # A pen
 

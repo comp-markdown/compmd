@@ -1,5 +1,5 @@
-// Vimeo's links and player, and the component asking for the player only on the reader's click. The host's side (the
-// click in the box, the origin, the player's frame) is in the browser tests, `test/page.test.ts`.
+// Vimeo's links and player, and the component asking for the player as it draws. The host's side (the origin, the
+// player's frame) is in the browser tests, `test/page.test.ts`.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
 import component from "./embed-vimeo.ts";
@@ -34,11 +34,9 @@ describe("playerOf", () => {
 });
 
 describe("embed-vimeo", () => {
-  it("shows the label and Vimeo's name, and asks for the player on the reader's click only, without autoplay", () => {
+  it("shows the label and Vimeo's name, and asks for the player as it draws, without autoplay", () => {
     const mounted = mountForTest(component, { params: { url: "https://vimeo.com/76979871" }, fallback: "The film" });
     expect(mounted.target.textContent).toBe("The filmVimeoPlay");
-    expect(mounted.frames).toEqual([]);
-    mounted.target.querySelector("button")?.click();
     expect(mounted.frames).toEqual([{ url: "https://player.vimeo.com/video/76979871?dnt=1", allow: vimeo.allow }]);
     expect(vimeo.allow).not.toContain("autoplay");
     mounted.destroy();

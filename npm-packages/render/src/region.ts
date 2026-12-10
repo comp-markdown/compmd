@@ -109,7 +109,7 @@ export interface SurfaceOptions {
   /**
    * Shows the page at `url` in a use's box, from the component's `frame` (spec §7.4), with the features `allow` names:
    * a sandbox's frame of one use asks the page around it, which decides whether the component's pack may frame that
-   * address, and only on a reader's click. Without `openFrame`, `frame` does nothing.
+   * address, or asks the reader. Without `openFrame`, `frame` does nothing.
    */
   openFrame?(url: string, allow: readonly string[]): void;
   /**

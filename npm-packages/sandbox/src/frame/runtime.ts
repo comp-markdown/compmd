@@ -390,8 +390,8 @@ function start(port: MessagePort): void {
         parent.open(param, how);
       },
       expansion,
-      // A use frame's components ask the parent for a page in the use's box; only the host's page frames one, and only
-      // for a permissive use (docs/embeds.md, decision 2).
+      // A use frame's components ask the parent for a page in the use's box; only the host's page frames one, at once for
+      // a permissive use and on the reader's confirmation for a strict one (docs/embeds.md, decision 2).
       openFrame: (url, allow) => {
         parent.frame(url, allow);
       },

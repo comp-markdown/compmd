@@ -5,7 +5,7 @@ md:
       names: [embed-spotify]
 ---
 
-Each example of `embed-spotify` shows its source, then what it draws. Nothing reaches Spotify until you click **Play**; then Spotify's player opens in its place, and its own button plays.
+Each example of `embed-spotify` shows its source, then what it draws. The pack is permissive here, with Spotify's player's origin, so the player opens as the page draws, and its own button plays.
 
 # A song
 

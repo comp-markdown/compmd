@@ -5,7 +5,7 @@ md:
       names: [embed-vimeo]
 ---
 
-Each example of `embed-vimeo` shows its source, then what it draws. Nothing reaches Vimeo until you click **Play**; then Vimeo's player opens in its place, and its own button plays the video.
+Each example of `embed-vimeo` shows its source, then what it draws. The pack is permissive here, with Vimeo's player's origin, so the player opens as the page draws, and its own button plays the video.
 
 # A video
 

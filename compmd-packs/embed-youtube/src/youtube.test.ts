@@ -1,5 +1,5 @@
-// YouTube's links and player, and the component asking for the player only on the reader's click. The host's side
-// (the click in the box, the origin, the player's frame) is in the browser tests, `test/page.test.ts`.
+// YouTube's links and player, and the component asking for the player as it draws. The host's side (the origin, the
+// player's frame) is in the browser tests, `test/page.test.ts`.
 import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
 import component from "./embed-youtube.ts";
@@ -45,11 +45,9 @@ describe("playerOf", () => {
 });
 
 describe("embed-youtube", () => {
-  it("shows the label and YouTube's name, and asks for the player on the reader's click only, without autoplay", () => {
+  it("shows the label and YouTube's name, and asks for the player as it draws, without autoplay", () => {
     const mounted = mountForTest(component, { params: { url: "https://youtu.be/M7lc1UVf-VE" }, fallback: "The talk" });
     expect(mounted.target.textContent).toBe("The talkYouTubePlay");
-    expect(mounted.frames).toEqual([]);
-    mounted.target.querySelector("button")?.click();
     expect(mounted.frames).toEqual([{ url: "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE", allow: youtube.allow }]);
     expect(youtube.allow).not.toContain("autoplay");
     mounted.destroy();

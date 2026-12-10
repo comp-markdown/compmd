@@ -1,11 +1,11 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, the pack permissive
 // with YouTube's player's origin (`compmd.config.json`), in Chrome and WebKit. Every request to Google is recorded and
-// none goes out: nothing reaches YouTube before the reader's click on Play, and that click opens the player, a page
-// this test stands in for, from the host's page, without autoplay. On paper each use prints its fallback, the link.
+// none goes out: the host's page opens each player, a page this test stands in for, as the page draws, without
+// autoplay. On paper each use prints its fallback, the link.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn } from "@compmd/pack/test-page";
-import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
+import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -35,19 +35,6 @@ afterAll(async () => {
   await server.close();
 });
 
-/** The frame whose content matches `selector`, once there is one. */
-async function frameWith(page: Page, selector: string): Promise<Frame> {
-  const deadline = Date.now() + 8_000;
-  while (Date.now() < deadline) {
-    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
-    await page.waitForTimeout(50);
-  }
-  throw new Error(`No frame has ${selector} after 8 s`);
-}
-
-/** The Play button of the video labelled `label`. */
-const play = (label: string) => `button[aria-label="Play: ${label}, YouTube"]`;
-
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
@@ -65,7 +52,6 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page = await context.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
-    for (const label of LABELS) await frameWith(page, play(label));
   });
 
   afterAll(async () => {
@@ -74,29 +60,32 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   const players = (page: Page) => page.locator('iframe[src^="https://www.youtube-nocookie.com/"]');
 
-  it("shows each facade whole, at the player's 16:9", async () => {
-    const [first = ""] = LABELS;
-    const frame = page.locator("iframe").first();
-    await expect.poll(async () => (await frame.boundingBox())?.height ?? 0).toBeGreaterThan(100);
-    const box = await frame.boundingBox();
-    expect(Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 16 / 9)).toBeLessThan(0.02);
-    expect(await (await frameWith(page, play(first))).locator(play(first)).isVisible()).toBe(true);
-  });
-
-  it("reaches nothing of Google's before the reader's click, and opens the player on it, without autoplay", async () => {
-    await page.waitForTimeout(500);
-    expect(google).toEqual([]);
-    expect(await players(page).count()).toBe(0);
-    const [first = ""] = LABELS;
-    await (await frameWith(page, play(first))).locator(play(first)).click();
-    await expect.poll(() => players(page).count()).toBe(1);
+  it("opens each video's player as the page draws, with no reader's click, without autoplay", async () => {
+    await expect.poll(() => players(page).count()).toBe(LABELS.length);
     const player = players(page).first();
     expect(await player.getAttribute("src")).toBe(PLAYER);
     expect(await player.getAttribute("allow")).not.toMatch(/autoplay/);
     expect(await player.getAttribute("allow")).toMatch(/fullscreen/);
-    await expect.poll(() => google).toEqual([PLAYER]);
+    await expect.poll(() => google.toSorted()).toEqual([PLAYER, `${PLAYER}?start=30`]);
     expect(await player.contentFrame().locator("#player").textContent()).toBe("The player");
     expect(problems).toEqual([]);
+  });
+
+  it("shows each player whole, at its 16:9", async () => {
+    const box = await players(page).first().boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(100);
+    expect(Math.abs((box?.width ?? 0) / (box?.height ?? 1) - 16 / 9)).toBeLessThan(0.02);
+  });
+
+  it("has the box's controls, and shows the open player over the window with Expand, back with Escape", async () => {
+    const [first = ""] = LABELS;
+    const player = players(page).first();
+    const before = await player.boundingBox();
+    await page.getByRole("button", { name: `Expand ${first}` }).click();
+    await expect.poll(async () => (await player.boundingBox())?.width ?? 0).toBeGreaterThan((before?.width ?? 0) * 1.5);
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => Math.round((await player.boundingBox())?.width ?? 0)).toBe(Math.round(before?.width ?? 0));
+    expect(await page.getByRole("button", { name: `Zoom in on ${first}` }).count()).toBe(1);
   });
 
   it("prints each use's fallback, the link, never the facade or the player", async () => {

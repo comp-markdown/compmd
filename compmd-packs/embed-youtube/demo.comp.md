@@ -5,7 +5,7 @@ md:
       names: [embed-youtube]
 ---
 
-Each example of `embed-youtube` shows its source, then what it draws. Nothing reaches YouTube until you click **Play**; then YouTube's player opens in its place, and its own button plays the video.
+Each example of `embed-youtube` shows its source, then what it draws. The pack is permissive here, with YouTube's player's origin, so the player opens as the page draws, and its own button plays the video.
 
 # A video
 
