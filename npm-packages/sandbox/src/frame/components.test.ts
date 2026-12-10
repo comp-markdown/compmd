@@ -35,7 +35,7 @@ function setup(observer?: Observer, log: string[] = []) {
 function context(n: number): MountContext {
   const fallback = document.createElement("span");
   fallback.textContent = "fallback";
-  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: () => undefined, expand: () => undefined, expanded: false };
+  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: () => undefined, expand: () => undefined, expanded: false, frame: () => undefined };
 }
 
 describe("Components", () => {

@@ -72,6 +72,11 @@ export interface ComponentOptions {
    * the box shows over its own window, on a reader's click.
    */
   expansion?: ExpansionHost | undefined;
+  /**
+   * Shows the page at an address in the use's box when its component asks (`context.frame`), with the features it
+   * names; without it, `frame` does nothing.
+   */
+  frame?: ((url: string, allow: readonly string[]) => void) | undefined;
 }
 
 /** The next use's id in this window. */
@@ -230,6 +235,9 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       else (expansion ??= new ComponentExpansion(element, tell)).ask(on);
     },
     expanded: false,
+    frame: (url, allow = []) => {
+      if (!destroyed) options.frame?.(url, allow);
+    },
     ...(options.host === undefined ? {} : { host: options.host }),
   };
   const runUpdate = () => {

@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { providerPageOf } from "./provider-page.ts";
+
+const NETWORK = ["https://www.youtube-nocookie.com", "https://open.spotify.com/"];
+
+describe("providerPageOf", () => {
+  it("takes an address of one of the pack's origins, resolved", () => {
+    expect(providerPageOf("https://www.youtube-nocookie.com/embed/abc?start=10", NETWORK, [])).toEqual({ url: "https://www.youtube-nocookie.com/embed/abc?start=10", allow: [] });
+    expect(providerPageOf("https://open.spotify.com/embed/track/1", NETWORK, [])?.url).toBe("https://open.spotify.com/embed/track/1");
+  });
+
+  it("refuses an address of any other origin, one that only looks like it, and one that isn't a web page's (T15)", () => {
+    for (const url of [
+      "https://www.youtube.com/embed/abc",
+      "https://www.youtube-nocookie.com.evil.example/embed/abc",
+      "http://www.youtube-nocookie.com/embed/abc",
+      "https://www.youtube-nocookie.com:8443/embed/abc",
+      "javascript:alert(1)",
+      "data:text/html,<p>hi</p>",
+      "/embed/abc",
+      "",
+    ]) {
+      expect(providerPageOf(url, NETWORK, []), url).toBeUndefined();
+    }
+  });
+
+  it("refuses every address for a pack given no origins", () => {
+    expect(providerPageOf("https://www.youtube-nocookie.com/embed/abc", [], [])).toBeUndefined();
+  });
+
+  it("keeps only the features a player uses, each once, and never autoplay (T20)", () => {
+    expect(providerPageOf("https://www.youtube-nocookie.com/embed/abc", NETWORK, ["autoplay", "fullscreen", "camera", "fullscreen", "encrypted-media", "geolocation"])?.allow).toEqual(["fullscreen", "encrypted-media"]);
+  });
+});

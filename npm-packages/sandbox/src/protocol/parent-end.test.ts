@@ -517,4 +517,29 @@ describe("the parent's end (connectChild)", () => {
     expect(asked).toEqual([true, false]);
     expect(got.at(-1)).toEqual({ type: "expanded", on: true });
   });
+
+  it("passes on a frame's ask for a page only as an address with feature names (spec §7.4, `frame`)", async () => {
+    const { parent, frame } = parentChannel();
+    const asked: [string, readonly string[]][] = [];
+    connectChild(parent, { level: "permissive", binds: () => false, frame: (url, allow) => asked.push([url, allow]) });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "frame", url: "https://player.example.com/embed/1", allow: ["fullscreen"] });
+    frame.postMessage({ type: "frame", url: "https://player.example.com/embed/2" });
+    frame.postMessage({ type: "frame", url: 7 });
+    frame.postMessage({ type: "frame", url: "https://player.example.com/embed/3", allow: "fullscreen" });
+    frame.postMessage({ type: "frame", url: "https://player.example.com/embed/4", allow: [1] });
+    await settle();
+    expect(asked).toEqual([
+      ["https://player.example.com/embed/1", ["fullscreen"]],
+      ["https://player.example.com/embed/2", []],
+    ]);
+  });
+
+  it("drops a frame's ask for a page when it frames none", async () => {
+    const { parent, frame } = parentChannel();
+    connectChild(parent, { level: "strict", binds: () => false });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "frame", url: "https://player.example.com/embed/1" });
+    await expect(settle()).resolves.toBeUndefined();
+  });
 });

@@ -102,6 +102,8 @@ export interface Surface {
   openFile?: ((param: FileParam, how?: FileOffer) => void) | undefined;
   /** What expands a use's box when its component asks (`SurfaceOptions.expansion`). */
   expansion?: ExpansionHost | undefined;
+  /** Shows a page in a use's box when its component asks (`SurfaceOptions.openFrame`). */
+  openFrame?: ((url: string, allow: readonly string[]) => void) | undefined;
   /** The images, and the uses whose files were, refused for their origin, asked for again once it is allowed. */
   refused: RefusedImages;
   /** The images shown and the uses with files, which read their files again when the host says they changed. */

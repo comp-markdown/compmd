@@ -120,6 +120,16 @@ export interface MountContext {
    * sets it and calls `update`.
    */
   expanded: boolean;
+  /**
+   * Asks the host to show the page at `url` in the use's box, in a frame of the host's own, in place of what the
+   * component draws (spec §7.4): a provider's player. `allow` names the browser features the page may use
+   * (`"fullscreen"`, `"encrypted-media"`, …); the host keeps those a player uses, and never `"autoplay"`. The host acts
+   * only from a reader's click in the box, and only for an address it lets the component's pack frame.
+   *
+   * @example
+   * play.addEventListener("click", () => context.frame("https://www.youtube-nocookie.com/embed/abc", ["fullscreen"]));
+   */
+  frame: (url: string, allow?: readonly string[]) => void;
   /** What the host gives components it trusts; absent otherwise. */
   host?: unknown;
 }

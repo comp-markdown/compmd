@@ -151,7 +151,7 @@ describe("draw", () => {
     });
     const target = document.createElement("div");
     const fallback = { text: "", element: document.createElement("span") };
-    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]), expand: () => undefined, expanded: false });
+    mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: (param, how) => opened.push([param, how]), expand: () => undefined, expanded: false, frame: () => undefined });
     await vi.waitFor(() => {
       expect(target.textContent).toBe("drawn");
     });
@@ -189,7 +189,7 @@ describe("draw", () => {
     const mount = draw(() => slow.promise);
     const target = document.createElement("div");
     const fallback = { text: "", element: document.createElement("span") };
-    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work), open: () => undefined, expand: () => undefined, expanded: false });
+    const mounted = mount(target, { params: {}, slots: {}, set: () => undefined, fallback, headingLevel: 2, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: (work) => busy.push(work), open: () => undefined, expand: () => undefined, expanded: false, frame: () => undefined });
     const ended: number[] = [];
     void busy[0]?.then(() => ended.push(1));
     mounted?.update?.({ n: 2 }, {});

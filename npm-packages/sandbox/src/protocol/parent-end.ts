@@ -58,6 +58,12 @@ export interface ChildOptions {
    * asked, at any time, so the parent acts only on a reader's click.
    */
   expand?(on: boolean): void;
+  /**
+   * The frame's component asks for the page at `url` in its use's box, with the features `allow` names (spec §7.4,
+   * `frame`). Code of the frame's level may have asked, at any time, with any address: whether it may is checked where
+   * the page would be framed. Without it, the ask is dropped: a parent that isn't the host's page frames no page.
+   */
+  frame?(url: string, allow: readonly string[]): void;
 }
 
 /**
@@ -378,6 +384,12 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
         // Strict code may have sent it, at any time: whether it may is checked where the box expands.
         options.expand?.((data as { on: unknown }).on === true);
         break;
+      case "frame": {
+        // Code of the frame's level may have written anything: an ask that isn't an address with names is dropped.
+        const { url, allow = [] } = data as { url: unknown; allow?: unknown };
+        if (typeof url === "string" && Array.isArray(allow) && allow.every((feature) => typeof feature === "string")) options.frame?.(url, allow);
+        break;
+      }
       case "settled":
         // For an older change, the frame isn't settled yet: it will say so again for the latest.
         if (data.seen === changes) {

@@ -9,6 +9,8 @@ import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { placeFrame } from "./frame-placement.ts";
 import { framedNode } from "./framed-node.ts";
 import { networkPolicy } from "./frame/narrow.ts";
+import { playerFrame } from "./player-frame.ts";
+import type { ProviderPage } from "./provider-page.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
 import type { Observer } from "./observer.ts";
 import { boundInputs } from "./protocol/inputs.ts";
@@ -50,6 +52,11 @@ export interface UseFrameOptions {
   /** The frame's component asks for the use's box over the window, or back (`expand`), which `expanded` answers. */
   expand?: (on: boolean) => void;
   /**
+   * The frame's component asks for the page at `url` in the use's box, with the features `allow` names (`frame`):
+   * whoever gives it checks the ask, and shows the page with `showPage`. Without it, the ask is dropped.
+   */
+  frame?: (url: string, allow: readonly string[]) => void;
+  /**
    * The button beside a use refused its file asks for the reader to be asked about `origin`: passed on only for an
    * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
    */
@@ -90,6 +97,11 @@ export interface UseFrame {
   filesChanged(changed: (param: FileParam) => boolean): void;
   /** The use's box shows over the window, or is back in its place: the frame's component that asked is told. */
   expanded(on: boolean): void;
+  /**
+   * Shows `page` in the use's box in place of the component's frame, which stays, hidden, until the use's node or code
+   * changes: then the page goes, and the component shows again (docs/embeds.md).
+   */
+  showPage(page: ProviderPage): void;
   destroy(): void;
 }
 
@@ -219,6 +231,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
           }
         : {}),
       ...(options.expand ? { expand: options.expand } : {}),
+      ...(options.frame ? { frame: options.frame } : {}),
       ...(options.allowOrigin
         ? {
             allowOrigin: (origin: string) => {
@@ -298,9 +311,19 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   });
   loads.load();
   sizer.append(iframe);
+  /** The provider's page the box shows in place of the component's frame, while it shows one. */
+  let page: HTMLIFrameElement | undefined;
+  const closePage = () => {
+    if (!page) return;
+    page.remove();
+    page = undefined;
+    iframe.style.visibility = "";
+  };
   return {
     iframe,
     update: (next, nextInputs) => {
+      // Another input of the document changing leaves a playing page as it is; a change of the use's own node doesn't.
+      if (JSON.stringify(next) !== JSON.stringify(node)) closePage();
       node = next;
       inputs = nextInputs;
       bound = boundInputs([next]);
@@ -311,6 +334,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       if (child) sendPart(child);
     },
     code: (next) => {
+      closePage();
       code = next;
       child?.code([...next]);
     },
@@ -357,7 +381,15 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     expanded: (on) => {
       child?.expanded(on);
     },
+    showPage: (next) => {
+      closePage();
+      page = playerFrame(document, next, iframe.title);
+      // Hidden, not removed: moving or removing a frame reloads it, and the component keeps its state for when it shows again.
+      iframe.style.visibility = "hidden";
+      sizer.append(page);
+    },
     destroy: () => {
+      closePage();
       loads.stop();
       drawn();
       placement.stop();

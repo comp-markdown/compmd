@@ -116,10 +116,11 @@ const DRAWING_PARAMS: ReadonlySet<string> = new Set(["controls", "zoom"]);
  * What every component of the surface is mounted with: its scheme, the caller's callbacks, `host`, the stylesheet, and
  * where its files come from.
  */
-function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "readers" | "open" | "expansion"> {
+function fromSurface(surface: Surface): Pick<ComponentOptions, "scheme" | "onSet" | "onError" | "onRecovered" | "onBusy" | "host" | "stylesheet" | "files" | "allowOrigin" | "refused" | "readers" | "open" | "expansion" | "frame"> {
   return {
     files: surface.files,
     expansion: surface.expansion,
+    frame: surface.openFrame,
     allowOrigin: surface.allowOrigin,
     refused: surface.refused,
     readers: surface.readers,

@@ -107,6 +107,12 @@ export interface SurfaceOptions {
    */
   expansion?: ExpansionHost;
   /**
+   * Shows the page at `url` in a use's box, from the component's `frame` (spec §7.4), with the features `allow` names:
+   * a sandbox's frame of one use asks the page around it, which decides whether the component's pack may frame that
+   * address, and only on a reader's click. Without `openFrame`, `frame` does nothing.
+   */
+  openFrame?(url: string, allow: readonly string[]): void;
+  /**
    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.
    */
@@ -196,6 +202,7 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
     files: options.files,
     openFile: options.openFile?.bind(options),
     expansion: options.expansion,
+    openFrame: options.openFrame?.bind(options),
     refused: new RefusedImages(),
     readers: new FileReaders(),
     drawn: new Drawn(),

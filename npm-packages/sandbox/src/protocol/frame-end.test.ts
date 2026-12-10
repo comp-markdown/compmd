@@ -331,4 +331,18 @@ describe("the frame's end (serveParent)", () => {
     expect(got.slice(1)).toEqual([{ type: "expand", on: true }]);
     expect(told).toEqual([true, false]);
   });
+
+  it("asks its parent for a page in the use's box, with the features named only when there are some (spec §7.4)", async () => {
+    const { parent, frame, got } = frameChannel();
+    const end = serveParent(frame, { level: () => undefined });
+    parent.postMessage({ type: "level", level: "permissive" });
+    await settle();
+    end.frame("https://player.example.com/embed/1", ["fullscreen"]);
+    end.frame("https://player.example.com/embed/2", []);
+    await settle();
+    expect(got.slice(1)).toEqual([
+      { type: "frame", url: "https://player.example.com/embed/1", allow: ["fullscreen"] },
+      { type: "frame", url: "https://player.example.com/embed/2" },
+    ]);
+  });
 });

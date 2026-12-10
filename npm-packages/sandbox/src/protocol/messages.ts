@@ -8,7 +8,8 @@ import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, File
  * `highlighted`, and the level's `timeout`; 3 made a use frame's `size` its component's natural size, and added `box`
  * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
  * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4); 7 added `file`,
- * `file-given` and `open`, `part`'s `files`, and the reason `file` (docs/files-in-the-sandbox.md).
+ * `file-given` and `open`, `part`'s `files`, and the reason `file` (docs/files-in-the-sandbox.md), then `expand`,
+ * `expanded` and `frame` (docs/embeds.md), which a frame that doesn't know them never sends.
  */
 export const SANDBOX_VERSION = 7;
 
@@ -263,6 +264,12 @@ export type FromFrame =
    */
   | { type: "expand"; on: boolean }
   /**
+   * A use's component asks for the page at `url` in the use's box, in a frame of the host's page's own, with the
+   * features `allow` names (`frame`, spec §7.4; docs/embeds.md): the host's page acts only for a permissive use, an
+   * address of an origin its pack is given, and while its own window has a reader's click.
+   */
+  | { type: "frame"; url: string; allow?: string[] }
+  /**
    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
    * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
    */
@@ -270,7 +277,7 @@ export type FromFrame =
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
 export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box", "expanded"];
-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "settled"];
+export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "frame", "settled"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
 export const HIGHLIGHT_MS = 5000;

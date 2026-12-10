@@ -45,6 +45,8 @@ export interface TestMount {
   readonly failures: string[];
   /** What it asked of `expand`, in order: each done at once, as on a reader's click (spec §7.4). */
   readonly expansions: boolean[];
+  /** The pages it asked to show in its box (`frame`, spec §7.4), in order, with the features it named. */
+  readonly frames: { url: string; allow: readonly string[] }[];
   /** The reader put the expanded box back in its place, by Escape or the back gesture: the component is told. */
   collapse(): void;
   destroy(): void;
@@ -113,8 +115,10 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
       if (tell === told) tell = undefined;
     },
   };
+  const frames: TestMount["frames"] = [];
   const handle = mountComponent(holder, leafOf(params, inputs, fit), {
     expansion,
+    frame: (url, allow) => frames.push({ url, allow }),
     mount: watched,
     slots,
     fallback: { text: fallback.textContent, element: fallback },
@@ -149,6 +153,7 @@ export function mountForTest(component: Mount, options: TestOptions = {}): TestM
     sets,
     failures,
     expansions,
+    frames,
     collapse() {
       tell?.(false);
     },

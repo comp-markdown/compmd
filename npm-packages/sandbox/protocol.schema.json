@@ -50,6 +50,7 @@
         { "$ref": "#/$defs/file" },
         { "$ref": "#/$defs/open" },
         { "$ref": "#/$defs/expand" },
+        { "$ref": "#/$defs/frame" },
         { "$ref": "#/$defs/settled" }
       ]
     },
@@ -481,6 +482,13 @@
       "type": "object",
       "properties": { "type": { "const": "expand" }, "on": { "type": "boolean" } },
       "required": ["type", "on"],
+      "additionalProperties": false
+    },
+    "frame": {
+      "description": "A use's component asks for the page at `url` in the use's box, in a frame the host's page makes, with the browser features `allow` names (spec §7.4, `frame`; docs/embeds.md). Code of the frame's level may have sent it, at any time: the host's page acts only for a permissive use, an address of an origin its configuration gives the use's pack, and while its own window has a reader's click; it never delegates `autoplay`.",
+      "type": "object",
+      "properties": { "type": { "const": "frame" }, "url": { "type": "string" }, "allow": { "type": "array", "items": { "type": "string" } } },
+      "required": ["type", "url"],
       "additionalProperties": false
     },
     "expanded": {

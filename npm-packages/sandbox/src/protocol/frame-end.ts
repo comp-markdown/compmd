@@ -86,6 +86,11 @@ export interface FrameEnd {
   open(param: FileParam, how?: FileOffer): void;
   /** A use's component asks for the use's box over the window, or back (`expand`): the parent decides whether it may. */
   expand(on: boolean): void;
+  /**
+   * A use's component asks for the page at `url` in the use's box, with the features `allow` names (`frame`): the
+   * host's page decides whether it may.
+   */
+  frame(url: string, allow: readonly string[]): void;
   /** How many messages that change what the frame shows it has taken. */
   readonly seen: number;
   /** The frame has settled after the first `seen` of them. */
@@ -284,6 +289,9 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
     },
     expand: (on) => {
       post({ type: "expand", on });
+    },
+    frame: (url, allow) => {
+      post({ type: "frame", url, ...(allow.length > 0 ? { allow: [...allow] } : {}) });
     },
     get seen() {
       return seen;

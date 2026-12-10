@@ -1,0 +1,134 @@
+// A provider's page in a use's box (spec §7.4, `frame`; docs/embeds.md, T15 to T20): the host's page frames it for a
+// permissive use, of an origin its pack is given, on the reader's click, with the provider's own origin and no
+// autoplay; the component shows again when its use changes.
+
+import type { HostComponent } from "@compmd/processor";
+import type { ExpandedComponent, ExpandedInput } from "@compmd/render";
+import { afterEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
+import { allowed, denied, frames, hits, pause, tagged } from "./harness.ts";
+
+const runtimes: HostRuntime[] = [];
+const areas: HTMLElement[] = [];
+afterEach(() => {
+  for (const runtime of runtimes.splice(0)) runtime.destroy();
+  for (const area of areas.splice(0)) area.remove();
+});
+
+/** A runtime, a place on the page for its uses, and a promise of the component's first `set`, once it has drawn. */
+function setup() {
+  let drawnNow: () => void = () => undefined;
+  const drawn = new Promise<void>((resolve) => (drawnNow = resolve));
+  const events: HostEvents = {
+    set: () => {
+      drawnNow();
+    },
+    link: () => undefined,
+    error: () => undefined,
+  };
+  const runtime = new HostRuntime({ base: frames, timeout: 1500, compiled: null }, events);
+  runtimes.push(runtime);
+  const area = document.body.appendChild(document.createElement("div"));
+  area.style.height = "200px";
+  areas.push(area);
+  return { runtime, area, drawn };
+}
+
+/**
+ * A component that draws a "Play" button asking for the page at `url` with `allow`, and asks once as it mounts too
+ * when `atMount`, with no reader's click; it sets `result` once drawn.
+ */
+const playerCode = (url: string, allow: readonly string[], atMount = false) => `export default function mount(target, context) {
+  const play = () => context.frame(${JSON.stringify(url)}, ${JSON.stringify(allow)});
+  const button = target.appendChild(document.createElement("button"));
+  button.textContent = "Play";
+  button.addEventListener("click", play);
+  ${atMount ? "play();" : ""}
+  context.set("result", JSON.stringify("drawn"));
+}`;
+
+const permissive = (network: readonly string[]): HostComponent["trust"] => ({ level: "permissive", network: [...network], host: false });
+
+/** A use of `video` whose `label` is `label`, its `result` bound to the input `result`. */
+const video = (label = "A talk"): ExpandedComponent => ({
+  type: "componentLeaf",
+  name: "video",
+  params: [
+    { key: "label", breakpoint: null, value: label },
+    { key: "result", breakpoint: null, value: "", input: "result" },
+  ],
+  fallback: [{ type: "text", value: label }],
+});
+
+const inputs = (value = ""): Record<string, ExpandedInput> => ({ result: { type: "string", value } });
+
+/** Mounts `video` with `trust` and `code` in a fresh runtime, and waits for it to draw; its frame is the first. */
+async function mounted(trust: HostComponent["trust"], code: string) {
+  const { runtime, area, drawn } = setup();
+  await runtime.set([{ name: "video", language: "js", code, trust }]);
+  const use = runtime.mountUse(area, video(), inputs());
+  await drawn;
+  const component = area.querySelector("iframe");
+  if (!component) throw new Error("the use has no frame");
+  const play = () => page.frameLocator(page.elementLocator(component)).getByText("Play").click();
+  const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
+  return { area, use, component, play, pages };
+}
+
+describe("a provider's page in a use's box", () => {
+  it("is framed for a permissive use on the reader's click, with its own origin, the player's features and no autoplay (T18, T20)", async () => {
+    const tag = tagged();
+    const url = `${allowed}${tag}/embed`;
+    const { component, play, pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, ["fullscreen", "autoplay", "camera"]));
+    await play();
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
+    const [player] = pages();
+    expect({ src: player?.src, sandbox: player?.getAttribute("sandbox"), allow: player?.getAttribute("allow"), referrer: player?.getAttribute("referrerpolicy") }).toEqual({
+      src: url,
+      sandbox: "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation",
+      allow: "fullscreen",
+      referrer: "strict-origin-when-cross-origin",
+    });
+    expect(component.style.visibility).toBe("hidden");
+    await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
+  });
+
+  it("isn't framed for an origin the pack isn't given (T15)", async () => {
+    const tag = tagged();
+    const { play, pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${denied}${tag}/embed`, []));
+    await play();
+    await pause(500);
+    expect(pages()).toEqual([]);
+    expect(await hits(denied, tag)).toEqual([]);
+  });
+
+  it("isn't framed when the component asks with no reader's click (T16)", async () => {
+    const tag = tagged();
+    const { pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
+    await pause(500);
+    expect(pages()).toEqual([]);
+    expect(await hits(allowed, tag)).toEqual([]);
+  });
+
+  it("isn't framed for a strict use, even on the reader's click (T17)", async () => {
+    const tag = tagged();
+    const { play, pages } = await mounted({ level: "strict" }, playerCode(`${allowed}${tag}/embed`, []));
+    await play();
+    await pause(500);
+    expect(pages()).toEqual([]);
+    expect(await hits(allowed, tag)).toEqual([]);
+  });
+
+  it("stays while another input changes, and goes when the use changes, the component shown again", async () => {
+    const { component, play, pages, use } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tagged()}/embed`, []));
+    await play();
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
+    use.update(video(), inputs("another value"));
+    await pause(200);
+    expect(pages()).toHaveLength(1);
+    use.update(video("Another talk"), inputs("another value"));
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(0);
+    expect(component.style.visibility).toBe("");
+  });
+});

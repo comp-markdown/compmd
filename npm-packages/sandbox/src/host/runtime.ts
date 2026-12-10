@@ -4,7 +4,7 @@
 // components and to permissive frames of packs given it, sends them the host's events, and stops a frame that stops answering.
 
 import type { HostComponent, Trust } from "@compmd/processor";
-import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type Mount } from "@compmd/render";
+import { createRegion, fallbackMessage, hasReaderClick, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type Mount } from "@compmd/render";
 import type { DocumentFolder } from "../document-folder.ts";
 import { offerFile, type OpenFile } from "../file-offer.ts";
 import { followLoads, sandboxedFrame } from "../frame-loads.ts";
@@ -21,6 +21,7 @@ import { messageOf } from "../message-of.ts";
 import { MountSet } from "../mount-set.ts";
 import { codeFor, Mounts } from "../mounts.ts";
 import { OriginRequests } from "../origin-requests.ts";
+import { providerPageOf } from "../provider-page.ts";
 import { RefusedStyles, type RefusedStyle } from "../refused-styles.ts";
 import type { Observer } from "../observer.ts";
 import { cacheStorage, compiledWith, type CompiledCache } from "../compiled-cache.ts";
@@ -554,6 +555,17 @@ export class HostRuntime {
       },
       // The use's box in this page expands, on the reader's click there (spec §7.4).
       expand,
+      // A permissive use's page, of an origin its pack is given, framed in its box on the reader's click; a strict
+      // use's ask is dropped (docs/embeds.md, decision 2; T15 to T17).
+      ...(permissive
+        ? {
+            frame: (url: string, allow: readonly string[]) => {
+              const window = target.ownerDocument.defaultView;
+              const page = window && hasReaderClick(window) ? providerPageOf(url, permissive.network, allow) : undefined;
+              if (page) frame.showPage(page);
+            },
+          }
+        : {}),
       allowOrigin: (origin) => void requests.ask(origin),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
       ...(this.#options.observer ? { observer: this.#options.observer } : {}),

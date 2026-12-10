@@ -72,4 +72,17 @@ describe("mountForTest", () => {
     expect(shown.target.textContent).toBe("fine");
     shown.destroy();
   });
+
+  it("records the pages the component asks to show in its box, with the features it names", () => {
+    const player: Mount = (target, { frame }) => {
+      const button = target.appendChild(document.createElement("button"));
+      button.onclick = () => {
+        frame("https://player.example.com/embed/1", ["fullscreen"]);
+      };
+    };
+    const shown = mountForTest(player);
+    shown.target.querySelector("button")?.click();
+    expect(shown.frames).toEqual([{ url: "https://player.example.com/embed/1", allow: ["fullscreen"] }]);
+    shown.destroy();
+  });
 });

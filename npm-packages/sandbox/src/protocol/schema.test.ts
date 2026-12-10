@@ -104,6 +104,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "file", id: 4, param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: true, accept: ["application/pdf"] } },
   { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false }, how: "view" },
   { type: "expand", on: true },
+  { type: "frame", url: "https://player.example.com/embed/1", allow: ["fullscreen"] },
   { type: "settled", seen: 3 },
 ];
 
