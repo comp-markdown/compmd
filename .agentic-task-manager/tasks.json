@@ -5127,7 +5127,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a Vimeo video from `vimeo.com/ID`, the player `https://player.vimeo.com/video/ID?dnt=1`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches Vimeo before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5135,7 +5135,7 @@
         "compmd-packs/embed-vimeo/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:22:58Z",
+      "updated_at": "2026-12-10T21:24:22Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 335,
@@ -5147,7 +5147,24 @@
       ],
       "sprint": "Packs 5: embeds",
       "started_at": "2026-12-10T21:22:58Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "72bec48616ab4836724b14a2b7e5a4f7b5d16ae2",
+      "code_reviews": [
+        {
+          "id": "01a261d7-cc1d-77b0-a169-7f71deae868d",
+          "ref": "CR-424"
+        }
+      ],
+      "review_requested_at": "2026-12-10T21:24:22Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-10T21:24:22Z",
+          "kind": "review",
+          "text": "CR-424: embed-vimeo, a Vimeo video opened on the reader's click, asked not to track the reader",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dff706534a",
@@ -5161,7 +5178,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a SoundCloud track from its URL, the player `https://w.soundcloud.com/player/?url=…`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches SoundCloud before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5169,9 +5186,9 @@
         "compmd-packs/embed-soundcloud/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-20T16:21:05Z",
+      "updated_at": "2026-12-10T21:25:08Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "number": 336,
       "sprint_history": [
         {
@@ -5179,7 +5196,9 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 5: embeds"
+      "sprint": "Packs 5: embeds",
+      "started_at": "2026-12-10T21:25:08Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e0f4291c04",
@@ -23747,11 +23766,12 @@
         "01a2615b-e20d-703e-bdd8-05efad6957c8",
         "01a2615b-e20d-703e-bdd8-05ee1781848f",
         "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
-        "01a1f870-9ad9-761a-afe5-57dd80489563"
+        "01a1f870-9ad9-761a-afe5-57dd80489563",
+        "01a1f870-9ad9-761a-afe5-57dee26e5d59"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-10T21:22:54Z",
+      "updated_at": "2026-12-10T21:24:22Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [

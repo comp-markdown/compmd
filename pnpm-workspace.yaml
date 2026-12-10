@@ -26,6 +26,7 @@ packages:
   - compmd-packs/embed
   - compmd-packs/embed-file
   - compmd-packs/embed-pdf
+  - compmd-packs/embed-soundcloud
   - compmd-packs/embed-spotify
   - compmd-packs/embed-vimeo
   - compmd-packs/embed-youtube
