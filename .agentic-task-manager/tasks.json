@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T18:47:54Z",
+      "updated_at": "2026-12-10T18:52:05Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4922,7 +4922,7 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "commit": "67075c8c39c5636502d4d9f9619ebde572d1b3b3",
+      "commit": "d2f69a73488071451ed6f1985c3c9576338b198b",
       "code_reviews": [
         {
           "id": "01a25a58-2484-7696-bb81-41797f094c2b",
@@ -23739,13 +23739,13 @@
       "description": "`cargo make ci` fails at cargo-deny: `serde`, `serde_core` and `serde_derive` 1.0.229 were yanked from crates.io. `cargo update -p serde` moves the three to 1.0.230; `Cargo.lock` only, no crate's own requirements change.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "Cargo.lock"
       ],
       "created_at": "2026-12-10T18:47:49Z",
-      "updated_at": "2026-12-10T18:47:57Z",
+      "updated_at": "2026-12-10T18:53:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23766,15 +23766,29 @@
         }
       ],
       "review_requested_at": "2026-12-10T18:47:57Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-10T18:47:57Z",
           "kind": "review",
           "text": "CR-416: Cargo.lock: serde off its yanked 1.0.229",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T18:53:29Z",
+          "kind": "note",
+          "text": "Approved: in CR-416 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T18:47:57Z",
+          "to": "2026-12-10T18:53:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T18:53:34Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }

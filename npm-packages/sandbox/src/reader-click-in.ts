@@ -5,12 +5,15 @@
 import { hasReaderClick } from "@compmd/render";
 
 /**
- * Whether the reader clicked in `frame` just now: the host's page has a reader's click, and `frame` has its focus.
+ * Whether the reader clicked in `frame` just now: the host's page has a reader's click, and `frame` has its focus. The
+ * focus is read in the frame's own root: a page that renders into a shadow root has the shadow's host as its document's
+ * focused element, and the frame as the shadow root's.
  *
  * @example
  * child.on("expand", ({ on }) => { if (readerClickIn(iframe)) expansion.ask(on); });
  */
 export function readerClickIn(frame: HTMLIFrameElement): boolean {
   const window = frame.ownerDocument.defaultView;
-  return window !== null && hasReaderClick(window) && frame.ownerDocument.activeElement === frame;
+  const root = frame.getRootNode() as Document | ShadowRoot;
+  return window !== null && hasReaderClick(window) && root.activeElement === frame;
 }

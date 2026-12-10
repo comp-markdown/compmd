@@ -30,8 +30,11 @@ const use: ExpandedComponent = {
   fallback: [{ type: "text", value: "A chart" }],
 };
 
-/** Mounts `full` and waits for it to draw; whether its box is over the window, and its frame's "Full". */
-async function mounted(atMount: boolean) {
+/**
+ * Mounts `full` and waits for it to draw, in a shadow root when `shadow`, as a page that keeps its styles apart does;
+ * whether its box is over the window, and its frame's "Full".
+ */
+async function mounted(atMount: boolean, shadow = false) {
   let drawnNow: () => void = () => undefined;
   const drawn = new Promise<void>((resolve) => (drawnNow = resolve));
   const runtime = new HostRuntime(
@@ -45,8 +48,9 @@ async function mounted(atMount: boolean) {
     },
   );
   runtimes.push(runtime);
-  const area = document.body.appendChild(document.createElement("div"));
-  areas.push(area);
+  const holder = document.body.appendChild(document.createElement("div"));
+  areas.push(holder);
+  const area = shadow ? holder.attachShadow({ mode: "open" }).appendChild(document.createElement("div")) : holder;
   await runtime.set([{ name: "full", language: "js", code: fullCode(atMount), trust: { level: "strict" } }]);
   runtime.mountUse(area, use, { result: { type: "string", value: "" } });
   await drawn;
@@ -58,8 +62,11 @@ async function mounted(atMount: boolean) {
 }
 
 describe("a framed component's expand", () => {
-  it("puts its box over the window on the reader's click in its frame", async () => {
-    const { expanded, full } = await mounted(false);
+  it.each([
+    ["in the page", false],
+    ["in a shadow root", true],
+  ])("puts its box over the window on the reader's click in its frame, %s", async (_where, shadow) => {
+    const { expanded, full } = await mounted(false, shadow);
     // The test files run side by side in one browser, and another file's click can take the focus between this click
     // and the ask: a reader's click is never raced so.
     for (let attempt = 0; attempt < 5 && !expanded(); attempt += 1) {
