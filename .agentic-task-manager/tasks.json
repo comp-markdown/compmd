@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-09T21:49:33Z",
+      "updated_at": "2026-12-10T00:21:59Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4924,7 +4924,7 @@
       "sprint": "Packs 5: embeds",
       "started_at": "2026-12-09T21:49:33Z",
       "started_by": "claude:310896f7",
-      "commit": "48d673d15807e9e92e63c8c3146a671db7a7aec3",
+      "commit": "ce12155bfc184494e9b0096ef66d0def6b704468",
       "code_reviews": [
         {
           "id": "01a25a58-2484-7696-bb81-41797f094c2b",
@@ -23625,13 +23625,14 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a25195-7b7a-700e-a27a-b94ac48f9ec7"
+        "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-09T09:22:09Z",
+      "updated_at": "2026-12-10T00:22:03Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",

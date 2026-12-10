@@ -322,8 +322,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   return {
     iframe,
     update: (next, nextInputs) => {
-      // Another input of the document changing leaves a playing page as it is; a change of the use's own node doesn't.
-      if (JSON.stringify(next) !== JSON.stringify(node)) closePage();
+      // Another input of the document changing leaves a playing page as it is; a change of the use, its node or an input
+      // it reads, doesn't.
+      const reads = (from: Readonly<Record<string, ExpandedInput>>) => JSON.stringify([...bound].map((name) => from[name]));
+      if (JSON.stringify(next) !== JSON.stringify(node) || reads(nextInputs) !== reads(inputs)) closePage();
       node = next;
       inputs = nextInputs;
       bound = boundInputs([next]);

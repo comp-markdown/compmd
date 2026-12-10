@@ -61,7 +61,8 @@ const video = (label = "A talk"): ExpandedComponent => ({
   fallback: [{ type: "text", value: label }],
 });
 
-const inputs = (value = ""): Record<string, ExpandedInput> => ({ result: { type: "string", value } });
+/** The document's inputs: `result`, which the use reads, and `other`, which it doesn't. */
+const inputs = (result = "", other = ""): Record<string, ExpandedInput> => ({ result: { type: "string", value: result }, other: { type: "string", value: other } });
 
 /** Mounts `video` with `trust` and `code` in a fresh runtime, and waits for it to draw; its frame is the first. */
 async function mounted(trust: HostComponent["trust"], code: string) {
@@ -73,16 +74,26 @@ async function mounted(trust: HostComponent["trust"], code: string) {
   if (!component) throw new Error("the use has no frame");
   const play = () => page.frameLocator(page.elementLocator(component)).getByText("Play").click();
   const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
-  return { area, use, component, play, pages };
+  /**
+   * Clicks "Play" until the player opens. The test files run side by side in one browser, and another file's click
+   * can take the focus between this click and the ask: a reader's click is never raced so.
+   */
+  const open = async () => {
+    for (let attempt = 0; attempt < 5 && pages().length === 0; attempt += 1) {
+      await play();
+      await expect.poll(() => pages().length, { timeout: 1000 }).toBe(1).catch(() => undefined);
+    }
+    expect(pages()).toHaveLength(1);
+  };
+  return { area, use, component, play, open, pages };
 }
 
 describe("a provider's page in a use's box", () => {
   it("is framed for a permissive use on the reader's click, with its own origin, the player's features and no autoplay (T18, T20)", async () => {
     const tag = tagged();
     const url = `${allowed}${tag}/embed`;
-    const { component, play, pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, ["fullscreen", "autoplay", "camera"]));
-    await play();
-    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
+    const { component, open, pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, ["fullscreen", "autoplay", "camera"]));
+    await open();
     const [player] = pages();
     expect({ src: player?.src, sandbox: player?.getAttribute("sandbox"), allow: player?.getAttribute("allow"), referrer: player?.getAttribute("referrerpolicy") }).toEqual({
       src: url,
@@ -120,14 +131,35 @@ describe("a provider's page in a use's box", () => {
     expect(await hits(allowed, tag)).toEqual([]);
   });
 
+  it("isn't framed when the component asks after a click elsewhere on the page, not in its box (T16)", async () => {
+    const tag = tagged();
+    const text = document.body.appendChild(document.createElement("p"));
+    text.textContent = "Some of the host's text";
+    await page.elementLocator(text).click();
+    text.remove();
+    // The page has the reader's click, as an ask in the next moments finds it, but not in the use's frame.
+    expect(navigator.userActivation.isActive).toBe(true);
+    const { pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tag}/embed`, [], true));
+    await pause(500);
+    expect(pages()).toEqual([]);
+    expect(await hits(allowed, tag)).toEqual([]);
+  });
+
   it("stays while another input changes, and goes when the use changes, the component shown again", async () => {
-    const { component, play, pages, use } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tagged()}/embed`, []));
-    await play();
-    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
-    use.update(video(), inputs("another value"));
+    const { component, open, pages, use } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tagged()}/embed`, []));
+    await open();
+    use.update(video(), inputs("", "another value"));
     await pause(200);
     expect(pages()).toHaveLength(1);
-    use.update(video("Another talk"), inputs("another value"));
+    use.update(video("Another talk"), inputs("", "another value"));
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(0);
+    expect(component.style.visibility).toBe("");
+  });
+
+  it("goes when an input the use reads changes, as when a reader picks another video", async () => {
+    const { component, open, pages, use } = await mounted(permissive([new URL(allowed).origin]), playerCode(`${allowed}${tagged()}/embed`, []));
+    await open();
+    use.update(video(), inputs("another video"));
     await expect.poll(() => pages().length, { timeout: 5000 }).toBe(0);
     expect(component.style.visibility).toBe("");
   });

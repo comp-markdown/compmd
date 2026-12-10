@@ -16,6 +16,7 @@ import { PageInputs } from "./page-inputs.ts";
 import type { Observer } from "./observer.ts";
 import { diagnosticOf, fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ErrorReason, type Scheme } from "./protocol/messages.ts";
 import { connectChild, failureText, type ChildEnd, type ChildFailure } from "./protocol/parent-end.ts";
+import { readerClickIn } from "./reader-click-in.ts";
 import { sentFiles } from "./sent-files.ts";
 import { urlIn } from "./url-in.ts";
 import type { FoundOptions, ViewEvents, ViewSpliceOptions } from "./sandbox.ts";
@@ -210,7 +211,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
     highlight: forSent(blocks, runtime.framesHighlight),
     file: (param) => (files.has(fileKeyOf(param)) ? runtime.files.answer(param) : Promise.resolve({ unavailable: "missing" })),
     open: (param, how) => {
-      if (files.has(fileKeyOf(param))) runtime.offer(param, how);
+      // On the reader's click in the page's frame, never one elsewhere on the host's page.
+      if (files.has(fileKeyOf(param)) && readerClickIn(iframe)) runtime.offer(param, how);
     },
   });
   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
