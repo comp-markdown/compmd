@@ -1,6 +1,7 @@
 // Every pack is in the pack index (RELEASING.md, *A new pack*): each pack of `compmd-packs/` is listed in the index's
 // `listing.json`, whose own check refuses a pack npm doesn't have, so a finished pack can't be left unpublished. A pack
 // before its first release is named in `compmd-packs/unreleased.json` instead, and its first release removes it there.
+// A library pack is neither: the index lists what a writer imports, and a library is only what packs share.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,14 +16,16 @@ export const UNRELEASED = `${PACKS}/unreleased.json`;
 
 /**
  * What keeps `packs` from being each either listed or unreleased: a pack in neither, or one in both (its first release
- * is out, so the name is left over). `listed` holds npm names, `@comp-markdown/card`; `packs` and `unreleased` folders'.
+ * is out, so the name is left over); and `libraries`, the library packs among them, from being in either. `listed`
+ * holds npm names, `@comp-markdown/card`; the rest folders'.
  *
  * @example
- * listingErrors(["card", "dial"], new Set(["@comp-markdown/card"]), []);
+ * listingErrors(["card", "dial"], new Set(["@comp-markdown/card"]), [], []);
  * // ["compmd-packs/dial isn't in the pack index: …"]
  */
-export function listingErrors(packs: readonly string[], listed: ReadonlySet<string>, unreleased: readonly string[]): string[] {
+export function listingErrors(packs: readonly string[], listed: ReadonlySet<string>, unreleased: readonly string[], libraries: readonly string[]): string[] {
   return packs.flatMap((pack) => {
+    if (libraries.includes(pack)) return libraryErrors(pack, listed, unreleased);
     const isListed = listed.has(packageOf(pack));
     const isUnreleased = unreleased.includes(pack);
     if (!isListed && !isUnreleased) {
@@ -31,6 +34,14 @@ export function listingErrors(packs: readonly string[], listed: ReadonlySet<stri
     if (isListed && isUnreleased) return [`${UNRELEASED} names ${pack}, which the pack index lists: its first release is out, so take it out`];
     return [];
   });
+}
+
+/** What keeps the library pack `pack` out of both the listing and `unreleased`. */
+function libraryErrors(pack: string, listed: ReadonlySet<string>, unreleased: readonly string[]): string[] {
+  return [
+    ...(listed.has(packageOf(pack)) ? [`the pack index lists ${packageOf(pack)}, a library pack, which it never lists: take it out of ${LISTING}`] : []),
+    ...(unreleased.includes(pack) ? [`${UNRELEASED} names ${pack}, a library pack, which the pack index never lists: take it out`] : []),
+  ];
 }
 
 /** The npm names `listing.json` lists, and the packs `unreleased.json` names, in the repository at `root`. */

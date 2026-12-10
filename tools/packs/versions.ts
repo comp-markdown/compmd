@@ -100,15 +100,20 @@ export function writePack(root: string, pack: Pack): void {
 }
 
 /**
- * `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree, or a pack is neither in
- * the pack index nor unreleased.
+ * `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree, a pack is neither in
+ * the pack index nor unreleased, or a library pack is in either.
  */
 export function check(root: string): number {
   const { versions, packs } = readPacks(root);
   const { listed, unreleased } = readListing(root);
   const found = [
     ...errors(versions, packs),
-    ...listingErrors(packs.map(({ name }) => name), listed, unreleased),
+    ...listingErrors(
+      packs.map(({ name }) => name),
+      listed,
+      unreleased,
+      packs.filter(isLibrary).map(({ name }) => name),
+    ),
     ...differing(versions, packs).map(({ pack, version, written }) => `${PACKS}/${pack.name} has ${written.join(" and ")}, ${VERSIONS} ${version}: \`cargo make release-packs\` writes it`),
   ];
   for (const problem of found) console.error(problem);

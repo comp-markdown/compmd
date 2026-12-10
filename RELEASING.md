@@ -122,7 +122,7 @@ The extension ships the language server (its `package.json`'s `compmdLsp` names 
 
 ## A new pack
 
-Every pack in `compmd-packs/` is in the pack index: `cargo make ci` fails for one that the index's `listing.json` doesn't list. While a new pack is being built, before its first release, its folder's name is in `compmd-packs/unreleased.json`; the commit that moves the index submodule to its listing takes the name out, and `ci` fails while a listed pack is still named there.
+Every pack in `compmd-packs/` is in the pack index: `cargo make ci` fails for one that the index's `listing.json` doesn't list. While a new pack is being built, before its first release, its folder's name is in `compmd-packs/unreleased.json`; the commit that moves the index submodule to its listing takes the name out, and `ci` fails while a listed pack is still named there. A library pack (`"compmd": { "library": … }`) is in neither: the index lists the packs a writer imports, and a library is only what packs share, so `ci` fails for one that is listed or named unreleased. It is released as any pack is, placeholder first, and isn't listed after.
 
 A pack in `compmd-packs/` is created on npm before its first release ([releases](docs/releases.md), decision 8), by one command for any number of packs:
 
