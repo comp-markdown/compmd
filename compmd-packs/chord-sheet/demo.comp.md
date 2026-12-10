@@ -121,7 +121,7 @@ md:
 
 # Playing
 
-The play button plays the chords offline at `{tempo}`, strummed on the piano or, with `sound=guitar`, the guitar. Without bar lines each chord is a bar of `{time}`; `|` marks the bars, as here, and the chords in a bar share it: *little* and *star* are half a bar each. `cursor` colours the mark beside the line playing, `highlight` the chord playing.
+The play button plays the chords offline at `{tempo}`, strummed on the piano or, with `sound=guitar`, the guitar. Without bar lines each chord is a bar of `{time}`; `|` marks the bars, as here, each word of the first line a bar of 2/4. A bar with no chord holds the one before (*twinkle* is C again), and chords in one bar share it. `cursor` colours the mark beside the line playing, `highlight` the chord playing.
 
 ````compmd {render=both}
 ---
@@ -134,11 +134,12 @@ md:
 ```chordpro {sound=guitar cursor="#d1242f" highlight="#d1242f" alt="Twinkle, Twinkle, Little Star, its first lines in C, played on the guitar"}
 {title: Twinkle, Twinkle, Little Star}
 {key: C}
-{tempo: 200}
-{x_strum: D - D U}
+{time: 2/4}
+{tempo: 120}
+{x_strum: D U}
 
-| [C]Twinkle, twinkle, | [F]little [C]star, |
-| [F]How I [C]wonder | [G]what you [C]are! |
+| [C]Twinkle, | twinkle, | [F]little | [C]star, |
+| [F]How I | [C]wonder | [G]what you | [C]are! |
 ```
 ````
 

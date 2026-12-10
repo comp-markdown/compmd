@@ -140,25 +140,25 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("plays Twinkle's chords as its bar lines say, its line and each chord marked in the colours it gives, cleared at its end", async () => {
     const { button, line, chord } = await player(SONGS[5][0]);
-    // Each | a thin rule before its run: three on each line.
-    expect(await (await frameWith(page, sheet(SONGS[5][0]))).locator(`${sheet(SONGS[5][0])} .chord-sheet-barred`).count()).toBe(6);
+    // Each | a thin rule before its run: five on each line.
+    expect(await (await frameWith(page, sheet(SONGS[5][0]))).locator(`${sheet(SONGS[5][0])} .chord-sheet-barred`).count()).toBe(10);
     await button.click();
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
     await expect.poll(() => chord.count(), { timeout: 4_000 }).toBe(1);
     expect(await line.count()).toBe(1);
     expect(await chord.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(209, 36, 47)");
-    // It moves on to F on "little", then to C on "star" in the same bar, then to the second line.
+    // C holds through "twinkle", then F on "little", C on "star", and on to the second line.
     await expect.poll(() => chord.textContent(), { timeout: 4_000 }).toContain("F");
     const wordsPlaying = () => chord.evaluate((element) => element.closest("[data-run]")?.textContent ?? "");
     await expect.poll(wordsPlaying, { timeout: 4_000 }).toContain("star");
     await expect.poll(wordsPlaying, { timeout: 4_000 }).toContain("How I");
-    // Four bars of 4/4 at 200 beats a minute: 4.8 s.
-    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 8_000 }).toBe("false");
+    // Eight bars of 2/4 at 120 beats a minute: 8 s.
+    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 10_000 }).toBe("false");
     expect(await line.count()).toBe(0);
     expect(await chord.count()).toBe(0);
     expect(problems).toEqual([]);
-    // The song itself lasts 4.8 s, more than a test's 5 s leaves once the synth has loaded.
-  }, 15_000);
+    // The song itself lasts 8 s, more than a test's 5 s.
+  }, 20_000);
 
   it("stops Amazing Grace on Stop, its marks cleared, marked in a blue without colours of its own", async () => {
     const { button, line, chord } = await player(SONGS[0][0]);
