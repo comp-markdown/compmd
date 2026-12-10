@@ -23,7 +23,7 @@ md:
 - **`instrument`** is `guitar` (standard tuning, the default) or `ukulele` (G C E A).
 - **The text in `[…]`** is the diagram's text alternative, and what a reader without the pack sees: write the chord and its frets.
 - **Colours and size** follow the page: the diagram in the page's text colour, in light and dark, 8rem wide unless a use says otherwise. It prints as drawn, without its button.
-- **It plays:** the play button under the diagram strums the chord once, down, low string to high, offline, at 80 beats a minute: a quarter note, or as long as **`duration`** says (`double`, `whole`, `half`, `quarter`, `eighth` or `sixteenth`). Each string's mark (its dot, its barre, or the circle over an open string) lights in a blue as it sounds, and all clear at the end or on Stop. The synth reports the notes in batches, so the strings light in two or three steps rather than one by one.
+- **It plays:** the play button under the diagram strums the chord once, down, low string to high, offline, at 80 beats a minute: a quarter note, or as long as **`duration`** says (`double`, `whole`, `half`, `quarter`, `eighth` or `sixteenth`). Each string's mark (its dot, its barre, or the circle over an open string) lights in a blue as it sounds, and all clear at the end or on Stop. The synth reports the notes in batches, so the strings light in two or three steps rather than one by one. **`play=false`** shows the diagram without the button, to read and not to hear.
   - **`sound`** is `piano` (the default) or `guitar`, the steel-string guitar, a ukulele's chords too.
   - **`highlight`** colours the sounding strings, a CSS colour, as `music-abc`'s; a blue for the scheme without it.
 - **A name it can't read**, or a chord chords-db has no voicing of, shows its fallback, and the host reports why as W118.
@@ -54,7 +54,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version. `cargo make release-packs` tags it `chord-v<version>` and publishes it from CI (`RELEASING.md`).
 
-- **0.3.0:** the chord plays, strummed on the library pack `@comp-markdown/guitar-player`, its strings lit as they sound: `sound` and `highlight` params. A chord's name is looked up by the library pack `@comp-markdown/chord-shapes`, which `chord-sheet` shares, and the module is 175 KB.
+- **0.3.0:** the chord plays, strummed on the library pack `@comp-markdown/guitar-player`, its strings lit as they sound: `play`, `sound`, `duration` and `highlight` params. A chord's name is looked up by the library pack `@comp-markdown/chord-shapes`, which `chord-sheet` shares, and the module is 175 KB.
 - **0.2.0:** chords-db's voicings come from the library pack `@comp-markdown/chord-shapes`, which a host offers, and the module is less than half its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

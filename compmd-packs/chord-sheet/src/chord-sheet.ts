@@ -23,6 +23,8 @@ export interface Params {
   code: string;
   /** How many semitones to move every chord and the key, up when positive. */
   transpose: number;
+  /** Whether the sheet has a play button. */
+  play: boolean;
   /** The instrument the play button strums the chords on. */
   sound: Sound;
   /** The line playing's mark, a CSS colour; a blue for the scheme without one. */
@@ -77,7 +79,7 @@ const PLAYING_CSS = `
 /** The pack's stylesheet, adopted by the frame once. */
 let sheet: DrawingSheet | undefined;
 
-export default draw<Params>(({ code, transpose, sound, cursor, highlight }, { fallback, scheme, signal }) => {
+export default draw<Params>(({ code, transpose, play, sound, cursor, highlight }, { fallback, scheme, signal }) => {
   const document = globalThis.document;
   const song = transposed(songOf(code), Math.trunc(transpose));
   const drawing = sheetOf(song, document);
@@ -93,7 +95,7 @@ export default draw<Params>(({ code, transpose, sound, cursor, highlight }, { fa
     // The chords sound as written, whichever capo the menu shows them for.
     const metre = metreOf(song.time);
     const bars = barsOf(song, metre);
-    if (bars.length > 0) {
+    if (play && bars.length > 0) {
       const reducedMotion = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
       controls.append(playButton(songTex(bars, metre, tempoOf(song.tempo), sound, fretsOf), bars, new SheetCursor(drawing, !reducedMotion), signal));
       drawing.style.setProperty(CURSOR_PROPERTY, colourOf(cursor, scheme));

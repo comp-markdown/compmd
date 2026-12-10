@@ -43,7 +43,7 @@ md:
 
 # A MusicXML file
 
-The same leaf draws MusicXML, as a score: the A minor pentatonic scale, up and back down.
+The same leaf draws MusicXML, as a score: the A minor pentatonic scale, up and back down. `play=false` shows it without a play button, to read and not to hear.
 
 ````compmd {render=both}
 ---
@@ -53,7 +53,7 @@ md:
       names: [guitar-tab]
 ---
 
-:: guitar-tab[The A minor pentatonic scale, up one octave and back] {src=./songs/pentatonic.musicxml}
+:: guitar-tab[The A minor pentatonic scale, up one octave and back] {src=./songs/pentatonic.musicxml play=false}
 ````
 
 # Playing

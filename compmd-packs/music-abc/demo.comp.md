@@ -75,6 +75,28 @@ practice:
 :: music-abc[A G major scale, up one octave and down] {code=("X:1\nT:" + md.doc.practice.title + "\nM:4/4\nL:1/8\nK:G\n" + md.doc.practice.notes + " |]")}
 ````
 
+# Without a play button
+
+`play=false` shows the music without a play button, to read and not to hear.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/music-abc@0"
+      names: [music-abc]
+---
+
+```music-abc {play=false alt="A C major arpeggio, up and down, shown without a play button"}
+X:1
+T:C major arpeggio
+M:4/4
+L:1/4
+K:C
+CEGc|cGEC|]
+```
+````
+
 # A block with no tune
 
 Its ABC shows instead, and the host reports what abcjs found.

@@ -35,7 +35,7 @@
 
 6. **The tempo, by default 100 beats a minute** (a quarter note) when the component gives none: `chord-sheet` without `{tempo}`, `guitar-tab` with no tempo in its file. `chord` plays at 80, a quarter note by default, with a `duration` param from a double whole note to a sixteenth (the maintainer's review of CMD-658, 2026-12-10).
 
-7. **The same checks for each, as music-abc:** no button and no cursor on paper; for a reader who prefers reduced motion, the marks without a moving line; the colours from the scheme, the same blue as music-abc. `cursor` and `highlight` params as music-abc's, for a document that wants others.
+7. **The same checks for each, as music-abc:** no button and no cursor on paper; for a reader who prefers reduced motion, the marks without a moving line; the colours from the scheme, the same blue as music-abc. `cursor` and `highlight` params as music-abc's, for a document that wants others. A `play` param, `true` by default, on each: `play=false` shows the music without its button, for an author who only wants it read (the maintainer, 2026-12-10, CMD-663).
 
 8. **CMD-621 is done by this task, and skipped.** Its guitar synth (Karplus-Strong) would add only a few KB, but it is a second way to play, which decision 1 rules out. Its timing points are decision 4's.
 

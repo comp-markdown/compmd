@@ -27,7 +27,7 @@ e|--0--|
 {eot}`;
 
 /** The component drawing `params`. */
-const drawing = (params: Partial<Params>) => mountForTest(component, { params: { code: SONG, transpose: 0, ...params }, fallback: "Amazing Grace" });
+const drawing = (params: Partial<Params>) => mountForTest(component, { params: { code: SONG, transpose: 0, play: true, sound: "piano", ...params }, fallback: "Amazing Grace" });
 
 /** The chords the sheet shows, in order. */
 const chordsIn = (target: Element) => [...target.querySelectorAll(".chord-sheet-run .chord-sheet-chord")].map((chord) => chord.textContent).filter((chord) => chord !== " ");
@@ -120,6 +120,14 @@ describe("chord-sheet", () => {
     await words.settled();
     expect(words.target.querySelector(".chord-sheet-play")).toBeNull();
     words.destroy();
+  });
+
+  it("keeps the menu and leaves the play button out when play is false", async () => {
+    const shown = drawing({ code: "[G]La [C]la", play: false });
+    await shown.settled();
+    expect(shown.target.querySelector(".chord-sheet-menu")).not.toBeNull();
+    expect(shown.target.querySelector(".chord-sheet-play")).toBeNull();
+    shown.destroy();
   });
 
   it("marks the line and the chord playing in the document's colours, or in a blue", async () => {

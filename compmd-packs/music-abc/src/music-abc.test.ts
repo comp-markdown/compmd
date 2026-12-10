@@ -6,8 +6,8 @@ import component, { inkOf } from "./music-abc.ts";
 
 const TUNE = "X:1\nT:Scale\nM:4/4\nL:1/4\nK:C\nCDEF|GABc|]";
 
-/** The component drawing `code` in `scheme`. */
-const drawing = (code: string, scheme: "light" | "dark" = "light") => mountForTest(component, { params: { code }, fallback: "A scale of C", scheme });
+/** The component drawing `code` in `scheme`, with a play button unless `play` is false. */
+const drawing = (code: string, scheme: "light" | "dark" = "light", play = true) => mountForTest(component, { params: { code, play }, fallback: "A scale of C", scheme });
 
 describe("music-abc", () => {
   it("draws the tune as sheet music, labelled with the fallback text, with its title", async () => {
@@ -39,6 +39,14 @@ describe("music-abc", () => {
     expect(button?.textContent).toBe("▶ Play");
     expect(button?.className).toBe("music-abc-play");
     expect(button?.getAttribute("aria-pressed")).toBe("false");
+    shown.destroy();
+  });
+
+  it("draws the score without a play button when play is false", async () => {
+    const shown = drawing(TUNE, "light", false);
+    await shown.settled();
+    expect(shown.target.querySelector("svg")).not.toBeNull();
+    expect(shown.target.querySelector("button")).toBeNull();
     shown.destroy();
   });
 

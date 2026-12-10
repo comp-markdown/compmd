@@ -24,7 +24,7 @@ CDEF|GABc|]
 
 - **A block** of ` ```music-abc ` is drawn as sheet music; its `alt` is the score's text alternative. A reader without the pack sees the ABC.
 - **A leaf** takes the tune as its `code` param, for a tune made from data or inputs: a code block is never interpolated.
-- **Its play button** plays the tune, its chords under it, on a piano: every part, whatever instrument the ABC asks for. Pressing it again stops it. The reader starts it: a browser lets audio start only from the reader's click.
+- **Its play button** plays the tune, its chords under it, on a piano: every part, whatever instrument the ABC asks for. Pressing it again stops it. The reader starts it: a browser lets audio start only from the reader's click. **`play=false`** shows the music without the button, to read and not to hear.
 - **Colours and size** follow the page: notes and staves in the page's text colour, in light and dark, the score as wide as its box.
 - **While it plays**, a cursor follows the tune: a line just before the notes being played, and those notes in a blue that stands out from the ink, as abcjs times them. `cursor` and `highlight`, each a CSS colour, set the line's and the notes' colours, on a block's fence (`{cursor="#d1242f" highlight="#d1242f"}`) or a leaf; one the browser can't read leaves the blue. It clears when the tune ends or is stopped. A reader who prefers reduced motion gets the notes marked without the moving line.
 - **On paper** the score prints and its play button and cursor don't.
@@ -58,6 +58,6 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
 
-- **0.2.0:** a cursor follows the tune while it plays, in the colours `cursor` and `highlight` give.
+- **0.2.0:** a cursor follows the tune while it plays, in the colours `cursor` and `highlight` give, and `play=false` leaves the play button out.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

@@ -27,6 +27,7 @@ const DIAGRAMS: [string, string][] = [
   ["G with the third on top: 320033", "G"],
   ["A at the fifth fret: 577655", "A"],
   ["A minor, a whole note lit in red: x02210", "Am"],
+  ["E7, without a play button: 020100", "E7"],
 ];
 
 /** `inkOf` in `src/chord.ts`: the diagram's colour in each scheme. */
@@ -143,6 +144,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await button.click();
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
     expect(await lit.count()).toBe(0);
+  });
+
+  it("draws a diagram with play=false without a play button", async () => {
+    const { button } = await player("E7, without a play button: 020100");
+    expect(await button.count()).toBe(0);
   });
 
   it("prints the diagram without its button", async () => {

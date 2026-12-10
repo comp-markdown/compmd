@@ -95,6 +95,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const chords = await frame.locator(`${sheet(label)} .chord-sheet-chord`).allTextContents();
     expect(chords.filter((chord) => chord.trim() !== "")).toEqual(["Dm", "C", "Dm", "Bb", "Dm", "G", "Dm", "Dm", "F", "C", "Dm", "C", "Dm"]);
     expect(await frame.locator(`${sheet(label)} .chord-sheet-facts`).textContent()).toBe("Key: Dm · Capo: 2");
+    // Its play=false: the menu, without a play button.
+    expect(await frame.locator(`${sheet(label)} .chord-sheet-menu`).count()).toBe(1);
+    expect(await frame.locator(`${sheet(label)} .chord-sheet-play`).count()).toBe(0);
   });
 
   it("plays Silent Night with the easy capo when the reader chooses it, and back as written", async () => {

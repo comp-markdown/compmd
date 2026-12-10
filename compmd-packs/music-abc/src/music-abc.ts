@@ -10,6 +10,8 @@ import { play, type Performance } from "./player.ts";
 export interface Params {
   /** The tune in ABC notation: the code block's text, or the leaf's param. */
   code: string;
+  /** Whether the score has a play button. */
+  play: boolean;
   /** The line's colour as the tune plays, a CSS colour; a blue for the scheme without one. */
   cursor?: string;
   /** The playing notes' colour, a CSS colour; a blue for the scheme without one. */
@@ -91,7 +93,7 @@ function playButton(tune: TuneObject, cursor: ScoreCursor, signal: AbortSignal):
 let sheet: DrawingSheet | undefined;
 
 export default draw<Params>(
-  ({ code, cursor, highlight }, { scheme, fallback, signal }) => {
+  ({ code, play, cursor, highlight }, { scheme, fallback, signal }) => {
     const document = globalThis.document;
     const drawing = document.createElement("div");
     drawing.className = "music-abc";
@@ -99,8 +101,10 @@ export default draw<Params>(
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", fallback);
     const tune = engrave(score, code, inkOf(scheme));
-    drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(highlight, scheme));
-    drawing.append(playButton(tune, new ScoreCursor(score, colourOf(cursor, scheme)), signal));
+    if (play) {
+      drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(highlight, scheme));
+      drawing.append(playButton(tune, new ScoreCursor(score, colourOf(cursor, scheme)), signal));
+    }
     if (sheet === undefined) {
       sheet = new DrawingSheet(document.documentElement);
       sheet.replace(CSS, document.head);

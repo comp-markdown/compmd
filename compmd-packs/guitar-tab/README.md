@@ -27,7 +27,7 @@ md:
 - **A block** of ` ```alphatex ` is drawn as a tab, through `guitar-tab`; its `alt` is the score's text alternative. A reader without the pack sees the alphaTex.
 - **Colours and size** follow the page: the notes, the tab and the staves in the page's text colour, in light and dark, the score as wide as its box and laid out again when the box's width changes.
 - **A file or a block alphaTab can't read** shows the use's fallback text, and the host reports what alphaTab said as W118 (an editor shows it on the use); the score draws again once it is fixed.
-- **It plays:** a play button under each score plays it in the page, offline, with alphaTab's player and the library's SoundFont, Sonivox. While it plays, a line follows the beat, the bar is shaded faintly and the notes playing are marked in a blue; Stop, or the end, clears them. A Guitar Pro file plays its bends, slides, hammer-ons, vibrato, palm mutes and strums.
+- **It plays:** a play button under each score plays it in the page, offline, with alphaTab's player and the library's SoundFont, Sonivox. While it plays, a line follows the beat, the bar is shaded faintly and the notes playing are marked in a blue; Stop, or the end, clears them. A Guitar Pro file plays its bends, slides, hammer-ons, vibrato, palm mutes and strums. **`play=false`** shows the score without the button, its player left off, to read and not to hear.
   - **The instrument** is the file's own, each track's; `sound=piano` or `sound=guitar` plays every track on the acoustic grand piano or the steel-string guitar, the drums aside.
   - **The tempo** is the file's own, or 100 beats a minute when it gives none: alphaTex without `\tempo`, MusicXML without a `<sound tempo>` or a `<metronome>`. alphaTab reads a score without a tempo as 120, so the pack looks in the source; a Guitar Pro file always has one.
   - **The colours:** `cursor` for the line and `highlight` for the notes, CSS colours, as `music-abc`'s; a blue for the scheme without them.
@@ -64,7 +64,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new alphaTab is a new version of the library. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
 
-- **0.3.0:** the scores play, with alphaTab's player and cursor: `sound`, `cursor` and `highlight` params, and 100 beats a minute for a score without a tempo.
+- **0.3.0:** the scores play, with alphaTab's player and cursor: `play`, `sound`, `cursor` and `highlight` params, and 100 beats a minute for a score without a tempo.
 - **0.2.0:** alphaTab comes from the library pack `@comp-markdown/guitar-player`, which a host offers, and the module is a quarter of its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

@@ -23,6 +23,8 @@ export interface Params {
   transpose: number;
   /** Which of chords-db's voicings of the named chord, from 1, the most usual. */
   voicing: number;
+  /** Whether the diagram has a play button. */
+  play: boolean;
   /** The instrument the play button strums it on. */
   sound: Sound;
   /** How long the strum sounds, a note value at 80 beats a minute. */
@@ -124,7 +126,7 @@ export default draw<Params>((params, { scheme, fallback, signal }) => {
     .draw();
   const svg = figure.querySelector("svg");
   const pitches = pitchesOf(voicing, params.instrument);
-  if (svg !== null && pitches.some((pitch) => pitch !== undefined)) {
+  if (params.play && svg !== null && pitches.some((pitch) => pitch !== undefined)) {
     drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(params.highlight, scheme));
     drawing.append(playButton(strumOf(voicing, params.instrument, params.sound, params.duration), new StringMarks(svg, voicing), pitches, signal));
   }

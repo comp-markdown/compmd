@@ -83,7 +83,7 @@ md:
 
 # Playing
 
-Each diagram's play button strums its chord once, offline, a quarter note at 80 beats a minute: each string lights as it sounds. `duration` makes it longer or shorter (`double`, `whole`, `half`, `quarter`, `eighth`, `sixteenth`), `sound=guitar` strums it on a guitar rather than the piano, and `highlight` colours the strings.
+Each diagram's play button strums its chord once, offline, a quarter note at 80 beats a minute: each string lights as it sounds. `duration` makes it longer or shorter (`double`, `whole`, `half`, `quarter`, `eighth`, `sixteenth`), `sound=guitar` strums it on a guitar rather than the piano, and `highlight` colours the strings. `play=false` shows the diagram without a play button, to read and not to hear.
 
 ````compmd {render=both}
 ---
@@ -96,6 +96,7 @@ md:
 ::: row {gap=m}
 :: chord[D on the guitar: xx0232] {name=D sound=guitar}
 :: chord[A minor, a whole note lit in red: x02210] {name=Am sound=guitar duration=whole highlight="#d1242f"}
+:: chord[E7, without a play button: 020100] {name=E7 play=false}
 ::: /row
 ````
 

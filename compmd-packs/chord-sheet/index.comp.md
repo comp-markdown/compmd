@@ -34,6 +34,10 @@ params:
     doc: |
       Semitones to move every chord and the key, up when positive (`transpose=2` from G is A); notes are spelled with
       flats in a flat key.
+  play:
+    type: boolean
+    default: true
+    doc: A play button above the sheet; `play=false` shows the sheet without one, to read and not to hear.
   sound:
     type: piano | guitar
     default: piano

@@ -52,6 +52,10 @@ params:
     type: number
     default: 1
     doc: Which of chords-db's voicings of the named chord, from 1, the most usual, up the neck.
+  play:
+    type: boolean
+    default: true
+    doc: A play button under the diagram; `play=false` shows the diagram without one, to read and not to hear.
   sound:
     type: piano | guitar
     default: piano

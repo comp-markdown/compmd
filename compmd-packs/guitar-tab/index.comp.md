@@ -28,6 +28,10 @@ params:
   tex:
     type: string?
     doc: The tab in alphaTex, which `alphatex` gives; write a ` ```alphatex ` block instead.
+  play:
+    type: boolean
+    default: true
+    doc: A play button under the score; `play=false` shows the music without one, to read and not to hear.
   sound:
     type: piano | guitar?
     doc: The instrument every track plays on, the drums aside; the file's own without it.
@@ -49,6 +53,10 @@ doc: |
   the alphaTex. Its play button plays the tab offline.
 renders: [alphatex]
 params:
+  play:
+    type: boolean
+    default: true
+    doc: A play button under the tab; `play=false` shows it without one.
   sound:
     type: piano | guitar?
     doc: The instrument the tab plays on; alphaTex's own (`\instrument`) without it.
@@ -66,5 +74,5 @@ examples:
     (0.6 2.5 2.4 0.3 0.2 0.1).4 0.6.8 0.5 0.4 0.3 0.2 0.1 |
     ```
 ---
-:: guitar-tab[{{md.fallback}}] {tex=(code) sound=(sound) cursor=(cursor) highlight=(highlight)}
+:: guitar-tab[{{md.fallback}}] {tex=(code) play=(play) sound=(sound) cursor=(cursor) highlight=(highlight)}
 ```

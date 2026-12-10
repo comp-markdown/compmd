@@ -22,6 +22,10 @@ doc: |
   it sees the ABC. Written as a leaf, its `code` is a param, for a tune made from data.
 renders: [music-abc]
 params:
+  play:
+    type: boolean
+    default: true
+    doc: A play button under the score; `play=false` shows the music without one, to read and not to hear.
   cursor:
     type: string?
     doc: The colour of the line that follows the tune as it plays, a CSS colour (`#d1242f`, `rebeccapurple`); a blue without it, or for one the browser can't read.

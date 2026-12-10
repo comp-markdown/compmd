@@ -178,6 +178,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     }
   });
 
+  it("draws a tune with play=false without a play button", async () => {
+    const label = "A C major arpeggio, up and down, shown without a play button";
+    const frame = await frameWith(page, score(label));
+    expect(await frame.locator(score(label)).textContent()).toContain("C major arpeggio");
+    expect(await frame.locator(".music-abc-play").count()).toBe(0);
+  });
+
   it("shows the ABC of a block with no tune, and reports what abcjs found as W118", async () => {
     const frame = await frameWith(page, "pre >> text=This is a note about a tune");
     expect(await frame.locator("pre", { hasText: "This is a note about a tune" }).count()).toBe(1);

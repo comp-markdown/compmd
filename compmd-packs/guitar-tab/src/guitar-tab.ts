@@ -18,6 +18,8 @@ export interface Params {
   src?: File | null;
   /** alphaTex: the ```alphatex block's text. */
   tex?: string | null;
+  /** Whether the score has a play button; only `false` leaves it out. */
+  play?: boolean | null;
   /** The instrument every track plays on; the file's own without it. */
   sound?: Sound | null;
   /** The playing beat's line, a CSS colour; a blue for the scheme without one. */
@@ -138,15 +140,22 @@ function drawWith(api: AlphaTabApi, data: Uint8Array | string, sound: Sound | nu
   });
 }
 
-/** alphaTab in `score` in `scheme`, its player playing on a synth made on the frame's thread. */
+/** alphaTab in `score` in `scheme`, its player off until `withPlayer` turns it on. */
 function alphaTabIn(score: HTMLElement, scheme: Scheme): AlphaTabApi {
   const api = new AlphaTabApi(score, settingsOf(scheme, fontUrl()));
   // alphaTab asks for its synth here, which would start a worker; the player then takes one made on this thread.
   api.uiFacade.createWorkerPlayer = frameSynth;
-  api.settings.player.playerMode = PlayerMode.EnabledSynthesizer;
-  api.updateSettings();
   return api;
 }
+
+/** Turns `api`'s player on, playing on a synth made on the frame's thread, or off, with no synth and no SoundFont. */
+function withPlayer(api: AlphaTabApi, on: boolean): void {
+  api.settings.player.playerMode = on ? PlayerMode.EnabledSynthesizer : PlayerMode.Disabled;
+  api.updateSettings();
+}
+
+/** Whether `params` asks for a play button: unless `play` is false. */
+const playsFor = (params: Params) => params.play !== false;
 
 export default component<Params>((target, context) => {
   const document = target.ownerDocument;
@@ -163,7 +172,17 @@ export default component<Params>((target, context) => {
   let scheme = context.scheme;
   const api = alphaTabIn(score, scheme);
   const button = playButton(api, (on) => drawing.classList.toggle(PLAYING_CLASS, on));
-  drawing.append(button.element);
+  let plays = false;
+  /** The player and its button, on or off as `params` asks. */
+  const playAs = (params: Params) => {
+    if (playsFor(params) === plays) return;
+    plays = playsFor(params);
+    if (!plays) api.stop();
+    withPlayer(api, plays);
+    if (plays) drawing.append(button.element);
+    else button.element.remove();
+  };
+  playAs(context.params);
   /** The latest draw, so an older one that ends later is ignored. */
   let latest = 0;
 
@@ -183,6 +202,7 @@ export default component<Params>((target, context) => {
     update: (params) => {
       score.setAttribute("aria-label", context.fallback.text);
       button.wait();
+      playAs(params);
       if (context.scheme !== scheme) {
         scheme = context.scheme;
         api.settings.fillFromJson({ display: displayOf(scheme) });

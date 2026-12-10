@@ -89,6 +89,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(problems).toEqual([]);
   });
 
+  it("draws a score with play=false without a play button, and the others with one", async () => {
+    const button = async (label: string) => (await frameWith(page, score(label))).locator(".guitar-tab-play").count();
+    expect(await button(LABELS.pentatonic)).toBe(0);
+    expect(await button(LABELS.greensleeves)).toBe(1);
+  });
+
   it("takes a block's `cursor` and `highlight` through `alphatex`", async () => {
     const drawing = (await frameWith(page, score(LABELS.arpeggio))).locator(".guitar-tab");
     const colours = await drawing.evaluate((element) => [element.style.getPropertyValue("--guitar-tab-cursor"), element.style.getPropertyValue("--guitar-tab-highlight")]);

@@ -70,7 +70,7 @@ For I [C]come from Alabama with my [G7]banjo on my [C]knee.
 
 # Transposed
 
-`transpose` moves every chord and the key by semitones: here two down, from E minor to D minor, for a lower voice. A flat key's notes are spelled with flats.
+`transpose` moves every chord and the key by semitones: here two down, from E minor to D minor, for a lower voice. A flat key's notes are spelled with flats. `play=false` shows the sheet without a play button, to read and not to hear.
 
 ````compmd {render=both}
 ---
@@ -80,7 +80,7 @@ md:
       names: [chord-sheet]
 ---
 
-```chordpro {transpose=-2 alt="Scarborough Fair, its first verse, two semitones down in D minor, with its chords"}
+```chordpro {transpose=-2 play=false alt="Scarborough Fair, its first verse, two semitones down in D minor, with its chords"}
 {title: Scarborough Fair}
 {subtitle: Traditional}
 {key: Em}
