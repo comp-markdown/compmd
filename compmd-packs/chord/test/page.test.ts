@@ -24,6 +24,7 @@ const DIAGRAMS: [string, string][] = [
   ["A minor seventh at the fifth fret", "Am7"],
   ["G, two semitones up: A", "A"],
   ["F on a ukulele: 2010", "F"],
+  ["G with the third on top: 320033", "G"],
   ["A at the fifth fret: 577655", "A"],
   ["A minor, a whole note lit in red: x02210", "Am"],
 ];
@@ -86,6 +87,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   it("draws every diagram, titled, with nothing refused", async () => {
     for (const [label, title] of DIAGRAMS) expect(await (await frameWith(page, diagram(label))).locator(diagram(label)).textContent()).toContain(title);
     expect(problems).toEqual([]);
+  });
+
+  it("draws diagrams side by side with their frets level, one with open strings and one up the neck without", async () => {
+    const bottoms = [];
+    for (const label of ["G with the third on top: 320033", "A at the fifth fret: 577655"]) {
+      const box = await (await frameWith(page, diagram(label))).locator(diagram(label)).boundingBox();
+      bottoms.push((box?.y ?? 0) + (box?.height ?? 0));
+    }
+    // Only the nut, drawn at the first fret alone, is between them.
+    expect(Math.abs((bottoms[0] ?? 0) - (bottoms[1] ?? 0))).toBeLessThan(3);
   });
 
   it("shows the fallback of a name it can't read, and reports it as W118", async () => {

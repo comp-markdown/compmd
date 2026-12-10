@@ -115,6 +115,10 @@ export default draw<Params>((params, { scheme, fallback, signal }) => {
       fingerColor: ink,
       fingerTextColor: paperOf(scheme),
       backgroundColor: "none",
+      // The title's row and the row over the nut kept when there is no title, or no string open or muted, so diagrams
+      // side by side have their frets level. svguitar then draws only a title its settings give, not the chord's.
+      fixedDiagramPosition: true,
+      title: diagram.chord.title,
     })
     .chord(diagram.chord)
     .draw();
