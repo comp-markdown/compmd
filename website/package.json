@@ -17,6 +17,7 @@
     "measure": "node scripts/measure.ts"
   },
   "dependencies": {
+    "@comp-markdown/chord-shapes": "workspace:*",
     "@compmd/devtools": "workspace:*",
     "@compmd/processor": "workspace:*",
     "@compmd/registry": "workspace:*",

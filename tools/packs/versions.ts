@@ -34,6 +34,9 @@ export const manifestVersion = (manifest: string): string | undefined => MANIFES
 /** The document's `export.version`, or `undefined` when it has none. */
 export const documentVersion = (document: string): string | undefined => EXPORT_VERSION.exec(document)?.[2];
 
+/** Whether `pack` is a library pack (`compmd: { library }`, the registry companion, section 5), which has no document. */
+export const isLibrary = (pack: Pack): boolean => typeof (JSON.parse(pack.manifest) as { compmd?: { library?: unknown } }).compmd?.library === "string";
+
 /** The pack's files with `version` written in both, and everything else as it was. */
 export function withVersion(pack: Pack, version: string): Pack {
   return {
@@ -54,7 +57,7 @@ export function errors(versions: Versions, packs: readonly Pack[]): string[] {
   }
   for (const pack of packs) {
     if (manifestVersion(pack.manifest) === undefined) found.push(`${PACKS}/${pack.name}/package.json has no version`);
-    if (documentVersion(pack.document) === undefined) found.push(`${PACKS}/${pack.name}/index.comp.md has no export.version`);
+    if (!isLibrary(pack) && documentVersion(pack.document) === undefined) found.push(`${PACKS}/${pack.name}/index.comp.md has no export.version`);
   }
   return found;
 }
@@ -93,7 +96,7 @@ export function readPacks(root: string): { versions: Versions; packs: Pack[] } {
 /** Writes `pack`'s files into the repository at `root`. */
 export function writePack(root: string, pack: Pack): void {
   writeFileSync(join(root, PACKS, pack.name, "package.json"), pack.manifest);
-  writeFileSync(join(root, PACKS, pack.name, "index.comp.md"), pack.document);
+  if (!isLibrary(pack)) writeFileSync(join(root, PACKS, pack.name, "index.comp.md"), pack.document);
 }
 
 /**

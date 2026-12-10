@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 655,
+    "next_number": 662,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23590,9 +23590,15 @@
       "description": "Every music component plays, as music-abc does: a play button, offline, that the reader presses, and while it plays a cursor shows where the playback is (CMD-649 adds it to music-abc).\n\n- **chord:** the chord, strummed once; the diagram's dots light as each string sounds.\n- **chord-sheet:** the progression, in time with the lyrics: the current chord and its line highlighted, the cursor moving through the sheet.\n- **guitar-tab:** the tab, note by note: the cursor at the current beat, the frets played highlighted, the score's notes too when the tab shows one.\n\n## First, a design doc (decided 2026-12-08)\nBefore the code, a design doc in `docs/` settles how the packs play, reviewed with the maintainer. It weighs the decisions below against CMD-621's plan for chord-sheet (a Karplus-Strong guitar synth in the Web Audio API, a few KB and no sound font), and takes CMD-621's points on timing: the tempo from `{tempo}`, the bar from `{time}`, the strokes from `{x_strum}`, and that ChordPro places a chord on a syllable, not a beat. It decides CMD-621's fate too: done by this task, or skipped.\n\n## Decided (2026-12-08, with the maintainer)\n- **All playing goes through abcjs, behind the scenes:** each component writes what it plays as ABC (its notes, chords and timing) and plays it with abcjs's synth, as music-abc does, with abcjs's timing for the cursor. Verify while building that abcjs can say each one (a strum, a tab's frets, a sheet's chords in time with its lyrics); where it can't, ask before going another way.\n- **The instrument:** start with the easier one, music-abc's piano, already in its note cache. Check whether it is good enough for chords and tabs, then decide with the maintainer whether a guitar's sounds are needed.\n- **The tempo:** a default when the component gives none.\n- Still open, a size question: music-abc's player and piano shared as a library pack, or a copy in each pack. Each frame loads what it uses, so sharing changes the packs' size, not their speed.\n\n## Checks, for each\nNothing reaches the network (the strict frame refuses it); no button and no cursor on paper; reduced motion keeps the highlights without a moving line; the colours from the page's scheme.\n\n## Tests\nUnit tests of each piece of ABC a component writes and of each cursor's steps, with a mock of abcjs's timing; each pack's page test in Chrome and WebKit: playing moves the cursor and highlights what sounds, stopping clears it.\n\nA new version of each pack (`compmd-packs/versions.json`, each README's releases): their release joins the open pack release task, or creates one.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "todo",
       "dependencies": [
-        "01a257d9-0c88-754d-a516-899e5b10906b"
+        "01a257d9-0c88-754d-a516-899e5b10906b",
+        "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+        "01a2615b-e20d-703e-bdd8-05ee1781848f",
+        "01a2615b-e20d-703e-bdd8-05efad6957c8",
+        "01a2615b-e20d-703e-bdd8-05f0e68d8098",
+        "01a2615b-e20d-703e-bdd8-05f1d9c3be5f",
+        "01a2615b-e20d-703e-bdd8-05f2a14d8359"
       ],
       "files": [
         "compmd-packs/chord/src",
@@ -23602,7 +23608,7 @@
         "docs"
       ],
       "created_at": "2026-12-08T23:06:57Z",
-      "updated_at": "2026-12-10T08:50:01Z",
+      "updated_at": "2026-12-10T19:09:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23613,8 +23619,6 @@
       ],
       "sprint": "Packs 5: embeds",
       "number": 650,
-      "started_at": "2026-12-09T08:52:31Z",
-      "started_by": "claude:b9a31f8c",
       "commit": "91e7f2a766e024b1958f696948223ace551ebb23",
       "code_reviews": [
         {
@@ -23622,8 +23626,6 @@
           "ref": "CR-413"
         }
       ],
-      "review_requested_at": "2026-12-09T09:02:24Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-09T09:02:24Z",
@@ -23642,9 +23644,28 @@
           "kind": "note",
           "text": "Settled with the maintainer (2026-12-10), CR-413 c15's two questions: 1. chord-sheet strums the chord pack's chords-db shapes, shared as a library pack (about 480 KB). 2. music-abc keeps sound=guitar (abcjs's acoustic_guitar_steel, about 900 KB more in music-abc).",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T19:09:05Z",
+          "kind": "note",
+          "text": "Split on 2026-12-10 into CMD-655 to CMD-660, one review each: the two library packs (chord-shapes, guitar-player), releasing library packs, then chord, chord-sheet and guitar-tab playing. Done when they are.",
+          "by": "claude:310896f7"
         }
       ],
-      "reviewed_at": "2026-12-10T08:35:20Z"
+      "reviews": [
+        {
+          "from": "2026-12-09T09:02:24Z",
+          "to": "2026-12-10T08:35:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-10T19:08:13Z",
+          "to": "2026-12-10T19:09:05Z",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a25838-4298-7356-bc09-49015da61c3c",
@@ -23721,7 +23742,7 @@
       "description": "`compmd-pack dev` serves a pack's test page on `localhost` only, so it can't be opened from another machine on the network (a phone, a tablet, another computer), as the website's `pnpm --dir website dev --host` can.\n\n## Today\n- `servePack` (`npm-packages/pack/src/dev.ts`) starts Vite with `configFile: false` and sets only `server.port`: nothing turns `server.host` on.\n- The CLI (`npm-packages/pack/src/cli.ts`) reads `--port` alone.\n\n## Change\n- `compmd-pack dev --host` listens on every address, as `vite --host` does; `--host <address>` on that one. Vite prints the network addresses as it does for the website.\n- `servePack` takes a `host` option (`true` or an address), passed to `server.host`; its TSDoc and example say so.\n- The CLI's help, and `npm-packages/pack/README.md` and `docs/writing-a-pack.md` where they describe `dev`, name the flag.\n- Without the flag, nothing changes: `localhost` only.\n\n## Tests\nIn `npm-packages/pack/src/dev.test.ts`: a server started with `host: true` listens on all addresses (its resolved network URLs aren't empty), and one without listens on `localhost` only; the CLI's parsing of `--host` and `--host <address>`.\n\nThis changes what `@compmd/pack` ships: the task joins the open CompMD release task as a dependency (AGENTS.md, *Tasks and reviews*).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/dev.ts",
@@ -23731,7 +23752,7 @@
         "docs/writing-a-pack.md"
       ],
       "created_at": "2026-12-10T08:58:40Z",
-      "updated_at": "2026-12-10T19:05:25Z",
+      "updated_at": "2026-12-10T19:49:13Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23743,7 +23764,38 @@
       "sprint": "Packs 5: embeds",
       "number": 653,
       "started_at": "2026-12-10T19:05:25Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "dd997632784615fbfebc537ca72256ef361c6490",
+      "code_reviews": [
+        {
+          "id": "01a2615b-0d2e-759d-8c05-5cd4cf72e548",
+          "ref": "CR-418"
+        }
+      ],
+      "review_requested_at": "2026-12-10T19:08:06Z",
+      "notes": [
+        {
+          "at": "2026-12-10T19:08:06Z",
+          "kind": "review",
+          "text": "CR-418: compmd-pack dev takes --host",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T19:12:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-418 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T19:08:06Z",
+          "to": "2026-12-10T19:12:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T19:49:13Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26148-7959-7574-bf6c-d223307ba2ec",
@@ -23803,6 +23855,222 @@
       ],
       "completed_at": "2026-12-10T18:53:34Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+      "name": "Library pack @comp-markdown/chord-shapes: chords-db's shapes, shared by chord and chord-sheet",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 4): chords-db's shapes move out of `chord` into a library pack, `compmd-packs/chord-shapes`, which `chord` (and later `chord-sheet`) imports, so a document loads them once.\n\n## Do\n- `compmd-packs/chord-shapes`: `compmd: { library }`, `src/index.ts` re-exporting `@tombatossals/chords-db`, its version chords-db's (0.5.1).\n- `chord`: names it in `peerDependencies` and imports it instead of bundling chords-db; a new minor version.\n- The host's configuration in the packs' test pages and the website offers it where `chord` is.\n\n## Tests\n`chord`'s tests and page test unchanged and passing; `chord`'s module no longer holds chords-db (its size drops by about 480 KB).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/chord-shapes",
+        "compmd-packs/chord"
+      ],
+      "created_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T19:09:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T19:09:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 655,
+      "started_at": "2026-12-10T19:09:05Z",
+      "started_by": "claude:310896f7"
+    },
+    {
+      "id": "01a2615b-e20d-703e-bdd8-05ee1781848f",
+      "name": "Library pack @comp-markdown/guitar-player: alphaTab's core and the Sonivox SoundFont",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 1 and 2): alphaTab and its SoundFont as a library pack, `compmd-packs/guitar-player`, which `chord`, `chord-sheet` and `guitar-tab` import.\n\n## Do\n- `src/index.ts` re-exports `@coderline/alphatab` (1.9.0, its version the pack's) and Sonivox's bytes from alphaTab's package, so nothing is fetched.\n- A helper that makes alphaSynth on the frame's thread (`AlphaSynthScriptProcessorOutput`) with the SoundFont loaded, as decision 1 says.\n- `guitar-tab` imports alphaTab from it instead of bundling it; a new minor version.\n\n## Tests\n`guitar-tab`'s tests and page test unchanged and passing; a unit test that the helper makes a synth with the SoundFont loaded.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/guitar-player",
+        "compmd-packs/guitar-tab"
+      ],
+      "created_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T19:09:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T19:09:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 656
+    },
+    {
+      "id": "01a2615b-e20d-703e-bdd8-05efad6957c8",
+      "name": "Releasing library packs: versions, the release tools and the pack index",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 1): `chord-shapes` and `guitar-player` are the first library packs to release. What `compmd-packs/versions.json`, the release tools (`tools/packs`) and the pack index's listing need for a pack with no document, whose version is its library's; ask the maintainer before changing the index's listing format.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+        "01a2615b-e20d-703e-bdd8-05ee1781848f"
+      ],
+      "files": [
+        "tools/packs",
+        "compmd-packs/versions.json",
+        "docs/releases.md"
+      ],
+      "created_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T19:09:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T19:09:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 657
+    },
+    {
+      "id": "01a2615b-e20d-703e-bdd8-05f0e68d8098",
+      "name": "chord plays: one strum down, the diagram's dots lit as each string sounds",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), decisions 1, 3, 6 and 7): a play button; the chord written as one alphaTex tab beat with a brush down, played with `guitar-player`'s synth at 100 bpm; the dots lit from `midiEventsPlayed`; a `sound` param (`piano`, `guitar`), `cursor` and `highlight` params; nothing on paper; reduced motion. Unit tests of the alphaTex and the dots' steps with the synth mocked; the page test in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+        "01a2615b-e20d-703e-bdd8-05ee1781848f"
+      ],
+      "files": [
+        "compmd-packs/chord"
+      ],
+      "created_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T19:09:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T19:09:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 658
+    },
+    {
+      "id": "01a2615b-e20d-703e-bdd8-05f1d9c3be5f",
+      "name": "chord-sheet plays: each chord a bar, strummed as {x_strum} says, the chord and its line marked",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), decisions 1, 2, 4, 6 and 7): `{time}` read (the demo's `{tempo: 3/4}` becomes `{time: 3/4}`), each chord a bar of chords-db's first voicing on a tab staff, strokes from `{x_strum}` (the table of decision 4), the cursor from `tickLookup.findBeat`, the line kept in view; `sound`, `cursor` and `highlight` params. Unit tests of the alphaTex for each row of decision 4's table and of the cursor's steps; the page test in Chrome and WebKit. Skips CMD-621 (decision 8).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+        "01a2615b-e20d-703e-bdd8-05ee1781848f"
+      ],
+      "files": [
+        "compmd-packs/chord-sheet"
+      ],
+      "created_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T19:09:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T19:09:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 659
+    },
+    {
+      "id": "01a2615b-e20d-703e-bdd8-05f2a14d8359",
+      "name": "guitar-tab plays: alphaTab's player on the frame's thread, with its cursor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), decisions 1, 5, 6 and 7): `createWorkerPlayer` replaced with `guitar-player`'s synth, `enableCursor` and `.at-highlight` in the scheme's colours, a play button, the `sound` param (the file's instrument by default), 100 bpm when the file gives no tempo. The page test in Chrome and WebKit: Play plays, the cursor moves, Stop clears, nothing refused, nothing on paper.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2615b-e20d-703e-bdd8-05ee1781848f"
+      ],
+      "files": [
+        "compmd-packs/guitar-tab"
+      ],
+      "created_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T19:09:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T19:09:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 660
+    },
+    {
+      "id": "01a2618e-116a-7011-95df-b2a7aa2faea4",
+      "name": "Pack index: the builder on CompMD 0.18.0, so guitar-tab is listed",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "`@comp-markdown/guitar-tab` is in the pack index's listing (`compmd-index/listing.json`) but not in the live `packs.json`, so the Components page doesn't show it. The builder can't process its document: `F037 :25 file isn't a type`. `file` params came with spec draft 30, in CompMD 0.18.0, and the builder pins `@compmd/processor` and `@compmd/registry` at `^0.17.0`, which excludes 0.18.\n\n## Change\n\nIn the `compmd-index` submodule, `@compmd/processor` and `@compmd/registry` at `^0.18.0`, with its `package-lock.json`. The submodule is pushed before the commit here that points to it.\n\n## Checks\n\n- `node builder/check-main.ts` with a base listing without guitar-tab against the current one passes, and the entry lists `guitar-tab` (`src`, `tex`) and `alphatex`.\n- `npm test` in `compmd-index` passes.\n- After the index's next build, `https://index.compmd.dev/v1/packs.json` lists guitar-tab.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-index/package.json",
+        "compmd-index/package-lock.json"
+      ],
+      "created_at": "2026-12-10T20:03:50Z",
+      "updated_at": "2026-12-10T20:03:52Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 661,
+      "started_at": "2026-12-10T20:03:52Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }

@@ -1,9 +1,9 @@
 // A chord's voicings by its name as people write it (`Am7`, `A-7`, `Amin7`, `C/E`): chord-symbol reads the name, and
-// transposes it, and the voicings are found by the chord's shape, filed at build time (scripts/voicings.ts).
+// transposes it, and the voicings are found by the chord's shape (src/voicings.ts).
 import { chordRendererFactory, type Chord } from "chord-symbol/lib/chord-symbol-esm.js";
 import { parsed, shapeOf } from "./chord-shape.ts";
 import type { Instrument, Voicing } from "./voicing.ts";
-import { VOICINGS } from "./voicings.ts";
+import { voicingsOn } from "./voicings.ts";
 
 /** A chord found by its name: its name as the diagram titles it, and its voicings, the most usual first. */
 export interface NamedChord {
@@ -27,7 +27,7 @@ export function chordNamed(name: string, instrument: Instrument, transpose: numb
   const moved = transpose === 0 ? chord : (chordRendererFactory({ useShortNamings: true, transposeValue: transpose, printer: "raw" })(chord) as unknown as Chord | null);
   if (moved === null) throw new Error(`"${name}" can't be transposed by ${String(transpose)}`);
   const title = (chordRendererFactory({ useShortNamings: true, transposeValue: transpose })(chord) as string | null) ?? name;
-  const voicings = VOICINGS[instrument][shapeOf(moved)];
+  const voicings = voicingsOn(instrument)[shapeOf(moved)];
   if (voicings === undefined || voicings.length === 0) throw new Error(`chords-db has no ${instrument} voicing of ${title}: give its fingering in frets`);
   return { title, voicings };
 }

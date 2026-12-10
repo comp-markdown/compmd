@@ -69,6 +69,12 @@ describe("versions.json against the packs", () => {
     );
   });
 
+  it("asks a library pack for no document, and any other pack for its export.version", () => {
+    const manifest = (compmd: object) => JSON.stringify({ name: "@comp-markdown/chord-shapes", version: "0.5.1", compmd }, null, 2);
+    assert.deepEqual(errors({ "chord-shapes": "0.5.1" }, [{ name: "chord-shapes", manifest: manifest({ library: "dist/index.js" }), document: "" }]), []);
+    assert.deepEqual(errors({ "chord-shapes": "0.5.1" }, [{ name: "chord-shapes", manifest: manifest({ document: "./index.comp.md" }), document: "" }]), ["compmd-packs/chord-shapes/index.comp.md has no export.version"]);
+  });
+
   it("finds nothing when they agree", () => {
     const packs = [packAt("card", "0.1.0"), packAt("chart", "1.0.0-beta.1")];
     assert.deepEqual(errors({ card: "0.1.0", chart: "1.0.0-beta.1" }, packs), []);

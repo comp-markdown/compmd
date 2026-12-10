@@ -11,6 +11,7 @@
     "@comp-markdown/card": "workspace:*",
     "@comp-markdown/chart": "workspace:*",
     "@comp-markdown/chord": "workspace:*",
+    "@comp-markdown/chord-shapes": "workspace:*",
     "@comp-markdown/chord-sheet": "workspace:*",
     "@comp-markdown/columns": "workspace:*",
     "@comp-markdown/data-table": "workspace:*",

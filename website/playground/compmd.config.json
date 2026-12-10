@@ -5,7 +5,7 @@
     "./packs/minimermaid": {},
     "../app": { "ambient": true }
   },
-  "libraries": ["d3"],
+  "libraries": ["d3", "@comp-markdown/chord-shapes"],
   "registries": { "*": "https://registry.npmjs.org/" },
   "fetch": "direct"
 }

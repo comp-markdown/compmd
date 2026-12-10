@@ -1,0 +1,30 @@
+{
+  "name": "@comp-markdown/chord-shapes",
+  "version": "0.5.1",
+  "description": "A CompMD library pack: chords-db's guitar and ukulele chords, as one module that packs share, so a document with chord and chord-sheet loads them once.",
+  "keywords": ["compmd", "compmd-pack", "chord", "guitar", "ukulele", "music"],
+  "homepage": "https://compmd.dev/",
+  "bugs": "https://github.com/comp-markdown/compmd/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comp-markdown/compmd.git",
+    "directory": "compmd-packs/chord-shapes"
+  },
+  "author": "Hakan Serce",
+  "license": "Apache-2.0",
+  "type": "module",
+  "compmd": { "library": "dist/index.js" },
+  "exports": { ".": "./dist/index.js" },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "compmd-pack build",
+    "lint": "eslint . && tsc --noEmit",
+    "test": "compmd-pack build",
+    "prepublishOnly": "compmd-pack build"
+  },
+  "devDependencies": {
+    "@compmd/pack": "workspace:*",
+    "@tombatossals/chords-db": "0.5.1",
+    "typescript": "6.0.3"
+  }
+}

@@ -304,12 +304,12 @@ importers:
 
   compmd-packs/chord:
     devDependencies:
+      '@comp-markdown/chord-shapes':
+        specifier: workspace:*
+        version: link:../chord-shapes
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
-      '@tombatossals/chords-db':
-        specifier: 0.5.1
-        version: 0.5.1
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5
@@ -334,6 +334,18 @@ importers:
       vitest:
         specifier: 5.0.5
         version: 5.0.5(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@26.6.5)(yaml@2.9.1))
+
+  compmd-packs/chord-shapes:
+    devDependencies:
+      '@compmd/pack':
+        specifier: workspace:*
+        version: link:../../npm-packages/pack
+      '@tombatossals/chords-db':
+        specifier: 0.5.1
+        version: 0.5.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
   compmd-packs/chord-sheet:
     devDependencies:
@@ -1819,6 +1831,9 @@ importers:
 
   website:
     dependencies:
+      '@comp-markdown/chord-shapes':
+        specifier: workspace:*
+        version: link:../compmd-packs/chord-shapes
       '@compmd/devtools':
         specifier: workspace:*
         version: link:../npm-packages/devtools
@@ -1919,6 +1934,9 @@ importers:
       '@comp-markdown/chord':
         specifier: workspace:*
         version: link:../../compmd-packs/chord
+      '@comp-markdown/chord-shapes':
+        specifier: workspace:*
+        version: link:../../compmd-packs/chord-shapes
       '@comp-markdown/chord-sheet':
         specifier: workspace:*
         version: link:../../compmd-packs/chord-sheet

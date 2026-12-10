@@ -1,6 +1,6 @@
 {
   "$schema": "../../npm-packages/vite/compmd.config.schema.json",
-  "libraries": ["d3"],
+  "libraries": ["d3", "@comp-markdown/chord-shapes"],
   "registries": { "*": "https://registry.npmjs.org/" },
   "fetch": "direct"
 }

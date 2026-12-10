@@ -18,6 +18,7 @@ packages:
   - compmd-packs/calendar
   - compmd-packs/card
   - compmd-packs/chord
+  - compmd-packs/chord-shapes
   - compmd-packs/chord-sheet
   - compmd-packs/chart
   - compmd-packs/columns

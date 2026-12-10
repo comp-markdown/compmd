@@ -3,6 +3,6 @@
   "packs": {
     "../app": { "trust": "trusted", "ambient": true }
   },
-  "libraries": ["d3"],
+  "libraries": ["d3", "@comp-markdown/chord-shapes"],
   "origins": "any"
 }
