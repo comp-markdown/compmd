@@ -119,6 +119,29 @@ md:
 ```
 ````
 
+A song can be written for a capo: `{capo: 2}` here, its chords the G and D7 shapes a guitarist plays with the capo on fret 2. It plays as the guitarist sounds, two frets up, in A.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord-sheet@0"
+      names: [chord-sheet]
+---
+
+```chordpro {sound=guitar alt="Down in the Valley, in A with a capo on fret 2, played on the guitar"}
+{title: Down in the Valley}
+{subtitle: Traditional}
+{key: A}
+{capo: 2}
+{time: 3/4}
+{tempo: 120}
+
+[G]Down in the valley, the valley so [D7]low,
+Hang your head over, hear the wind [G]blow.
+```
+````
+
 # Playing
 
 The play button plays the chords offline at `{tempo}`, strummed on the piano or, with `sound=guitar`, the guitar. Without bar lines each chord is a bar of `{time}`; `|` marks the bars, as here, each word of the first line a bar of 2/4. A bar with no chord holds the one before (*twinkle* is C again), and chords in one bar share it. `cursor` colours the mark beside the line playing, `highlight` the chord playing.

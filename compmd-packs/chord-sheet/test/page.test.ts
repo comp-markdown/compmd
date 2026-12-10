@@ -27,6 +27,7 @@ const SONGS = [
   ["Silent Night, its first verse in B flat, with its chords", "F7"],
   ["Row, Row, Row Your Boat, in D, with its chords", "A"],
   ["Twinkle, Twinkle, Little Star, its first lines in C, played on the guitar", "F"],
+  ["Down in the Valley, in A with a capo on fret 2, played on the guitar", "D7"],
 ] as const;
 
 let server: ViteDevServer;
@@ -159,6 +160,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(problems).toEqual([]);
     // The song itself lasts 8 s, more than a test's 5 s.
   }, 20_000);
+
+  it("plays Down in the Valley, written for a capo, through its chords to its end", async () => {
+    const { button, chord } = await player(SONGS[6][0]);
+    await button.click();
+    await expect.poll(() => chord.textContent(), { timeout: 4_000 }).toContain("G");
+    await expect.poll(() => chord.textContent(), { timeout: 4_000 }).toContain("D7");
+    // Three bars of 3/4 at 120 beats a minute: 4.5 s.
+    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 8_000 }).toBe("false");
+    expect(problems).toEqual([]);
+  }, 15_000);
 
   it("stops Amazing Grace on Stop, its marks cleared, marked in a blue without colours of its own", async () => {
     const { button, line, chord } = await player(SONGS[0][0]);
