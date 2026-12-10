@@ -21,6 +21,7 @@ md:
 - **Its controls** are a diagram's: zoom, and **Expand**, which shows the player over the whole window, Escape putting it back. `{controls=expand}` keeps only Expand, and `{controls=false}` takes them away.
 - **No autoplay:** the player opens ready, and the reader plays it.
 - **Nothing of Vimeo's from the pack:** no title, thumbnail or script. The host decides when Vimeo hears of the reader, as its player opens.
+- **Only on a secure page:** Vimeo's player plays only in a secure context, and a frame is one only when the page around it is: an `https:` page, or `localhost`. Under a plain `http:` page of another name, a dev server opened from another machine, the player draws but says "Unable to play video. Please try again in a supported browser" (checked in Chrome, 2026-12-10).
 
 ## A host offers it
 
