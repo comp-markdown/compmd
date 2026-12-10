@@ -4,7 +4,7 @@ import { mountForTest } from "@compmd/pack/testing";
 import { describe, expect, it } from "vitest";
 import component, { inkOf, type Params } from "./chord.ts";
 
-const PARAMS: Params = { instrument: "guitar", transpose: 0, voicing: 1 };
+const PARAMS: Params = { instrument: "guitar", transpose: 0, voicing: 1, sound: "piano" };
 
 /** The component drawing `params` in `scheme`. */
 const drawing = (params: Partial<Params>, scheme: "light" | "dark" = "light") => mountForTest(component, { params: { ...PARAMS, ...params }, fallback: "The chord", scheme });
@@ -38,6 +38,18 @@ describe("chord", () => {
     expect(svg()).toContain(inkOf("light"));
     expect(svg()).not.toContain(inkOf("dark"));
     shown.destroy();
+  });
+
+  it("puts a play button under a chord with a string to play, and none under one without", async () => {
+    const shown = drawing({ name: "C" });
+    await shown.settled();
+    expect(shown.target.querySelector("button.chord-play")?.textContent).toBe("▶ Play");
+    shown.destroy();
+    const silent = drawing({ frets: "xxxxxx" });
+    await silent.settled();
+    expect(silent.target.querySelector("svg")).not.toBeNull();
+    expect(silent.target.querySelector("button")).toBeNull();
+    silent.destroy();
   });
 
   it("fails on what it can't draw, showing the fallback", async () => {

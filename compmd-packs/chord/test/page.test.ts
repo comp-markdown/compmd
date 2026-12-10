@@ -1,7 +1,8 @@
 // The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each diagram in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every diagram draws with nothing
 // refused, named, transposed, on a ukulele and from a fingering; a name it can't read shows its fallback and is
-// reported as W118; and the diagrams take the page's colour scheme.
+// reported as W118; the diagrams take the page's colour scheme; and a chord strums on the synth in its frame, its
+// strings lit as they sound, cleared at the end or on Stop, with no button on paper.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
@@ -24,6 +25,7 @@ const DIAGRAMS: [string, string][] = [
   ["G, two semitones up: A", "A"],
   ["F on a ukulele: 2010", "F"],
   ["A at the fifth fret: 577655", "A"],
+  ["A minor, lit in red: x02210", "Am"],
 ];
 
 /** `inkOf` in `src/chord.ts`: the diagram's colour in each scheme. */
@@ -100,6 +102,45 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     } finally {
       await page.getByLabel("Colour scheme").selectOption("light");
       await expect.poll(titleInk, { timeout: 4_000 }).toBe(INK.light);
+    }
+  });
+
+  /** The frame drawing the diagram labelled `label`, its play button and its lit marks. */
+  const player = async (label: string) => {
+    const frame = await frameWith(page, diagram(label));
+    return { button: frame.locator(".chord-play"), lit: frame.locator(".chord-sounding") };
+  };
+
+  it("strums the chord on the synth in the frame, lighting its strings as they sound, and clears at its end", async () => {
+    const { button, lit } = await player("E minor: 022000");
+    await button.click();
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
+    // Em sounds all six strings: two dots and four open strings.
+    await expect.poll(() => lit.count(), { timeout: 4_000 }).toBe(6);
+    expect(await lit.first().evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(9, 105, 218)");
+    // A whole note at 100 beats a minute: 2.4 s.
+    await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 6_000 }).toBe("false");
+    expect(await lit.count()).toBe(0);
+    expect(problems).toEqual([]);
+  });
+
+  it("stops on Stop, its strings cleared, lit in the colour the use gives", async () => {
+    const { button, lit } = await player("A minor, lit in red: x02210");
+    await button.click();
+    await expect.poll(() => lit.count(), { timeout: 4_000 }).toBeGreaterThan(0);
+    expect(await lit.first().evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(209, 36, 47)");
+    await button.click();
+    await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
+    expect(await lit.count()).toBe(0);
+  });
+
+  it("prints the diagram without its button", async () => {
+    const { button } = await player("E minor: 022000");
+    try {
+      await page.emulateMedia({ media: "print" });
+      expect(await button.isVisible()).toBe(false);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
     }
   });
 });

@@ -81,6 +81,24 @@ md:
 ::: /row
 ````
 
+# Playing
+
+Each diagram's play button strums its chord once, offline: each string lights as it sounds. `sound=guitar` strums it on a guitar rather than the piano, and `highlight` colours the strings.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chord@0"
+      names: [chord]
+---
+
+::: row {gap=m}
+:: chord[D on the guitar: xx0232] {name=D sound=guitar}
+:: chord[A minor, lit in red: x02210] {name=Am sound=guitar highlight="#d1242f"}
+::: /row
+````
+
 # A name it can't read
 
 Its fallback shows instead, and the host reports why.

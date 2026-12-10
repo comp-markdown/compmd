@@ -1,11 +1,15 @@
 // `chord`: a guitar or ukulele chord diagram, from a chord's name (looked up in chords-db, transposed by chord-symbol)
-// or from a fingering, drawn as SVG by svguitar in the page's colours. A reader without the pack sees the fallback.
-import { draw, type Scheme } from "@compmd/pack/component";
+// or from a fingering, drawn as SVG by svguitar in the page's colours, with a play button that strums it offline on
+// the synth of the library pack the guitar packs share. A reader without the pack sees the fallback.
+import { draw, DrawingSheet, type Scheme } from "@compmd/pack/component";
 import { SVGuitarChord } from "svguitar";
 import { chordNamed } from "./chord-book.ts";
 import { type Diagram, diagramOf } from "./diagram.ts";
 import { fingeringOf } from "./fingering.ts";
-import { type Instrument, STRINGS } from "./voicing.ts";
+import { PLAY_CLASS, playButton } from "./play-button.ts";
+import { SOUNDING_CLASS, StringMarks } from "./string-marks.ts";
+import { pitchesOf, type Sound, strumOf } from "./strum.ts";
+import { type Instrument, STRINGS, type Voicing } from "./voicing.ts";
 
 /** The params, as the signature in `index.comp.md` declares them. */
 export interface Params {
@@ -18,6 +22,10 @@ export interface Params {
   transpose: number;
   /** Which of chords-db's voicings of the named chord, from 1, the most usual. */
   voicing: number;
+  /** The instrument the play button strums it on. */
+  sound: Sound;
+  /** The sounding strings' colour, a CSS colour; a blue for the scheme without one. */
+  highlight?: string;
 }
 
 /** The diagram's lines, dots and text in `scheme`: the page's text colour, close to it. */
@@ -28,32 +36,69 @@ export function inkOf(scheme: Scheme): string {
 /** A finger's number, written in its dot: the page's background colour, close to it. */
 const paperOf = (scheme: Scheme): string => (scheme === "dark" ? "#0d1117" : "#ffffff");
 
+/** The sounding strings' colour in `scheme` when the document gives none: music-abc's blue. */
+export function accentOf(scheme: Scheme): string {
+  return scheme === "dark" ? "#4493f8" : "#0969da";
+}
+
+/** The colour the document gave, `given`, when the browser reads it as one, or else the accent in `scheme`. */
+export function colourOf(given: string | undefined, scheme: Scheme): string {
+  return given !== undefined && CSS.supports("color", given) ? given : accentOf(scheme);
+}
+
+/** The voicing the params ask for, and its title. */
+interface TitledVoicing {
+  voicing: Voicing;
+  title: string;
+}
+
 /**
- * The diagram the params ask for.
+ * The voicing the params ask for.
  *
  * @throws Error when neither `name` nor `frets` is given, `transpose` is asked of a fingering, the name or the
  *   fingering can't be read, or chords-db hasn't the voicing asked for.
  */
-export function diagramFor({ name, frets, instrument, transpose, voicing }: Params): Diagram {
+export function voicingFor({ name, frets, instrument, transpose, voicing }: Params): TitledVoicing {
   if (frets !== undefined) {
     if (transpose !== 0) throw new Error("transpose moves a chord named by name; a fingering is drawn as written");
-    return diagramOf(fingeringOf(frets, instrument), name ?? "");
+    return { voicing: fingeringOf(frets, instrument), title: name ?? "" };
   }
   if (name === undefined) throw new Error("chord draws a chord from its name or its frets: give one of them");
   const chord = chordNamed(name, instrument, transpose);
   const chosen = chord.voicings[voicing - 1];
   if (chosen === undefined) throw new Error(`chords-db has ${String(chord.voicings.length)} ${instrument} voicings of ${chord.title}: voicing is 1 to ${String(chord.voicings.length)}`);
-  return diagramOf(chosen, chord.title);
+  return { voicing: chosen, title: chord.title };
 }
 
-export default draw<Params>((params, { scheme, fallback }) => {
-  const diagram = diagramFor(params);
-  const drawing = globalThis.document.createElement("div");
+/** The diagram the params ask for, as `voicingFor` finds its voicing. */
+export function diagramFor(params: Params): Diagram {
+  const { voicing, title } = voicingFor(params);
+  return diagramOf(voicing, title);
+}
+
+const HIGHLIGHT_PROPERTY = "--chord-highlight";
+
+/**
+ * The pack's stylesheet: the sounding strings' marks in the highlight colour on the screen, a dot or a barre filled,
+ * an open string's circle outlined; on paper, no button.
+ */
+const CSS_TEXT = `@media screen { .${SOUNDING_CLASS} { stroke: var(${HIGHLIGHT_PROPERTY}); } .${SOUNDING_CLASS}:not(.open-string) { fill: var(${HIGHLIGHT_PROPERTY}); } }
+@media print { .${PLAY_CLASS} { display: none; } }`;
+
+/** The pack's stylesheet, adopted by the frame once. */
+let sheet: DrawingSheet | undefined;
+
+export default draw<Params>((params, { scheme, fallback, signal }) => {
+  const document = globalThis.document;
+  const { voicing, title } = voicingFor(params);
+  const diagram = diagramOf(voicing, title);
+  const drawing = document.createElement("div");
   drawing.className = "chord";
-  drawing.setAttribute("role", "img");
-  drawing.setAttribute("aria-label", fallback);
+  const figure = drawing.appendChild(document.createElement("div"));
+  figure.setAttribute("role", "img");
+  figure.setAttribute("aria-label", fallback);
   const ink = inkOf(scheme);
-  new SVGuitarChord(drawing)
+  new SVGuitarChord(figure)
     .configure({
       strings: STRINGS[params.instrument],
       frets: diagram.frets,
@@ -70,5 +115,15 @@ export default draw<Params>((params, { scheme, fallback }) => {
     })
     .chord(diagram.chord)
     .draw();
+  const svg = figure.querySelector("svg");
+  const pitches = pitchesOf(voicing, params.instrument);
+  if (svg !== null && pitches.some((pitch) => pitch !== undefined)) {
+    drawing.style.setProperty(HIGHLIGHT_PROPERTY, colourOf(params.highlight, scheme));
+    drawing.append(playButton(strumOf(voicing, params.instrument, params.sound), new StringMarks(svg, voicing), pitches, signal));
+  }
+  if (sheet === undefined) {
+    sheet = new DrawingSheet(document.documentElement);
+    sheet.replace(CSS_TEXT, document.head);
+  }
   return drawing;
 });

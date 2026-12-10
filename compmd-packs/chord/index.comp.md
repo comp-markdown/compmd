@@ -5,7 +5,7 @@ md:
       names: [chord]
   export:
     pack: "@comp-markdown/chord"
-    version: "0.2.0"
+    version: "0.3.0"
     names: [chord]
 ---
 
@@ -21,14 +21,16 @@ md:
 :: chord[An open G with the third on top: 320033] {name=G frets=320033}
 ```
 
-The text in `[…]` is what a reader without the component sees, and the diagram's text alternative: write the chord and its frets. The diagram is drawn in the page's text colour, 8rem wide unless a use says otherwise; it prints as drawn.
+The text in `[…]` is what a reader without the component sees, and the diagram's text alternative: write the chord and its frets. The diagram is drawn in the page's text colour, 8rem wide unless a use says otherwise; it prints as drawn, without its button.
+
+Its play button strums the chord once, down, offline, on the piano or, with `sound=guitar`, the steel-string guitar, from the SoundFont of `@comp-markdown/guitar-player`. Each string's mark lights as it sounds, and clears when the chord ends.
 
 ```compmd component=chord signature {width=8rem max-width=100%}
 keywords: [chord, guitar, ukulele, fingering, chord diagram, music]
 doc: |
   A guitar or ukulele chord diagram from a chord's name (`Am7`), with chords-db's voicings, or from a fingering in
-  frets. The text in `[…]` is its text alternative, and what a reader without the component sees: write the chord
-  and its frets.
+  frets, with a button that strums it offline. The text in `[…]` is its text alternative, and what a reader without
+  the component sees: write the chord and its frets.
 params:
   name:
     type: string?
@@ -50,6 +52,13 @@ params:
     type: number
     default: 1
     doc: Which of chords-db's voicings of the named chord, from 1, the most usual, up the neck.
+  sound:
+    type: piano | guitar
+    default: piano
+    doc: The instrument the play button strums the chord on.
+  highlight:
+    type: string?
+    doc: The colour of each string's mark as it sounds, a CSS colour (`#d1242f`, `rebeccapurple`); a blue without it, or for one the browser can't read.
 examples:
   - |
     :: chord[A minor seventh: x02010] {name=Am7}

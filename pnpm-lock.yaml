@@ -304,9 +304,15 @@ importers:
 
   compmd-packs/chord:
     devDependencies:
+      '@coderline/alphatab':
+        specifier: 1.9.0
+        version: 1.9.0
       '@comp-markdown/chord-shapes':
         specifier: workspace:*
         version: link:../chord-shapes
+      '@comp-markdown/guitar-player':
+        specifier: workspace:*
+        version: link:../guitar-player
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
