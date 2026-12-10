@@ -45,6 +45,19 @@ describe("songOf", () => {
     expect(songOf("[Am][G]Go [*riff]").parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ chord: "Am", text: "" }, { chord: "G", text: "Go " }, { chord: "riff", text: "" }] });
   });
 
+  it("reads a bar line, |, as the start of a run: the chord's after it, with only spaces between, or the words'", () => {
+    expect(songOf("| [C]Twinkle, twinkle, |[F]little [C]star, | how I").parts[0]?.lines[0]).toEqual({
+      type: "lyrics",
+      runs: [
+        { chord: "C", text: "Twinkle, twinkle, ", bar: true },
+        { chord: "F", text: "little ", bar: true },
+        { chord: "C", text: "star, " },
+        { text: " how I", bar: true },
+      ],
+    });
+    expect(songOf("A- | [G]mazing").parts[0]?.lines[0]).toEqual({ type: "lyrics", runs: [{ text: "A- " }, { chord: "G", text: "mazing", bar: true }] });
+  });
+
   it("reads the parts in order, the chorus sung again by its label, and comments", () => {
     const { parts } = songOf(SUSANNA);
     expect(parts.map((part) => part.kind)).toEqual(["verse", "chorus", "none"]);

@@ -18,6 +18,7 @@ export const CSS = `
 .${SHEET}-line { break-inside: avoid; margin: 0; }
 .${SHEET}-run { display: inline-flex; flex-direction: column; vertical-align: bottom; white-space: pre; }
 .${SHEET}-chord { font-weight: 700; padding-inline-end: 0.4em; }
+.${SHEET}-barred { border-inline-start: 1px solid color-mix(in srgb, currentColor 45%, transparent); padding-inline-start: 0.35em; margin-inline-start: 0.2em; }
 .${SHEET}-gap { height: 0.8em; }
 .${SHEET}-comment { font-style: italic; opacity: 0.85; margin: 0.2em 0; }
 .${SHEET}-again { font-weight: 600; margin: 0.2em 0; }
@@ -37,9 +38,13 @@ function element(document: Document, tag: string, name: string, text?: string): 
   return made;
 }
 
-/** A run: its chord over its words, the chord's place kept, blank, where the line has chords but this run hasn't. */
-function runElement(document: Document, { chord, text }: LyricRun): HTMLElement {
+/**
+ * A run: its chord over its words, the chord's place kept, blank, where the line has chords but this run hasn't; a bar
+ * line before it, drawn as a thin rule, when `|` starts it.
+ */
+function runElement(document: Document, { chord, text, bar }: LyricRun): HTMLElement {
   const run = element(document, "span", "run");
+  if (bar === true) run.classList.add(`${SHEET}-barred`);
   run.append(element(document, "span", "chord", chord ?? " "), element(document, "span", "lyric", text === "" ? " " : text));
   return run;
 }
@@ -73,7 +78,7 @@ function lineContent(document: Document, line: SongLine): HTMLElement {
   switch (line.type) {
     case "lyrics": {
       const shown = element(document, "p", "line");
-      if (line.runs.some((run) => run.chord !== undefined))
+      if (line.runs.some((run) => run.chord !== undefined || run.bar === true))
         shown.append(
           ...line.runs.map((run, index) => {
             const shownRun = runElement(document, run);

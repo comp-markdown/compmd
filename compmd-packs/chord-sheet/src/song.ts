@@ -1,9 +1,13 @@
 // A song as ChordPro writes it, read: its heading's facts, then its parts in order, each a run of lines.
 
-/** A run of a lyric line: the chord played where it starts, if one is, and the words up to the next chord. */
+/**
+ * A run of a lyric line: the chord played where it starts, if one is, and the words up to the next chord or bar line.
+ * `bar` when a bar line (`|`, the pack's own mark) starts it.
+ */
 export interface LyricRun {
   readonly chord?: string;
   readonly text: string;
+  readonly bar?: true;
 }
 
 /** A beat of a strumming pattern: a strum down or up, accented or not, or a beat with no strum. */

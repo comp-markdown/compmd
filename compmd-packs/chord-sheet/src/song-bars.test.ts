@@ -42,6 +42,25 @@ describe("a song's bars", () => {
     expect(barsOf(songOf(text), COMMON_TIME)[3]?.[0]?.place).toEqual({ part: 0, line: 0, run: 0 });
   });
 
+  it("plays the bars | marks, the chords in one sharing it, the pattern split at their share, a | ending a line and one starting the next one bar line", () => {
+    const twinkle = "{x_strum: D - D U}\n| [C]Twinkle, twinkle, | [F]little [C]star, |\n| [F]How I [C]wonder | [G]what you [C]are! |";
+    expect(barsOf(songOf(twinkle), COMMON_TIME).map((bar) => bar.map(({ chord, beats }) => `${chord} ${String(beats.length)}`))).toEqual([["C 4"], ["F 2", "C 2"], ["F 2", "C 2"], ["G 2", "C 2"]]);
+    expect(shortly(twinkle).slice(1, 3)).toEqual(["F D-", "C DU"]);
+  });
+
+  it("holds the chord before in a bar with none, runs a bar on past a line's end, and rests a pickup without a chord", () => {
+    expect(barsOf(songOf("A- | [G]mazing grace | | how [C]sweet\nthe sound | [G]that"), COMMON_TIME).map((bar) => bar.map(({ chord }) => chord))).toEqual([["G"], ["G"], ["C"], ["G"]]);
+  });
+
+  it("strums each chord down once when a bar has more chords than its pattern has strokes", () => {
+    expect(shortly("{x_strum: D U}\n| [C]a [F]b [G]c [C]d |")).toEqual(["C D", "F D", "G D", "C D"]);
+  });
+
+  it("plays {chorus} in a song with marks, and a chord a bar in a song without any", () => {
+    expect(shortly("{soc}\n| [F]Oh [C]Su | [G]sanna |\n{eoc}\n{chorus}").map((bar) => bar.split(" ")[0])).toEqual(["F", "C", "G", "F", "C", "G"]);
+    expect(barsOf(songOf("[F]little [C]star"), COMMON_TIME)).toHaveLength(2);
+  });
+
   it("plays a grid's bars as written, chords sharing a bar, % the bar before again", () => {
     const place = { part: 0, line: 0 };
     const shared = [

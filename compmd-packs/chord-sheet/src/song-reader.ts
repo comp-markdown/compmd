@@ -50,23 +50,41 @@ function strokesOf(pattern: string, number: number): Stroke[] {
   return strokes;
 }
 
-/** A line's runs: the words before its first chord, then each chord with the words after it. */
+/** A run as it is read: its words still growing. */
+interface OpenRun {
+  chord?: string;
+  text: string;
+  bar?: true;
+}
+
+/** Whether `run` holds anything: a chord, a bar line or words. */
+const holdsAnything = ({ chord, text, bar }: OpenRun) => chord !== undefined || bar === true || text !== "";
+
+/**
+ * A line's runs: the words before its first chord or bar line, then each chord or bar line with the words after it. A
+ * bar line just before a chord, with only spaces between, starts the chord's run.
+ */
 function runsOf(line: string, number: number): LyricRun[] {
   const runs: LyricRun[] = [];
-  let rest = line;
-  const before = rest.indexOf("[");
-  if (before !== 0) {
-    runs.push({ text: before === -1 ? rest : rest.slice(0, before) });
-    rest = before === -1 ? "" : rest.slice(before);
+  let open: OpenRun = { text: "" };
+  const close = () => {
+    if (holdsAnything(open)) runs.push(open);
+  };
+  for (const [mark, chord, words] of line.matchAll(/\[([^\]]*)\]|\||([^[|]+)|\[/g)) {
+    if (words !== undefined) open.text += words;
+    else if (mark === "|") {
+      close();
+      open = { text: "", bar: true };
+    } else if (chord !== undefined) {
+      const name = chord.trim().startsWith("*") ? chord.trim().slice(1) : chord.trim();
+      if (open.bar === true && open.chord === undefined && open.text.trim() === "") open = { chord: name, text: "", bar: true };
+      else {
+        close();
+        open = { chord: name, text: "" };
+      }
+    } else throw new Error(`line ${String(number)}: a chord's [ isn't closed by ]`);
   }
-  while (rest.startsWith("[")) {
-    const close = rest.indexOf("]");
-    if (close === -1) throw new Error(`line ${String(number)}: a chord's [ isn't closed by ]`);
-    const chord = rest.slice(1, close).trim();
-    const next = rest.indexOf("[", close);
-    runs.push({ chord: chord.startsWith("*") ? chord.slice(1) : chord, text: next === -1 ? rest.slice(close + 1) : rest.slice(close + 1, next) });
-    rest = next === -1 ? "" : rest.slice(next);
-  }
+  close();
   return runs;
 }
 

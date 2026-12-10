@@ -26,7 +26,7 @@ const SONGS = [
   ["Scarborough Fair, its first verse, two semitones down in D minor, with its chords", "Bb"],
   ["Silent Night, its first verse in B flat, with its chords", "F7"],
   ["Row, Row, Row Your Boat, in D, with its chords", "A"],
-  ["Twinkle, Twinkle, Little Star, its first line in C, played on the guitar", "F"],
+  ["Twinkle, Twinkle, Little Star, its first lines in C, played on the guitar", "F"],
 ] as const;
 
 let server: ViteDevServer;
@@ -138,21 +138,27 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     };
   };
 
-  it("plays Twinkle's chords, its line and each chord marked in the colours it gives, cleared at its end", async () => {
+  it("plays Twinkle's chords as its bar lines say, its line and each chord marked in the colours it gives, cleared at its end", async () => {
     const { button, line, chord } = await player(SONGS[5][0]);
+    // Each | a thin rule before its run: three on each line.
+    expect(await (await frameWith(page, sheet(SONGS[5][0]))).locator(`${sheet(SONGS[5][0])} .chord-sheet-barred`).count()).toBe(6);
     await button.click();
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
     await expect.poll(() => chord.count(), { timeout: 4_000 }).toBe(1);
     expect(await line.count()).toBe(1);
     expect(await chord.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(209, 36, 47)");
-    // It moves on to the second chord, F, on "little".
+    // It moves on to F on "little", then to C on "star" in the same bar, then to the second line.
     await expect.poll(() => chord.textContent(), { timeout: 4_000 }).toContain("F");
-    // Three bars of 4/4 at 200 beats a minute: 3.6 s.
+    const wordsPlaying = () => chord.evaluate((element) => element.closest("[data-run]")?.textContent ?? "");
+    await expect.poll(wordsPlaying, { timeout: 4_000 }).toContain("star");
+    await expect.poll(wordsPlaying, { timeout: 4_000 }).toContain("How I");
+    // Four bars of 4/4 at 200 beats a minute: 4.8 s.
     await expect.poll(() => button.getAttribute("aria-pressed"), { timeout: 8_000 }).toBe("false");
     expect(await line.count()).toBe(0);
     expect(await chord.count()).toBe(0);
     expect(problems).toEqual([]);
-  });
+    // The song itself lasts 4.8 s, more than a test's 5 s leaves once the synth has loaded.
+  }, 15_000);
 
   it("stops Amazing Grace on Stop, its marks cleared, marked in a blue without colours of its own", async () => {
     const { button, line, chord } = await player(SONGS[0][0]);
