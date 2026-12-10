@@ -1,7 +1,31 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { packAt } from "./testing.ts";
-import { differing, documentVersion, errors, manifestVersion, withVersion } from "./versions.ts";
+import { differing, documentVersion, errors, manifestVersion, readPacks, withVersion } from "./versions.ts";
+
+describe("the packs of a repository", () => {
+  it("are its packs folder's packages, but private ones, which packs bundle", () => {
+    const root = mkdtempSync(join(tmpdir(), "packs-"));
+    try {
+      const write = (name: string, manifest: object) => {
+        mkdirSync(join(root, "compmd-packs", name), { recursive: true });
+        writeFileSync(join(root, "compmd-packs", name, "package.json"), JSON.stringify(manifest));
+      };
+      write("card", { name: "@comp-markdown/card", version: "0.1.0" });
+      write("embed", { name: "@comp-markdown/embed", version: "0.0.0", private: true });
+      writeFileSync(join(root, "compmd-packs", "versions.json"), '{ "card": "0.1.0" }');
+      assert.deepEqual(
+        readPacks(root).packs.map((pack) => pack.name),
+        ["card"],
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("a pack's versions", () => {
   it("are read from package.json and from the document's export.version", () => {

@@ -69,12 +69,18 @@ export function differing(versions: Versions, packs: readonly Pack[]): { pack: P
   });
 }
 
-/** The packs and their versions in the repository at `root`: each folder of `compmd-packs/` with a `package.json`. */
+/** Whether the package at `manifest` is private: code packs share and bundle (`compmd-packs/embed`), never released. */
+const isPrivate = (manifest: string): boolean => (JSON.parse(readFileSync(manifest, "utf8")) as { private?: unknown }).private === true;
+
+/**
+ * The packs and their versions in the repository at `root`: each folder of `compmd-packs/` with a `package.json` that
+ * isn't private.
+ */
 export function readPacks(root: string): { versions: Versions; packs: Pack[] } {
   const folder = join(root, PACKS);
   const versions = JSON.parse(readFileSync(join(root, VERSIONS), "utf8")) as Versions;
   const packs = readdirSync(folder, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(folder, entry.name, "package.json")))
+    .filter((entry) => entry.isDirectory() && existsSync(join(folder, entry.name, "package.json")) && !isPrivate(join(folder, entry.name, "package.json")))
     .map((entry) => ({
       name: entry.name,
       manifest: readFileSync(join(folder, entry.name, "package.json"), "utf8"),

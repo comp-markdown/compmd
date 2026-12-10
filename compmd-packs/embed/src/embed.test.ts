@@ -1,0 +1,77 @@
+// The embed component in happy-dom, through the host contract as the renderer runs it: the facade, the ask on the
+// reader's click and only then, and an address the provider doesn't play. The host's side of `frame` (the click in the
+// box, the origin, the player's frame) is the sandbox's, tested in its browser tests.
+import { mountForTest } from "@compmd/pack/testing";
+import { afterEach, describe, expect, it } from "vitest";
+import { CLASSES, embed, type Provider } from "./embed.ts";
+
+/** A provider whose share links are `https://share.example/<id>`, played at `https://player.example/embed/<id>`. */
+const video: Provider = {
+  name: "Example Video",
+  action: "Play",
+  player: (url) => {
+    const id = /^https:\/\/share\.example\/(\w+)$/.exec(url)?.[1];
+    return id === undefined ? undefined : `https://player.example/embed/${id}`;
+  },
+  allow: ["fullscreen", "encrypted-media"],
+  size: { ratio: "16 / 9" },
+};
+
+const mounts: ReturnType<typeof mountForTest>[] = [];
+afterEach(() => {
+  for (const mounted of mounts.splice(0)) mounted.destroy();
+});
+
+/** The embed for `provider` with `url`, its fallback `label`. */
+function shown(url: string, label = "Talk: CompMD in ten minutes", provider = video) {
+  const mounted = mountForTest(embed(provider), { params: { url }, fallback: label });
+  mounts.push(mounted);
+  return mounted;
+}
+
+const button = (target: HTMLElement) => target.querySelector("button");
+
+describe("embed", () => {
+  it("shows the author's label, the provider's name and a button, at the player's size", () => {
+    const { target } = shown("https://share.example/abc");
+    expect(target.querySelector(`.${CLASSES.label}`)?.textContent).toBe("Talk: CompMD in ten minutes");
+    expect(target.querySelector(`.${CLASSES.provider}`)?.textContent).toBe("Example Video");
+    expect(button(target)?.textContent).toBe("Play");
+    expect(button(target)?.getAttribute("aria-label")).toBe("Play: Talk: CompMD in ten minutes, Example Video");
+    expect(target.querySelector<HTMLElement>(`.${CLASSES.facade}`)?.style.aspectRatio).toBe("16 / 9");
+  });
+
+  it("asks for the player only on the reader's click, with the provider's features", () => {
+    const mounted = shown("https://share.example/abc");
+    expect(mounted.frames).toEqual([]);
+    button(mounted.target)?.click();
+    expect(mounted.frames).toEqual([{ url: "https://player.example/embed/abc", allow: ["fullscreen", "encrypted-media"] }]);
+  });
+
+  it("takes a fixed height for a player of one", () => {
+    const { target } = shown("https://share.example/abc", "A song", { ...video, size: { height: 152 } });
+    expect(target.querySelector<HTMLElement>(`.${CLASSES.facade}`)?.style.height).toBe("152px");
+  });
+
+  it("shows the address when the author wrote no label", () => {
+    const { target } = shown("https://share.example/abc", " ");
+    expect(target.querySelector(`.${CLASSES.label}`)?.textContent).toBe("https://share.example/abc");
+  });
+
+  it("shows the fallback, with a warning, for an address the provider doesn't play, until it changes", () => {
+    const mounted = shown("https://elsewhere.example/abc", "The talk");
+    expect(mounted.failures).toEqual(["Example Video doesn't play https://elsewhere.example/abc"]);
+    expect(mounted.target.textContent).toBe("The talk");
+    expect(button(mounted.target)).toBeNull();
+    mounted.update({ url: "https://share.example/def" });
+    button(mounted.target)?.click();
+    expect(mounted.frames).toEqual([{ url: "https://player.example/embed/def", allow: ["fullscreen", "encrypted-media"] }]);
+  });
+
+  it("asks for the address it shows now, after an update", () => {
+    const mounted = shown("https://share.example/abc");
+    mounted.update({ url: "https://share.example/xyz" });
+    button(mounted.target)?.click();
+    expect(mounted.frames.map((frame) => frame.url)).toEqual(["https://player.example/embed/xyz"]);
+  });
+});

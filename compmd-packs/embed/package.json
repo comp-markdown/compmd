@@ -1,0 +1,19 @@
+{
+  "name": "@comp-markdown/embed",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The embeds' shared part (docs/embeds.md, decision 10): the facade a reader clicks and the ask for a provider's player. Never published: each provider's pack bundles it.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": { ".": "./src/embed.ts" },
+  "scripts": {
+    "lint": "eslint . && tsc --noEmit",
+    "test": "vitest run --environment happy-dom"
+  },
+  "devDependencies": {
+    "@compmd/pack": "workspace:*",
+    "happy-dom": "21.0.3",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

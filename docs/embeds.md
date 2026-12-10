@@ -16,7 +16,8 @@
 7. **The use changing puts the component back.** The player, or the notice, stays while the reader watches, and goes when the use changes: its params, its slots, an input a param is bound to (a reader picking another video), or its code. The component's frame stays in the box, hidden, and keeps its state for then. Another input of the document changing leaves it.
 8. **In frame mode an embed shows its fallback, the link,** as every permissive use does there ([running components](running-components-in-the-sandbox.md), decision 4): the page's frame is strict, and a strict frame can't ask for a player.
 9. **The address is a declared `url` param, and the fallback links it** (settled with the maintainer, 2026-12-10): `:: embed-youtube[[Talk: CompMD in ten minutes](https://youtu.be/M7lc1UVf-VE)]{url="https://youtu.be/M7lc1UVf-VE"}`. The processor checks the param as a destination; the fallback is what a plain Markdown renderer, frame mode and a refused ask show, a link the reader can follow. A strict or permissive component gets the address with no question about its origin (settled with the maintainer, 2026-12-10): nothing is fetched from it until the reader's click in the box, and the question would name an origin the player often isn't on (`youtu.be` for `www.youtube-nocookie.com`). A trusted component, which makes its own frames, still gets it only once the reader allows its origin.
-10. **The embeds share one library pack,** `@comp-markdown/embed`: the facade, the ask, and each provider's share-URL parsing, as decision 10 of the first components has it. Each provider is a pack of its own, listed permissive with its origin.
+10. **The embeds share one private package, `@comp-markdown/embed` in `compmd-packs/embed`, which each provider's pack bundles** (2026-12-10, while building): the facade and the ask, `embed(provider)`. Each provider is a pack of its own, listed permissive with its origin, with its share links' parser, its player's features and size, the `Provider` it gives `embed`. Not a library pack: a library pack holds one npm library, at that library's version, for a sandbox to load once (the registry companion, section 5), and the facade is a few hundred bytes of CompMD's own. Bundled, it needs no spec change, no release of its own and no version to match, and a fix reaches each pack with its next version. The release tools skip a private package in `compmd-packs/`.
+11. **On paper an embed prints its fallback, the author's link** (2026-12-10, while building): each provider's signature says `print: fallback` (spec §7.3, §14), as the spec has it for a video. The box is hidden on paper, the facade or the player in it, so what prints never depends on what the reader opened.
 
 ## The terms of the providers
 
@@ -72,12 +73,13 @@ Vimeo in headless Chrome shows "Rights issue" in every configuration, the unsand
 1. **No autoplay** (c1): the facade opens the player, and the reader presses its play button, in every browser (decision 4).
 2. **The terms' risk is accepted** (c2): a facade that doesn't look like the provider's player, dealt with if a provider objects (decision 5).
 
-Then, while building (2026-12-10): `frame` for permissive packs only, the click in the component's own frame for `frame`, `open` and `expand` (decision 2), a refused ask's notice (decision 6), and the address as a declared `url` param (decision 9).
+Then, while building (2026-12-10): `frame` for permissive packs only, the click in the component's own frame for `frame`, `open` and `expand` (decision 2), a refused ask's notice (decision 6), and the address as a declared `url` param, given with no question about its origin (decision 9). Decided while building, for the review: the shared code as a private package each pack bundles rather than a library pack (decision 10), and an embed printing its fallback (decision 11).
 
 ## What changes
 
 - **Spec:** §7.4, `frame(url, allow)` in the host contract, for permissive components; §15, a permissive pack's origins framed on the reader's click in the component's box. With a changelog entry. (Conformance cases test what a processor writes, and this is a browser's behaviour; the sandbox's browser tests cover it.)
 - **`@compmd/render` and `@compmd/pack`:** `frame` in the component's context, and the testing kit's `frames`.
 - **`npm-packages/sandbox`:** the `frame` message from a use frame (protocol version 7, still unreleased), the host's page checking it and opening the page or its notice, `open` and `expand` checked the same way, the browser tests T15 to T20; [the protocol](sandbox-protocol.md) and [running components](running-components-in-the-sandbox.md) updated.
-- **`compmd-packs/embed`:** the library pack, with the facade, the ask and the URL parsers; then each provider's pack, a task of its own (CMD-333 to CMD-339).
+- **`compmd-packs/embed`:** the private package with the facade and the ask (decision 10); then each provider's pack, with its URL parser, a task of its own (CMD-333 to CMD-339).
+- **`tools/packs`:** the release tools skip a private package in `compmd-packs/`.
 - [The first components](first-components.md), G2 closed with a pointer here.
