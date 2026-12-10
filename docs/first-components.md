@@ -285,8 +285,9 @@ does both. Vimeo's, Spotify's and SoundCloud's terms on facades are to read befo
   (`npm-packages/sandbox/src/frame/narrow.ts`), so the embeds pack needs it to add the pack's configured origins to
   `frame-src`; and the host's frame for the pack has to delegate the players' features (`allow="autoplay;
   encrypted-media; fullscreen; picture-in-picture"`) for the frame to pass them on. Before building it: Vimeo's,
-  Spotify's and SoundCloud's terms on facades. *Proposed (2026-12-09, CMD-332):* the host's page frames the player
-  instead, since a nested player inherits the frame's sandbox and breaks ([embeds](embeds.md)).
+  Spotify's and SoundCloud's terms on facades. *Closed (CMD-332):* the host's page frames the player instead, on the
+  reader's click in the component's box, since a nested player inherits the frame's sandbox and breaks; the permissive
+  frame's policy is unchanged, and `autoplay` is never delegated ([embeds](embeds.md)).
 - **G3. Maps.** A map's tiles come from a server, which only a permissive pack reaches; a tile file in the pack (PMTiles)
   makes a small offline map possible, its size to measure.
 - **G5. The numbers.** Weekly downloads count every install, including those pulled in by other packages (cytoscape and

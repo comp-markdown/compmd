@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 653,
+    "next_number": 654,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -4901,7 +4901,7 @@
       "description": "G2 of [the first components](docs/first-components.md#embeds): the embeds are a permissive pack, but a permissive frame's second policy allows frames from `strict.html` only (`npm-packages/sandbox/src/frame/narrow.ts`), and the host's frame for the pack has to delegate the players' features (`allow=\"autoplay; encrypted-media; fullscreen; picture-in-picture\"`).\n\n## Do\n- A design note, with the user: the pack's configured origins added to `frame-src`, the features delegated, and how that fits the sandbox's threat model.\n- Read Vimeo's, Spotify's and SoundCloud's terms on facades before building (YouTube's are in the document).\n- The facade every provider shares: the label, the provider's name and a play button; the player opens only on a click; the fallback is a link.\n\nEach provider is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68e81c39ce10"
       ],
@@ -4910,7 +4910,7 @@
         "npm-packages/sandbox/src/use.ts"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T08:50:01Z",
+      "updated_at": "2026-12-10T08:58:47Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -4922,7 +4922,7 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "commit": "884e474102821fa5d1090cd35aaac83387c19486",
+      "commit": "163f68ee5145b16af0955e65d13480dcc9e41b9b",
       "code_reviews": [
         {
           "id": "01a25a58-2484-7696-bb81-41797f094c2b",
@@ -4968,7 +4968,9 @@
           "outcome": "lapsed",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-10T08:58:47Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
@@ -23656,11 +23658,12 @@
       "status": "todo",
       "dependencies": [
         "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
-        "01a1f870-9ad9-761a-afe5-57dbe40450cc"
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc",
+        "01a25f2d-16af-70c7-a248-bc2189c05d19"
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-10T00:22:03Z",
+      "updated_at": "2026-12-10T08:58:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23672,6 +23675,36 @@
       "sprint": "Packs 5: embeds",
       "with": "user",
       "number": 652
+    },
+    {
+      "id": "01a25f2d-16af-70c7-a248-bc2189c05d19",
+      "name": "compmd-pack dev takes --host, for a pack's dev server on the network",
+      "type": "feature",
+      "priority": "P0",
+      "description": "`compmd-pack dev` serves a pack's test page on `localhost` only, so it can't be opened from another machine on the network (a phone, a tablet, another computer), as the website's `pnpm --dir website dev --host` can.\n\n## Today\n- `servePack` (`npm-packages/pack/src/dev.ts`) starts Vite with `configFile: false` and sets only `server.port`: nothing turns `server.host` on.\n- The CLI (`npm-packages/pack/src/cli.ts`) reads `--port` alone.\n\n## Change\n- `compmd-pack dev --host` listens on every address, as `vite --host` does; `--host <address>` on that one. Vite prints the network addresses as it does for the website.\n- `servePack` takes a `host` option (`true` or an address), passed to `server.host`; its TSDoc and example say so.\n- The CLI's help, and `npm-packages/pack/README.md` and `docs/writing-a-pack.md` where they describe `dev`, name the flag.\n- Without the flag, nothing changes: `localhost` only.\n\n## Tests\nIn `npm-packages/pack/src/dev.test.ts`: a server started with `host: true` listens on all addresses (its resolved network URLs aren't empty), and one without listens on `localhost` only; the CLI's parsing of `--host` and `--host <address>`.\n\nThis changes what `@compmd/pack` ships: the task joins the open CompMD release task as a dependency (AGENTS.md, *Tasks and reviews*).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/pack/src/dev.ts",
+        "npm-packages/pack/src/cli.ts",
+        "npm-packages/pack/src/dev.test.ts",
+        "npm-packages/pack/README.md",
+        "docs/writing-a-pack.md"
+      ],
+      "created_at": "2026-12-10T08:58:40Z",
+      "updated_at": "2026-12-10T08:58:40Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T08:58:40Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 653
     }
   ]
 }
