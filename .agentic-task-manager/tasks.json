@@ -22894,7 +22894,7 @@
       "description": "Found by `cargo make ci` before 0.20.0's push. CMD-673 let a permissive pack's `network` take `https://*.example.com` and `https:`, but left `npm-packages/vite/src/schema.test.ts` listing `https://*.example.com` among the shapes `readConfig` refuses, so the test failed. Fixing it showed the schema's pattern took `http://*.example.com`, which `readConfig` refuses (a wildcard is `https://` only).\n\n## Fix\n\n- The schema's network item pattern: `https:`, `https://*.` and a host, or an origin.\n- `schema.test.ts`: the configuration with every key has a wildcard and `https:`; the refused shapes are `http://*.example.com`, `https://*example.com`, `https://*.example.com/feed` and `http:`, each refused by both.\n\nCMD-673 ran the vite package's `config.test.ts` alone, not its whole suite: this is what that missed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
       ],
@@ -22903,7 +22903,7 @@
         "npm-packages/vite/src/schema.test.ts"
       ],
       "created_at": "2026-12-11T09:38:24Z",
-      "updated_at": "2026-12-11T09:38:33Z",
+      "updated_at": "2026-12-11T09:42:13Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22924,15 +22924,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T09:38:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T09:38:33Z",
           "kind": "review",
           "text": "CR-444: The config schema's network pattern agrees with readConfig",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T09:42:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-444 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T09:42:13Z",
+          "kind": "outcome",
+          "text": "CR-444 approved: the config schema’s network pattern agrees with readConfig.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T09:38:33Z",
+          "to": "2026-12-11T09:42:09Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T09:42:13Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }
