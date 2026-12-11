@@ -22573,11 +22573,12 @@
       "status": "todo",
       "dependencies": [
         "01a263bb-5e5f-72eb-a396-31557b6bc206",
-        "01a2641b-1d94-778e-8056-a3bc751c77fa"
+        "01a2641b-1d94-778e-8056-a3bc751c77fa",
+        "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T07:57:10Z",
+      "updated_at": "2026-12-11T09:06:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22708,7 +22709,7 @@
       "description": "Decided with the maintainer on 2026-12-11: a blog's author is its only writer, so its readers should never see an **Open** button on an embedded page, as on a blog made with any other tool. Listing each site in `network` is the only way today, and a host that can't is pushed to make the pack trusted, which gives it everything.\n\n## Spec\n\n§15 opens with a tenet: the host decides how far to trust; a processor offers each grant as narrow as a pack can use it, and doesn't refuse one the configuration states. A permissive pack's `network` takes, besides an origin, `https://*.example.com` (every subdomain, not the host itself) and `https:` (every origin of a scheme), as a CSP source names them, and `frame` opens a page at any origin an entry matches. Changelog entry under *Unreleased*.\n\n## Code\n\n- `crates/project`: the configuration's check takes the two patterns in `network` (only there: other origin lists keep refusing wildcards), and still refuses a path, query, user name or password.\n- `npm-packages/vite/compmd.config.schema.json`: `network`'s pattern.\n- `npm-packages/sandbox`: `networkPolicy` takes the patterns into the permissive frame's CSP; `providerPageOf` matches an address against them.\n- [The embeds](docs/embeds.md): a decision on patterns, and the threat table.\n- The blog's `compmd.config.json` gives `embed-page` `https:`.\n\n## Tests\n\nThe configuration's tests for each form and each refusal; `providerPageOf` for a subdomain, the bare host under a wildcard, a lookalike (`https://example.com.evil.net`) and `https:`; the CSP a pattern gives.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22722,7 +22723,7 @@
         "website/blog/compmd.config.json"
       ],
       "created_at": "2026-12-11T08:54:29Z",
-      "updated_at": "2026-12-11T08:54:31Z",
+      "updated_at": "2026-12-11T09:06:35Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22734,7 +22735,24 @@
       "sprint": "Packs 5: embeds",
       "number": 673,
       "started_at": "2026-12-11T08:54:31Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "4a025e190c40b75ac0be9c01320ba7cd6edb5572",
+      "code_reviews": [
+        {
+          "id": "01a2645a-b15c-71ee-81bc-4cb98182eb5a",
+          "ref": "CR-442"
+        }
+      ],
+      "review_requested_at": "2026-12-11T09:06:35Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T09:06:35Z",
+          "kind": "review",
+          "text": "CR-442: Network patterns for permissive packs, and the host decides how far to trust (spec §15)",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
