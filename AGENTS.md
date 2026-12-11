@@ -25,6 +25,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 
 - `cargo make ci`: every check CI runs: fmt, clippy (warnings are errors), coverage (99% of lines), doctests, API docs, the WebAssembly build, cargo-deny, the TypeScript packages and the scripts.
 - While developing: `cargo fmt --all`, then `cargo make dev` (clippy, the unit tests and their line coverage); for the packages, `pnpm --dir <package> lint` and `pnpm --dir <package> test`.
+- The unit tests alone: `cargo make unit-rust` (every crate's, through cargo-nextest) and `pnpm test:unit` (every package's and pack's, in one Vitest run from the root). Tests of real resources (builds, processes, file watching, real waits) are in `*.integration.test.ts` files beside the code, which only each package's own `pnpm test` runs.
 - `cargo make site`: the website's build and check. Not part of `ci`: run it after a change to the website, the guides or the spec.
 - Linux is checked on CI only, never locally before a push. `cargo make linux …` (a container like CI's runner) is for a failure on CI that its log doesn't explain.
 - `cargo make tauri-check`: the Tauri plugin and its example app.

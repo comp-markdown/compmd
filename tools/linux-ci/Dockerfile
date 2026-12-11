@@ -34,12 +34,13 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile min
 # The cargo tools as their releases' prebuilt binaries, as CI installs them, at tools/versions.yml's versions.
 RUN version() { sed -nE "s/^$1: \"([^\"]+)\"$/\1/p" /versions/versions.yml; } \
  && CARGO_MAKE="$(version cargo-make)" CARGO_DENY="$(version cargo-deny)" \
- && CARGO_LLVM_COV="$(version cargo-llvm-cov)" WASM_BINDGEN="$(version wasm-bindgen)" \
+ && CARGO_LLVM_COV="$(version cargo-llvm-cov)" CARGO_NEXTEST="$(version cargo-nextest)" WASM_BINDGEN="$(version wasm-bindgen)" \
  && cd /usr/local/cargo/bin \
  && curl -fsSL -o cargo-make.zip "https://github.com/sagiegurari/cargo-make/releases/download/${CARGO_MAKE}/cargo-make-v${CARGO_MAKE}-x86_64-unknown-linux-musl.zip" \
  && unzip -jq cargo-make.zip '*/cargo-make' && rm cargo-make.zip \
  && curl -fsSL "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY}/cargo-deny-${CARGO_DENY}-x86_64-unknown-linux-musl.tar.gz" | tar -xz --strip-components=1 --wildcards '*/cargo-deny' \
  && curl -fsSL "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${CARGO_LLVM_COV}/cargo-llvm-cov-x86_64-unknown-linux-musl.tar.gz" | tar -xz \
+ && curl -fsSL "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${CARGO_NEXTEST}/cargo-nextest-${CARGO_NEXTEST}-x86_64-unknown-linux-musl.tar.gz" | tar -xz \
  && curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN}/wasm-bindgen-${WASM_BINDGEN}-x86_64-unknown-linux-musl.tar.gz" | tar -xz --strip-components=1 --wildcards '*/wasm-bindgen'
 
 # Playwright's browsers in the volume `cargo make linux` mounts at /cache, beside pnpm's store (run.sh), as it mounts

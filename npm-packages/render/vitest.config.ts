@@ -29,7 +29,7 @@ export default defineConfig({
   resolve: { conditions: ["browser"] },
   test: {
     projects: [
-      { extends: true, test: { name: "unit", environment: "happy-dom", include: ["src/**/*.test.ts", "test/**/*.test.ts"], exclude: ["test/browser/**"] } },
+      "./vitest.unit.config.ts",
       // What only a browser's layout says: how a component's box sizes what it holds. Chrome as installed, and WebKit.
       {
         extends: true,

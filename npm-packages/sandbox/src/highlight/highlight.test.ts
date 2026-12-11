@@ -2,7 +2,6 @@ import type { CodeLines } from "@compmd/render";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HighlighterCore } from "@shikijs/core";
 import { compilesWebAssembly, engineFor, highlightWith, shikiHighlight } from "./highlight.ts";
-import { LANGUAGE_NAMES } from "./languages.ts";
 
 /** The texts of `lines`' tokens. */
 const texts = (lines: CodeLines | undefined) => (lines ?? []).flatMap((line) => line.map(({ text }) => text));
@@ -60,12 +59,6 @@ describe("shikiHighlight", () => {
   it("gives none for a language it doesn't highlight, or for none", () => {
     const highlight = shikiHighlight();
     expect([highlight("DISPLAY 'HI'.", "cobol"), highlight("plain", "")]).toEqual([undefined, undefined]);
-  });
-
-  it("loads and gives every language it lists, with the JavaScript engine", { timeout: 30_000 }, async () => {
-    const highlight = shikiHighlight();
-    const given = await Promise.all(LANGUAGE_NAMES.map(async (name) => [name, await highlight("x = 1\ny", name)] as const));
-    expect(given.filter(([, lines]) => textOf(lines) !== "x = 1\ny").map(([name]) => name)).toEqual([]);
   });
 });
 

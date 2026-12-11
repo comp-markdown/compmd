@@ -4,5 +4,6 @@
 cargo-make: "0.37.24"
 cargo-deny: "0.20.2"
 cargo-llvm-cov: "0.8.4"
+cargo-nextest: "0.9.152"
 # The CLI must match the `wasm-bindgen` crate, which the workspace's `Cargo.toml` pins at this version.
 wasm-bindgen: "0.2.129"

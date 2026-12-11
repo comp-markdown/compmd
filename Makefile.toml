@@ -21,6 +21,12 @@ description = "While developing: clippy, then the unit tests and their line cove
 clear = true
 dependencies = ["clippy", "coverage"]
 
+[tasks.unit-rust]
+description = "Run the Rust unit tests on a plain build, with cargo-nextest, which says how long each took: about a second once built. For the inner loop; `coverage` runs them again on its instrumented build"
+clear = true
+command = "cargo"
+args = ["nextest", "run", "--workspace", "--all-features", "--lib", "--bins"]
+
 [tasks.test]
 description = "Run the tests, the conformance set's among them"
 clear = true
@@ -83,7 +89,7 @@ set -e
 export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
 eval "$(cargo llvm-cov show-env --sh)"
 if [ -n "${CI:-}" ]; then cargo llvm-cov clean --workspace; else cargo llvm-cov clean --profraw-only; fi
-cargo test --locked --workspace --all-features --lib --bins
+cargo nextest run --locked --workspace --all-features --lib --bins
 cargo llvm-cov report --ignore-filename-regex 'markdown-rs/|wasm/src/(lib|reader|objects)\.rs|wasm/components/src/lib\.rs|host-js/src/js_project\.rs|macros/src/lib\.rs' --show-missing-lines --fail-under-lines 99
 '''
 

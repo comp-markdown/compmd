@@ -11,8 +11,9 @@ const emulateMedia: BrowserCommand<[media: "print" | "screen"]> = async (context
 export default defineConfig({
   test: {
     projects: [
-      // The protocol and what needs no DOM.
-      { test: { name: "unit", environment: "node", include: ["src/**/*.test.ts"] } },
+      "./vitest.unit.config.ts",
+      // What takes seconds for real: every grammar loaded, a thread kept busy.
+      { test: { name: "integration", environment: "node", include: ["src/**/*.integration.test.ts"] } },
       // What the sandbox rests on is the browser's: frames, origins, policies. Chrome as installed, and WebKit, the
       // engine of an application's web view on macOS and Linux.
       {
