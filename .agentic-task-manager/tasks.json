@@ -21454,7 +21454,7 @@
       "description": "Release CompMD 0.19.0 (the npm packages, the crates and the language server), with the spec's draft 31, then the VS Code extension and the packs that wait for it. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- The spec's draft 31: the three entries under `### Unreleased` in [spec/CHANGELOG.md](spec/CHANGELOG.md): `frame(url, allow)`, `expand(on)` and `expanded`, `open(param, how)`.\n- `open(param, how)` (spec §7.4) in `@compmd/render`, `@compmd/sandbox` and `@compmd/pack` (`FileOffer`, and `open` in `draw`'s context).\n- `expand(on)` and `expanded` (spec §7.4): a component shows its own box over the window. `@compmd/render`: `ComponentExpansion`, `ExpansionHost` (`SurfaceOptions.expansion`), `hasReaderClick` (moved from `@compmd/sandbox`), the mount that renders its slots gets the context on each update. `@compmd/sandbox`: the `expand` and `expanded` messages (protocol version unchanged: an older frame ignores them), a use frame's components expand the host's box for the use; a trusted use's context stays the renderer's (`scheme` and `expanded` kept up to date). `@compmd/pack`: `expand`, `expanded` and `onExpanded` in `draw`'s context, which isn't drawn again for it; the testing kit's `expansions` and `collapse()`.\n- `frame(url, allow)` (spec §7.3, §7.4, §15): a provider's page in a component's box (CMD-332, CMD-662).\n- `compmd-pack dev --host` (CMD-653); library packs publish their types (CMD-657).\n- A box fitted to the window's height is laid out no wider than the window, so a page as wide as its box no longer shrinks away when expanded (CMD-630).\n\nBreaking, for TypeScript code that builds a `MountContext`: it has `expand` and `expanded`.\n\nNot released here: the grammars (nothing since v0.5.0) and the markdown-rs fork (unchanged). The other editors (Neovim, Zed, Helix, Emacs) pin no version.\n\n## The order\n\n1. **Before the push**\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n   - [ ] the uncommitted website work (the embeds' links, `pnpm-lock.yaml`'s website hunks, the blog post on embeds) stays out of the release's commits\n2. **The spec's draft 31**\n   - [ ] `cargo make spec-revision`: the headers, the changelog's heading, a commit and the tag `spec-v1.0-draft.31`. First, since the release refuses a `SPEC_VERSION` that isn't the spec header's revision.\n3. **The version commit**\n   - [ ] `SPEC_VERSION` in `crates/processor/src/lib.rs` `1.0-draft.31`, with `npm-packages/wasm/src/index.ts` and the READMEs\n   - [ ] 0.19.0 in the twelve npm packages' `package.json` and the eight crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.19.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.19.0, the extension's own version 0.1.4 (`cargo make editor-versions`)\n   - [ ] `cargo make release-status` lists what this ships\n4. **Push** (the maintainer's go)\n   - [ ] `main` pushed, with the spec's tag (`git push --follow-tags`); the push deploys draft 31 and the website\n   - [ ] CI green on the pushed commit (Linux is checked there only)\n5. **Tag** (the maintainer's go)\n   - [ ] `v0.19.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub (*Review deployments*); `cargo search compmd` gives 0.19.0\n   - [ ] the GitHub release `v0.19.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.19.0 as `latest`\n6. **The VS Code extension 0.1.4**: its own release task, which waits for this one.\n7. **The packs**: CMD-651, which waits for this one: the embed packs need a 0.19.0 host.\n8. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n   - [ ] the blog post on embeds is published only once the packs install from npm\n\nDone once npm and crates.io have 0.19.0 and the GitHub release has the language server's binaries.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
         "01a1f870-9ad9-761a-afe5-57dbe40450cc",
@@ -21467,7 +21467,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-11T03:14:56Z",
+      "updated_at": "2026-12-11T05:03:39Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21481,7 +21481,23 @@
       "number": 652,
       "started_at": "2026-12-11T01:08:55Z",
       "started_by": "claude:310896f7",
-      "commit": "e174b27c11b79da1ab2904a2846f546264fda784"
+      "commit": "e174b27c11b79da1ab2904a2846f546264fda784",
+      "code_reviews": [
+        {
+          "id": "01a2637c-4952-7198-9e27-7f73f41ca9c1",
+          "ref": "CR-439"
+        }
+      ],
+      "review_requested_at": "2026-12-11T05:03:39Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T05:03:39Z",
+          "kind": "review",
+          "text": "CR-439: CompMD 0.19.0 released",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a25f2d-16af-70c7-a248-bc2189c05d19",
