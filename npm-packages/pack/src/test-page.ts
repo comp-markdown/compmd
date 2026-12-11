@@ -50,6 +50,32 @@ export async function settled(page: PageElements): Promise<void> {
 }
 
 /**
+ * A window tall enough for a test page to show whole, without scrolling. A test that clicks in a component's frame
+ * opens its page at this size: Chrome routes a click into a frame, which runs in a process of its own, by where it last
+ * drew the frame, so a click made just after Playwright scrolled the frame into view may go to the page under it
+ * instead. On a page that never scrolls, nothing moves before a click. `previewOverflow` checks the page fits.
+ *
+ * @example
+ * const page = await browser.newPage({ viewport: TALL_VIEWPORT });
+ */
+export const TALL_VIEWPORT = { width: 1280, height: 4000 } as const;
+
+/**
+ * How much taller the test page's document is than its pane, in pixels: 0 when it shows whole, without scrolling (see
+ * `TALL_VIEWPORT`). Runs in the page: pass it to the browser's `evaluate`, once its components have drawn.
+ *
+ * @throws Error when the page has no preview pane.
+ *
+ * @example
+ * expect(await page.evaluate(previewOverflow), "the page scrolls: open it taller").toBe(0);
+ */
+export function previewOverflow(): number {
+  const pane = document.getElementById("preview")?.shadowRoot?.querySelector(".preview-page");
+  if (!pane) throw new Error("the test page has no preview pane");
+  return pane.scrollHeight - pane.clientHeight;
+}
+
+/**
  * What the test page's Console says went wrong, each once, as it says it: the document's diagnostics now (its code,
  * its place, its message), and each component's failure (its code, the component, why), what a component threw after
  * it drew (W118), and the tools' problems since it opened. Runs in the page: pass it to the browser's `evaluate`.

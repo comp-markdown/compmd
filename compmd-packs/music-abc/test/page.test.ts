@@ -5,7 +5,7 @@
 // the page's colour scheme; and paper prints the score without its button.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { previewOverflow, problemsOn, reported, settled, TALL_VIEWPORT } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -64,10 +64,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let problems: string[];
 
   // One page, in light, loaded once and every tune drawn, with what the browser says went wrong in it: a test that
-  // changes it (playback, print, scheme) puts it back, and waits until it is, even when it fails.
+  // changes it (playback, print, scheme) puts it back, and waits until it is, even when it fails. Tall enough to show
+  // whole, so no click comes just after a scroll (`TALL_VIEWPORT`).
   beforeAll(async () => {
     browser = await type.launch({ headless: true, ...options });
-    page = await browser.newPage({ colorScheme: "light" });
+    page = await browser.newPage({ colorScheme: "light", viewport: TALL_VIEWPORT });
     problems = problemsOn(page);
     const log: string[] = [];
     page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
@@ -78,6 +79,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     // Then settled: every frame sized, so nothing moves under a click. The render took the marker off before any tune
     // drew, so this is the settle after it.
     await page.locator("[data-compmd-settled]").first().waitFor({ state: "attached" });
+    expect(await page.evaluate(previewOverflow), "the test page scrolls: TALL_VIEWPORT no longer shows it whole").toBe(0);
   });
 
   afterAll(async () => {
