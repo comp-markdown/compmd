@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 683,
+    "next_number": 684,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21434,7 +21434,7 @@
       "description": "The packs' release ([RELEASING.md](RELEASING.md), *The release task*): nineteen versions npm doesn't have. It waits for CompMD 0.20.0 (CMD-670): the packs are built and their page tests run against it (the sandbox protocol's version 8, `settled`, `previewPack`), and embed-page's README documents 0.20.0's network patterns.\n\n| Pack | Version | New on npm |\n|---|---|---|\n| before-after | 0.1.0 | yes |\n| chord | 0.3.0 | |\n| chord-shapes | 0.5.1 | yes, a library pack |\n| chord-sheet | 0.2.0 | |\n| embed-bluesky | 0.1.0 | yes |\n| embed-codepen | 0.1.0 | yes |\n| embed-file | 0.1.0 | yes |\n| embed-instagram | 0.1.0 | yes |\n| embed-mastodon | 0.1.0 | yes |\n| embed-page | 0.1.0 | yes |\n| embed-pdf | 0.1.0 | yes |\n| embed-soundcloud | 0.1.0 | yes |\n| embed-spotify | 0.1.0 | yes |\n| embed-vimeo | 0.1.0 | yes |\n| embed-x | 0.1.0 | yes |\n| embed-youtube | 0.1.0 | yes |\n| guitar-player | 1.9.0 | yes, a library pack |\n| guitar-tab | 0.3.0 | |\n| music-abc | 0.2.0 | |\n\n## The order\n\n1. [ ] CompMD 0.20.0 is on npm (CMD-670).\n2. [x] The placeholders, all fifteen at once, right before the next step, since a trusted publisher that hasn't published in 2 days expires (the maintainer): `cargo make pack-placeholders before-after chord-shapes embed-bluesky embed-codepen embed-file embed-instagram embed-mastodon embed-page embed-pdf embed-soundcloud embed-spotify embed-vimeo embed-x embed-youtube guitar-player`. If more than 2 days have passed since, check the trusted publishers again before the next step.\n3. [ ] The 19 tags moved to `main` after 0.20.0 (now at `1790cc81`), then `cargo make release-packs --dry-run` and `cargo make release-packs` (the maintainer)\n4. [ ] `cargo make approve-packs`, all nineteen at once: they are staged in name order, so `chord` would otherwise be on npm before `chord-shapes`, which it needs (the maintainer)\n5. [ ] Each version's `dist-tags` gives it as `latest`.\n6. [ ] The thirteen new packs that aren't libraries in the index's `listing.json` (before-after and the twelve embeds), the index pushed, the submodule moved here, and `compmd-packs/unreleased.json` emptied. The library packs, chord-shapes and guitar-player, are never listed.\n7. [ ] `cargo make deprecate-placeholders`\n8. [ ] `cargo make release-status` lists no pack.\n\nDone once npm has every version and the index lists the new packs.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
         "01a25195-7b7a-700e-a27a-b949858ea09f",
@@ -21465,7 +21465,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-11T15:55:49Z",
+      "updated_at": "2026-12-11T22:27:58Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21506,6 +21506,12 @@
           "kind": "handoff",
           "text": "Staging run 48818383343 cancelled before it packed anything. The packs are built and tested against 0.20.0, so CompMD 0.20.0 (CMD-670) is released first. The 19 tags, at 1790cc81, move to the commit after it.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T22:27:58Z",
+          "kind": "note",
+          "text": "After CompMD 0.20.0 (CMD-670 done): the 19 tags deleted on GitHub and locally, the dry run lists all 19 and builds each, to be tagged at main, fa7467ed (v0.20.0, CI green). The placeholders are from 2026-12-11 05:40 UTC, under 2 days.",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -21520,7 +21526,9 @@
           "to": "2026-12-11T15:55:33Z",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-11T22:27:58Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a259ec-d528-70c8-8682-053992fa049e",
@@ -22639,7 +22647,7 @@
       "description": "Release CompMD 0.20.0 (the npm packages, the crates and the language server), then the VS Code extension that ships its language server. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- `@compmd/sandbox`: a frame's `open`, `expand` and `frame` reach the host's page as window messages with a key `hello` gives, not on the port, so a reader's click in a frame is never dropped on a busy machine (CMD-669, [the protocol's *The asks*](docs/sandbox-protocol.md#the-asks)). Breaking: the frames speak the sandbox protocol's version 8, so a host's page and the frame documents it serves are upgraded together; hence a minor version, as 0.18.0 was for version 7.\n- `@compmd/sandbox`, `@compmd/host` and `@compmd/vite`: a permissive pack's `network` takes patterns as well as origins, `https://*.example.com` (a host's subdomains) and `https:` (every HTTPS origin), under spec §15's new tenet that the host decides how far to trust (CMD-673, [docs/embeds.md](docs/embeds.md), decision 15).\n- `@compmd/pack`: `settled(page)` in `@compmd/pack/test-page`, for a pack's page test to click only once the test page has settled; `previewPack` and `compmd-pack preview`, a pack's test page built and served as a site, which its page tests load (CMD-671).\n\n- `@compmd/render` and `@compmd/sandbox`: a file's details (`read: false`) have `size: null` when the host can't tell the file's length: no `Content-Length`, a compressed answer, or an answer from another origin (CMD-677, spec §7.4). Breaking, for TypeScript code that reads `FileDetails.size` as a number.\n\nThe spec: drafts 32 (§15's tenet and the permissive pack's `network`, CMD-673) and 33 (a file's details may have no size, CMD-677), both cut and tagged.\n\n## The order\n\n1. **Before the push**\n   - [x] `cargo make spec-revision`: drafts 32 and 33, each a commit and its tag (RELEASING.md, *A draft's revision*)\n   - [ ] the version commit (step 2) sets `SPEC_VERSION` and the READMEs to draft 33\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n2. **The version commit**\n   - [ ] 0.20.0 in the npm packages' `package.json` and the crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.20.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.20.0 (`cargo make editor-versions`); the extension stays 0.1.4, never published, which CMD-666 releases with 0.20.0's language server\n   - [ ] `cargo make release-status` lists what this ships\n3. **Push** (the maintainer's go)\n   - [ ] `main` and the spec's tag pushed; CI green on the pushed commit\n4. **Tag** (the maintainer's go)\n   - [ ] `v0.20.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub; `cargo search compmd` gives 0.20.0\n   - [ ] the GitHub release `v0.20.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.20.0 as `latest`\n5. **The VS Code extension** 0.1.4: its own release task, CMD-666, after this one.\n6. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n\nDone once npm and crates.io have 0.20.0 and the GitHub release has the language server's binaries.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a263bb-5e5f-72eb-a396-31557b6bc206",
         "01a2641b-1d94-778e-8056-a3bc751c77fa",
@@ -22650,7 +22658,7 @@
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T21:05:06Z",
+      "updated_at": "2026-12-11T22:26:11Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22673,6 +22681,30 @@
           "at": "2026-12-11T21:03:19Z",
           "kind": "failure",
           "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-11T21:32:25Z",
+          "kind": "note",
+          "text": "v0.20.0 moved to fa7467ed (CI green), after CMD-681 fixed the word cloud test that failed run 48825121602 (nothing was published). release.yml run 48880198406.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T22:23:31Z",
+          "kind": "review",
+          "text": "CR-452: CompMD 0.20.0 released",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T22:26:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-452 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T22:26:11Z",
+          "kind": "outcome",
+          "text": "CR-452 approved. CompMD 0.20.0 is on npm, crates.io and GitHub (run 48880198406).",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -22684,7 +22716,23 @@
         }
       ],
       "started_at": "2026-12-11T21:05:06Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a26734-4f09-72cf-bc54-9b00b8950a53",
+          "ref": "CR-452"
+        }
+      ],
+      "review_requested_at": "2026-12-11T22:23:31Z",
+      "reviews": [
+        {
+          "from": "2026-12-11T22:23:31Z",
+          "to": "2026-12-11T22:26:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T22:26:11Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2641b-1d94-778e-8056-a3bc751c77fa",
@@ -23380,13 +23428,13 @@
       "description": "The `v0.20.0` release run failed in WebKit on `compmd-packs/word-cloud/test/page.test.ts`, *draws the heaviest words in the theme's accent… in dark too*: a word's fill was the light colour, the drawing's colour the dark one.\n\n## Cause (measured)\n\nOn a scheme switch the host sends the frame `scheme`, then `type-style` with the colours (`npm-packages/sandbox/src/use.ts`). The frame handles each in its own task, so between them it has the new scheme with the old colour. The test polled for the scheme only, read the fills in that gap, then read the colour after it changed. With every core busy, 8 of 80 switches showed the gap; idle, none.\n\n## Change\n\nThe test polls one read of the scheme, the drawing's colour and the fills until the scheme and the colour are dark's, then checks the fills from one read. It waits the same way for light when it puts the page back.\n\n## Checks\n\nThe test with `--repeats` under load, in Chrome and WebKit. The sandbox sending the scheme and the colours together is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/word-cloud/test/page.test.ts"
       ],
       "created_at": "2026-12-11T21:03:17Z",
-      "updated_at": "2026-12-11T21:05:01Z",
+      "updated_at": "2026-12-11T21:08:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23407,15 +23455,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T21:05:01Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T21:05:01Z",
           "kind": "review",
           "text": "CR-451: Word cloud's dark-scheme test reads the scheme, the colour and the fills at one moment",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T21:08:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-451 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T21:08:54Z",
+          "kind": "outcome",
+          "text": "CR-451 approved. The dark-scheme test passed 41 times in each browser under load.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T21:05:01Z",
+          "to": "2026-12-11T21:08:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T21:08:54Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a266ea-dbd7-7548-b683-b7401d41b658",
@@ -23448,6 +23516,31 @@
       ],
       "sprint": "Packs 6: drawing in documents",
       "number": 682
+    },
+    {
+      "id": "01a266f4-9d25-7657-b13b-e60c28a26ab2",
+      "name": "A cargo make task that repeats one test file under load in a CPU-capped container",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "testing"
+      ],
+      "description": "A test that fails only on a busy machine (CI's shared runners) is reproduced in a container with its cores capped, never on the machine it runs on, which other people and work share.\n\n## Change\n\nA `cargo make` task, built on the container `cargo make linux` already uses (`tools/linux-ci/Dockerfile`), that takes a package or pack, a test file, a test name filter and a repeat count, and runs that test repeatedly inside the container with its CPUs and memory capped (`--cpus`, `--memory`), with load added inside the container only. Its defaults keep the host usable: a few cores at most and a time limit.\n\n## Docs\n\nA line in AGENTS.md *Commands* and in `docs/code/playwright.md`: how to reproduce a timing failure with it, and that the maintainer is told before it runs (what, how long, when).\n\n## Tests\n\nRun it on a browser test (the word cloud's page test) and check that the host's other cores stay free while it runs.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "Makefile.toml",
+        "tools/linux-ci/Dockerfile",
+        "AGENTS.md",
+        "docs/code/playwright.md"
+      ],
+      "created_at": "2026-12-11T21:13:56Z",
+      "updated_at": "2026-12-11T21:13:56Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 683
     }
   ]
 }
