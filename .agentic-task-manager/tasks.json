@@ -4510,9 +4510,9 @@
         "compmd-packs/embed-bluesky/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-11T03:46:20Z",
+      "updated_at": "2026-12-11T04:17:23Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:310896f7",
+      "updated_by": "Hakan Serce",
       "number": 337,
       "sprint_history": [
         {
@@ -4540,6 +4540,12 @@
           "kind": "review",
           "text": "CR-435: embed-bluesky 0.1.0: a Bluesky post from its DID link",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T04:17:23Z",
+          "kind": "note",
+          "text": "Approved: in CR-435 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-11T03:42:36Z",
@@ -4552,7 +4558,8 @@
         }
       ],
       "review_requested_at": "2026-12-11T03:46:20Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-11T04:17:23Z"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e14d51322b",
@@ -4566,7 +4573,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): an X post from its URL, through `platform.twitter.com`; the facade is the post's text, which the author quotes in the label.\n\n## Do\nThe leaf, a demo, tests that nothing reaches X before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -4574,7 +4581,7 @@
         "compmd-packs/embed-x/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-11T03:47:50Z",
+      "updated_at": "2026-12-11T04:17:22Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 338,
@@ -4604,6 +4611,18 @@
           "kind": "review",
           "text": "CR-436: embed-x 0.1.0: an X post from its link",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T04:17:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-436 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T04:17:22Z",
+          "kind": "outcome",
+          "text": "embed-x 0.1.0, approved in CR-436. Released with the packs, CMD-651.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-11T03:46:39Z",
@@ -4616,7 +4635,15 @@
         }
       ],
       "review_requested_at": "2026-12-11T03:47:50Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-11T03:47:50Z",
+          "to": "2026-12-11T04:17:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T04:17:22Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e2c628e5b9",
