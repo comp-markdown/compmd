@@ -22376,7 +22376,7 @@
       "description": "A Mastodon post from its link, on any server, through the shared embed library ([docs/embeds.md](docs/embeds.md)), as embed-page opens any site's page.\n\n## Settled with the maintainer (2026-12-11)\n- **Servers:** the host lists them. Permissive, a post opens as the page draws only from the servers in the pack's `network`. Strict, a post on any `https:` server opens once the reader confirms its full address.\n- **Height:** a box of fixed height that scrolls, which a use changes with `height=`. The host page takes no height from the server's page.\n\n## Do\n- The provider: only an address shaped like a post (`https://<server>/@<user>/<id>`, the id digits) becomes its embed page, `https://<server>/@<user>/<id>/embed`, with no user name or password in it. Anything else shows the fallback with a warning. The box names the server as the browser spells it (`xn--…` for an international name), as embed-page does.\n- The pack, its `compmd.config.json` listing one server for its demo; a demo, the README (what a server learns of the reader, why a host lists servers), version 0.1.0, `unreleased.json`, the preview.\n- Unit tests of the provider, a look-alike name among them; page tests in Chrome and WebKit with the server stood in for.\n- `docs/embeds.md`: a decision for it, and its threats beside T21 (a server is anyone's).\n- Add this task to the packs' release, CMD-651.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc",
         "01a261f3-455d-72ce-984c-42177d654b42",
@@ -22386,9 +22386,9 @@
         "compmd-packs/embed-mastodon/"
       ],
       "created_at": "2026-12-11T01:12:00Z",
-      "updated_at": "2026-12-11T04:17:36Z",
+      "updated_at": "2026-12-11T05:01:52Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -22399,7 +22399,7 @@
       "number": 668,
       "started_at": "2026-12-11T03:49:55Z",
       "started_by": "claude:310896f7",
-      "commit": "2b24502be28d211bf79d01bb346e8c45e24e0421",
+      "commit": "6b2b9e38077b57b7609ed34853b2c52d700b3b8a",
       "code_reviews": [
         {
           "id": "01a2633a-9863-7569-b8a7-1212a9fe5d66",
@@ -22407,7 +22407,6 @@
         }
       ],
       "review_requested_at": "2026-12-11T03:51:54Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-11T03:51:54Z",
@@ -22420,9 +22419,23 @@
           "kind": "note",
           "text": "Approved: in CR-438 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T05:01:52Z",
+          "kind": "outcome",
+          "text": "embed-mastodon 0.1.0, approved in CR-438, threat T22 accepted as T21. Released with the packs, CMD-651.",
+          "by": "claude:310896f7"
         }
       ],
-      "reviewed_at": "2026-12-11T04:17:36Z"
+      "reviews": [
+        {
+          "from": "2026-12-11T03:51:54Z",
+          "to": "2026-12-11T04:17:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T05:01:52Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }
