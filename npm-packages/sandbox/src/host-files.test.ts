@@ -40,6 +40,12 @@ describe("HostFiles", () => {
     expect(requests.map((request) => request.init?.method)).toEqual(["HEAD"]);
   });
 
+  it("gives a file not read no size when its server gives none, or a compressed answer's", async () => {
+    const details = (headers: Record<string, string>) => files("", { "content-type": "text/csv", ...headers }).files.answer(param("./budget.csv", { read: false }));
+    expect(await details({})).toEqual({ name: "budget.csv", type: "text/csv", size: null, modified: null });
+    expect(await details({ "content-length": "30522", "content-encoding": "gzip" })).toEqual({ name: "budget.csv", type: "text/csv", size: null, modified: null });
+  });
+
   it("can't have a file of another type than accept lists, one larger than the cap, or one not found", async () => {
     expect(await files().files.answer(param("./a.gp5", { accept: ["application/pdf"] }))).toEqual({ unavailable: "type" });
     expect(await files("x".repeat(11), {}, 200, { cap: 10 }).files.answer(param("./a.gp5"))).toEqual({ unavailable: "too-large" });

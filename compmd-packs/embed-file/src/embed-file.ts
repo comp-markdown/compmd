@@ -4,11 +4,14 @@
 // is, and only on the reader's click. A reader without the pack gets the fallback, a link to the file.
 import { component, DrawingSheet } from "@compmd/pack/component";
 
-/** A file's details, as the host gives them for a file param declared `read: false` (spec §7.4). */
+/**
+ * A file's details, as the host gives them for a file param declared `read: false` (spec §7.4): `size` is `null` when
+ * the host can't tell it, as from a server that compresses the file.
+ */
 export interface FileDetails {
   name: string;
   type: string;
-  size: number;
+  size: number | null;
   modified: string | null;
 }
 
@@ -72,9 +75,9 @@ export function sizeText(bytes: number, lang: string): string {
   return new Intl.NumberFormat(lang, { style: "unit", unit: UNITS[unit], unitDisplay: unit === 0 ? "long" : "short", maximumFractionDigits: unit === 0 ? 0 : 1 }).format(size);
 }
 
-/** The details line: the file's name, its kind and its size, in `lang`. */
+/** The details line: the file's name, its kind and its size, in `lang`; no size when the host can't tell it. */
 export function detailsOf(file: FileDetails, lang: string): string {
-  return [file.name, kindOf(file.name, file.type), sizeText(file.size, lang)].join(" · ");
+  return [file.name, kindOf(file.name, file.type), ...(file.size === null ? [] : [sizeText(file.size, lang)])].join(" · ");
 }
 
 /** The card's look, through the CSSOM, which a strict frame's policy allows. */

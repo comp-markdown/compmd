@@ -5,6 +5,7 @@
 import type { FileAnswer, FileParam } from "@compmd/render";
 import { cappedBody, FILE_CAP } from "./capped-body.ts";
 import { DocumentFolder } from "./document-folder.ts";
+import { lengthOf } from "./file-length.ts";
 import { accepts, fileNameOf, fileTypeOf } from "./file-types.ts";
 import { ImageGate } from "./image-gate.ts";
 import { heldFile, isOwn, type OwnImages, type PackFiles } from "./images.ts";
@@ -174,7 +175,7 @@ export class HostFiles {
       await response.body?.cancel();
       return { unavailable: "type" };
     }
-    if (!param.read) return { name, type, size: Number(response.headers.get("content-length") ?? 0) || 0, modified: isoOf(response.headers.get("last-modified")) };
+    if (!param.read) return { name, type, size: lengthOf(response), modified: isoOf(response.headers.get("last-modified")) };
     const body = await cappedBody(response, this.#cap, type);
     return body === "too-large" ? { unavailable: "too-large" } : asFile(body, name, type);
   }

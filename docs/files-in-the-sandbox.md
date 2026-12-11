@@ -50,7 +50,11 @@
    it passes the cap. A file the host gives is checked by its `size`.
 8. **Details without the contents.** For `read: false`: a host-given file's or held pack file's `size`, `type` and
    `lastModified` (a `File`'s, else `null`); a remote one by a `HEAD` request, after the gate as for a fetch:
-   `Content-Length`, `Content-Type`, `Last-Modified`. A size the server doesn't give is `0`.
+   `Content-Length`, `Content-Type`, `Last-Modified`. The size is `null` when the host can't tell it (2026-12-11,
+   CMD-677): no `Content-Length`, a `Content-Encoding` other than `identity` (a compressed answer's length isn't the
+   file's, and a browser always asks for compression), or an answer from another origin, whose `Content-Encoding` a
+   page can't read (it isn't a CORS-safelisted header). Before, a size the server didn't give was `0`, and a
+   compressed answer's length was taken for the file's.
 9. **`open` goes to the host's page, which checks the click.** The component's `open(param)` sends `open {param}`, the
    file param as the tree marks it. H acts only when (a) it is a file param of what it sent that frame (U: of its use),
    and (b) its own window has a transient user activation

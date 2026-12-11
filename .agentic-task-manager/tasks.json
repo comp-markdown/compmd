@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 677,
+    "next_number": 678,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21459,11 +21459,12 @@
         "01a1f870-9ad9-761a-afe5-57e14d51322b",
         "01a262a8-3309-739e-ae70-63c8ce196c49",
         "01a262a8-3309-739e-ae70-63c9d14e039f",
-        "01a26472-f369-72f9-9b09-c7b76fbbc445"
+        "01a26472-f369-72f9-9b09-c7b76fbbc445",
+        "01a26483-f51d-7028-9839-a372043d6f98"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-11T09:33:06Z",
+      "updated_at": "2026-12-11T09:51:41Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22614,11 +22615,12 @@
         "01a263bb-5e5f-72eb-a396-31557b6bc206",
         "01a2641b-1d94-778e-8056-a3bc751c77fa",
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
-        "01a26477-d4fb-7593-af62-98d1d44e88ce"
+        "01a26477-d4fb-7593-af62-98d1d44e88ce",
+        "01a26483-f51d-7028-9839-a372043d6f98"
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T09:38:26Z",
+      "updated_at": "2026-12-11T09:51:41Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22990,6 +22992,44 @@
       ],
       "completed_at": "2026-12-11T09:42:13Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a26483-f51d-7028-9839-a372043d6f98",
+      "name": "A file's details have no size when its server can't vouch for it: null, never 0 or the compressed length",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "sandbox",
+        "packs"
+      ],
+      "description": "For a `file` param declared `read: false` (spec §7.4), the host gets the file's details with a `HEAD` request and takes its size from `Content-Length` (`npm-packages/sandbox/src/host-files.ts`). That length isn't the file's when the answer is compressed, and there is none on some servers:\n\n- Vite's dev server gives no `Content-Length`: embed-file's card shows \"0 bytes\".\n- GitHub Pages compresses text files and gives the compressed length: compmd.dev's `earthquakes.json` is 236,081 bytes and its `HEAD` says 30,522. A one-byte range request gives the compressed length too, and a page can't ask for an answer uncompressed.\n\n## Decided (with the maintainer, 2026-12-11)\n\nThe details' `size` is `null` when the host can't tell it: an answer with no `Content-Length`, or one with a `Content-Encoding`. A file the host holds or gives (a `Blob`) keeps its size. A component shows no size rather than a wrong one.\n\n## Change\n\n- Spec §7.4, *A file param's file*: `size` the file's bytes, or `null`; `spec/CHANGELOG.md` under `### Unreleased`.\n- `@compmd/render`: `FileDetails.size` is `number | null`, and `isFileDetails` takes `null`.\n- `@compmd/sandbox`: `host-files.ts` gives `null` so; the frames pass it on.\n- embed-file: its details line leaves the size out when it is `null`, before its first release (CMD-651), so the packs' tags move after this.\n\n## Tests\n\nUnit: `host-files.test.ts` (no length, a compressed answer, a plain one), `file-params` (`isFileDetails` with `null`), embed-file's details line. embed-file's page test: a card without a size.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/render/src/file-params.ts",
+        "npm-packages/sandbox/src/host-files.ts",
+        "compmd-packs/embed-file/src/embed-file.ts"
+      ],
+      "created_at": "2026-12-11T09:51:39Z",
+      "updated_at": "2026-12-11T09:51:42Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T09:51:39Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 677,
+      "started_at": "2026-12-11T09:51:42Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }

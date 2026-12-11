@@ -50,6 +50,11 @@ describe("embed-file", () => {
     expect(detailsOf(BUDGET, "en")).toBe("budget.csv · Spreadsheet · 2.4 MB");
   });
 
+  it("shows no size when the host can't tell it, never 0 bytes", () => {
+    const { target } = mounted({ ...BUDGET, size: null });
+    expect(target.querySelector(`.${CLASSES.details}`)?.textContent).toBe("budget.csv · Spreadsheet");
+  });
+
   it("titles the card with the file's name when the fallback has no text", () => {
     const { target } = mounted(BUDGET, "");
     expect(target.querySelector(`.${CLASSES.name}`)?.textContent).toBe("budget.csv");

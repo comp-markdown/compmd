@@ -36,6 +36,7 @@ describe("isFileDetails", () => {
   it("takes a file's details, and nothing else", () => {
     expect(isFileDetails({ name: "a.pdf", type: "application/pdf", size: 3, modified: "2026-12-07T10:00:00Z" })).toBe(true);
     expect(isFileDetails({ name: "a.pdf", type: "application/pdf", size: 3, modified: null })).toBe(true);
+    expect(isFileDetails({ name: "a.csv", type: "text/csv", size: null, modified: null })).toBe(true);
     for (const other of [null, "a.pdf", { name: "a.pdf", type: "", size: "3", modified: null }, { name: "a.pdf", type: "", size: 3 }]) expect(isFileDetails(other)).toBe(false);
   });
 });

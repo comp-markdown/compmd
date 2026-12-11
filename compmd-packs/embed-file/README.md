@@ -17,7 +17,7 @@ md:
 
 - **`src`** is the file, written as a link's address: in the document's folder, or on another site, which the reader allows first, as for an image.
 - **Its fallback** is what a reader without the pack gets: write it as a link to the file, as above, so they can still have it. Its text titles the card; without text, the file's name does.
-- **The card** shows the file's name, its kind (PDF, Spreadsheet, Document, Image, …, or its extension) and its size, written in the box's language.
+- **The card** shows the file's name, its kind (PDF, Spreadsheet, Document, Image, …, or its extension) and its size, written in the box's language. The size is left out when the host can't tell it: a server that gives no length, or one that compresses the file, as GitHub Pages does text files, whose length isn't the file's.
 - **Download** offers the reader the file, as the browser offers a download. The host saves it from where it is, only on the reader's click: the component can't make the reader save anything, and has no copy of the file to give.
 - **Any size:** the file isn't read, so no size cap applies to it.
 - **A file that can't be had** shows the fallback, the link, and the host reports it.

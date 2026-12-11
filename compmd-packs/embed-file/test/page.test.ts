@@ -76,6 +76,26 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(problems.filter((problem) => !problem.includes("404 (Not Found)"))).toEqual([]);
   });
 
+  it("shows no size for a file its server compresses, as GitHub Pages does text files, whose length isn't the file's", async () => {
+    const compressed = await browser.newPage({ colorScheme: "light" });
+    try {
+      await compressed.route("**/minutes.txt", async (route) => {
+        if (route.request().method() !== "HEAD") {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        await route.fulfill({ response, headers: { ...response.headers(), "content-encoding": "gzip", "content-length": "12" } });
+      });
+      await compressed.goto(`http://localhost:${String(PORT)}/`);
+      await settled(compressed);
+      const minutes = await frameWith(compressed, card(TITLES[1] ?? ""));
+      expect(await minutes.locator(`${card(TITLES[1] ?? "")} .embed-file-details`).textContent()).toBe("minutes.txt · Text");
+    } finally {
+      await compressed.close();
+    }
+  });
+
   it("offers the reader the file when they press Download", async () => {
     const frame = await frameWith(page, card(TITLES[0] ?? ""));
     const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), frame.locator(`${card(TITLES[0] ?? "")} button`).click()]);

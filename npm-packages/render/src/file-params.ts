@@ -18,11 +18,14 @@ export interface FileParam {
   read: boolean;
 }
 
-/** What a component gets for a file declared `read: false` (spec §7.4): `modified` an ISO timestamp, or `null`. */
+/**
+ * What a component gets for a file declared `read: false` (spec §7.4): `size` in bytes, or `null` when the host can't
+ * tell it (no length from the server, or a compressed answer's); `modified` an ISO timestamp, or `null`.
+ */
 export interface FileDetails {
   name: string;
   type: string;
-  size: number;
+  size: number | null;
   modified: string | null;
 }
 
@@ -84,5 +87,5 @@ export const isFileDetails = (answer: unknown): answer is FileDetails =>
   answer !== null &&
   typeof (answer as FileDetails).name === "string" &&
   typeof (answer as FileDetails).type === "string" &&
-  typeof (answer as FileDetails).size === "number" &&
+  ((answer as FileDetails).size === null || typeof (answer as FileDetails).size === "number") &&
   ((answer as FileDetails).modified === null || typeof (answer as FileDetails).modified === "string");
