@@ -22639,7 +22639,7 @@
       "description": "Release CompMD 0.20.0 (the npm packages, the crates and the language server), then the VS Code extension that ships its language server. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- `@compmd/sandbox`: a frame's `open`, `expand` and `frame` reach the host's page as window messages with a key `hello` gives, not on the port, so a reader's click in a frame is never dropped on a busy machine (CMD-669, [the protocol's *The asks*](docs/sandbox-protocol.md#the-asks)). Breaking: the frames speak the sandbox protocol's version 8, so a host's page and the frame documents it serves are upgraded together; hence a minor version, as 0.18.0 was for version 7.\n- `@compmd/sandbox`, `@compmd/host` and `@compmd/vite`: a permissive pack's `network` takes patterns as well as origins, `https://*.example.com` (a host's subdomains) and `https:` (every HTTPS origin), under spec §15's new tenet that the host decides how far to trust (CMD-673, [docs/embeds.md](docs/embeds.md), decision 15).\n- `@compmd/pack`: `settled(page)` in `@compmd/pack/test-page`, for a pack's page test to click only once the test page has settled; `previewPack` and `compmd-pack preview`, a pack's test page built and served as a site, which its page tests load (CMD-671).\n\n- `@compmd/render` and `@compmd/sandbox`: a file's details (`read: false`) have `size: null` when the host can't tell the file's length: no `Content-Length`, a compressed answer, or an answer from another origin (CMD-677, spec §7.4). Breaking, for TypeScript code that reads `FileDetails.size` as a number.\n\nThe spec: drafts 32 (§15's tenet and the permissive pack's `network`, CMD-673) and 33 (a file's details may have no size, CMD-677), both cut and tagged.\n\n## The order\n\n1. **Before the push**\n   - [x] `cargo make spec-revision`: drafts 32 and 33, each a commit and its tag (RELEASING.md, *A draft's revision*)\n   - [ ] the version commit (step 2) sets `SPEC_VERSION` and the READMEs to draft 33\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n2. **The version commit**\n   - [ ] 0.20.0 in the npm packages' `package.json` and the crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.20.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.20.0 (`cargo make editor-versions`); the extension stays 0.1.4, never published, which CMD-666 releases with 0.20.0's language server\n   - [ ] `cargo make release-status` lists what this ships\n3. **Push** (the maintainer's go)\n   - [ ] `main` and the spec's tag pushed; CI green on the pushed commit\n4. **Tag** (the maintainer's go)\n   - [ ] `v0.20.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub; `cargo search compmd` gives 0.20.0\n   - [ ] the GitHub release `v0.20.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.20.0 as `latest`\n5. **The VS Code extension** 0.1.4: its own release task, CMD-666, after this one.\n6. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n\nDone once npm and crates.io have 0.20.0 and the GitHub release has the language server's binaries.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a263bb-5e5f-72eb-a396-31557b6bc206",
         "01a2641b-1d94-778e-8056-a3bc751c77fa",
@@ -22650,7 +22650,7 @@
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T21:03:19Z",
+      "updated_at": "2026-12-11T21:05:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22682,7 +22682,9 @@
           "outcome": "lapsed",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-11T21:05:06Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2641b-1d94-778e-8056-a3bc751c77fa",
@@ -23378,13 +23380,13 @@
       "description": "The `v0.20.0` release run failed in WebKit on `compmd-packs/word-cloud/test/page.test.ts`, *draws the heaviest words in the theme's accent… in dark too*: a word's fill was the light colour, the drawing's colour the dark one.\n\n## Cause (measured)\n\nOn a scheme switch the host sends the frame `scheme`, then `type-style` with the colours (`npm-packages/sandbox/src/use.ts`). The frame handles each in its own task, so between them it has the new scheme with the old colour. The test polled for the scheme only, read the fills in that gap, then read the colour after it changed. With every core busy, 8 of 80 switches showed the gap; idle, none.\n\n## Change\n\nThe test polls one read of the scheme, the drawing's colour and the fills until the scheme and the colour are dark's, then checks the fills from one read. It waits the same way for light when it puts the page back.\n\n## Checks\n\nThe test with `--repeats` under load, in Chrome and WebKit. The sandbox sending the scheme and the colours together is a task of its own.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/word-cloud/test/page.test.ts"
       ],
       "created_at": "2026-12-11T21:03:17Z",
-      "updated_at": "2026-12-11T21:03:19Z",
+      "updated_at": "2026-12-11T21:05:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23396,7 +23398,24 @@
       "sprint": "Packs 5: embeds",
       "number": 681,
       "started_at": "2026-12-11T21:03:19Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "4989ee46cf5e3e4b66867ee4d0b18606ec1f281f",
+      "code_reviews": [
+        {
+          "id": "01a266ec-72d9-7018-98c8-e0a4bd0a769c",
+          "ref": "CR-451"
+        }
+      ],
+      "review_requested_at": "2026-12-11T21:05:01Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T21:05:01Z",
+          "kind": "review",
+          "text": "CR-451: Word cloud's dark-scheme test reads the scheme, the colour and the fills at one moment",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a266ea-dbd7-7548-b683-b7401d41b658",
