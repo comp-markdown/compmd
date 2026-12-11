@@ -4,7 +4,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
-### Unreleased
+### 1.0-draft.33, 2026-12-11
 
 - **A file's details may have no size (§7.4).** For a `file` param declared `read: false`, the details' `size` is `null` when the processor can't tell the file's length: a server that gives none, or an answer that is or may be compressed, whose length isn't the file's (in a browser, any answer from another origin, since a page can't see its encoding). Before, `size` was always a number, so a processor gave `0` for a file its server gave no length for, and a compressed answer's length for one it compressed: a card showed "0 bytes", or 30 kB for a 236 kB file. A page can't ask for an answer uncompressed, so the processor can't learn the length from a server that compresses. Breaking, for a component that reads `size` as a number: it handles `null`. Conformance: the sandbox's (`npm-packages/sandbox`, `host-files.test.ts`); the processor's tree is unchanged.
 
