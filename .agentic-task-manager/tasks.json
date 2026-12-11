@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 666,
+    "next_number": 669,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -4502,7 +4502,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a Bluesky post from its URL, `https://embed.bsky.app/embed/…`; the facade is the post's text, which the author quotes in the label.\n\n## Do\nThe leaf, a demo, tests that nothing reaches Bluesky before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -4510,7 +4510,7 @@
         "compmd-packs/embed-bluesky/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:26:17Z",
+      "updated_at": "2026-12-11T01:11:46Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 337,
@@ -4521,12 +4521,21 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "waiting_on": "user",
-      "questions": [
-        "Bluesky's embed address needs the post author's DID, and the link people copy names a handle: resolving it asks Bluesky before the click. Accept only links that name a DID (bsky.app/profile/did:plc:.../post/...), or resolve the handle on the reader's click, inside the provider's page?",
-        "A post's height isn't known before it loads, and Bluesky's embed tells its parent its height by postMessage. Give the post a fixed height that scrolls, or let the host's page take a height from a provider's page (a new sandbox feature, and a channel from the provider into the host's page)?"
+      "blocks": [
+        {
+          "from": "2026-12-10T21:26:17Z",
+          "to": "2026-12-11T01:11:46Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-10T21:26:17Z"
+      "notes": [
+        {
+          "at": "2026-12-11T01:11:46Z",
+          "kind": "answer",
+          "text": "Bluesky's embed address needs the post author's DID, and the link people copy names a handle: resolving it asks Bluesky before the click. Accept only links that name a DID (bsky.app/profile/did:plc:.../post/...), or resolve the handle on the reader's click, inside the provider's page? → Accept only links that name a DID (bsky.app/profile/did:plc:.../post/...). A handle link shows the fallback, with a warning saying where to find the DID. No extra request is made.; A post's height isn't known before it loads, and Bluesky's embed tells its parent its height by postMessage. Give the post a fixed height that scrolls, or let the host's page take a height from a provider's page (a new sandbox feature, and a channel from the provider into the host's page)? → A fixed height that scrolls, which a use changes with height=. The host page takes no height from a provider page.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e14d51322b",
@@ -4540,7 +4549,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): an X post from its URL, through `platform.twitter.com`; the facade is the post's text, which the author quotes in the label.\n\n## Do\nThe leaf, a demo, tests that nothing reaches X before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -4548,7 +4557,7 @@
         "compmd-packs/embed-x/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:26:17Z",
+      "updated_at": "2026-12-11T01:11:46Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "number": 338,
@@ -4559,11 +4568,21 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "waiting_on": "user",
-      "questions": [
-        "An X post's height isn't known before it loads, and X's embed (platform.twitter.com) tells its parent its height by postMessage, as Bluesky's does (CMD-337). Give the post a fixed height that scrolls, or let the host's page take a height from a provider's page (a new sandbox feature, and a channel from the provider into the host's page)?"
+      "blocks": [
+        {
+          "from": "2026-12-10T21:26:17Z",
+          "to": "2026-12-11T01:11:46Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-10T21:26:17Z"
+      "notes": [
+        {
+          "at": "2026-12-11T01:11:46Z",
+          "kind": "answer",
+          "text": "An X post's height isn't known before it loads, and X's embed (platform.twitter.com) tells its parent its height by postMessage, as Bluesky's does (CMD-337). Give the post a fixed height that scrolls, or let the host's page take a height from a provider's page (a new sandbox feature, and a channel from the provider into the host's page)? → A fixed height that scrolls, which a use changes with height=. The host page takes no height from a provider page.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e2c628e5b9",
@@ -21291,14 +21310,14 @@
     },
     {
       "id": "01a25838-4298-7356-bc09-49015da61c3c",
-      "name": "Release: before-after, embed-file, embed-pdf 0.1.0, music-abc 0.2.0",
+      "name": "Release: the packs, eleven new (before-after, eight embeds, chord-shapes, guitar-player) and chord, chord-sheet, guitar-tab, music-abc",
       "type": "infra",
       "priority": "P2",
       "labels": [
         "release",
         "packs"
       ],
-      "description": "The packs' release (RELEASING.md, *The release task*): `before-after` 0.1.0, `embed-file` 0.1.0 and `embed-pdf` 0.1.0, all new packs, and `music-abc` 0.2.0.\n\n- [ ] the placeholders for the new packs: `cargo make pack-placeholders before-after embed-file embed-pdf` (the maintainer)\n- [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n- [ ] `cargo make approve-packs` (the maintainer)\n- [ ] the new packs in the index's `listing.json`, the index pushed, the submodule moved here and their names taken out of `compmd-packs/unreleased.json`\n- [ ] `cargo make deprecate-placeholders`\n",
+      "description": "The packs' release ([RELEASING.md](RELEASING.md), *The release task*): fifteen versions npm doesn't have. It waits for CompMD 0.19.0 (CMD-652): the embed packs call `frame` and `expand`, which a 0.18.0 host doesn't have.\n\n| Pack | Version | New on npm |\n|---|---|---|\n| before-after | 0.1.0 | yes |\n| chord | 0.3.0 | |\n| chord-shapes | 0.5.1 | yes, a library pack |\n| chord-sheet | 0.2.0 | |\n| embed-codepen | 0.1.0 | yes |\n| embed-file | 0.1.0 | yes |\n| embed-page | 0.1.0 | yes |\n| embed-pdf | 0.1.0 | yes |\n| embed-soundcloud | 0.1.0 | yes |\n| embed-spotify | 0.1.0 | yes |\n| embed-vimeo | 0.1.0 | yes |\n| embed-youtube | 0.1.0 | yes |\n| guitar-player | 1.9.0 | yes, a library pack |\n| guitar-tab | 0.3.0 | |\n| music-abc | 0.2.0 | |\n\n## The order\n\n1. [ ] CompMD 0.19.0 is on npm (CMD-652).\n2. [ ] The placeholders, all eleven at once, right before the next step, since a trusted publisher that hasn't published in 2 days expires (the maintainer): `cargo make pack-placeholders before-after chord-shapes embed-codepen embed-file embed-page embed-pdf embed-soundcloud embed-spotify embed-vimeo embed-youtube guitar-player`\n3. [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n4. [ ] `cargo make approve-packs`, all fifteen at once: they are staged in name order, so `chord` would otherwise be on npm before `chord-shapes`, which it needs (the maintainer)\n5. [ ] Each version's `dist-tags` gives it as `latest`.\n6. [ ] The nine new packs that aren't libraries in the index's `listing.json` (before-after and the eight embeds), the index pushed, the submodule moved here, and `compmd-packs/unreleased.json` emptied. The library packs, chord-shapes and guitar-player, are never listed.\n7. [ ] `cargo make deprecate-placeholders`\n8. [ ] `cargo make release-status` lists no pack.\n\nDone once npm has every version and the index lists the new packs.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -21325,7 +21344,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-11T00:36:01Z",
+      "updated_at": "2026-12-11T01:08:50Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21354,10 +21373,10 @@
       "labels": [
         "release"
       ],
-      "description": "Release CompMD (the npm packages and the crates) with what waits since v0.18.0, all for CMD-629:\n\n- `open(param, how)` (spec §7.4) in `@compmd/render`, `@compmd/sandbox` and `@compmd/pack` (`FileOffer`, and `open` in `draw`'s context).\n- `expand(on)` and `expanded` (spec §7.4): a component shows its own box over the window. `@compmd/render`: `ComponentExpansion`, `ExpansionHost` (`SurfaceOptions.expansion`), `hasReaderClick` (moved from `@compmd/sandbox`), the mount that renders its slots gets the context on each update. `@compmd/sandbox`: the `expand` and `expanded` messages (protocol version unchanged: an older frame ignores them), a use frame's components expand the host's box for the use; a trusted use's context stays the renderer's (`scheme` and `expanded` kept up to date). `@compmd/pack`: `expand`, `expanded` and `onExpanded` in `draw`'s context, which isn't drawn again for it; the testing kit's `expansions` and `collapse()`.\n\nBreaking, for TypeScript code that builds a `MountContext`: it has `expand` and `expanded`.\n\nThe packs' release (CMD-651) depends on it: embed-file and embed-pdf call `open(\"src\", \"save\" | \"view\")`, and embed-pdf's Expand calls `expand`.\n\n## Checklist\n- [ ] Prepare ([RELEASING.md](RELEASING.md), *The implementation*, step 1): the version, the changelogs, `cargo make release-status`\n- [ ] Tag; the workflow stages on npm; the maintainer approves (step 2)\n- [ ] The crates: the maintainer approves, the workflow publishes (step 3)\n\nDone once npm and crates.io have 0.19.0.\n",
+      "description": "Release CompMD 0.19.0 (the npm packages, the crates and the language server), with the spec's draft 31, then the VS Code extension and the packs that wait for it. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- The spec's draft 31: the three entries under `### Unreleased` in [spec/CHANGELOG.md](spec/CHANGELOG.md): `frame(url, allow)`, `expand(on)` and `expanded`, `open(param, how)`.\n- `open(param, how)` (spec §7.4) in `@compmd/render`, `@compmd/sandbox` and `@compmd/pack` (`FileOffer`, and `open` in `draw`'s context).\n- `expand(on)` and `expanded` (spec §7.4): a component shows its own box over the window. `@compmd/render`: `ComponentExpansion`, `ExpansionHost` (`SurfaceOptions.expansion`), `hasReaderClick` (moved from `@compmd/sandbox`), the mount that renders its slots gets the context on each update. `@compmd/sandbox`: the `expand` and `expanded` messages (protocol version unchanged: an older frame ignores them), a use frame's components expand the host's box for the use; a trusted use's context stays the renderer's (`scheme` and `expanded` kept up to date). `@compmd/pack`: `expand`, `expanded` and `onExpanded` in `draw`'s context, which isn't drawn again for it; the testing kit's `expansions` and `collapse()`.\n- `frame(url, allow)` (spec §7.3, §7.4, §15): a provider's page in a component's box (CMD-332, CMD-662).\n- `compmd-pack dev --host` (CMD-653); library packs publish their types (CMD-657).\n- A box fitted to the window's height is laid out no wider than the window, so a page as wide as its box no longer shrinks away when expanded (CMD-630).\n\nBreaking, for TypeScript code that builds a `MountContext`: it has `expand` and `expanded`.\n\nNot released here: the grammars (nothing since v0.5.0) and the markdown-rs fork (unchanged). The other editors (Neovim, Zed, Helix, Emacs) pin no version.\n\n## The order\n\n1. **Before the push**\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n   - [ ] the uncommitted website work (the embeds' links, `pnpm-lock.yaml`'s website hunks, the blog post on embeds) stays out of the release's commits\n2. **The spec's draft 31**\n   - [ ] `cargo make spec-revision`: the headers, the changelog's heading, a commit and the tag `spec-v1.0-draft.31`. First, since the release refuses a `SPEC_VERSION` that isn't the spec header's revision.\n3. **The version commit**\n   - [ ] `SPEC_VERSION` in `crates/processor/src/lib.rs` `1.0-draft.31`, with `npm-packages/wasm/src/index.ts` and the READMEs\n   - [ ] 0.19.0 in the twelve npm packages' `package.json` and the eight crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.19.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.19.0, the extension's own version 0.1.4 (`cargo make editor-versions`)\n   - [ ] `cargo make release-status` lists what this ships\n4. **Push** (the maintainer's go)\n   - [ ] `main` pushed, with the spec's tag (`git push --follow-tags`); the push deploys draft 31 and the website\n   - [ ] CI green on the pushed commit (Linux is checked there only)\n5. **Tag** (the maintainer's go)\n   - [ ] `v0.19.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub (*Review deployments*); `cargo search compmd` gives 0.19.0\n   - [ ] the GitHub release `v0.19.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.19.0 as `latest`\n6. **The VS Code extension 0.1.4**: its own release task, which waits for this one.\n7. **The packs**: CMD-651, which waits for this one: the embed packs need a 0.19.0 host.\n8. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n   - [ ] the blog post on embeds is published only once the packs install from npm\n\nDone once npm and crates.io have 0.19.0 and the GitHub release has the language server's binaries.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
         "01a1f870-9ad9-761a-afe5-57dbe40450cc",
@@ -21370,7 +21389,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-11T00:52:41Z",
+      "updated_at": "2026-12-11T01:08:55Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21381,7 +21400,9 @@
       ],
       "sprint": "Packs 5: embeds",
       "with": "user",
-      "number": 652
+      "number": 652,
+      "started_at": "2026-12-11T01:08:55Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a25f2d-16af-70c7-a248-bc2189c05d19",
@@ -22158,6 +22179,106 @@
       "from": [
         "IN-20"
       ]
+    },
+    {
+      "id": "01a262a5-59e6-7702-9b1d-15ce9ed9e028",
+      "name": "Release: the VS Code extension 0.1.4",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Release the VS Code extension 0.1.4, which ships the language server of CompMD 0.19.0 (CMD-652): its version and `compmdLsp` are set by CompMD's version commit. The steps are in [RELEASING.md](RELEASING.md#the-vs-code-extension) and [the extension's README](editors/vscode/README.md#publishing).\n\n- [ ] The GitHub release `v0.19.0` has the language server's binaries.\n- [ ] The tag `vscode-v0.1.4` pushed (the maintainer's go); `release-vscode.yml` builds the six packages.\n- [ ] Its environments `vscode-marketplace` and `open-vsx` approved (the maintainer).\n- [ ] The Marketplace and Open VSX list 0.1.4.\n\nDone once both list it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a259ec-d528-70c8-8682-053992fa049e"
+      ],
+      "files": [
+        "editors/vscode/package.json"
+      ],
+      "created_at": "2026-12-11T01:08:53Z",
+      "updated_at": "2026-12-11T01:08:53Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T01:08:53Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "with": "user",
+      "number": 666
+    },
+    {
+      "id": "01a262a8-3309-739e-ae70-63c8ce196c49",
+      "name": "Component: embed-instagram",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "An Instagram post or reel from its link, through the shared embed library ([docs/embeds.md](docs/embeds.md)), as embed-vimeo and embed-youtube are.\n\n## Settled with the maintainer (2026-12-11)\n- **Height:** a box of fixed height that scrolls, which a use changes with `height=`. The host page takes no height from Instagram's page.\n\n## Do\n- The provider: a post's link (`instagram.com/p/<code>/`, `/reel/<code>/`) becomes its embed page, `https://www.instagram.com/p/<code>/embed/`. Any other address shows the fallback with a warning.\n- The pack, permissive with `https://www.instagram.com` in its network; a demo, the README (what Instagram learns of the reader), version 0.1.0, `unreleased.json`, the preview.\n- Unit tests of the provider; page tests in Chrome and WebKit with Instagram stood in for, checking nothing else is requested and the print fallback.\n- `docs/embeds.md`: the provider in its decisions and threat table; whether Meta's terms ask anything of an embed.\n- Add this task to the packs' release, CMD-651.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc",
+        "01a261f3-455d-72ce-984c-42177d654b42"
+      ],
+      "files": [
+        "compmd-packs/embed-instagram/"
+      ],
+      "created_at": "2026-12-11T01:12:00Z",
+      "updated_at": "2026-12-11T01:12:00Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T01:12:00Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 667
+    },
+    {
+      "id": "01a262a8-3309-739e-ae70-63c9d14e039f",
+      "name": "Component: embed-mastodon",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "A Mastodon post from its link, on any server, through the shared embed library ([docs/embeds.md](docs/embeds.md)), as embed-page opens any site's page.\n\n## Settled with the maintainer (2026-12-11)\n- **Servers:** the host lists them. Permissive, a post opens as the page draws only from the servers in the pack's `network`. Strict, a post on any `https:` server opens once the reader confirms its full address.\n- **Height:** a box of fixed height that scrolls, which a use changes with `height=`. The host page takes no height from the server's page.\n\n## Do\n- The provider: only an address shaped like a post (`https://<server>/@<user>/<id>`, the id digits) becomes its embed page, `https://<server>/@<user>/<id>/embed`, with no user name or password in it. Anything else shows the fallback with a warning. The box names the server as the browser spells it (`xn--…` for an international name), as embed-page does.\n- The pack, its `compmd.config.json` listing one server for its demo; a demo, the README (what a server learns of the reader, why a host lists servers), version 0.1.0, `unreleased.json`, the preview.\n- Unit tests of the provider, a look-alike name among them; page tests in Chrome and WebKit with the server stood in for.\n- `docs/embeds.md`: a decision for it, and its threats beside T21 (a server is anyone's).\n- Add this task to the packs' release, CMD-651.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57dbe40450cc",
+        "01a261f3-455d-72ce-984c-42177d654b42",
+        "01a25195-7b7a-700e-a27a-b94b589332c0"
+      ],
+      "files": [
+        "compmd-packs/embed-mastodon/"
+      ],
+      "created_at": "2026-12-11T01:12:00Z",
+      "updated_at": "2026-12-11T01:12:00Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T01:12:00Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 668
     }
   ]
 }
