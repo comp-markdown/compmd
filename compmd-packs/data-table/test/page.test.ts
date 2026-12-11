@@ -6,7 +6,7 @@
 // refusing nothing.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -55,10 +55,7 @@ const widthsOf = (frame: Frame) =>
 /** How many of the table's rows the reader sees. */
 const shownRows = (frame: Frame) => frame.locator(".compmd-data-table tbody tr:visible").count();
 
-/**
- * Waits until the host has sized `frame` to its content again: a click aimed while the frame grows or shrinks lands
- * where its target was.
- */
+/** Waits until the host has sized `frame` to its content again: until then its button may be under its bottom edge. */
 const frameFitted = async (frame: Frame) => {
   await expect
     .poll(async () => {
@@ -67,8 +64,6 @@ const frameFitted = async (frame: Frame) => {
       return Math.abs((outer?.height ?? 0) - content) <= 1;
     })
     .toBe(true);
-  // Chrome aims at a frame by the page's last painted layout: two frames on, it has the new one.
-  await frame.page().evaluate(() => new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted))));
 };
 
 const headOf = (frame: Frame) => frame.locator(".compmd-data-table th").allInnerTexts();
@@ -152,12 +147,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const buttonInside = () => button.evaluate((element) => ({ bottom: element.getBoundingClientRect().bottom, frame: window.innerHeight }));
     await frameFitted(folded);
     expect(await buttonInside()).toSatisfy(({ bottom, frame }: { bottom: number; frame: number }) => bottom <= frame);
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => shownRows(folded)).toBe(20);
     await frameFitted(folded);
     expect(await buttonInside()).toSatisfy(({ bottom, frame }: { bottom: number; frame: number }) => bottom <= frame);
     await frameFitted(folded);
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => shownRows(folded)).toBe(30);
   });
 
@@ -178,17 +173,17 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await frameFitted(folded);
     // Sorted strongest first, the first rows are the strongest of all 325, not of those shown.
     const magnitude = folded.locator(".compmd-data-table th").nth(1);
-    await magnitude.click();
+    await clickIn(magnitude);
     await expect.poll(async () => (await columnOf(folded, 2))[0]).toBe("-0.9");
     await frameFitted(folded);
-    await magnitude.click();
+    await clickIn(magnitude);
     await expect.poll(async () => (await columnOf(folded, 2)).slice(0, 3)).toEqual(["6.5", "5.1", "4.9"]);
   });
 
   it("sorts by a column when its header is clicked, numbers as numbers", async () => {
     const [, some, folded] = await framesNow();
     await frameFitted(folded);
-    await some.locator(".compmd-data-table th").first().click();
+    await clickIn(some.locator(".compmd-data-table th").first());
     await expect.poll(() => columnOf(some, 1)).toEqual(["1969", "1989", "2014", "2016", "2020", "2021"]);
   });
 

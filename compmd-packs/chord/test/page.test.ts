@@ -5,7 +5,7 @@
 // strings lit as they sound, cleared at the end or on Stop, with no button on paper.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -126,7 +126,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("strums the chord on the synth in the frame, lighting its strings as they sound, and clears at its end", async () => {
     const { button, lit } = await player("E minor: 022000");
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
     // Em sounds all six strings: two dots and four open strings.
     await expect.poll(() => lit.count(), { timeout: 4_000 }).toBe(6);
@@ -139,10 +139,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("stops a whole note on Stop, its strings cleared, lit in the colour the use gives", async () => {
     const { button, lit } = await player("A minor, a whole note lit in red: x02210");
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => lit.count(), { timeout: 4_000 }).toBeGreaterThan(0);
     expect(await lit.first().evaluate((element) => getComputedStyle(element).stroke)).toBe("rgb(209, 36, 47)");
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
     expect(await lit.count()).toBe(0);
   });

@@ -5,7 +5,7 @@
 // paper the card prints without its button.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -98,7 +98,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("offers the reader the file when they press Download", async () => {
     const frame = await frameWith(page, card(TITLES[0] ?? ""));
-    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), frame.locator(`${card(TITLES[0] ?? "")} button`).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), clickIn(frame.locator(`${card(TITLES[0] ?? "")} button`))]);
     expect(download.suggestedFilename()).toBe("budget.csv");
   });
 

@@ -1,5 +1,48 @@
-import { describe, expect, it } from "vitest";
-import { problemsOn, type PageEvents } from "./test-page.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clickIn, problemsOn, type ClickTarget, type PageEvents } from "./test-page.ts";
+
+/** An element whose frame sees the pointer from its `seenFrom`th move on, and what was done to it, in order. */
+function targetSeen(seenFrom: number): ClickTarget & { done: string[] } {
+  const done: string[] = [];
+  const moves = () => done.filter((step) => step === "hover").length;
+  return {
+    done,
+    hover: () => Promise.resolve(done.push("hover")),
+    evaluate: (read) => Promise.resolve(read({ matches: (selector: string) => selector === ":hover" && moves() >= seenFrom } as Element)),
+    click: () => Promise.resolve(done.push("click")),
+  };
+}
+
+describe("clickIn", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("clicks an element its frame sees the pointer over at once, after one move", async () => {
+    const target = targetSeen(1);
+    await clickIn(target);
+    expect(target.done).toEqual(["hover", "click"]);
+  });
+
+  it("moves the pointer again while the frame hasn't seen it, and clicks only once it has", async () => {
+    const target = targetSeen(3);
+    await clickIn(target);
+    expect(target.done).toEqual(["hover", "hover", "hover", "click"]);
+  });
+
+  it("fails without clicking when the frame never sees the pointer, saying so", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const target = targetSeen(Infinity);
+    const hover = target.hover.bind(target);
+    target.hover = () => {
+      vi.advanceTimersByTime(1_000);
+      return hover();
+    };
+    await expect(clickIn(target)).rejects.toThrow("the element's frame never saw the pointer over it");
+    expect(target.done).not.toContain("click");
+    expect(target.done.length).toBe(5);
+  });
+});
 
 /** A page that logs `messages` and throws `errors` once it is watched. */
 function pageThat(messages: [type: string, text: string][], errors: string[]): PageEvents & { happen(): void } {

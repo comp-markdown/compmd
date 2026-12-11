@@ -49,30 +49,38 @@ export async function settled(page: PageElements): Promise<void> {
   await page.locator("[data-compmd-settled]").waitFor({ state: "attached" });
 }
 
-/**
- * A window tall enough for a test page to show whole, without scrolling. A test that clicks in a component's frame
- * opens its page at this size: Chrome routes a click into a frame, which runs in a process of its own, by where it last
- * drew the frame, so a click made just after Playwright scrolled the frame into view may go to the page under it
- * instead. On a page that never scrolls, nothing moves before a click. `previewOverflow` checks the page fits.
- *
- * @example
- * const page = await browser.newPage({ viewport: TALL_VIEWPORT });
- */
-export const TALL_VIEWPORT = { width: 1280, height: 4000 } as const;
+/** An element a test clicks: a Playwright `Locator` is one. */
+export interface ClickTarget {
+  hover(): Promise<unknown>;
+  evaluate(read: (element: Element) => boolean): Promise<boolean>;
+  click(): Promise<unknown>;
+}
+
+/** How long `clickIn` moves the pointer before it gives up, in milliseconds. */
+const POINTER_TIMEOUT = 5_000;
 
 /**
- * How much taller the test page's document is than its pane, in pixels: 0 when it shows whole, without scrolling (see
- * `TALL_VIEWPORT`). Runs in the page: pass it to the browser's `evaluate`, once its components have drawn.
+ * Clicks `target`, an element in a component's frame, once its frame sees the pointer over it. Chrome runs a frame in
+ * a process of its own and routes a click into it by where it last presented the frame: just after the frame moved (a
+ * scroll, which a click itself may cause) or got its place (the page settling), a click goes to the page under it
+ * instead, and the frame hears nothing or half of it. So the pointer is moved over `target` until `target` itself is
+ * hovered, which only its own frame can say; a click there then goes where the pointer did. A test clicks in a frame
+ * with this, never with the element's own `click()`.
  *
- * @throws Error when the page has no preview pane.
+ * @throws Error when `target`'s frame hasn't seen the pointer over it after 5 s: something covers it.
  *
  * @example
- * expect(await page.evaluate(previewOverflow), "the page scrolls: open it taller").toBe(0);
+ * await settled(page);
+ * await clickIn(frame.getByRole("button", { name: "Play" }));
  */
-export function previewOverflow(): number {
-  const pane = document.getElementById("preview")?.shadowRoot?.querySelector(".preview-page");
-  if (!pane) throw new Error("the test page has no preview pane");
-  return pane.scrollHeight - pane.clientHeight;
+export async function clickIn(target: ClickTarget): Promise<void> {
+  const deadline = Date.now() + POINTER_TIMEOUT;
+  for (;;) {
+    await target.hover();
+    if (await target.evaluate((element) => element.matches(":hover"))) break;
+    if (Date.now() >= deadline) throw new Error("clickIn: the element's frame never saw the pointer over it, so a click wouldn't reach it. Is something over it?");
+  }
+  await target.click();
 }
 
 /**

@@ -21,6 +21,7 @@ The repository's own rules for browser tests with Playwright: what a test assert
 
 - **Wait for a condition, never for time.** Use Playwright's web-first assertions, which retry until they hold (`await expect(locator).toHaveText(…)`), or `expect.poll` for a value outside the page. No `page.waitForTimeout`, no fixed `setTimeout` before an assertion: a wait that holds alone fails when tests run at once on CI's four cores.
 - **A test takes under 5 seconds,** vitest's default timeout, which no test raises; 10 seconds is a rare exception, agreed with the maintainer. A poll waits at most 4 seconds. What takes longer (a build, a print) is done once beforehand (*Cost*), not in a test.
+- **A click in a component's frame waits for the frame to see the pointer.** Chrome runs the frame in a process of its own and routes a click into it by where it last presented the frame: just after the frame moved (a scroll, which a click itself may cause) or got its place, the click goes to the page under it. A pack's test clicks with `clickIn(target)` (`@compmd/pack/test-page`), which moves the pointer over the element until its own frame says it is hovered, then clicks. A window too tall to scroll doesn't prevent it: a first click just after the page settled went astray there too.
 - A test asserts the last thing it waits for: after a render reports `rendered`, wait for the report, not for a moment after the text appears.
 
 ## Cost

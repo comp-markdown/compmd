@@ -6,7 +6,7 @@
 // alphaTab that no longer takes the pack's synth; and paper shows no button or cursor.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -135,7 +135,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const cursors = frame.locator(".at-cursors");
     const marked = frame.locator(".at-highlight");
     expect(await cursors.evaluate((element) => getComputedStyle(element).visibility)).toBe("hidden");
-    await button.click();
+    await clickIn(button);
     try {
       await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
       expect(await button.textContent()).toBe("■ Stop");
@@ -145,7 +145,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await expect.poll(() => beat.evaluate((element) => element.getBoundingClientRect().left), { timeout: 4_000 }).toBeGreaterThan(at);
       expect(await marked.first().evaluate((element) => getComputedStyle(element).fill)).toBe("rgb(9, 105, 218)");
     } finally {
-      await button.click();
+      await clickIn(button);
     }
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
     expect(await button.textContent()).toBe("▶ Play");

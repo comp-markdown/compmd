@@ -6,7 +6,7 @@
 // prints with its first page, without the buttons.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -112,7 +112,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       element.setAttribute("data-seen", "");
     });
     try {
-      await programme.getByRole("button", { name: "Expand the preview" }).click();
+      await clickIn(programme.getByRole("button", { name: "Expand the preview" }));
       await expect.poll(frameSize).toEqual([window.width, window.height]);
       await expect.poll(height).toBeGreaterThan(window.height - 200);
       expect(await nameHeight()).toBe(name);
@@ -120,10 +120,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       expect(await programme.locator(`${card(PROGRAMME)}[data-seen]`).count()).toBe(1);
     } finally {
       const collapse = programme.getByRole("button", { name: "Collapse the preview" });
-      // Chrome sends a click to a frame by where the host's page last painted it: two of its animation frames, and the
-      // frame's new place is painted.
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      if ((await collapse.count()) > 0) await collapse.click();
+      if ((await collapse.count()) > 0) await clickIn(collapse);
       await expect.poll(height).toBe(PREVIEW_HEIGHT);
       await expect.poll(async () => (await frameSize())[1] ?? 0).toBeLessThan(window.height);
     }
@@ -141,7 +138,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       };
     });
     try {
-      await programme.getByRole("button", { name: "Open programme.pdf" }).click();
+      await clickIn(programme.getByRole("button", { name: "Open programme.pdf" }));
       await expect.poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened), { timeout: 4_000 }).toEqual([`http://localhost:${String(PORT)}/files/programme.pdf`]);
     } finally {
       await page.evaluate(() => {
@@ -151,7 +148,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("saves the PDF on Download", async () => {
-    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), programme.getByRole("button", { name: "Download programme.pdf" }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 4_000 }), clickIn(programme.getByRole("button", { name: "Download programme.pdf" }))]);
     expect(download.suggestedFilename()).toBe("programme.pdf");
   });
 

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 678,
+    "next_number": 679,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22616,11 +22616,12 @@
         "01a2641b-1d94-778e-8056-a3bc751c77fa",
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
         "01a26477-d4fb-7593-af62-98d1d44e88ce",
-        "01a26483-f51d-7028-9839-a372043d6f98"
+        "01a26483-f51d-7028-9839-a372043d6f98",
+        "01a264b0-716d-7439-8e70-85aa276eda7e"
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T09:54:58Z",
+      "updated_at": "2026-12-11T10:40:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22839,16 +22840,21 @@
         "npm-packages/sandbox/vitest.config.ts"
       ],
       "created_at": "2026-12-11T09:25:51Z",
-      "updated_at": "2026-12-11T09:25:51Z",
+      "updated_at": "2026-12-11T10:40:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-11T09:25:51Z"
+          "from": "2026-12-11T09:25:51Z",
+          "to": "2026-12-11T10:40:59Z"
+        },
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T10:40:59Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 5: embeds",
       "number": 674
     },
     {
@@ -23067,6 +23073,37 @@
       ],
       "completed_at": "2026-12-11T09:54:47Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a264b0-716d-7439-8e70-85aa276eda7e",
+      "name": "A pack's browser test clicks in a frame only once the frame sees the pointer: clickIn, in place of TALL_VIEWPORT",
+      "type": "bugfix",
+      "priority": "P0",
+      "description": "A pack's browser test that clicks in a component's frame fails now and then: the click never reaches the frame. `cargo make ci` failed so in `compmd-packs/chord-sheet/test/page.test.ts` (\"stops Amazing Grace on Stop\": no chord marked 4 s after the click).\n\n## Cause\n\nChrome runs a component's frame in a process of its own and routes a mouse event into it by where it last presented the frame. Just after the frame moves or gets its place, a click there goes to the host page under it. Measured with a script that recorded the events each frame and the host page received:\n\n| Window | Rounds | Failures | What happened |\n|---|---|---|---|\n| default, scrolls | 150 | 2 | the events went to the host page, or only the `mouseup` reached the frame, just after a scroll |\n| tall, never scrolls | 300 | 8 | the first click, about 30 ms after `settled`, went to the host page |\n| default, the pointer checked before each click | 300 | 0 | 33 first pointer moves went to the host page, each seen and repeated |\n\nSo `TALL_VIEWPORT` with `previewOverflow` (`npm-packages/pack/src/test-page.ts`, new in 0.20.0, not released) doesn't prevent it, and chord-sheet's test page is taller than it. Only music-abc's test uses them.\n\n## Change\n\n- `@compmd/pack/test-page` gets `clickIn(target)`: it moves the pointer over `target` until `target` itself matches `:hover`, which only its own frame can say, then clicks. It waits for that condition, with no delay, and fails saying so when the frame never sees the pointer.\n- `TALL_VIEWPORT` and `previewOverflow` are removed, and the README's paragraph and its 0.20.0 note say what `clickIn` does.\n- Every pack test that clicks in a component's frame uses it: chord-sheet, chord, data-table, embed-file, embed-pdf, guitar-tab and music-abc. A click on the host page's own controls stays as it is.\n\n## Tests\n\n- Unit tests of `clickIn` in `test-page.test.ts`: it clicks once the target is hovered, moves again while it isn't, and fails when it never is.\n- The packs' page tests, chord-sheet's repeated.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/pack/src/test-page.ts",
+        "npm-packages/pack/README.md",
+        "compmd-packs/chord-sheet/test/page.test.ts",
+        "compmd-packs/music-abc/test/page.test.ts"
+      ],
+      "created_at": "2026-12-11T10:40:14Z",
+      "updated_at": "2026-12-11T10:40:17Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T10:40:14Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 678,
+      "started_at": "2026-12-11T10:40:17Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }

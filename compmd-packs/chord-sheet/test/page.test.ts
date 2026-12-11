@@ -6,7 +6,7 @@
 // prints the sheet as it shows, without the menu or the button.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported, settled } from "@compmd/pack/test-page";
+import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -142,7 +142,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const { button, line, chord } = await player(SONGS[5][0]);
     // Each | a thin rule before its run: five on each line.
     expect(await (await frameWith(page, sheet(SONGS[5][0]))).locator(`${sheet(SONGS[5][0])} .chord-sheet-barred`).count()).toBe(10);
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("true");
     await expect.poll(() => chord.count(), { timeout: 4_000 }).toBe(1);
     expect(await line.count()).toBe(1);
@@ -162,10 +162,10 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("stops Amazing Grace on Stop, its marks cleared, marked in a blue without colours of its own", async () => {
     const { button, line, chord } = await player(SONGS[0][0]);
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => chord.count(), { timeout: 4_000 }).toBe(1);
     expect(await chord.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(9, 105, 218)");
-    await button.click();
+    await clickIn(button);
     await expect.poll(() => button.getAttribute("aria-pressed")).toBe("false");
     expect(await line.count()).toBe(0);
     expect(await chord.count()).toBe(0);

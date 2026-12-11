@@ -12,7 +12,7 @@ Everything a [CompMD](https://compmd.dev/) pack would otherwise copy into itself
 `npm create @compmd/pack` writes a pack on it ([`@compmd/create-pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/README.md)). It shares its version with the other `@compmd` packages.
 
 **Versions:**
-- **0.20.0:** `compmd-pack preview` and `previewPack(pack, { port, host, document })` serve the test page built, which a pack's browser tests load: a built page has no dependency optimizer to reload it under a test. `@compmd/pack/test-page`'s `settled(page)` waits until the page's frames are in their boxes, and `TALL_VIEWPORT` with `previewOverflow` keep a test from clicking in a frame just after a scroll.
+- **0.20.0:** `compmd-pack preview` and `previewPack(pack, { port, host, document })` serve the test page built, which a pack's browser tests load: a built page has no dependency optimizer to reload it under a test. `@compmd/pack/test-page`'s `settled(page)` waits until the page's frames are in their boxes, and `clickIn(target)` clicks in a frame only once the frame sees the pointer, so a click just after a scroll doesn't go to the page under it.
 - **0.19.0:** `draw`'s context has `open(param, how)`, `expand(on)`, `expanded` and `onExpanded(listener)`, by which a drawing follows its box going over the window or back without being drawn again (spec §7.4); the testing kit's `mountForTest` records `expansions` and `frames`, and `collapse()` puts an expanded box back. `compmd-pack dev --host [address]` serves the test page on the network, as `vite --host` does. A library pack publishes its types, an `index.d.ts` named in `exports`. A module imports a SoundFont (`.sf2`, `.sf3`) with `?inline`, in its build and in `compmd-pack test`.
 - **0.18.0:** `compmd-pack build`, `test` and `dev` warn when `package.json`'s `compmd` names no `preview`: the pack index lists no pack without a picture. `servePack(pack, { document })` serves a page of the pack other than its demo, such as a smaller one a test times.
 - **0.17.0:** a drawing wider than its column keeps its size: in a box the author didn't size (the renderer's `fit.sized`), `fitBox` never shrinks a drawing below its natural width (`naturalWidth`: an SVG's `max-width` or `width`, an image's own), and `draw`'s box scrolls it. `draw`'s context has `fallback`, the use's fallback as text, for a drawing that shows it (a caption). Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
@@ -128,18 +128,18 @@ chart.destroy();
 
 ## Testing the test page
 
-A pack's browser tests open its test page built (`previewPack`, as `compmd-pack preview` serves it) and read what went wrong with `@compmd/pack/test-page`, so they don't depend on how the Developer Tools lay the page out. A built page has no dependency optimizer, which on `dev`'s server may reload the page under a test when it finds a dependency late. A test that clicks in a component's frame opens the page at `TALL_VIEWPORT`, so it never scrolls just before a click: Chrome routes a click into a frame by where it last drew the frame, so a click right after a scroll may go to the page instead. `previewOverflow` checks the page still fits, and `settled(page)` waits until every frame is in its box:
+A pack's browser tests open its test page built (`previewPack`, as `compmd-pack preview` serves it) and read what went wrong with `@compmd/pack/test-page`, so they don't depend on how the Developer Tools lay the page out. A built page has no dependency optimizer, which on `dev`'s server may reload the page under a test when it finds a dependency late. `settled(page)` waits until every frame is in its box. A test clicks in a component's frame with `clickIn(target)`, never with the element's own `click()`: Chrome routes a click into a frame by where it last presented the frame, so a click just after the frame moved (a scroll, which a click itself may cause) or got its place may go to the page under it instead. `clickIn` moves the pointer over the element until its own frame sees it there, then clicks:
 
 ```ts
 import { previewPack, readPack } from "@compmd/pack";
-import { previewOverflow, reported, settled, TALL_VIEWPORT } from "@compmd/pack/test-page";
+import { clickIn, reported, settled } from "@compmd/pack/test-page";
 
 const server = await previewPack(await readPack("."), { port: 4300 });
-const page = await browser.newPage({ viewport: TALL_VIEWPORT }); // a Playwright browser
+const page = await browser.newPage(); // a Playwright browser
 await page.goto("http://localhost:4300/");
 await settled(page);
-expect(await page.evaluate(previewOverflow)).toBe(0);      // the page shows whole: no scroll before a click
 expect(await page.evaluate(reported)).toEqual([]);         // the Console: the diagnostics now, each failure since it opened
+await clickIn(page.frameLocator("iframe").first().getByRole("button", { name: "Play" }));   // a button in a component's frame
 await page.getByLabel("Colour scheme").selectOption("dark");
 await page.getByLabel("Host style").selectOption("magazine");   // HOST_STYLES' ids, from @compmd/devtools
 await page.getByLabel("Show boxes").check();
