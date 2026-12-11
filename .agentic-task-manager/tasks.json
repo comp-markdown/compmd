@@ -22599,7 +22599,7 @@
       "description": "The packs' browser tests load the test page from Vite's dev server (`servePack`). Its dependency optimizer finds dependencies as the page requests them, since the page has no HTML file for its first scan, and it can reload every open page when it optimizes one found late: a test then loses its page and its frames (WebKit's *Frame was detached* in music-abc). A built page has no optimizer.\n\n## Change\n\n- **Design first:** amend decision 3 of [the pack design](docs/writing-a-pack.md): the test page is never written into the pack; tests run it built, in a temporary folder outside the pack, served by Vite's preview server.\n- `previewPack(pack, { port, document })` in `@compmd/pack`: builds the test page with `vite build` into a temporary folder, serves it with Vite's preview server, deletes the folder when the server closes.\n- The page's routes (the events stream, which sends the demo's text when a page opens, and `files.json`) are one piece of code used by both servers; a preview sends the text once, with no watching.\n- `compmd-pack preview`: the same, from the command line, so an author can open the built page.\n- Every pack's page test changes from `servePack` to `previewPack`, keeping `TALL_VIEWPORT` (Chrome's click into a frame just after a scroll goes to the page). Test files only: no pack's version changes.\n\n## Tests\n\n`previewPack` and the command, in `npm-packages/pack`; every pack's page test passes on a built page; `cargo make packages` is green.\n\n`@compmd/pack` gains `previewPack` and the command: its release is in the CompMD 0.20.0 release (CMD-670).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/writing-a-pack.md",
@@ -22608,7 +22608,7 @@
         "npm-packages/pack/src/test-page.ts"
       ],
       "created_at": "2026-12-11T07:57:08Z",
-      "updated_at": "2026-12-11T07:57:10Z",
+      "updated_at": "2026-12-11T08:15:10Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22620,7 +22620,24 @@
       "sprint": "Packs 5: embeds",
       "number": 671,
       "started_at": "2026-12-11T07:57:10Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "61fbe0edc205bece181dc38ede20156fb699fbd6",
+      "code_reviews": [
+        {
+          "id": "01a2642b-9ed6-7466-ba32-1e8e15bfec9a",
+          "ref": "CR-441"
+        }
+      ],
+      "review_requested_at": "2026-12-11T08:15:10Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T08:15:10Z",
+          "kind": "review",
+          "text": "CR-441: Packs page tests on a built test page: previewPack and compmd-pack preview",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2642b-1304-72af-a466-9ba4510ba096",
