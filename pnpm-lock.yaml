@@ -2146,6 +2146,42 @@ importers:
       '@comp-markdown/chord-shapes':
         specifier: workspace:*
         version: link:../compmd-packs/chord-shapes
+      '@comp-markdown/embed-bluesky':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-bluesky
+      '@comp-markdown/embed-codepen':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-codepen
+      '@comp-markdown/embed-file':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-file
+      '@comp-markdown/embed-instagram':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-instagram
+      '@comp-markdown/embed-mastodon':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-mastodon
+      '@comp-markdown/embed-page':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-page
+      '@comp-markdown/embed-pdf':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-pdf
+      '@comp-markdown/embed-soundcloud':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-soundcloud
+      '@comp-markdown/embed-spotify':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-spotify
+      '@comp-markdown/embed-vimeo':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-vimeo
+      '@comp-markdown/embed-x':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-x
+      '@comp-markdown/embed-youtube':
+        specifier: workspace:*
+        version: link:../compmd-packs/embed-youtube
       '@comp-markdown/guitar-player':
         specifier: workspace:*
         version: link:../compmd-packs/guitar-player
@@ -2261,6 +2297,42 @@ importers:
       '@comp-markdown/data-table':
         specifier: workspace:*
         version: link:../../compmd-packs/data-table
+      '@comp-markdown/embed-bluesky':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-bluesky
+      '@comp-markdown/embed-codepen':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-codepen
+      '@comp-markdown/embed-file':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-file
+      '@comp-markdown/embed-instagram':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-instagram
+      '@comp-markdown/embed-mastodon':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-mastodon
+      '@comp-markdown/embed-page':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-page
+      '@comp-markdown/embed-pdf':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-pdf
+      '@comp-markdown/embed-soundcloud':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-soundcloud
+      '@comp-markdown/embed-spotify':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-spotify
+      '@comp-markdown/embed-vimeo':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-vimeo
+      '@comp-markdown/embed-x':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-x
+      '@comp-markdown/embed-youtube':
+        specifier: workspace:*
+        version: link:../../compmd-packs/embed-youtube
       '@comp-markdown/figure':
         specifier: workspace:*
         version: link:../../compmd-packs/figure

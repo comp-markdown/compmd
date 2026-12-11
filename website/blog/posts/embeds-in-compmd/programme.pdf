@@ -1,0 +1,57 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 595 420] >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 7 0 R >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 8 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+7 0 obj
+<< /Length 452 >>
+stream
+0.31 0.49 0.59 rg 0 360 595 60 re f
+1 1 1 rg BT /F1 24 Tf 40 380 Td (Harbour Rowing Club) Tj ET
+0.12 0.14 0.16 rg BT /F1 18 Tf 40 315 Td (The regatta, 14 June 2027) Tj ET
+BT /F2 13 Tf 40 280 Td (From the north quay, all day.) Tj ET
+BT /F2 13 Tf 40 245 Td (10:00  Junior sculls) Tj ET
+BT /F2 13 Tf 40 222 Td (11:30  Coastal fours) Tj ET
+BT /F2 13 Tf 40 199 Td (14:00  The harbour race) Tj ET
+BT /F2 13 Tf 40 176 Td (16:30  Prizes at the clubhouse) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Length 224 >>
+stream
+0.31 0.49 0.59 rg 0 360 595 60 re f
+1 1 1 rg BT /F1 24 Tf 40 380 Td (Harbour Rowing Club) Tj ET
+0.12 0.14 0.16 rg BT /F1 18 Tf 40 315 Td (Entries) Tj ET
+BT /F2 13 Tf 40 280 Td (Entries open in March, at the clubhouse.) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f
+0000000009 00000 n
+0000000058 00000 n
+0000000145 00000 n
+0000000257 00000 n
+0000000369 00000 n
+0000000444 00000 n
+0000000514 00000 n
+0000001017 00000 n
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+1292
+%%EOF

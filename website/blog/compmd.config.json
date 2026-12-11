@@ -1,7 +1,17 @@
 {
   "$schema": "../../npm-packages/vite/compmd.config.schema.json",
   "packs": {
-    "../app": { "trust": "trusted", "ambient": true }
+    "../app": { "trust": "trusted", "ambient": true },
+    "@comp-markdown/embed-youtube": { "trust": "permissive", "network": ["https://www.youtube-nocookie.com"] },
+    "@comp-markdown/embed-spotify": { "trust": "permissive", "network": ["https://open.spotify.com"] },
+    "@comp-markdown/embed-vimeo": { "trust": "permissive", "network": ["https://player.vimeo.com"] },
+    "@comp-markdown/embed-soundcloud": { "trust": "permissive", "network": ["https://w.soundcloud.com"] },
+    "@comp-markdown/embed-codepen": { "trust": "permissive", "network": ["https://codepen.io"] },
+    "@comp-markdown/embed-bluesky": { "trust": "permissive", "network": ["https://embed.bsky.app"] },
+    "@comp-markdown/embed-x": { "trust": "permissive", "network": ["https://platform.twitter.com"] },
+    "@comp-markdown/embed-instagram": { "trust": "permissive", "network": ["https://www.instagram.com"] },
+    "@comp-markdown/embed-mastodon": { "trust": "permissive", "network": ["https://mastodon.social"] },
+    "@comp-markdown/embed-page": { "trust": "permissive", "network": ["https:"] }
   },
   "libraries": ["d3", "@comp-markdown/chord-shapes", "@comp-markdown/guitar-player"],
   "origins": "any"
