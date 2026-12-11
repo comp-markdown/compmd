@@ -4,7 +4,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1 (draft)
 
-### Unreleased
+### 1.0-draft.32, 2026-12-11
 
 - **The host decides how far to trust, and a permissive pack's network takes patterns (§15).** §15 opens with a tenet: the spec gives the configuration the means to restrict each pack and to grant it exactly what it needs, and the choice is the host's; a processor offers each grant as narrow as a pack can use it, and doesn't refuse one the configuration states because a narrower one would be safer, since a host refused the one permission it needs makes the pack trusted, which gives it everything. Every grant is still the configuration's, never a document's or a reader prompt's. Under it, a permissive pack's network lists, besides origins, every subdomain of a host (`https://*.example.com`) and every origin of a scheme (`https:`), as a Content Security Policy source names them, and a permissive component's page (`frame`) opens at any origin an entry matches. A host that shows documents others write should name origins. Before, the network named each origin, so a blog showing pages of many sites listed each, or made its pack trusted. Not breaking: a list of origins means what it did. Conformance: the configuration's and the sandbox's tests (`crates/project`, `npm-packages/sandbox`); the processor's tree is unchanged.
 
