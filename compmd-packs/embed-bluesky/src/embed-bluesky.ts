@@ -1,4 +1,4 @@
-// `embed-bluesky`: the embed component for Bluesky's posts.
+// `embed-bluesky`: the embeds' facade (`@comp-markdown/embed`, bundled) with Bluesky as its provider.
 import { embed } from "@comp-markdown/embed";
 import { bluesky } from "./bluesky.ts";
 

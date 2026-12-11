@@ -1,0 +1,91 @@
+// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, the pack permissive with
+// X's embeds' origin (`compmd.config.json`), in Chrome and WebKit. Every request to X is recorded and none goes out:
+// the host's page opens each post, a page this test stands in for, as the page draws, with no browser feature. On paper
+// each use prints its fallback, the link.
+import { join } from "node:path";
+import { readPack, servePack } from "@compmd/pack";
+import { problemsOn } from "@compmd/pack/test-page";
+import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
+import type { ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = join(import.meta.dirname, "..");
+const PORT = 4270;
+
+const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+  ["Chrome", chromium, { channel: "chrome" }],
+  ["WebKit", webkit, {}],
+];
+
+/** The demo's posts' labels, in order. */
+const LABELS = ["just setting up my twttr", "The same post, in a shorter box"];
+
+/** Any address of X's. */
+const X = /^https:\/\/([^/]+\.)?(x|twitter|twimg)\.com\//;
+
+const POST = "https://platform.twitter.com/embed/Tweet.html?id=20&dnt=true";
+
+let server: ViteDevServer;
+
+beforeAll(async () => {
+  server = await servePack(await readPack(ROOT), { port: PORT });
+}, 120_000);
+
+afterAll(async () => {
+  await server.close();
+});
+
+describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+  let browser: Browser;
+  let page: Page;
+  let problems: string[];
+  /** Every request to X the page made, the posts' frames' included. */
+  const requests: string[] = [];
+
+  beforeAll(async () => {
+    browser = await type.launch({ headless: true, ...options });
+    const context = await browser.newContext({ colorScheme: "light" });
+    await context.route(X, (route) => {
+      requests.push(route.request().url());
+      return route.request().url() === POST ? route.fulfill({ contentType: "text/html", body: '<!doctype html><title>Post</title><p id="post">The post</p>' }) : route.abort();
+    });
+    page = await context.newPage();
+    problems = problemsOn(page);
+    await page.goto(`http://localhost:${String(PORT)}/`);
+  });
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  const posts = (page: Page) => page.locator('iframe[src^="https://platform.twitter.com/"]');
+
+  it("opens each post as the page draws, asked not to track the reader, with no reader's click and no browser feature", async () => {
+    await expect.poll(() => posts(page).count()).toBe(LABELS.length);
+    const post = posts(page).first();
+    expect(await post.getAttribute("src")).toBe(POST);
+    expect(await post.getAttribute("allow")).toBe("");
+    await expect.poll(() => requests).toEqual([POST, POST]);
+    expect(await post.contentFrame().locator("#post").textContent()).toBe("The post");
+    expect(problems).toEqual([]);
+  });
+
+  it("shows a post 600 pixels high, and a use's height in place of it", async () => {
+    const height = async (n: number) => Math.round((await posts(page).nth(n).boundingBox())?.height ?? 0);
+    await expect.poll(() => height(0)).toBe(600);
+    await expect.poll(() => height(1)).toBe(256);
+  });
+
+  it("prints each use's fallback, the link, never the facade or the post", async () => {
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
+    try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
+      for (const label of LABELS) await expect.poll(() => page.getByRole("link", { name: label }).isVisible()).toBe(true);
+      expect(await posts(page).first().isVisible()).toBe(false);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
+    }
+  });
+});
