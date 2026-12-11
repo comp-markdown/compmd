@@ -37,6 +37,35 @@ pub(crate) fn origin_of(written: &str) -> Result<String, String> {
     Ok(url.origin().ascii_serialization())
 }
 
+/// Every `https:` origin, as a permissive pack's network may name it (spec §15).
+const EVERY_HTTPS_ORIGIN: &str = "https:";
+
+/// A wildcard for every subdomain of a host, before the host, as a Content Security Policy source writes it.
+const SUBDOMAINS: &str = "https://*.";
+
+/// `written` as an entry of a permissive pack's network (spec §15), as a Content Security Policy source names it: an
+/// origin as [`origin_of`] reads it, `https://*.host[:port]` for every subdomain of a host, or `https:` for every
+/// `https:` origin. Or why it is none of these.
+pub(crate) fn network_entry_of(written: &str) -> Result<String, String> {
+    if written == EVERY_HTTPS_ORIGIN {
+        return Ok(written.to_owned());
+    }
+    let Some(host) = written.strip_prefix(SUBDOMAINS) else {
+        return origin_of(written).map_err(|problem| {
+            problem.replace(
+                "name each origin",
+                "a wildcard is a whole first label, `https://*.example.com`",
+            )
+        });
+    };
+    let origin = origin_of(&format!("https://{host}")).map_err(|_| {
+        format!(
+            "`{written}` must be `https://*.` and a host, with no path, such as `https://*.example.com`"
+        )
+    })?;
+    Ok(origin.replacen("https://", SUBDOMAINS, 1))
+}
+
 /// `written` as a registry's URL, ending in `/`, or why it can't be one.
 pub(crate) fn registry_url_of(written: &str) -> Result<String, String> {
     let url = Url::parse(written).map_err(|_| {
@@ -117,6 +146,53 @@ mod tests {
                 ))
             );
         }
+    }
+
+    #[test]
+    fn a_network_entry_is_an_origin_a_host_s_subdomains_or_every_https_origin() {
+        assert_eq!(
+            network_entry_of("https://Tiles.Example.com"),
+            Ok("https://tiles.example.com".into())
+        );
+        assert_eq!(
+            network_entry_of("https://*.Example.com"),
+            Ok("https://*.example.com".into())
+        );
+        assert_eq!(
+            network_entry_of("https://*.example.com:8443"),
+            Ok("https://*.example.com:8443".into())
+        );
+        assert_eq!(network_entry_of("https:"), Ok("https:".into()));
+    }
+
+    #[test]
+    fn a_network_entry_is_never_wider_than_a_pattern_says() {
+        for written in [
+            "https://*.example.com/x",
+            "https://*.me@example.com",
+            "https://*.",
+            "https://*.*.example.com",
+        ] {
+            assert_eq!(
+                network_entry_of(written),
+                Err(format!(
+                    "`{written}` must be `https://*.` and a host, with no path, such as `https://*.example.com`"
+                ))
+            );
+        }
+        assert_eq!(
+            network_entry_of("https://tiles*.example.com"),
+            Err("`https://tiles*.example.com` has a wildcard: a wildcard is a whole first label, `https://*.example.com`".into())
+        );
+        assert_eq!(network_entry_of("http:"), Err("`http:` isn't a URL".into()));
+        assert_eq!(
+            network_entry_of("http://*.example.com"),
+            Err("`http://*.example.com` must be `https:` (`http:` only for localhost)".into())
+        );
+        assert_eq!(
+            network_entry_of("https://tiles.example.com/x"),
+            Err("`https://tiles.example.com/x` must be an origin alone, without a path".into())
+        );
     }
 
     #[test]

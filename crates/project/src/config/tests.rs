@@ -256,7 +256,26 @@ fn refuses_trust_it_cant_give_and_says_why() {
 }
 
 #[test]
-fn takes_origins_only_for_the_network() {
+fn takes_origins_subdomains_and_every_https_origin_for_the_network() {
+    let config = read(&json!({ "packs": { "@acme/maps": {
+        "trust": "permissive",
+        "network": ["https://Tiles.example.com", "https://*.Example.org", "https:"]
+    } } }));
+    assert_eq!(
+        pack(&config, "@acme/maps").trust,
+        Trust::Permissive {
+            network: vec![
+                "https://tiles.example.com".into(),
+                "https://*.example.org".into(),
+                "https:".into()
+            ],
+            host: false
+        }
+    );
+}
+
+#[test]
+fn takes_nothing_wider_for_the_network_than_its_patterns() {
     let network = |origin: &str| {
         problems_of(
             &json!({ "packs": { "@acme/maps": { "trust": "permissive", "network": [origin] } } }),
@@ -269,8 +288,10 @@ fn takes_origins_only_for_the_network() {
         ]
     );
     assert_eq!(
-        network("https://*.example.com"),
-        ["packs[\"@acme/maps\"].network: `https://*.example.com` has a wildcard: name each origin"]
+        network("https://tiles*.example.com"),
+        [
+            "packs[\"@acme/maps\"].network: `https://tiles*.example.com` has a wildcard: a wildcard is a whole first label, `https://*.example.com`"
+        ]
     );
     assert_eq!(
         network("https://tiles.example.com/v2"),
@@ -286,7 +307,9 @@ fn takes_origins_only_for_the_network() {
         problems_of(
             &json!({ "packs": { "@acme/maps": { "trust": "permissive", "network": "https://a.org" } } })
         ),
-        ["packs[\"@acme/maps\"].network: a list of origins"]
+        [
+            "packs[\"@acme/maps\"].network: a list of origins (`https://tiles.example.com`), subdomains (`https://*.example.com`) or `https:`"
+        ]
     );
 }
 

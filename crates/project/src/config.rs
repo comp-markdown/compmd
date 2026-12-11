@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 
 use crate::config_error::ConfigError;
 use crate::names::{is_pack_name, is_package_name, is_scope};
-use crate::origin::{origin_of, registry_url_of};
+use crate::origin::{network_entry_of, origin_of, registry_url_of};
 use crate::size::bytes_of;
 
 /// The configuration's keys, in the order its schema lists them.
@@ -158,12 +158,17 @@ fn is_range(range: &Value) -> bool {
         .is_some_and(|text| VersionReq::parse(text).is_ok())
 }
 
-/// The origins `written` names, adding what's wrong with them to `problems`, each after `at`.
-fn origins_in(written: &[String], at: &str, problems: &mut Vec<String>) -> Vec<String> {
+/// The entries `written` names, each read by `read`, adding what's wrong with them to `problems`, each after `at`.
+fn entries_in(
+    written: &[String],
+    at: &str,
+    read: fn(&str) -> Result<String, String>,
+    problems: &mut Vec<String>,
+) -> Vec<String> {
     written
         .iter()
-        .filter_map(|origin| {
-            origin_of(origin)
+        .filter_map(|entry| {
+            read(entry)
                 .map_err(|problem| problems.push(format!("{at}: {problem}")))
                 .ok()
         })
@@ -224,13 +229,16 @@ fn read_pack(key: &str, options: &Value, problems: &mut Vec<String>) -> ListedPa
     }
     let written = network.map(|network| {
         strings(network).unwrap_or_else(|| {
-            problems.push(format!("{at}.network: a list of origins"));
+            problems.push(format!(
+                "{at}.network: a list of origins (`https://tiles.example.com`), subdomains (`https://*.example.com`) or `https:`"
+            ));
             Vec::new()
         })
     });
-    let origins = origins_in(
+    let origins = entries_in(
         &written.unwrap_or_default(),
         &format!("{at}.network"),
+        network_entry_of,
         problems,
     );
     ListedPack {
@@ -355,7 +363,7 @@ fn read_origins(origins: &Value, problems: &mut Vec<String>) -> Origins {
         );
         return Origins::default();
     };
-    Origins::Listed(origins_in(&written, "origins", problems))
+    Origins::Listed(entries_in(&written, "origins", origin_of, problems))
 }
 
 /// What the editor offers, read, adding what's wrong with it to `problems`.

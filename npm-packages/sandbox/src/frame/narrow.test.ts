@@ -11,12 +11,17 @@ describe("a permissive frame's network", () => {
     ]);
   });
 
+  it("allows a host's subdomains, or every https: origin, as the configuration gives them (spec §15)", () => {
+    expect(networkPolicy(["https://*.example.com"]).split("; ")[0]).toBe("connect-src https://*.example.com");
+    expect(networkPolicy(["https:"]).split("; ")).toEqual(["connect-src https:", "img-src data: blob: https:", "font-src 'self' blob: https:", "media-src https:"]);
+  });
+
   it("allows nothing more than a strict frame without origins", () => {
     expect(networkPolicy([]).split("; ")).toEqual(["connect-src 'none'", "img-src data: blob:", "font-src 'self' blob:", "media-src 'none'"]);
   });
 
   it("refuses what isn't an origin, so a host's configuration can't widen a policy", () => {
-    for (const wrong of ["*", "'unsafe-eval'", "https://a.example; script-src *", "tiles.example.com"]) {
+    for (const wrong of ["*", "'unsafe-eval'", "https://a.example; script-src *", "tiles.example.com", "http:", "data:", "https://*", "https://a.example/x"]) {
       expect(() => networkPolicy([wrong]), wrong).toThrow("isn't an origin");
     }
   });

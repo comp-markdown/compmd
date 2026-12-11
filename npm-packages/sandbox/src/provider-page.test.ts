@@ -24,6 +24,14 @@ describe("providerPageOf", () => {
     }
   });
 
+  it("takes an address of a subdomain the pack's network gives, or of any https: page for https: (spec §15)", () => {
+    expect(providerPageOf("https://blog.example.com/post/", ["https://*.example.com"], [])?.url).toBe("https://blog.example.com/post/");
+    expect(providerPageOf("https://example.com/post/", ["https://*.example.com"], [])).toBeUndefined();
+    expect(providerPageOf("https://example.com.evil.example/post/", ["https://*.example.com"], [])).toBeUndefined();
+    expect(providerPageOf("https://blog.example/post/", ["https:"], [])?.url).toBe("https://blog.example/post/");
+    expect(providerPageOf("http://blog.example/post/", ["https:"], [])).toBeUndefined();
+  });
+
   it("refuses every address for a pack given no origins", () => {
     expect(providerPageOf("https://www.youtube-nocookie.com/embed/abc", [], [])).toBeUndefined();
   });

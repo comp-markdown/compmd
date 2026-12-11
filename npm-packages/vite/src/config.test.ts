@@ -102,13 +102,25 @@ describe("readConfig", () => {
     expect(problemsOf({ packs: { "@acme/maps": { trust: "open" } } })).toEqual(['packs["@acme/maps"].trust: `strict`, `permissive` or `trusted`']);
   });
 
-  it("takes origins only, for the network", () => {
+  it("takes origins, a host's subdomains and every https: origin, for the network", () => {
+    const config = readConfig({ packs: { "@acme/maps": { trust: "permissive", network: ["https://Tiles.example.com", "https://*.Example.org", "https:"] } } });
+    expect(config.packs.get("@acme/maps")?.trust).toEqual({ level: "permissive", network: ["https://tiles.example.com", "https://*.example.org", "https:"], host: false });
+  });
+
+  it("takes nothing wider for the network than its patterns", () => {
     const network = (origin: string) => problemsOf({ packs: { "@acme/maps": { trust: "permissive", network: [origin] } } });
     expect(network("http://tiles.example.com")).toEqual(['packs["@acme/maps"].network: `http://tiles.example.com` must be `https:` (`http:` only for localhost)']);
-    expect(network("https://*.example.com")).toEqual(['packs["@acme/maps"].network: `https://*.example.com` has a wildcard: name each origin']);
+    expect(network("https://tiles*.example.com")).toEqual([
+      'packs["@acme/maps"].network: `https://tiles*.example.com` has a wildcard: a wildcard is a whole first label, `https://*.example.com`',
+    ]);
+    expect(network("https://*.example.com/v2")).toEqual([
+      'packs["@acme/maps"].network: `https://*.example.com/v2` must be `https://*.` and a host, with no path, such as `https://*.example.com`',
+    ]);
     expect(network("https://tiles.example.com/v2")).toEqual(['packs["@acme/maps"].network: `https://tiles.example.com/v2` must be an origin alone, without a path']);
     expect(network("tiles")).toEqual(['packs["@acme/maps"].network: `tiles` isn\'t a URL']);
-    expect(problemsOf({ packs: { "@acme/maps": { trust: "permissive", network: "https://a.org" } } })).toEqual(['packs["@acme/maps"].network: a list of origins']);
+    expect(problemsOf({ packs: { "@acme/maps": { trust: "permissive", network: "https://a.org" } } })).toEqual([
+      'packs["@acme/maps"].network: a list of origins (`https://tiles.example.com`), subdomains (`https://*.example.com`) or `https:`',
+    ]);
   });
 
   it("lists every problem at once", () => {

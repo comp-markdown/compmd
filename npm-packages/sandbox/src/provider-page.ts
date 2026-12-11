@@ -2,6 +2,8 @@
 // for a permissive use, an address of an origin the configuration gives its pack; for a strict one, any `https:`
 // address, which the reader confirms. Either way, only the features a player uses.
 
+import { matchesNetworkEntry } from "./network-entry.ts";
+
 /** The features a provider's player uses, which alone its page may be given; never `autoplay` (docs/embeds.md, decision 4). */
 const PLAYER_FEATURES: ReadonlySet<string> = new Set(["encrypted-media", "fullscreen", "picture-in-picture", "clipboard-write", "web-share", "accelerometer", "gyroscope"]);
 
@@ -11,18 +13,10 @@ export interface ProviderPage {
   allow: string[];
 }
 
-/** `entry`'s origin, as a URL gives it; `undefined` for one that isn't a URL. */
-function originOf(entry: string): string | undefined {
-  try {
-    return new URL(entry).origin;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
- * The page a use may have framed for its ask, or `undefined` when its address isn't a web page's of one of `network`,
- * its pack's origins. Of `allow`, only the features a player uses are kept, each once.
+ * The page a use may have framed for its ask, or `undefined` when its address isn't a web page's at an origin one of
+ * `network`, its pack's network, matches (spec §15): an origin, a host's subdomains or `https:`. Of `allow`, only the
+ * features a player uses are kept, each once.
  *
  * @example
  * providerPageOf("https://www.youtube-nocookie.com/embed/abc", ["https://www.youtube-nocookie.com"], ["fullscreen", "autoplay"]);
@@ -30,7 +24,7 @@ function originOf(entry: string): string | undefined {
  */
 export function providerPageOf(url: string, network: readonly string[], allow: readonly string[]): ProviderPage | undefined {
   const address = addressOf(url, ["https:", "http:"]);
-  if (!address || !network.some((entry) => originOf(entry) === address.origin)) return undefined;
+  if (!address || !network.some((entry) => matchesNetworkEntry(entry, address))) return undefined;
   return pageAt(address, allow);
 }
 

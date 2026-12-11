@@ -19,7 +19,10 @@ export type TrustLevel = "strict" | "permissive" | "trusted";
 export interface PackOptions {
   /** `strict` (the default), `permissive`, or `trusted`, for a folder pack only. */
   trust?: TrustLevel;
-  /** The origins a permissive pack's code may reach, each `https://host[:port]`. */
+  /**
+   * What a permissive pack's code may reach (spec §15), each an origin, `https://host[:port]`; every subdomain of a
+   * host, `https://*.example.com`; or every `https:` origin, `https:`.
+   */
   network?: string[];
   /** Whether a permissive pack's components get `host`. */
   host?: boolean;

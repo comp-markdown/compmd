@@ -149,6 +149,35 @@ describe("a provider's page in a use's box", () => {
     await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
   });
 
+  // A network entry may be a pattern (spec §15; docs/embeds.md, decision 15). The tests' server is `http:`, and the
+  // patterns match `https:` only, so these check the page's frame on `.invalid` hosts, not its load.
+  it("is framed at once for a permissive use given every https: origin, with no reader's click: a blog's own embeds", async () => {
+    const url = `https://blog.example.invalid/${tagged()}/post/`;
+    const { pages, notice } = await mounted(permissive(["https:"]), playerCode(url, [], true));
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
+    expect(pages()[0]?.src).toBe(url);
+    expect(notice()).toBeNull();
+  });
+
+  it("isn't framed for an http: page when the pack is given every https: origin (T15)", async () => {
+    const { refused, pages } = await mounted(permissive(["https:"]), playerCode(`${denied}${tagged()}/embed`, []));
+    await refused();
+    expect(pages()).toEqual([]);
+  });
+
+  it("is framed for a subdomain of a wildcard's host, and never for the host itself or a lookalike (T15)", async () => {
+    const network = ["https://*.example.invalid"];
+    const subdomain = `https://player.example.invalid/${tagged()}/embed`;
+    const framed = await mounted(permissive(network), playerCode(subdomain, [], true));
+    await expect.poll(() => framed.pages().length, { timeout: 5000 }).toBe(1);
+    expect(framed.pages()[0]?.src).toBe(subdomain);
+    for (const url of [`https://example.invalid/${tagged()}/embed`, `https://example.invalid.evil.invalid/${tagged()}/embed`, `https://evilexample.invalid/${tagged()}/embed`]) {
+      const { refused, pages } = await mounted(permissive(network), playerCode(url, []));
+      await refused();
+      expect(pages(), url).toEqual([]);
+    }
+  });
+
   it("is framed for a strict use only once the reader confirms it on the host's button, its full address shown (T17)", async () => {
     // Only an `https:` page is confirmed, and the tests' server is `http:`: the page's frame is checked, not its load.
     const url = `https://player.invalid/${tagged()}/embed?carried=what-it-was-given`;

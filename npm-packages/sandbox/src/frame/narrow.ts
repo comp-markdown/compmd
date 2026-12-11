@@ -1,16 +1,17 @@
 // A permissive frame's network: its parent sends the directives for its pack's origins (`networkPolicy`), and the
 // frame adds them as its second policy (`narrowed`), with everything else its first policy allows and nothing more.
 
-/** An origin as a policy names it: a scheme and a host, with nothing a policy would read as more. */
-const ORIGIN = /^(https?|wss?):\/\/[^\s;,']+$/;
+import { isNetworkEntry } from "../network-entry.ts";
 
 /**
- * The directives that give a permissive frame `origins`, for its parent to send in `level`.
+ * The directives that give a permissive frame `origins`, its pack's network (spec §15), for its parent to send in
+ * `level`.
  *
- * @throws Error for an entry that isn't an origin (`https://tiles.example.com`).
+ * @throws Error for an entry that isn't an origin (`https://tiles.example.com`), a host's subdomains
+ * (`https://*.example.com`) or `https:`.
  */
 export function networkPolicy(origins: readonly string[]): string {
-  const wrong = origins.find((origin) => !ORIGIN.test(origin));
+  const wrong = origins.find((origin) => !isNetworkEntry(origin));
   if (wrong !== undefined) throw new Error(`\`${wrong}\` isn't an origin a permissive pack may reach`);
   const listed = origins.join(" ");
   const or = (sources: string) => [sources, listed].filter(Boolean).join(" ") || "'none'";

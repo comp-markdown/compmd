@@ -105,9 +105,9 @@
           "enum": ["strict", "permissive", "trusted"]
         },
         "network": {
-          "description": "The origins a permissive pack may reach, each https://host[:port].",
+          "description": "What a permissive pack may reach (spec §15): each an origin, https://host[:port]; every subdomain of a host, https://*.example.com; or every https: origin, https:. A wider entry gives more: fit for documents the app writes itself, such as a blog's.",
           "type": "array",
-          "items": { "type": "string", "pattern": "^https?://[^/*]+$" }
+          "items": { "type": "string", "pattern": "^(https:|https?://(\\*\\.)?[^/*]+)$" }
         },
         "host": { "description": "Whether a permissive pack's components get host.", "type": "boolean" },
         "ambient": { "description": "Whether every document gets the pack's names without importing it.", "type": "boolean" },
