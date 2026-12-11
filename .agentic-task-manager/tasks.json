@@ -22304,7 +22304,7 @@
       "description": "An Instagram post or reel from its link, through the shared embed library ([docs/embeds.md](docs/embeds.md)), as embed-vimeo and embed-youtube are.\n\n## Settled with the maintainer (2026-12-11)\n- **Height:** a box of fixed height that scrolls, which a use changes with `height=`. The host page takes no height from Instagram's page.\n\n## Do\n- The provider: a post's link (`instagram.com/p/<code>/`, `/reel/<code>/`) becomes its embed page, `https://www.instagram.com/p/<code>/embed/`. Any other address shows the fallback with a warning.\n- The pack, permissive with `https://www.instagram.com` in its network; a demo, the README (what Instagram learns of the reader), version 0.1.0, `unreleased.json`, the preview.\n- Unit tests of the provider; page tests in Chrome and WebKit with Instagram stood in for, checking nothing else is requested and the print fallback.\n- `docs/embeds.md`: the provider in its decisions and threat table; whether Meta's terms ask anything of an embed.\n- Add this task to the packs' release, CMD-651.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc",
         "01a261f3-455d-72ce-984c-42177d654b42"
@@ -22313,7 +22313,7 @@
         "compmd-packs/embed-instagram/"
       ],
       "created_at": "2026-12-11T01:12:00Z",
-      "updated_at": "2026-12-11T03:49:55Z",
+      "updated_at": "2026-12-11T04:17:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22334,15 +22334,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T03:49:55Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T03:49:55Z",
           "kind": "review",
           "text": "CR-437: embed-instagram 0.1.0: an Instagram post or reel from its link",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T04:17:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-437 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T04:17:49Z",
+          "kind": "outcome",
+          "text": "embed-instagram 0.1.0, approved in CR-437. Released with the packs, CMD-651.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T03:49:55Z",
+          "to": "2026-12-11T04:17:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T04:17:49Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a262a8-3309-739e-ae70-63c9d14e039f",
@@ -22366,9 +22386,9 @@
         "compmd-packs/embed-mastodon/"
       ],
       "created_at": "2026-12-11T01:12:00Z",
-      "updated_at": "2026-12-11T03:51:54Z",
+      "updated_at": "2026-12-11T04:17:36Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -22387,15 +22407,22 @@
         }
       ],
       "review_requested_at": "2026-12-11T03:51:54Z",
-      "review_state": "waiting",
+      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-11T03:51:54Z",
           "kind": "review",
           "text": "CR-438: embed-mastodon 0.1.0: a Mastodon post on any server, and threat T22 to decide",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T04:17:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-438 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-11T04:17:36Z"
     }
   ]
 }
