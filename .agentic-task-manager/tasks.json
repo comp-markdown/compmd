@@ -22822,7 +22822,7 @@
       "description": "CMD-673 lets a permissive pack's `network` take patterns: `https://*.example.com` (a host's subdomains) and `https:` (every HTTPS origin). embed-page's docs still say a permissive host lists the page's origin only. Say what a host can now list, and that the patterns need CompMD 0.20.0 or later (an earlier host refuses them), in the pack's README (*A host offers it*) and its `index.comp.md`, before its first release (CMD-651), since the README ships in its npm package. The demo stays as it is: its page tests check that only compmd.dev's pages go out.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
       ],
@@ -22831,7 +22831,7 @@
         "compmd-packs/embed-page/index.comp.md"
       ],
       "created_at": "2026-12-11T09:33:04Z",
-      "updated_at": "2026-12-11T09:33:06Z",
+      "updated_at": "2026-12-11T09:33:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22843,7 +22843,24 @@
       "sprint": "Packs 5: embeds",
       "number": 675,
       "started_at": "2026-12-11T09:33:06Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "84867ad3e850689b2540ad06950f3cfecf07d14c",
+      "code_reviews": [
+        {
+          "id": "01a26473-5d3b-7544-bdf9-f99404ceb362",
+          "ref": "CR-443"
+        }
+      ],
+      "review_requested_at": "2026-12-11T09:33:31Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T09:33:31Z",
+          "kind": "review",
+          "text": "CR-443: embed-page's docs: the network's patterns, from CompMD 0.20.0",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
