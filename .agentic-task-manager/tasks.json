@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 671,
+    "next_number": 673,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22569,11 +22569,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a263bb-5e5f-72eb-a396-31557b6bc206"
+        "01a263bb-5e5f-72eb-a396-31557b6bc206",
+        "01a2641b-1d94-778e-8056-a3bc751c77fa"
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T06:36:38Z",
+      "updated_at": "2026-12-11T07:57:10Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22585,6 +22586,75 @@
       "sprint": "Packs 5: embeds",
       "with": "user",
       "number": 670
+    },
+    {
+      "id": "01a2641b-1d94-778e-8056-a3bc751c77fa",
+      "name": "Packs' page tests run on a built test page: previewPack and compmd-pack preview",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "packs",
+        "tests"
+      ],
+      "description": "The packs' browser tests load the test page from Vite's dev server (`servePack`). Its dependency optimizer finds dependencies as the page requests them, since the page has no HTML file for its first scan, and it can reload every open page when it optimizes one found late: a test then loses its page and its frames (WebKit's *Frame was detached* in music-abc). A built page has no optimizer.\n\n## Change\n\n- **Design first:** amend decision 3 of [the pack design](docs/writing-a-pack.md): the test page is never written into the pack; tests run it built, in a temporary folder outside the pack, served by Vite's preview server.\n- `previewPack(pack, { port, document })` in `@compmd/pack`: builds the test page with `vite build` into a temporary folder, serves it with Vite's preview server, deletes the folder when the server closes.\n- The page's routes (the events stream, which sends the demo's text when a page opens, and `files.json`) are one piece of code used by both servers; a preview sends the text once, with no watching.\n- `compmd-pack preview`: the same, from the command line, so an author can open the built page.\n- Every pack's page test changes from `servePack` to `previewPack`, keeping `TALL_VIEWPORT` (Chrome's click into a frame just after a scroll goes to the page). Test files only: no pack's version changes.\n\n## Tests\n\n`previewPack` and the command, in `npm-packages/pack`; every pack's page test passes on a built page; `cargo make packages` is green.\n\n`@compmd/pack` gains `previewPack` and the command: its release is in the CompMD 0.20.0 release (CMD-670).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/writing-a-pack.md",
+        "npm-packages/pack/src/dev.ts",
+        "npm-packages/pack/src/cli.ts",
+        "npm-packages/pack/src/test-page.ts"
+      ],
+      "created_at": "2026-12-11T07:57:08Z",
+      "updated_at": "2026-12-11T07:57:10Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T07:57:08Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 671,
+      "started_at": "2026-12-11T07:57:10Z",
+      "started_by": "claude:310896f7"
+    },
+    {
+      "id": "01a2642b-1304-72af-a466-9ba4510ba096",
+      "name": "One site of all of CompMD's packs: their test pages in one build, with an index",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "tests"
+      ],
+      "description": "Each pack's page test builds its own test page (`previewPack`, CMD-671): 33 builds of the same Developer Tools' preview, renderer, processor and frames, about 1 to 1.5 s each, and a pack is checked by hand one server at a time. One build of every pack's test page, an `index.html` linking to each and one folder per pack (`chart/`, `music-abc/`), would let a person browse them all on one server, and save the packs' tests about 30 to 50 s a run.\n\n## Design first\n\nSettle these in conversation, then write them into a design (or [the pack design](docs/writing-a-pack.md)) before the code:\n\n- **A configuration per folder.** `@compmd/vite` finds its configuration folders by their `compmd.config.json`, and takes one in its options only for the root. Each pack's page needs \"this folder is the folder pack `./`\" without a file written into the pack (decision 3): an option giving each folder its configuration, a change to `@compmd/vite` and its design.\n- **The page's routes** (`/@compmd-pack/events`, `/@compmd-pack/files.json`) are absolute: they move under each pack's folder, asked for relative to the page.\n- **The document's root folder** is the pack's folder: check how a document's relative paths (its images, its data) resolve under `/<pack>/`.\n- **Where it lives:** a tool of this repository (`tools/`), since a pack outside it has no siblings; `previewPack` stays for those.\n- **The packs' tests:** whether they load the site (one build before them, in `cargo make packages` and CI, and one server shared), or keep `previewPack` and the site is for people only. A pack's tests still run alone with `pnpm test` in its folder.\n\n## Tests\n\nThe site's builder and its index; every pack's page in it draws as on its own test page.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2641b-1d94-778e-8056-a3bc751c77fa"
+      ],
+      "files": [
+        "tools/packs/",
+        "npm-packages/vite/src/plugin.ts",
+        "npm-packages/pack/src/dev.ts"
+      ],
+      "created_at": "2026-12-11T08:14:34Z",
+      "updated_at": "2026-12-11T08:14:34Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-11T08:14:34Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 672
     }
   ]
 }

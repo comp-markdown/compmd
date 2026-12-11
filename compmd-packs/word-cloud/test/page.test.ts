@@ -1,13 +1,13 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each cloud in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each cloud in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. d3-cloud measures the words in a
 // canvas, which a strict frame allows: every word is placed, as text, none over another, the heaviest largest and
 // nearest the middle; the label names the drawing; it follows the page's dark scheme and prints as drawn; and the
 // browser says nothing went wrong, the strict policy refusing nothing.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -23,10 +23,10 @@ const FEW = "Word cloud";
 const HEADING_FONT = "Harbour words, in the heading font";
 const CODE_FONT = "Harbour words, in the code font";
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

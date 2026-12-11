@@ -1,10 +1,10 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), in Chrome and WebKit: the columns side by side in their
+// The test page `compmd-pack preview` serves (`demo.comp.md`), in Chrome and WebKit: the columns side by side in their
 // box, a wide one twice the others, the first on the right in a right-to-left document, and stacked in order on a
 // phone.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -15,10 +15,10 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["WebKit", webkit, {}],
 ];
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

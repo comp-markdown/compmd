@@ -1,12 +1,12 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each wireframe in a
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each wireframe in a
 // strict frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every example's wireframe draws, as
 // a block and as a leaf, with nothing the strict policy refuses; the one with a mistake shows its code and is reported
 // as W118 with where the mistake is; the drawing follows the page's scheme and its switch; on paper it is kept whole.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -25,10 +25,10 @@ const FILES = "A file manager: a menu bar, a folder tree and a grid of files";
 const SIGN_UP = "A sign-up form on a tablet: fields, a country, an avatar placeholder and a note on the email field";
 const LABELS = [PHONE, SETTINGS, STEPS, FILES, SIGN_UP];
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

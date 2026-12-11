@@ -1,11 +1,11 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), in Chrome and WebKit. A gallery's cards are one height,
+// The test page `compmd-pack preview` serves (`demo.comp.md`), in Chrome and WebKit. A gallery's cards are one height,
 // across rows too; with `ratio=4/3`, photos of different shapes are cropped to that shape, covering it, or shown whole
 // in it with `image-fit=contain`; and they print cropped as they show.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -21,10 +21,10 @@ const WALKS = 0;
 const CROPPED = 5;
 const WHOLE = 6;
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

@@ -1,14 +1,14 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The card shows the PDF's details
 // and pdf.js draws its first page in the preview, its parser in the page as the frame allows no worker, with nothing
 // refused; Expand shows the card over the window, the host's page's box for the use; Open opens the PDF at its own address in a new tab, and Download saves it, both
 // by the host's page; the missing PDF shows the fallback, the link, and is reported as W133; and on paper the card
 // prints with its first page, without the buttons.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -24,10 +24,10 @@ const PROGRAMME = "The regatta's programme";
 /** `PREVIEW_HEIGHT` in `src/embed-pdf.ts`: the preview's height until it is expanded. */
 const PREVIEW_HEIGHT = 320;
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

@@ -1,13 +1,13 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Each card shows its file's details,
 // which the host gives without the file's contents, with nothing refused; Download offers the reader the file, saved
 // by the host's page from where it is; the missing file shows the fallback, the link, and is reported as W133; and on
 // paper the card prints without its button.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -20,10 +20,10 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 
 const TITLES = ["The club's budget, as a spreadsheet", "The committee's minutes, 3 November", "The budget"];
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

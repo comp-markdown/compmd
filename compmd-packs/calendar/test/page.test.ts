@@ -1,13 +1,13 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each calendar in a
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each calendar in a
 // strict frame of its own with the pack's built module loaded by URL, its events from the demo's data file, in Chrome
 // and WebKit. Every example draws its months and lists its events; an event over two days marks both; the French one
 // starts its weeks on Monday; the calendars print whole; and the browser says nothing went wrong, the strict policy
 // refusing nothing.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -18,10 +18,10 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["WebKit", webkit, {}],
 ];
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

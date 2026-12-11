@@ -1,12 +1,12 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, the pack permissive with
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, the pack permissive with
 // one server, `https://mastodon.social` (`compmd.config.json`), in Chrome and WebKit. Every request to the server is
 // recorded and none goes out: the host's page opens each post, a page this test stands in for, as the page draws, with
 // no browser feature. On paper each use prints its fallback, the link.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -25,10 +25,10 @@ const SERVER = /^https:\/\/([^/]+\.)?mastodon\.social\//;
 
 const POST = "https://mastodon.social/@Mastodon/117762358651459689/embed";
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

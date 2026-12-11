@@ -6,12 +6,12 @@
 
 import { existsSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, join, matchesGlob, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostStyles } from "@compmd/devtools/vite";
 import { compmd, serialized } from "@compmd/vite";
-import { build, createServer, type Plugin, type ViteDevServer } from "vite";
+import { build, createServer, type InlineConfig, type Plugin, type ViteDevServer } from "vite";
 import { buildModules, moduleConfig } from "./build.ts";
 import { messageOf } from "./message-of.ts";
 import { readWrap } from "./wrap/config.ts";
@@ -21,6 +21,8 @@ import type { Pack } from "./pack.ts";
 export const DEMO = "demo.comp.md";
 
 const PAGE = "/@compmd-pack/page.ts";
+/** The page's HTML, as a build starts from it: a file the pack never has, which the test page's plugin gives. */
+export const PAGE_HTML = "index.html";
 const RESOLVED_PAGE = "\0compmd-pack-page";
 /** The preview's routes: the demo's changes, the files it reads, and the host styles the page's look is chosen from. */
 const EVENTS = "/@compmd-pack/events";
@@ -110,26 +112,58 @@ function send(listening: Set<ServerResponse>, type: string, data: unknown): void
   for (const response of listening) response.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
+/** A Connect middleware, as both of Vite's servers take one. */
+type Middleware = (request: IncomingMessage, response: ServerResponse, next: (error?: unknown) => void) => void;
+
 /**
- * The test page of `document`, a path in the pack's folder: its HTML at `/`, its script, whose imports of
- * `@compmd/devtools` resolve from this package, which depends on it, rather than from the pack, which doesn't; and the
- * preview's routes: the events, a `change` with the document's text when a page opens and each time it is saved, a
- * `reload` when a file it reads is saved; and its files.
+ * The preview's routes, the same in `dev`'s server and a built page's: the events, a `change` with `text()`, the
+ * document's text, when a page opens (`listening` then holds the page, for the changes `dev` sends it later), and the
+ * files the document reads. Anything else goes to `next`.
  */
-function testPage(pack: Pack, document: string): Plugin {
+function pageRoutes(dir: string, text: () => string, listening: Set<ServerResponse>): Middleware {
+  return (request, response, next) => {
+    const path = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (path === EVENTS) {
+      response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+      listening.add(response);
+      request.on("close", () => listening.delete(response));
+      send(new Set([response]), "change", { text: text(), line: 1 });
+      return;
+    }
+    if (path === FILES) {
+      void demoFiles(dir).then((files) => {
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(files));
+      }, next);
+      return;
+    }
+    next();
+  };
+}
+
+/**
+ * The test page of `document`, a path in the pack's folder: its HTML (at `/` in `dev`, and as the `index.html` a build
+ * starts from, never written: `PAGE_HTML`), its script, whose imports of `@compmd/devtools` resolve from this package,
+ * which depends on it, rather than from the pack, which doesn't; and the preview's routes (`pageRoutes`), in `dev`'s
+ * server with a `change` each time the document is saved and a `reload` when a file it reads is saved.
+ */
+export function testPage(pack: Pack, document: string): Plugin {
   const here = fileURLToPath(import.meta.url);
   const demo = join(pack.dir, document);
+  const html = join(pack.dir, PAGE_HTML);
   const listening = new Set<ServerResponse>();
   let text = "";
   return {
     name: "compmd-pack:page",
     resolveId(id, importer) {
       if (id === PAGE) return RESOLVED_PAGE;
+      if (id === html) return html;
       if (importer === RESOLVED_PAGE && id.startsWith("@compmd/")) return this.resolve(id, here, { skipSelf: true });
       return undefined;
     },
     load(id) {
-      return id === RESOLVED_PAGE ? pageScript(document) : undefined;
+      if (id === RESOLVED_PAGE) return pageScript(document);
+      return id === html ? pageHtml(pack.manifest.name) : undefined;
     },
     async configureServer(server) {
       text = await readFile(demo, "utf8");
@@ -145,33 +179,46 @@ function testPage(pack: Pack, document: string): Plugin {
           send(listening, "reload", {});
         }
       });
+      server.middlewares.use(pageRoutes(pack.dir, () => text, listening));
       server.middlewares.use((request, response, next) => {
         const path = new URL(request.url ?? "/", "http://localhost").pathname;
-        if (path === EVENTS) {
-          response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
-          listening.add(response);
-          request.on("close", () => listening.delete(response));
-          send(new Set([response]), "change", { text, line: 1 });
-          return;
-        }
-        if (path === FILES) {
-          void demoFiles(pack.dir).then((files) => {
-            response.setHeader("Content-Type", "application/json");
-            response.end(JSON.stringify(files));
-          }, next);
-          return;
-        }
         if (path !== "/" && path !== "/index.html") {
           next();
           return;
         }
-        void server.transformIndexHtml(path, pageHtml(pack.manifest.name)).then((html) => {
+        void server.transformIndexHtml(path, pageHtml(pack.manifest.name)).then((built) => {
           response.setHeader("Content-Type", "text/html");
-          response.end(html);
+          response.end(built);
         }, next);
       });
     },
+    async configurePreviewServer(server) {
+      text = await readFile(demo, "utf8");
+      server.middlewares.use(pageRoutes(pack.dir, () => text, listening));
+    },
   };
+}
+
+/**
+ * The Vite configuration both servers share: the pack's folder as the root, the CompMD plugin with the pack as a folder
+ * pack, the test page and the host styles.
+ */
+export async function pageViteConfig(pack: Pack, document: string): Promise<InlineConfig> {
+  return {
+    configFile: false,
+    root: pack.dir,
+    logLevel: "info",
+    // The tools' workers are files beside their code, which Vite builds only from the package as it is.
+    optimizeDeps: { exclude: ["@compmd/devtools"] },
+    worker: { format: "es" },
+    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack, document), hostStyles(HOST_STYLES)],
+  };
+}
+
+/** `document`, checked to be in the pack's folder: the page renders it. */
+export function demoIn(pack: Pack, document = DEMO): string {
+  if (!existsSync(join(pack.dir, document))) throw new Error(`${document} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
+  return document;
 }
 
 /**
@@ -218,19 +265,14 @@ function rebuild(pack: Pack): Plugin {
  * const shared = await servePack(await readPack("."), { host: true }); // its network addresses in printUrls()
  */
 export async function servePack(pack: Pack, options: { port?: number; host?: true | string; document?: string } = {}): Promise<ViteDevServer> {
-  const document = options.document ?? DEMO;
-  if (!existsSync(join(pack.dir, document))) throw new Error(`${document} isn't in ${pack.dir}: the test page renders it, a document that imports the pack and uses it`);
+  const document = demoIn(pack, options.document);
   for (const note of await buildModules(pack)) console.log(note);
+  const shared = await pageViteConfig(pack, document);
   const server = await createServer({
-    configFile: false,
-    root: pack.dir,
-    logLevel: "info",
+    ...shared,
     appType: "custom",
     server: { ...(options.port === undefined ? {} : { port: options.port, strictPort: true }), ...(options.host === undefined ? {} : { host: options.host }) },
-    // The tools' workers are files beside their code, which Vite builds only from the package as it is.
-    optimizeDeps: { exclude: ["@compmd/devtools"] },
-    worker: { format: "es" },
-    plugins: [compmd({ config: await pageConfig(pack) }), testPage(pack, document), hostStyles(HOST_STYLES), rebuild(pack)],
+    plugins: [...(shared.plugins ?? []), rebuild(pack)],
   });
   await server.listen();
   return server;

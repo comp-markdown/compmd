@@ -1,13 +1,13 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each diagram in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each diagram in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit, in light and dark. Every diagram of the demo's examples draws, the one Mermaid
 // can't read shows its code and is reported as W118 with what Mermaid found, the frame takes the page's colour scheme,
 // and the strict policy refuses nothing Mermaid does. One page per browser, loaded once: a test that changes it (zoom,
 // print, scheme) puts it back.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -30,10 +30,10 @@ const LABELS = [
 /** The diagram wider than its column, which the box's controls zoom. */
 const WIDE = LABELS[5] ?? "";
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

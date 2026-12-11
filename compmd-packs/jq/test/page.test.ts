@@ -1,12 +1,12 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each query in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each query in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every query runs over the
 // document's data (its frontmatter, a data file, a computed leaf) and shows what jq outputs; the one jq can't run shows
 // its query and is reported with jq's message.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -26,10 +26,10 @@ const OUTPUTS = [
   "205",
 ];
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

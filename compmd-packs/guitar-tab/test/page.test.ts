@@ -1,14 +1,14 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each use in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. The alphaTex block, the Guitar Pro
 // file and the MusicXML file each draw, the files given by the host's page, with nothing refused (no worker, the font
 // from a `blob:` URL); the block with a mistake shows its alphaTex and is reported as W118; the notes take the page's
 // colour scheme; the Guitar Pro file plays on alphaTab's player in the frame, its cursor following, which catches an
 // alphaTab that no longer takes the pack's synth; and paper shows no button or cursor.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -29,10 +29,10 @@ const LABELS = {
 /** `inkOf` in `src/guitar-tab.ts`: the notes' colour in each scheme. */
 const INK = { light: "#1f2328", dark: "#e6edf3" };
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

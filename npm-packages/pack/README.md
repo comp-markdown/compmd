@@ -12,6 +12,7 @@ Everything a [CompMD](https://compmd.dev/) pack would otherwise copy into itself
 `npm create @compmd/pack` writes a pack on it ([`@compmd/create-pack`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/README.md)). It shares its version with the other `@compmd` packages.
 
 **Versions:**
+- **0.20.0:** `compmd-pack preview` and `previewPack(pack, { port, host, document })` serve the test page built, which a pack's browser tests load: a built page has no dependency optimizer to reload it under a test. `@compmd/pack/test-page`'s `settled(page)` waits until the page's frames are in their boxes, and `TALL_VIEWPORT` with `previewOverflow` keep a test from clicking in a frame just after a scroll.
 - **0.19.0:** `draw`'s context has `open(param, how)`, `expand(on)`, `expanded` and `onExpanded(listener)`, by which a drawing follows its box going over the window or back without being drawn again (spec §7.4); the testing kit's `mountForTest` records `expansions` and `frames`, and `collapse()` puts an expanded box back. `compmd-pack dev --host [address]` serves the test page on the network, as `vite --host` does. A library pack publishes its types, an `index.d.ts` named in `exports`. A module imports a SoundFont (`.sf2`, `.sf3`) with `?inline`, in its build and in `compmd-pack test`.
 - **0.18.0:** `compmd-pack build`, `test` and `dev` warn when `package.json`'s `compmd` names no `preview`: the pack index lists no pack without a picture. `servePack(pack, { document })` serves a page of the pack other than its demo, such as a smaller one a test times.
 - **0.17.0:** a drawing wider than its column keeps its size: in a box the author didn't size (the renderer's `fit.sized`), `fitBox` never shrinks a drawing below its natural width (`naturalWidth`: an SVG's `max-width` or `width`, an image's own), and `draw`'s box scrolls it. `draw`'s context has `fallback`, the use's fallback as text, for a drawing that shows it (a caption). Breaking: `@compmd/pack/component` re-exports the renderer's `MountedComponent`, which was `Mounted`; `@compmd/pack/wrap`'s `Installed` is `InstalledManifest`.
@@ -48,6 +49,7 @@ A pack's scripts run it in the pack's folder:
 |---|---|
 | `compmd-pack build` | Builds each module the pack publishes, then checks the pack as a host would (below). |
 | `compmd-pack dev [--port <n>] [--host [address]]` | Serves the test page, the Developer Tools' preview (`@compmd/devtools`): `demo.comp.md`, rendered in host mode with the pack as a folder pack, each use in a strict frame of its own, laid out as in the page, with the CompMD Inspector behind a tab, its Console listing the diagnostics and failures; a switch between the reader's colour scheme, light and dark; **Host style**, the page's look chosen from the Developer Tools' host styles (the website playground's), which each use's frame follows too, kept for the next run; and **Show boxes**, which outlines each use's box. Data from the web loads once the reader allows its origin. Saving the demo shows the change; saving a data file opens it again; saving a source builds its module again, and the page reloads. Nothing of the page is written into the pack: a Developer Tools fix reaches it with `@compmd/pack`'s dependency. It listens on `localhost`; `--host` serves it on the network too, on every address or the one named, as `vite --host` does, to try the pack on a phone or another computer. |
+| `compmd-pack preview [--port <n>] [--host [address]]` | Serves the same test page built, as the pack's browser tests load it: built with `vite build` into a temporary folder outside the pack, deleted when it stops, and served by Vite's preview server. Saving a file changes nothing: run it again. |
 | `compmd-pack test [filter…]` | Runs `src/**/*.test.ts` in happy-dom, with no Vitest configuration in the pack. |
 
 **What it builds.** The pack's document (`package.json`'s `compmd`) imports each component's built module, `./dist/<name>.js`, which is built from `src/<name>.ts` (or `.tsx`, `.js`, `.jsx`): one ES module, minified, with every library bundled in, but the runtimes the sandbox's frames provide (React, React DOM, Svelte; spec §7.6) and the library packs the pack names in `peerDependencies`, which packs share. Code splitting is off, so a library that loads parts of itself on demand stays in the one file, which a host that loads the module as text needs. The build adds each runtime a module imports to `peerDependencies`, at the version it was built with, and writes the licences of what it bundles to `dist/LICENSES.md`. A file the module holds is imported with Vite's `?inline`, as a base64 `data:` URL, since a strict frame fetches nothing: a font, an image, and a SoundFont (`.sf2`, `.sf3`), which Vite doesn't know as an asset of its own; `compmd-pack test` loads them the same way. A library pack (`"compmd": { "library": "dist/index.js" }`) is built from `src/index.ts`, which re-exports its library, and takes the library's version as its own. It publishes its types for the packs that import it: an `index.d.ts` beside `package.json`, named in `exports` (`{ ".": { "types": "./index.d.ts", "default": "./dist/index.js" } }`) and in `files`, with a test that assigns the module to `typeof import("../index.d.ts")`, so the lint fails when one changes without the other. A pack that imports it declares nothing of its own.
@@ -126,21 +128,24 @@ chart.destroy();
 
 ## Testing the test page
 
-A pack's browser tests open its test page (`servePack`) and read what went wrong with `@compmd/pack/test-page`, so they don't depend on how the Developer Tools lay the page out:
+A pack's browser tests open its test page built (`previewPack`, as `compmd-pack preview` serves it) and read what went wrong with `@compmd/pack/test-page`, so they don't depend on how the Developer Tools lay the page out. A built page has no dependency optimizer, which on `dev`'s server may reload the page under a test when it finds a dependency late. A test that clicks in a component's frame opens the page at `TALL_VIEWPORT`, so it never scrolls just before a click: Chrome routes a click into a frame by where it last drew the frame, so a click right after a scroll may go to the page instead. `previewOverflow` checks the page still fits, and `settled(page)` waits until every frame is in its box:
 
 ```ts
-import { readPack, servePack } from "@compmd/pack";
-import { reported } from "@compmd/pack/test-page";
+import { previewPack, readPack } from "@compmd/pack";
+import { previewOverflow, reported, settled, TALL_VIEWPORT } from "@compmd/pack/test-page";
 
-const server = await servePack(await readPack("."), { port: 4300 });
-await page.goto("http://localhost:4300/");                 // a Playwright page
+const server = await previewPack(await readPack("."), { port: 4300 });
+const page = await browser.newPage({ viewport: TALL_VIEWPORT }); // a Playwright browser
+await page.goto("http://localhost:4300/");
+await settled(page);
+expect(await page.evaluate(previewOverflow)).toBe(0);      // the page shows whole: no scroll before a click
 expect(await page.evaluate(reported)).toEqual([]);         // the Console: the diagnostics now, each failure since it opened
 await page.getByLabel("Colour scheme").selectOption("dark");
 await page.getByLabel("Host style").selectOption("magazine");   // HOST_STYLES' ids, from @compmd/devtools
 await page.getByLabel("Show boxes").check();
 ```
 
-The page renders `demo.comp.md`. A test that needs another page of the pack, such as a smaller one it times, names it: `servePack(pack, { port: 4301, document: "test/two-diagrams.comp.md" })`.
+The page renders `demo.comp.md`. A test that needs another page of the pack, such as a smaller one it times, names it: `previewPack(pack, { port: 4301, document: "test/two-diagrams.comp.md" })`. The build is in a temporary folder outside the pack, deleted when the server closes.
 
 ## Commands
 

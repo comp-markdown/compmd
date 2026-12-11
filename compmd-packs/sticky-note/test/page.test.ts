@@ -1,11 +1,11 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), in Chrome and WebKit. A note is tilted, with a shadow; the
+// The test page `compmd-pack preview` serves (`demo.comp.md`), in Chrome and WebKit. A note is tilted, with a shadow; the
 // pinned one sits over its box's end on a wide screen and in the flow on a phone, inside the page's width either way;
 // and it prints as it shows.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -18,10 +18,10 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 
 const PINNED = "Bring the tide table";
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

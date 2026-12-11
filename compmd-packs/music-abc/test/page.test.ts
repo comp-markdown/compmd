@@ -1,13 +1,13 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each tune in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each tune in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit. Every tune draws; pressing play
 // starts Web Audio from the click in the frame (`sandbox="allow-scripts"`, no `allow="autoplay"`) and plays from the
 // piano the pack ships, fetching nothing; the block with no tune shows its ABC and is reported as W118; the notes take
 // the page's colour scheme; and paper prints the score without its button.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { previewOverflow, problemsOn, reported, settled, TALL_VIEWPORT } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -29,10 +29,10 @@ const ACCENT_LIGHT = "rgb(9, 105, 218)";
 /** The Rondo's `cursor` and `highlight` in `demo.comp.md`, `#d1242f`, as the browser computes it. */
 const RED = "rgb(209, 36, 47)";
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {

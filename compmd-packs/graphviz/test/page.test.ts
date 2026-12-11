@@ -1,13 +1,13 @@
-// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, each graph in a strict
+// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each graph in a strict
 // frame of its own with the pack's built module loaded by URL, in Chrome and WebKit, in light and dark. Graphviz is
 // WebAssembly, so this is the check that the strict frames compile it (`'wasm-unsafe-eval'`) and refuse nothing it
 // does. Every graph of the demo draws, the one Graphviz can't read shows its code and is reported as W118, and the
 // lines take the page's colour scheme.
 import { join } from "node:path";
-import { readPack, servePack } from "@compmd/pack";
+import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
-import type { ViteDevServer } from "vite";
+import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -33,10 +33,10 @@ const OWN_COLOURS = LABELS[5] ?? "";
 /** `inkOf` in `src/graphviz.ts`: the lines' colour in each scheme. */
 const INK = { light: "#1f2328", dark: "#e6edf3" };
 
-let server: ViteDevServer;
+let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await servePack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT });
 }, 120_000);
 
 afterAll(async () => {
