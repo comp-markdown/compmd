@@ -5007,7 +5007,7 @@
       "description": "A post on the embeds: a YouTube video, a Spotify playlist, a Bluesky post and the others, each a facade that loads nothing from the provider until the reader clicks, and how a host lists the providers it allows. Drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
@@ -5016,7 +5016,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-11T08:54:30Z",
+      "updated_at": "2026-12-11T09:45:45Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -5035,7 +5035,24 @@
         }
       ],
       "started_at": "2026-12-11T08:34:06Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "e85a09af5289c81c1e025614555df066d4db4c66",
+      "code_reviews": [
+        {
+          "id": "01a2647e-8f77-7469-886b-2a5a92b9c740",
+          "ref": "CR-445"
+        }
+      ],
+      "review_requested_at": "2026-12-11T09:45:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T09:45:45Z",
+          "kind": "review",
+          "text": "CR-445: Blog: embeds in CompMD, the rewrite and its social image",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef9f83919b5",
