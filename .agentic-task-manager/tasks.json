@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 684,
+    "next_number": 685,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21434,7 +21434,7 @@
       "description": "The packs' release ([RELEASING.md](RELEASING.md), *The release task*): nineteen versions npm doesn't have. It waits for CompMD 0.20.0 (CMD-670): the packs are built and their page tests run against it (the sandbox protocol's version 8, `settled`, `previewPack`), and embed-page's README documents 0.20.0's network patterns.\n\n| Pack | Version | New on npm |\n|---|---|---|\n| before-after | 0.1.0 | yes |\n| chord | 0.3.0 | |\n| chord-shapes | 0.5.1 | yes, a library pack |\n| chord-sheet | 0.2.0 | |\n| embed-bluesky | 0.1.0 | yes |\n| embed-codepen | 0.1.0 | yes |\n| embed-file | 0.1.0 | yes |\n| embed-instagram | 0.1.0 | yes |\n| embed-mastodon | 0.1.0 | yes |\n| embed-page | 0.1.0 | yes |\n| embed-pdf | 0.1.0 | yes |\n| embed-soundcloud | 0.1.0 | yes |\n| embed-spotify | 0.1.0 | yes |\n| embed-vimeo | 0.1.0 | yes |\n| embed-x | 0.1.0 | yes |\n| embed-youtube | 0.1.0 | yes |\n| guitar-player | 1.9.0 | yes, a library pack |\n| guitar-tab | 0.3.0 | |\n| music-abc | 0.2.0 | |\n\n## The order\n\n1. [ ] CompMD 0.20.0 is on npm (CMD-670).\n2. [x] The placeholders, all fifteen at once, right before the next step, since a trusted publisher that hasn't published in 2 days expires (the maintainer): `cargo make pack-placeholders before-after chord-shapes embed-bluesky embed-codepen embed-file embed-instagram embed-mastodon embed-page embed-pdf embed-soundcloud embed-spotify embed-vimeo embed-x embed-youtube guitar-player`. If more than 2 days have passed since, check the trusted publishers again before the next step.\n3. [ ] The 19 tags moved to `main` after 0.20.0 (now at `1790cc81`), then `cargo make release-packs --dry-run` and `cargo make release-packs` (the maintainer)\n4. [ ] `cargo make approve-packs`, all nineteen at once: they are staged in name order, so `chord` would otherwise be on npm before `chord-shapes`, which it needs (the maintainer)\n5. [ ] Each version's `dist-tags` gives it as `latest`.\n6. [ ] The thirteen new packs that aren't libraries in the index's `listing.json` (before-after and the twelve embeds), the index pushed, the submodule moved here, and `compmd-packs/unreleased.json` emptied. The library packs, chord-shapes and guitar-player, are never listed.\n7. [ ] `cargo make deprecate-placeholders`\n8. [ ] `cargo make release-status` lists no pack.\n\nDone once npm has every version and the index lists the new packs.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
         "01a25195-7b7a-700e-a27a-b949858ea09f",
@@ -21465,7 +21465,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-11T22:27:58Z",
+      "updated_at": "2026-12-11T23:29:08Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21512,6 +21512,30 @@
           "kind": "note",
           "text": "After CompMD 0.20.0 (CMD-670 done): the 19 tags deleted on GitHub and locally, the dry run lists all 19 and builds each, to be tagged at main, fa7467ed (v0.20.0, CI green). The placeholders are from 2026-12-11 05:40 UTC, under 2 days.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T23:12:55Z",
+          "kind": "note",
+          "text": "All 19 on npm as latest. The index lists before-after and the twelve embeds (index 7c106e4, pushed), the live packs.json has all 36 listed packs. unreleased.json emptied (4652bc38, pushed). Left: deprecate-placeholders (the maintainer), CI on 4652bc38.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T23:26:27Z",
+          "kind": "review",
+          "text": "CR-453: The packs' release: 19 versions on npm, 13 new packs listed",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T23:29:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-453 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T23:29:08Z",
+          "kind": "outcome",
+          "text": "CR-453 approved. 19 versions on npm as latest, the 13 new packs listed in the index. Placeholder deprecation skipped on the maintainer’s word.",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -21528,7 +21552,23 @@
         }
       ],
       "started_at": "2026-12-11T22:27:58Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a2676d-ed1c-71b2-9cb9-e4a0859a7216",
+          "ref": "CR-453"
+        }
+      ],
+      "review_requested_at": "2026-12-11T23:26:27Z",
+      "reviews": [
+        {
+          "from": "2026-12-11T23:26:27Z",
+          "to": "2026-12-11T23:29:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T23:29:08Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a259ec-d528-70c8-8682-053992fa049e",
@@ -22394,7 +22434,7 @@
       "description": "Release the VS Code extension 0.1.4 with the language server of CompMD 0.20.0 (CMD-670). 0.1.4 was never published, so it skips 0.19.0's language server: 0.20.0's version commit sets `compmdLsp` to 0.20.0 in `editors/vscode/package.json` and keeps the extension's version at 0.1.4. The steps are in [RELEASING.md](RELEASING.md#the-vs-code-extension) and [the extension's README](editors/vscode/README.md#publishing).\n\n- [ ] The GitHub release `v0.20.0` has the language server's binaries.\n- [ ] The tag `vscode-v0.1.4` pushed (the maintainer's go); `release-vscode.yml` builds the six packages.\n- [ ] Its environments `vscode-marketplace` and `open-vsx` approved (the maintainer).\n- [ ] The Marketplace and Open VSX list 0.1.4.\n\nDone once both list it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [
         "01a259ec-d528-70c8-8682-053992fa049e",
         "01a263d1-6a92-7723-85f5-ca76d331b614"
@@ -22403,7 +22443,7 @@
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-11T01:08:53Z",
-      "updated_at": "2026-12-11T09:30:53Z",
+      "updated_at": "2026-12-11T23:40:19Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22414,7 +22454,25 @@
       ],
       "sprint": "Packs 5: embeds",
       "with": "user",
-      "number": 666
+      "number": 666,
+      "started_at": "2026-12-11T23:26:37Z",
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a2677a-a183-718a-b788-ffa6cc221f3a",
+          "ref": "CR-454"
+        }
+      ],
+      "review_requested_at": "2026-12-11T23:40:19Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T23:40:19Z",
+          "kind": "review",
+          "text": "CR-454: The VS Code extension 0.1.4 on the Marketplace and Open VSX",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a262a8-3309-739e-ae70-63c8ce196c49",
@@ -23541,6 +23599,37 @@
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 683
+    },
+    {
+      "id": "01a2675f-ce2e-7448-a1f1-ff7fdf0cd408",
+      "name": "Retrospective of Packs 5: learning gaps, what worked, what needs improvement",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "A retrospective with the maintainer, held before the sprint closes (`/atm-close-sprint`), once its releases are out.\n\n## To bring\n\nA short list drawn from the sprint's tasks, notes and reviews, each with what happened and what it cost:\n\n- **The release order.** The pack tags were moved and the packs' release started before CompMD 0.20.0, though the packs were built and tested against it; RELEASING.md now says a pack that needs unreleased CompMD code waits for CompMD's release (CMD-651, CMD-670).\n- **Tests that failed only on a busy machine.** Mermaid's zoom test and Chrome's ratio flicker (CMD-679), the site check's `networkidle` timeout with no page named (CMD-680), and the word cloud's dark-scheme test, which failed the first `v0.20.0` release run (CMD-681), its cause in the sandbox (CMD-682).\n- **A failure found only at the release.** The release run is the first run of `cargo make ci` that the word cloud's test failed on: what would have caught it earlier.\n- **Reproducing under load.** A load generator was run on the shared machine without asking; such runs now go in a container with its cores capped, agreed beforehand (CMD-683).\n- **What worked.** The unit and integration split and its run times (CMD-674), measuring before fixing, the releases' checklists.\n- **Tooling gaps met on the way.** For example, `atm vcs commit` refusing a submodule, `gh run list --commit` needing the full SHA.\n\n## In the session\n\nFor each point: what was learned, what changes (a rule in AGENTS.md or RELEASING.md, a design, a tool, a task), and who does it. Nothing changes without the maintainer's word.\n\n## Done when\n\nThe agreed changes are written where they belong, or are tasks of their own, and the sprint can be closed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a25838-4298-7356-bc09-49015da61c3c",
+        "01a262a5-59e6-7702-9b1d-15ce9ed9e028"
+      ],
+      "files": [],
+      "created_at": "2026-12-11T23:11:01Z",
+      "updated_at": "2026-12-11T23:11:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T23:11:01Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "with": "user",
+      "number": 684
     }
   ]
 }
