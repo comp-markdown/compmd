@@ -10,6 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the 
 script. Its tests open a live post in Chrome and WebKit.
 
 **Versions:**
+- **0.19.0:** on the sandbox's 0.19.0, so a post's embeds show their provider's page (spec §7.4, `frame`); nothing else changed.
 - **0.18.0:** a live post's `file` and `url` params are rebased as its images are, so a component reads a file next to the post (a Guitar Pro file for `guitar-tab`), not one a folder below.
 - **0.17.0:** a post dated after the build's day, in the blog's `timezone` (new, `UTC` by default), is scheduled: `cblo build` leaves it out of every page and list until a build on its day, and `cblo dev` shows it with the drafts, marked *Scheduled* (`Post.scheduled`, `isPublished`; `readPosts` takes the build's `now`). Breaking, for code that imports its types: `Rendered` is `RenderedPost`, `Given` `RequestSettings`, `Placing` `PostLocation`.
 - **0.16.0:** the list of posts shows each post's own social image beside it, when it has one other than the blog's default. `cblo dev` builds the blog once for a page and serves the files that page asks for from that build (`SharedBuild`, `isPagePath`), where it built it again for each, so a post with framed examples no longer runs dozens of builds at once. CompMD and Markdown are highlighted by CompMD's own grammar. On the other packages' 0.16.0.

@@ -25,6 +25,7 @@ const answer = await respond(request, bundle);   // a Response
 It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
+- **0.19.0:** on the processor's 0.19.0; nothing else changed.
 - **0.18.0:** on the processor's 0.18.0; nothing else changed.
 - **0.17.0:** on the processor's 0.17.0. Breaking: `@compmd/host/registry`'s `Needed` is `MissingPack` and `Resolved` `ResolvedPacks`, as the crate names them.
 - **0.16.0:** the release's version, on the processor's 0.16.0; nothing else changed.

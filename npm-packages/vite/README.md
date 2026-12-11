@@ -16,6 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
 It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
 
 **Versions:**
+- **0.19.0:** on the sandbox's 0.19.0, which shows a provider's page in a use's box; nothing else changed.
 - **0.18.0:** on the sandbox's 0.18.0, whose frames speak its protocol's version 7 (a use's files); nothing else changed.
 - **0.17.0:** on the sandbox's 0.17.0. Breaking, for code that imports its types: `Translated` is `TranslatedConfig`, named for what its data is.
 - **0.16.0:** on the sandbox's 0.16.0, whose frames speak its protocol's version 6; nothing else changed.
