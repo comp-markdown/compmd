@@ -26,7 +26,7 @@ export function embed(provider: Provider): Mount {
     const draw = ({ url }: EmbedParams) => {
       const player = provider.player(url);
       if (player === undefined) {
-        context.fail(typeof provider.name === "function" ? `This embed doesn't show ${url}` : `${provider.name} doesn't play ${url}`);
+        context.fail(provider.refusal?.(url) ?? (typeof provider.name === "function" ? `This embed doesn't show ${url}` : `${provider.name} doesn't play ${url}`));
         return;
       }
       const label = context.fallback.text.trim() || url;

@@ -25,6 +25,12 @@ export interface Provider {
    */
   player: (url: string) => string | undefined;
   /**
+   * Why it doesn't play `url`, for an address the author can mend (a Bluesky post's link that names its author's handle
+   * rather than its DID): the warning the host reports. Without it, or for `undefined`, the warning says only that it
+   * doesn't play the address.
+   */
+  refusal?: (url: string) => string | undefined;
+  /**
    * The browser features its player uses (`fullscreen`, `encrypted-media`, …): the host keeps those of its short list
    * (docs/embeds.md, decision 3), never `autoplay`.
    */

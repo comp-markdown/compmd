@@ -1,0 +1,1 @@
+{ "packs": { "./": { "trust": "permissive", "network": ["https://embed.bsky.app"] } } }

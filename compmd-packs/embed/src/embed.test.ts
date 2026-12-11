@@ -84,6 +84,12 @@ describe("embed", () => {
     expect(mounted.frames).toEqual([{ url: "https://player.example/embed/def", allow: ["fullscreen", "encrypted-media"] }]);
   });
 
+  it("warns with the provider's own reason, for an address the author can mend", () => {
+    const mending: Provider = { ...video, refusal: (url) => (url.startsWith("https://share.example/") ? "Example Video needs the video's number" : undefined) };
+    expect(shown("https://share.example/a-b", "The talk", mending).failures).toEqual(["Example Video needs the video's number"]);
+    expect(shown("https://elsewhere.example/abc", "The talk", mending).failures).toEqual(["Example Video doesn't play https://elsewhere.example/abc"]);
+  });
+
   it("asks for the address it shows now, after an update", () => {
     const mounted = shown("https://share.example/abc");
     mounted.update({ url: "https://share.example/xyz" });
