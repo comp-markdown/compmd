@@ -28,6 +28,7 @@ packages:
   - compmd-packs/embed-codepen
   - compmd-packs/embed-file
   - compmd-packs/embed-instagram
+  - compmd-packs/embed-mastodon
   - compmd-packs/embed-page
   - compmd-packs/embed-pdf
   - compmd-packs/embed-soundcloud
