@@ -13,6 +13,7 @@ The crate does no I/O of its own: it reads through `ProjectFiles`, which `DiskFi
 In development, released with CompMD's packages at the same version.
 
 **Versions:**
+- **0.20.0:** A permissive pack's `network` takes `https://*.example.com`, every subdomain of a host, and `https:`, every HTTPS origin, beside origins (spec §15), in a project's `compmd.config.json`: a wildcard is a whole first label, after `https://` only. Nothing else changed.
 - **0.19.0:** the release's version; nothing else changed.
 - **0.18.0:** the release's version; nothing else changed.
 - **0.17.0:** Breaking: `Translated` is `TranslatedConfig`, named for what its data is.

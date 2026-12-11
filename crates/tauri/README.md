@@ -18,6 +18,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **0.16.0:** serving the sandbox's 0.16.0 frames, which speak its protocol's version 6 (a framed component's error after it drew, W118); an app's page and the frames are upgraded together. Nothing else changed.
 - **0.17.0:** serving the sandbox's 0.17.0 frames, which a box's controls zoom from outside; the protocol's version is still 6. Nothing else changed.
 - **0.18.0:** serving the sandbox's 0.18.0 frames, which speak its protocol's version 7 (a use's files); an app's page and the frames are upgraded together. Nothing else changed.
+- **0.20.0:** serving the sandbox's 0.20.0 frames, which speak the protocol's version 8. Nothing else changed.
 - **0.19.0:** serving the sandbox's 0.19.0 frames, which show a provider's page in a use's box and expand a use's box; the protocol's version is still 7. Nothing else changed.
 - **0.12.0:** serving the sandbox's 0.12.0 frames. The scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
 
