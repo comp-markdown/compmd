@@ -4502,7 +4502,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a Bluesky post from its URL, `https://embed.bsky.app/embed/…`; the facade is the post's text, which the author quotes in the label.\n\n## Do\nThe leaf, a demo, tests that nothing reaches Bluesky before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -4510,9 +4510,9 @@
         "compmd-packs/embed-bluesky/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-11T04:17:23Z",
+      "updated_at": "2026-12-11T04:17:28Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "number": 337,
       "sprint_history": [
         {
@@ -4546,6 +4546,12 @@
           "kind": "note",
           "text": "Approved: in CR-435 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T04:17:28Z",
+          "kind": "outcome",
+          "text": "embed-bluesky 0.1.0, approved in CR-435. Released with the packs, CMD-651.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-11T03:42:36Z",
@@ -4558,8 +4564,15 @@
         }
       ],
       "review_requested_at": "2026-12-11T03:46:20Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-11T04:17:23Z"
+      "reviews": [
+        {
+          "from": "2026-12-11T03:46:20Z",
+          "to": "2026-12-11T04:17:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T04:17:28Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57e14d51322b",
