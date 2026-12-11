@@ -22828,7 +22828,7 @@
       "description": "Unit tests should run in about a second, so they are run all the time while developing. Today they take about 2 minutes on CI, of which the tests themselves run for some 10 seconds: the rest is compiling and starting Vitest once per package.\n\n## Decisions\n\n- **No time limit per unit test.** The whole run takes about a second, as guidance, not as a check: a timeout is for the browser and end-to-end tests, which have one.\n- **cargo-nextest times the Rust unit tests**, so a slow one is seen.\n\n## Where the time goes today\n\nMeasured on CI run 48743942229 (`main`, 2026-12-11) and locally.\n\n| | Total | The tests themselves | The rest |\n|---|---|---|---|\n| Rust unit tests (`coverage`) | 32s | ~5s, 1,649 tests | 26.3s compiling the instrumented build |\n| TypeScript unit tests | ~1m 20s | a few seconds | ~1s of Vitest start-up in each of ~50 runs, one per package |\n\n- Rust: `compmd` runs 920 tests in 1.98s and `compmd-lsp` 502 in 2.80s, on the instrumented debug build; every other crate is under 0.2s.\n- TypeScript: the renderer's 581 unit tests take 1.9s, of which Vitest counts 16% as the tests; the sandbox's 351 take 2.7s; the website's `site` and `playground` projects 13.5s (some of its `build/` tests run builds, so they aren't unit tests). Each pack's unit tests are ~1s, nearly all start-up, ~40s across the packs.\n\n## The work\n\n1. **One Vitest run for every package's unit tests.** A root Vitest config with each package's unit project in it (`render`'s and `sandbox`'s `unit`, the website's `site` and `playground`, each pack's unit tests, and every package whose tests are unit tests only), so Vitest starts once. Browser and page tests stay in their own projects, run as today. Each package's `pnpm test` keeps working on its own.\n2. **The slow Rust unit tests found and fixed.** Time each test of every crate with cargo-nextest, and fix what is slow: a test that does real I/O, sleeps, spawns a process or builds something large is an integration test (`tests/`), or its dependency is mocked.\n3. **The inner loop without the coverage build.** While developing, a plain incremental `cargo test -p <crate> --lib` recompiles only what changed; coverage stays in `cargo make dev` and CI. Say so in AGENTS.md's *Commands* and in [docs/code/rust.md](docs/code/rust.md).\n4. **Tests that aren't unit tests moved** to the integration level: those the timings find, and the website's `build/` tests that run builds.\n\n## Done when\n\n- Every TypeScript package's unit tests run in one `vitest run` from the root, in a few seconds; one package's, or `--changed`, in under a second.\n- The Rust unit tests run in about a second once built (not counting the compile).\n- `cargo make ci` is green, and runs the unit tests in one run where it ran them per package.\n- The times before and after are in the task's review.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "vitest.config.ts",
@@ -22840,7 +22840,7 @@
         "npm-packages/sandbox/vitest.config.ts"
       ],
       "created_at": "2026-12-11T09:25:51Z",
-      "updated_at": "2026-12-11T10:48:13Z",
+      "updated_at": "2026-12-11T11:00:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22857,7 +22857,24 @@
       "sprint": "Packs 5: embeds",
       "number": 674,
       "started_at": "2026-12-11T10:45:59Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "584b10ec8289a29bf074e9c7024fdfe08d6e41a4",
+      "code_reviews": [
+        {
+          "id": "01a264c3-6f83-7223-b76b-282ef051b114",
+          "ref": "CR-448"
+        }
+      ],
+      "review_requested_at": "2026-12-11T11:00:59Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T11:00:59Z",
+          "kind": "review",
+          "text": "CR-448: One unit run for each language: nextest for Rust, one root Vitest run, slow tests as integration",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a26472-f369-72f9-9b09-c7b76fbbc445",
