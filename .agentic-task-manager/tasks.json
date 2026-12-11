@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 676,
+    "next_number": 677,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22576,11 +22576,12 @@
       "dependencies": [
         "01a263bb-5e5f-72eb-a396-31557b6bc206",
         "01a2641b-1d94-778e-8056-a3bc751c77fa",
-        "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
+        "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
+        "01a26477-d4fb-7593-af62-98d1d44e88ce"
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T09:30:58Z",
+      "updated_at": "2026-12-11T09:38:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22881,6 +22882,40 @@
       ],
       "completed_at": "2026-12-11T09:33:55Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a26477-d4fb-7593-af62-98d1d44e88ce",
+      "name": "compmd.config.schema.json refuses a network wildcard that isn't https://, as readConfig does",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "sandbox"
+      ],
+      "description": "Found by `cargo make ci` before 0.20.0's push. CMD-673 let a permissive pack's `network` take `https://*.example.com` and `https:`, but left `npm-packages/vite/src/schema.test.ts` listing `https://*.example.com` among the shapes `readConfig` refuses, so the test failed. Fixing it showed the schema's pattern took `http://*.example.com`, which `readConfig` refuses (a wildcard is `https://` only).\n\n## Fix\n\n- The schema's network item pattern: `https:`, `https://*.` and a host, or an origin.\n- `schema.test.ts`: the configuration with every key has a wildcard and `https:`; the refused shapes are `http://*.example.com`, `https://*example.com`, `https://*.example.com/feed` and `http:`, each refused by both.\n\nCMD-673 ran the vite package's `config.test.ts` alone, not its whole suite: this is what that missed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
+      ],
+      "files": [
+        "npm-packages/vite/compmd.config.schema.json",
+        "npm-packages/vite/src/schema.test.ts"
+      ],
+      "created_at": "2026-12-11T09:38:24Z",
+      "updated_at": "2026-12-11T09:38:26Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T09:38:24Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 676,
+      "started_at": "2026-12-11T09:38:26Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }
