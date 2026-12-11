@@ -26,10 +26,16 @@ md:
 
 The page is another site's, so the host decides who sees it and when:
 
-- **Permissive, for the sites it lists.** A host that makes the pack permissive and gives it a site's origin opens that site's pages as the page draws, so the site sees every reader of the page. A page of a site it doesn't list is refused, the box showing the host's line and the link.
+- **Permissive, for the sites it lists.** A host that makes the pack permissive opens the pages its `network` lists as the page draws, so their sites see every reader of the page. A page it doesn't list is refused, the box showing the host's line and the link.
 
   ```json
   { "packs": { "@comp-markdown/embed-page": { "trust": "permissive", "network": ["https://compmd.dev"] } } }
+  ```
+
+  An entry is a site's origin, as above; from CompMD 0.20.0, also a site's subdomains, `https://*.example.com` (not `example.com` itself), or `https:`, every page. `https:` is for a host whose own authors write every document, as a blog's do: their pages open as any site's page would, and a reader never has to confirm one. A host where anyone can write a document lists the sites instead, or keeps the pack strict.
+
+  ```json
+  { "packs": { "@comp-markdown/embed-page": { "trust": "permissive", "network": ["https:"] } } }
   ```
 
 - **Strict, as it is by default:** any `https:` page, once the reader confirms it in the box, on the host's own **Open** button, which shows the page's full address.
