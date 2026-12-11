@@ -22492,7 +22492,7 @@
       "description": "Found by embed-pdf's Expand page test failing in Chrome on CI (release-packs run 48723111799), then reproduced: with 12 pages at once in one Chrome, 3 to 10 of 48 Expand clicks were dropped.\n\n## Cause\n\n`readerClickIn` (`npm-packages/sandbox/src/reader-click-in.ts`) grants `open`, `expand` and a frame's refusal only when, at the moment the frame's ask arrives, the host page has the reader's activation and the frame has the host page's focus. The asks came on the frame's port (a `MessageChannel`). In Chrome a sandboxed frame is another process: under load its port message reached the host page before the host page saw the frame focused (145 of 192 clicks in a probe), and the ask was dropped. A reader on a busy machine clicked Expand, Open or Download and nothing happened. No event can be waited for instead: the host window gets a `blur` when the focus goes from its text into a frame, and nothing when it goes from one frame to another.\n\n## Fix (decided with the maintainer, 2026-12-11)\n\nThe frame posts its three asks to its parent's window, which the browser delivers after the click's activation and focus (192 of 192 in the probe, Chrome and WebKit), with a key the parent's `hello` gives for each load it greets; the parent takes them only from the frame's own window with that key, and no longer from the port. Protocol version 8. `docs/sandbox-protocol.md`, *The asks*, says why, and what it gives code in a frame (nothing new).\n\n## Tests\n\n- Unit: both protocol ends route the asks (`frame-end.test.ts`, `parent-end.test.ts`); a browser test of the parent's source and key checks (`test/frame-asks.test.ts`).\n- The sandbox's browser tests click once, with no retry, after the view or the runtime's frames have settled: clicking at the component's first `set` hit the frame before it was placed over its box, a race of the tests' own. The packs' page tests that click wait for the test page to settle the same way (`settled` in `@compmd/pack/test-page`).\n- The Expand probe, 12 and 16 pages at once: 0 of 288 dropped.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/reader-click-in.ts",
@@ -22505,7 +22505,7 @@
         "npm-packages/pack/src/test-page.ts"
       ],
       "created_at": "2026-12-11T06:12:33Z",
-      "updated_at": "2026-12-11T06:43:41Z",
+      "updated_at": "2026-12-11T06:55:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22526,15 +22526,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T06:43:41Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T06:43:41Z",
           "kind": "review",
           "text": "CR-440: A reader’s click in a frame never dropped; click tests wait for settled",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T06:55:27Z",
+          "kind": "note",
+          "text": "Approved: in CR-440 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T06:55:32Z",
+          "kind": "outcome",
+          "text": "A frame’s asks reach the host’s page as window messages with a per-load key (protocol 8); click tests wait for settled. Approved in CR-440.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T06:43:41Z",
+          "to": "2026-12-11T06:55:27Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T06:55:32Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a263d1-6a92-7723-85f5-ca76d331b614",
