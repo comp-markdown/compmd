@@ -23203,13 +23203,13 @@
       "description": "CI run 48769225896 failed on `compmd-packs/mermaid/test/page.test.ts`, the zoom, pan and expand test in Chrome: the frame was told 2 changes where the design ([box controls](docs/box-controls.md), decision 5) says none.\n\n## Cause (measured)\n\nA scratch test repeated the test's steps 60 times, recording each `resize` the frame saw and the step it came in. Once, while the box's view scrolled smoothly under a wheel over the zoomed frame, Chrome set the frame's `devicePixelRatio` to 0.9999996423721313 and back to 1 within 17 ms, the width unchanged: two resizes, CI's `told: 2`. No other step changed the frame's width or ratio. The difference, about 3.6e-7, is 32-bit float rounding in Chrome, not a zoom.\n\n## Change\n\nThe test counts a change of the frame's width, or of its ratio by more than 1e-6, with a comment that says why. The host is unchanged: turning off smooth scrolling to avoid Chrome's rounding would change how scrolling feels for every reader.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/test/page.test.ts"
       ],
       "created_at": "2026-12-11T15:03:25Z",
-      "updated_at": "2026-12-11T15:05:32Z",
+      "updated_at": "2026-12-11T15:05:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23222,7 +23222,23 @@
       "number": 679,
       "started_at": "2026-12-11T15:03:31Z",
       "started_by": "claude:310896f7",
-      "commit": "b4097fb5f30ddb80290faf09725dcbfe60c9c775"
+      "commit": "b4097fb5f30ddb80290faf09725dcbfe60c9c775",
+      "code_reviews": [
+        {
+          "id": "01a265a3-7a65-73e9-8c21-2d02617c8721",
+          "ref": "CR-449"
+        }
+      ],
+      "review_requested_at": "2026-12-11T15:05:42Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T15:05:42Z",
+          "kind": "review",
+          "text": "CR-449: mermaid's zoom test counts a ratio change only past float rounding",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a265a1-6255-7600-a6a9-3bf77e81112e",
@@ -23235,13 +23251,13 @@
       "description": "Pages run 48757302797 failed in `website/scripts/check.ts`'s first step: `page.waitForLoadState(\"networkidle\")` timed out after 30 s, and the log doesn't say on which page. The next Pages run and a local check passed, so the cause isn't known.\n\n## Change\n\nThe check records each page's requests not answered yet, and a timeout names the page, its width and scheme, and those requests. If it happens again, the log says what kept the page busy, and that cause is fixed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "website/scripts/check.ts"
       ],
       "created_at": "2026-12-11T15:03:25Z",
-      "updated_at": "2026-12-11T15:03:31Z",
+      "updated_at": "2026-12-11T15:05:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23253,7 +23269,24 @@
       "sprint": "Packs 5: embeds",
       "number": 680,
       "started_at": "2026-12-11T15:03:31Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "02467774bb2987c229cfd093f9a055636a9abbcc",
+      "code_reviews": [
+        {
+          "id": "01a265a3-7bb9-77ce-960e-0bb651da8f28",
+          "ref": "CR-450"
+        }
+      ],
+      "review_requested_at": "2026-12-11T15:05:42Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T15:05:42Z",
+          "kind": "review",
+          "text": "CR-450: The site check names the page whose network never goes quiet",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
