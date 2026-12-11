@@ -65,7 +65,7 @@ jobs:
         with:
           name: packages
           path: ${{ runner.temp }}/packages
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ needs.build.outputs.node }}
       # Trusted publishing needs npm 11.5.1 or newer, staged publishing 11.15.0.
