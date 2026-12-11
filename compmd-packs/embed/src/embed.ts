@@ -26,15 +26,16 @@ export function embed(provider: Provider): Mount {
     const draw = ({ url }: EmbedParams) => {
       const player = provider.player(url);
       if (player === undefined) {
-        context.fail(`${provider.name} doesn't play ${url}`);
+        context.fail(typeof provider.name === "function" ? `This embed doesn't show ${url}` : `${provider.name} doesn't play ${url}`);
         return;
       }
       const label = context.fallback.text.trim() || url;
+      const name = typeof provider.name === "function" ? provider.name(url) : provider.name;
       const size = typeof provider.size === "function" ? provider.size(url) : provider.size;
       const ask = () => {
         context.frame(player, provider.allow);
       };
-      target.replaceChildren(facade(target.ownerDocument, provider, size, label, ask));
+      target.replaceChildren(facade(target.ownerDocument, { name, action: provider.action }, size, label, ask));
       ask();
     };
     draw(context.params);

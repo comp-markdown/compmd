@@ -12,8 +12,11 @@
  * };
  */
 export interface Provider {
-  /** Its name, as the facade shows it: `YouTube`. */
-  name: string;
+  /**
+   * Its name, as the facade shows it: `YouTube`; or, for a provider of many sites' pages, the name of the site of an
+   * address it plays (`compmd.dev`).
+   */
+  name: string | ((url: string) => string);
   /** What the facade's button says: `Play` for a video, `Show the post` for a post. */
   action: string;
   /**

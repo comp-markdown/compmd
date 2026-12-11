@@ -1,0 +1,101 @@
+// The test page `compmd-pack dev` serves (`demo.comp.md`), as a host renders it: in host mode, the pack permissive with
+// `https://compmd.dev` (`compmd.config.json`), in Chrome and WebKit. Every request to compmd.dev is recorded and none goes
+// out: the host's page opens each page, which this test stands in for, as the page draws, with none of a player's
+// features. On paper each use prints its fallback, the link.
+import { join } from "node:path";
+import { readPack, servePack } from "@compmd/pack";
+import { problemsOn } from "@compmd/pack/test-page";
+import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
+import type { ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const ROOT = join(import.meta.dirname, "..");
+const PORT = 4268;
+
+const BROWSERS: [string, BrowserType, LaunchOptions][] = [
+  ["Chrome", chromium, { channel: "chrome" }],
+  ["WebKit", webkit, {}],
+];
+
+/** The demo's pages: each one's label and address, in order. */
+const PAGES = [
+  ["CompMD's site", "https://compmd.dev/"],
+  ["The Author's Guide", "https://compmd.dev/guides/authors/"],
+] as const;
+
+/** Any address of compmd.dev's. */
+const SITE = /^https:\/\/compmd\.dev\//;
+
+let server: ViteDevServer;
+
+beforeAll(async () => {
+  server = await servePack(await readPack(ROOT), { port: PORT });
+}, 120_000);
+
+afterAll(async () => {
+  await server.close();
+});
+
+describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
+  let browser: Browser;
+  let page: Page;
+  let problems: string[];
+  /** Every request to compmd.dev the page made, the pages' frames' included. */
+  const site: string[] = [];
+
+  beforeAll(async () => {
+    browser = await type.launch({ headless: true, ...options });
+    const context = await browser.newContext({ colorScheme: "light" });
+    await context.route(SITE, (route) => {
+      const url = route.request().url();
+      site.push(url);
+      const known = PAGES.find(([, address]) => address === url);
+      return known === undefined ? route.abort() : route.fulfill({ contentType: "text/html", body: `<!doctype html><title>${known[0]}</title><p id="page">${known[0]}</p>` });
+    });
+    page = await context.newPage();
+    problems = problemsOn(page);
+    await page.goto(`http://localhost:${String(PORT)}/`);
+  });
+
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  const frames = (page: Page) => page.locator('iframe[src^="https://compmd.dev/"]');
+
+  it("opens each page as the page draws, with no reader's click and none of a player's features", async () => {
+    await expect.poll(() => frames(page).count()).toBe(PAGES.length);
+    for (const [n, [label, address]] of PAGES.entries()) {
+      const frame = frames(page).nth(n);
+      expect(await frame.getAttribute("src")).toBe(address);
+      expect(await frame.getAttribute("allow")).toBe("");
+      expect(await frame.contentFrame().locator("#page").textContent()).toBe(label);
+    }
+    await expect.poll(() => [...site].sort()).toEqual(PAGES.map(([, address]) => address).sort());
+    expect(problems).toEqual([]);
+  });
+
+  it("has the box's controls, and shows the open page over the window with Expand, back with Escape", async () => {
+    const [[first]] = PAGES;
+    const frame = frames(page).first();
+    const before = await frame.boundingBox();
+    await page.getByRole("button", { name: `Expand ${first}` }).click();
+    await expect.poll(async () => (await frame.boundingBox())?.width ?? 0).toBeGreaterThan((before?.width ?? 0) * 1.5);
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => Math.round((await frame.boundingBox())?.width ?? 0)).toBe(Math.round(before?.width ?? 0));
+    expect(await page.getByRole("button", { name: `Zoom in on ${first}` }).count()).toBe(1);
+  });
+
+  it("prints each use's fallback, the link, never the facade or the page", async () => {
+    const printing = () => page.evaluate(() => matchMedia("print").matches);
+    try {
+      await page.emulateMedia({ media: "print" });
+      await expect.poll(printing).toBe(true);
+      for (const [label] of PAGES) await expect.poll(() => page.getByRole("link", { name: label }).isVisible()).toBe(true);
+      expect(await frames(page).first().isVisible()).toBe(false);
+    } finally {
+      await page.emulateMedia({ media: "screen" });
+      await expect.poll(printing).toBe(false);
+    }
+  });
+});

@@ -61,6 +61,14 @@ describe("embed", () => {
     expect(facadeOf("https://share.example/track")?.style.height).toBe("152px");
   });
 
+  it("names the site of the address, for a provider of many sites' pages", () => {
+    const pages: Provider = { ...video, name: (url) => new URL(url).hostname, player: (url) => (url.startsWith("https://") ? url : undefined) };
+    const { target } = shown("https://news.example/today", "Today's news", pages);
+    expect(target.querySelector(`.${CLASSES.provider}`)?.textContent).toBe("news.example");
+    expect(button(target)?.getAttribute("aria-label")).toBe("Play: Today's news, news.example");
+    expect(shown("http://news.example/today", "Today's news", pages).failures).toEqual(["This embed doesn't show http://news.example/today"]);
+  });
+
   it("shows the address when the author wrote no label", () => {
     const { target } = shown("https://share.example/abc", " ");
     expect(target.querySelector(`.${CLASSES.label}`)?.textContent).toBe("https://share.example/abc");
