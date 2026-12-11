@@ -23082,7 +23082,7 @@
       "description": "A pack's browser test that clicks in a component's frame fails now and then: the click never reaches the frame. `cargo make ci` failed so in `compmd-packs/chord-sheet/test/page.test.ts` (\"stops Amazing Grace on Stop\": no chord marked 4 s after the click).\n\n## Cause\n\nChrome runs a component's frame in a process of its own and routes a mouse event into it by where it last presented the frame. Just after the frame moves or gets its place, a click there goes to the host page under it. Measured with a script that recorded the events each frame and the host page received:\n\n| Window | Rounds | Failures | What happened |\n|---|---|---|---|\n| default, scrolls | 150 | 2 | the events went to the host page, or only the `mouseup` reached the frame, just after a scroll |\n| tall, never scrolls | 300 | 8 | the first click, about 30 ms after `settled`, went to the host page |\n| default, the pointer checked before each click | 300 | 0 | 33 first pointer moves went to the host page, each seen and repeated |\n\nSo `TALL_VIEWPORT` with `previewOverflow` (`npm-packages/pack/src/test-page.ts`, new in 0.20.0, not released) doesn't prevent it, and chord-sheet's test page is taller than it. Only music-abc's test uses them.\n\n## Change\n\n- `@compmd/pack/test-page` gets `clickIn(target)`: it moves the pointer over `target` until `target` itself matches `:hover`, which only its own frame can say, then clicks. It waits for that condition, with no delay, and fails saying so when the frame never sees the pointer.\n- `TALL_VIEWPORT` and `previewOverflow` are removed, and the README's paragraph and its 0.20.0 note say what `clickIn` does.\n- Every pack test that clicks in a component's frame uses it: chord-sheet, chord, data-table, embed-file, embed-pdf, guitar-tab and music-abc. A click on the host page's own controls stays as it is.\n\n## Tests\n\n- Unit tests of `clickIn` in `test-page.test.ts`: it clicks once the target is hovered, moves again while it isn't, and fails when it never is.\n- The packs' page tests, chord-sheet's repeated.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/test-page.ts",
@@ -23091,7 +23091,7 @@
         "compmd-packs/music-abc/test/page.test.ts"
       ],
       "created_at": "2026-12-11T10:40:14Z",
-      "updated_at": "2026-12-11T10:40:17Z",
+      "updated_at": "2026-12-11T10:45:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23103,7 +23103,24 @@
       "sprint": "Packs 5: embeds",
       "number": 678,
       "started_at": "2026-12-11T10:40:17Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "2dfbeb35cc3036d97a1bee42360ac7715ac800c3",
+      "code_reviews": [
+        {
+          "id": "01a264b5-90fa-72b3-9a72-06bf5955884e",
+          "ref": "CR-447"
+        }
+      ],
+      "review_requested_at": "2026-12-11T10:45:50Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T10:45:50Z",
+          "kind": "review",
+          "text": "CR-447: clickIn: a pack's test clicks in a frame once the frame sees the pointer",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
