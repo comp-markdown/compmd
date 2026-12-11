@@ -41,7 +41,9 @@ Read on 2026-12-09. None of the four speaks of a facade that loads the provider'
 | Vimeo | [Developer Addendum](https://vimeo.com/legal/service-terms/api) (March 2026) 3.4: "may not modify, obscure, or interfere with any element of our embeddable video player" | The player loads unchanged and nothing covers it once open. A placeholder before it could be read as "obscuring" it; the clause doesn't say. Vimeo's own player SDK documents loading the player later (`data-vimeo-defer`) for a lightbox opened from a thumbnail. |
 | SoundCloud | [API Terms](https://developers.soundcloud.com/docs/api/terms-of-use) 08, Attribution: when "displaying or streaming User Content", credit the uploader and SoundCloud and link back | The terms don't speak of the widget. The facade shows the author's label, not SoundCloud's content; the widget, once open, carries SoundCloud's own credits. |
 
-Bluesky, X and CodePen were not read: their embeds show a post or a pen, with no player terms of the kind.
+| Instagram | Read on 2026-12-11 (CMD-667): the [Meta Platform Terms](https://developers.facebook.com/terms/) and the [oEmbed page](https://developers.facebook.com/docs/instagram-platform/oembed) | Nothing on a site that frames a post's embed page: no attribution, no rule against altering or covering it, no word of a placeholder. The oEmbed page limits what its API's data is used for ("a front-end view"), and the pack calls no API. Instagram's help page on embedding didn't load. |
+
+Bluesky, X, Mastodon and CodePen were not read: their embeds show a post or a pen, with no player terms of the kind.
 
 ## Threat model
 
