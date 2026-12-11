@@ -22894,7 +22894,7 @@
       "description": "Found by `cargo make ci` before 0.20.0's push. CMD-673 let a permissive pack's `network` take `https://*.example.com` and `https:`, but left `npm-packages/vite/src/schema.test.ts` listing `https://*.example.com` among the shapes `readConfig` refuses, so the test failed. Fixing it showed the schema's pattern took `http://*.example.com`, which `readConfig` refuses (a wildcard is `https://` only).\n\n## Fix\n\n- The schema's network item pattern: `https:`, `https://*.` and a host, or an origin.\n- `schema.test.ts`: the configuration with every key has a wildcard and `https:`; the refused shapes are `http://*.example.com`, `https://*example.com`, `https://*.example.com/feed` and `http:`, each refused by both.\n\nCMD-673 ran the vite package's `config.test.ts` alone, not its whole suite: this is what that missed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
       ],
@@ -22903,7 +22903,7 @@
         "npm-packages/vite/src/schema.test.ts"
       ],
       "created_at": "2026-12-11T09:38:24Z",
-      "updated_at": "2026-12-11T09:38:26Z",
+      "updated_at": "2026-12-11T09:38:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22915,7 +22915,24 @@
       "sprint": "Packs 5: embeds",
       "number": 676,
       "started_at": "2026-12-11T09:38:26Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "76b7caa5ffa4ec8bbbb8b613ec03778d6e9485a7",
+      "code_reviews": [
+        {
+          "id": "01a26477-f8ca-74ef-b832-0cc20b84b3e2",
+          "ref": "CR-444"
+        }
+      ],
+      "review_requested_at": "2026-12-11T09:38:33Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-11T09:38:33Z",
+          "kind": "review",
+          "text": "CR-444: The config schema's network pattern agrees with readConfig",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
