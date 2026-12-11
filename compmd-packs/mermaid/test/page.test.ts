@@ -155,14 +155,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const view = box.locator(".compmd-view");
     const scrollLeft = () => view.evaluate((element) => element.scrollLeft);
     // What the frame's window is, the changes to it a zoom would make (its width or its pixel ratio; its height follows
-    // its own drawing), and a mark on its document, which a document loaded again wouldn't have.
+    // its own drawing), and a mark on its document, which a document loaded again wouldn't have. A ratio counts past
+    // float rounding only: while the box's view scrolls smoothly over the scaled frame, Chrome may set its ratio to
+    // 0.9999996 and back within a frame (measured, CMD-679), which no zoom does.
     await frame.evaluate(() => {
       const marked = globalThis as unknown as { told: number; marked: boolean };
       marked.told = 0;
       marked.marked = true;
       let last = { width: innerWidth, ratio: devicePixelRatio };
       addEventListener("resize", () => {
-        if (innerWidth !== last.width || devicePixelRatio !== last.ratio) marked.told += 1;
+        if (innerWidth !== last.width || Math.abs(devicePixelRatio - last.ratio) > 1e-6) marked.told += 1;
         last = { width: innerWidth, ratio: devicePixelRatio };
       });
     });

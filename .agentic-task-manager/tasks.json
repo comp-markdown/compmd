@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 679,
+    "next_number": 681,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21434,7 +21434,7 @@
       "description": "The packs' release ([RELEASING.md](RELEASING.md), *The release task*): nineteen versions npm doesn't have. It waits for CompMD 0.19.0 (CMD-652): the embed packs call `frame` and `expand`, which a 0.18.0 host doesn't have.\n\n| Pack | Version | New on npm |\n|---|---|---|\n| before-after | 0.1.0 | yes |\n| chord | 0.3.0 | |\n| chord-shapes | 0.5.1 | yes, a library pack |\n| chord-sheet | 0.2.0 | |\n| embed-bluesky | 0.1.0 | yes |\n| embed-codepen | 0.1.0 | yes |\n| embed-file | 0.1.0 | yes |\n| embed-instagram | 0.1.0 | yes |\n| embed-mastodon | 0.1.0 | yes |\n| embed-page | 0.1.0 | yes |\n| embed-pdf | 0.1.0 | yes |\n| embed-soundcloud | 0.1.0 | yes |\n| embed-spotify | 0.1.0 | yes |\n| embed-vimeo | 0.1.0 | yes |\n| embed-x | 0.1.0 | yes |\n| embed-youtube | 0.1.0 | yes |\n| guitar-player | 1.9.0 | yes, a library pack |\n| guitar-tab | 0.3.0 | |\n| music-abc | 0.2.0 | |\n\n## The order\n\n1. [x] CompMD 0.19.0 is on npm (CMD-652).\n2. [x] The placeholders, all fifteen at once, right before the next step, since a trusted publisher that hasn't published in 2 days expires (the maintainer): `cargo make pack-placeholders before-after chord-shapes embed-bluesky embed-codepen embed-file embed-instagram embed-mastodon embed-page embed-pdf embed-soundcloud embed-spotify embed-vimeo embed-x embed-youtube guitar-player`\n3. [x] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n4. [ ] `cargo make approve-packs`, all nineteen at once: they are staged in name order, so `chord` would otherwise be on npm before `chord-shapes`, which it needs (the maintainer)\n5. [ ] Each version's `dist-tags` gives it as `latest`.\n6. [ ] The thirteen new packs that aren't libraries in the index's `listing.json` (before-after and the twelve embeds), the index pushed, the submodule moved here, and `compmd-packs/unreleased.json` emptied. The library packs, chord-shapes and guitar-player, are never listed.\n7. [ ] `cargo make deprecate-placeholders`\n8. [ ] `cargo make release-status` lists no pack.\n\nDone once npm has every version and the index lists the new packs.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
         "01a25195-7b7a-700e-a27a-b949858ea09f",
@@ -21464,7 +21464,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-11T09:51:41Z",
+      "updated_at": "2026-12-11T15:03:31Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21488,10 +21488,21 @@
           "kind": "note",
           "text": "The 19 tags are at a76ec465. release-packs.yml run 48723111799 is staging them. CI run 48722921833 on the same commit is running.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T15:03:31Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
         }
       ],
-      "started_at": "2026-12-11T06:00:37Z",
-      "started_by": "claude:310896f7"
+      "attempts": [
+        {
+          "from": "2026-12-11T06:00:37Z",
+          "to": "2026-12-11T09:51:41Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a259ec-d528-70c8-8682-053992fa049e",
@@ -22828,7 +22839,7 @@
       "description": "Unit tests should run in about a second, so they are run all the time while developing. Today they take about 2 minutes on CI, of which the tests themselves run for some 10 seconds: the rest is compiling and starting Vitest once per package.\n\n## Decisions\n\n- **No time limit per unit test.** The whole run takes about a second, as guidance, not as a check: a timeout is for the browser and end-to-end tests, which have one.\n- **cargo-nextest times the Rust unit tests**, so a slow one is seen.\n\n## Where the time goes today\n\nMeasured on CI run 48743942229 (`main`, 2026-12-11) and locally.\n\n| | Total | The tests themselves | The rest |\n|---|---|---|---|\n| Rust unit tests (`coverage`) | 32s | ~5s, 1,649 tests | 26.3s compiling the instrumented build |\n| TypeScript unit tests | ~1m 20s | a few seconds | ~1s of Vitest start-up in each of ~50 runs, one per package |\n\n- Rust: `compmd` runs 920 tests in 1.98s and `compmd-lsp` 502 in 2.80s, on the instrumented debug build; every other crate is under 0.2s.\n- TypeScript: the renderer's 581 unit tests take 1.9s, of which Vitest counts 16% as the tests; the sandbox's 351 take 2.7s; the website's `site` and `playground` projects 13.5s (some of its `build/` tests run builds, so they aren't unit tests). Each pack's unit tests are ~1s, nearly all start-up, ~40s across the packs.\n\n## The work\n\n1. **One Vitest run for every package's unit tests.** A root Vitest config with each package's unit project in it (`render`'s and `sandbox`'s `unit`, the website's `site` and `playground`, each pack's unit tests, and every package whose tests are unit tests only), so Vitest starts once. Browser and page tests stay in their own projects, run as today. Each package's `pnpm test` keeps working on its own.\n2. **The slow Rust unit tests found and fixed.** Time each test of every crate with cargo-nextest, and fix what is slow: a test that does real I/O, sleeps, spawns a process or builds something large is an integration test (`tests/`), or its dependency is mocked.\n3. **The inner loop without the coverage build.** While developing, a plain incremental `cargo test -p <crate> --lib` recompiles only what changed; coverage stays in `cargo make dev` and CI. Say so in AGENTS.md's *Commands* and in [docs/code/rust.md](docs/code/rust.md).\n4. **Tests that aren't unit tests moved** to the integration level: those the timings find, and the website's `build/` tests that run builds.\n\n## Done when\n\n- Every TypeScript package's unit tests run in one `vitest run` from the root, in a few seconds; one package's, or `--changed`, in under a second.\n- The Rust unit tests run in about a second once built (not counting the compile).\n- `cargo make ci` is green, and runs the unit tests in one run where it ran them per package.\n- The times before and after are in the task's review.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "vitest.config.ts",
@@ -22840,7 +22851,7 @@
         "npm-packages/sandbox/vitest.config.ts"
       ],
       "created_at": "2026-12-11T09:25:51Z",
-      "updated_at": "2026-12-11T11:00:59Z",
+      "updated_at": "2026-12-11T11:01:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22866,15 +22877,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T11:00:59Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T11:00:59Z",
           "kind": "review",
           "text": "CR-448: One unit run for each language: nextest for Rust, one root Vitest run, slow tests as integration",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T11:01:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-448 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T11:01:16Z",
+          "kind": "outcome",
+          "text": "Rust unit tests through nextest in 1.0 s, every TypeScript unit test in one root Vitest run in 8.4 s, slow tests in *.integration.test.ts files. CI time unchanged.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T11:00:59Z",
+          "to": "2026-12-11T11:01:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T11:01:16Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26472-f369-72f9-9b09-c7b76fbbc445",
@@ -23160,6 +23191,68 @@
       ],
       "completed_at": "2026-12-11T10:52:27Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a265a1-6255-7600-a6a9-3bf642337984",
+      "name": "mermaid's page test counts a ratio change only past float rounding: Chrome flickers a scaled frame's devicePixelRatio while it scrolls",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci"
+      ],
+      "description": "CI run 48769225896 failed on `compmd-packs/mermaid/test/page.test.ts`, the zoom, pan and expand test in Chrome: the frame was told 2 changes where the design ([box controls](docs/box-controls.md), decision 5) says none.\n\n## Cause (measured)\n\nA scratch test repeated the test's steps 60 times, recording each `resize` the frame saw and the step it came in. Once, while the box's view scrolled smoothly under a wheel over the zoomed frame, Chrome set the frame's `devicePixelRatio` to 0.9999996423721313 and back to 1 within 17 ms, the width unchanged: two resizes, CI's `told: 2`. No other step changed the frame's width or ratio. The difference, about 3.6e-7, is 32-bit float rounding in Chrome, not a zoom.\n\n## Change\n\nThe test counts a change of the frame's width, or of its ratio by more than 1e-6, with a comment that says why. The host is unchanged: turning off smooth scrolling to avoid Chrome's rounding would change how scrolling feels for every reader.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/mermaid/test/page.test.ts"
+      ],
+      "created_at": "2026-12-11T15:03:25Z",
+      "updated_at": "2026-12-11T15:03:31Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T15:03:25Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 679,
+      "started_at": "2026-12-11T15:03:31Z",
+      "started_by": "claude:310896f7"
+    },
+    {
+      "id": "01a265a1-6255-7600-a6a9-3bf77e81112e",
+      "name": "The site check names the page whose network never goes quiet, and the requests it still has open",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "ci"
+      ],
+      "description": "Pages run 48757302797 failed in `website/scripts/check.ts`'s first step: `page.waitForLoadState(\"networkidle\")` timed out after 30 s, and the log doesn't say on which page. The next Pages run and a local check passed, so the cause isn't known.\n\n## Change\n\nThe check records each page's requests not answered yet, and a timeout names the page, its width and scheme, and those requests. If it happens again, the log says what kept the page busy, and that cause is fixed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/scripts/check.ts"
+      ],
+      "created_at": "2026-12-11T15:03:25Z",
+      "updated_at": "2026-12-11T15:03:31Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T15:03:25Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 680,
+      "started_at": "2026-12-11T15:03:31Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }
