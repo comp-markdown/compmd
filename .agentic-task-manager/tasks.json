@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 674,
+    "next_number": 675,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22567,7 +22567,7 @@
       "labels": [
         "release"
       ],
-      "description": "Release CompMD 0.20.0 (the npm packages, the crates and the language server), then the VS Code extension that ships its language server. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- `@compmd/sandbox`: a frame's `open`, `expand` and `frame` reach the host's page as window messages with a key `hello` gives, not on the port, so a reader's click in a frame is never dropped on a busy machine (CMD-669, [the protocol's *The asks*](docs/sandbox-protocol.md#the-asks)). Breaking: the frames speak the sandbox protocol's version 8, so a host's page and the frame documents it serves are upgraded together; hence a minor version, as 0.18.0 was for version 7.\n- `@compmd/pack`: `settled(page)` in `@compmd/pack/test-page`, for a pack's page test to click only once the test page has settled.\n\nThe spec is unchanged (draft 31).\n\n## The order\n\n1. **Before the push**\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n2. **The version commit**\n   - [ ] 0.20.0 in the npm packages' `package.json` and the crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.20.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.20.0, the extension's own version (`cargo make editor-versions`)\n   - [ ] `cargo make release-status` lists what this ships\n3. **Push** (the maintainer's go)\n   - [ ] `main` pushed; CI green on the pushed commit\n4. **Tag** (the maintainer's go)\n   - [ ] `v0.20.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub; `cargo search compmd` gives 0.20.0\n   - [ ] the GitHub release `v0.20.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.20.0 as `latest`\n5. **The VS Code extension**: its own release task, after this one.\n6. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n\nDone once npm and crates.io have 0.20.0 and the GitHub release has the language server's binaries.",
+      "description": "Release CompMD 0.20.0 (the npm packages, the crates and the language server), then the VS Code extension that ships its language server. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- `@compmd/sandbox`: a frame's `open`, `expand` and `frame` reach the host's page as window messages with a key `hello` gives, not on the port, so a reader's click in a frame is never dropped on a busy machine (CMD-669, [the protocol's *The asks*](docs/sandbox-protocol.md#the-asks)). Breaking: the frames speak the sandbox protocol's version 8, so a host's page and the frame documents it serves are upgraded together; hence a minor version, as 0.18.0 was for version 7.\n- `@compmd/sandbox`, `@compmd/host` and `@compmd/vite`: a permissive pack's `network` takes patterns as well as origins, `https://*.example.com` (a host's subdomains) and `https:` (every HTTPS origin), under spec §15's new tenet that the host decides how far to trust (CMD-673, [docs/embeds.md](docs/embeds.md), decision 15).\n- `@compmd/pack`: `settled(page)` in `@compmd/pack/test-page`, for a pack's page test to click only once the test page has settled; `previewPack` and `compmd-pack preview`, a pack's test page built and served as a site, which its page tests load (CMD-671).\n\nThe spec changes: §15's tenet and the permissive pack's `network` (CMD-673), under `### Unreleased` in `spec/CHANGELOG.md` until the draft's next revision, 1.0-draft.32, is cut.\n\n## The order\n\n1. **Before the push**\n   - [ ] `cargo make spec-revision`: the draft's revision 32, a commit and its tag (RELEASING.md, *A draft's revision*); `SPEC_VERSION` and the READMEs say draft 32\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n2. **The version commit**\n   - [ ] 0.20.0 in the npm packages' `package.json` and the crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.20.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.20.0, the extension's own version (`cargo make editor-versions`)\n   - [ ] `cargo make release-status` lists what this ships\n3. **Push** (the maintainer's go)\n   - [ ] `main` and the spec's tag pushed; CI green on the pushed commit\n4. **Tag** (the maintainer's go)\n   - [ ] `v0.20.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub; `cargo search compmd` gives 0.20.0\n   - [ ] the GitHub release `v0.20.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.20.0 as `latest`\n5. **The VS Code extension**: its own release task, after this one.\n6. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n\nDone once npm and crates.io have 0.20.0 and the GitHub release has the language server's binaries.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -22578,7 +22578,7 @@
       ],
       "files": [],
       "created_at": "2026-12-11T06:36:38Z",
-      "updated_at": "2026-12-11T09:06:34Z",
+      "updated_at": "2026-12-11T09:26:07Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22773,6 +22773,41 @@
       ],
       "completed_at": "2026-12-11T09:24:31Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a2646c-5530-73d9-8405-f7a2c0428839",
+      "name": "Unit tests in about a second: one Vitest run for every package, the slow Rust tests found, a time limit per test",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "testing"
+      ],
+      "description": "Unit tests should run in about a second, so they are run all the time while developing. Today they take about 2 minutes on CI, of which the tests themselves run for some 10 seconds: the rest is compiling and starting Vitest once per package.\n\n## Where the time goes today\n\nMeasured on CI run 48743942229 (`main`, 2026-12-11) and locally.\n\n| | Total | The tests themselves | The rest |\n|---|---|---|---|\n| Rust unit tests (`coverage`) | 32s | ~5s, 1,649 tests | 26.3s compiling the instrumented build |\n| TypeScript unit tests | ~1m 20s | a few seconds | ~1s of Vitest start-up in each of ~50 runs, one per package |\n\n- Rust: `compmd` runs 920 tests in 1.98s and `compmd-lsp` 502 in 2.80s, on the instrumented debug build; every other crate is under 0.2s.\n- TypeScript: the renderer's 581 unit tests take 1.9s, of which Vitest counts 16% as the tests; the sandbox's 351 take 2.7s; the website's `site` and `playground` projects 13.5s (some of its `build/` tests run builds, so they aren't unit tests). Each pack's unit tests are ~1s, nearly all start-up, ~40s across the packs.\n\n## The work\n\n1. **One Vitest run for every package's unit tests.** A root Vitest config with each package's unit project in it (`render`'s and `sandbox`'s `unit`, the website's `site` and `playground`, each pack's unit tests, and every package whose tests are unit tests only), so Vitest starts once. Browser and page tests stay in their own projects, run as today. Each package's `pnpm test` keeps working on its own.\n2. **The slow Rust unit tests found and fixed.** Time each test of `compmd-lsp` and `compmd` and of every crate, and fix what is slow: a test that does real I/O, sleeps, spawns a process or builds something large is an integration test (`tests/`), or its dependency is mocked.\n3. **A time limit per unit test**, so a slow test fails instead of slowing the run: Vitest's `testTimeout` in the unit projects, and a check for the Rust unit tests. The limit is settled with the maintainer before it is set (50ms is the proposal).\n4. **The inner loop without the coverage build.** While developing, a plain incremental `cargo test -p <crate> --lib` recompiles only what changed; coverage stays in `cargo make dev` and CI. Say so in AGENTS.md's *Commands* and in [docs/code/rust.md](docs/code/rust.md).\n5. **Tests that aren't unit tests moved** to the integration level: those the limit finds in 3, and the website's `build/` tests that run builds.\n\n## Done when\n\n- Every TypeScript package's unit tests run in one `vitest run` from the root, in a few seconds; one package's, or `--changed`, in under a second.\n- The Rust unit tests run in about a second once built (not counting the compile).\n- A unit test over the limit fails, in Rust and in TypeScript.\n- `cargo make ci` is green, and runs the unit tests in one run where it ran them per package.\n- The times before and after are in the task's review.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "vitest.config.ts",
+        "Makefile.toml",
+        "AGENTS.md",
+        "docs/code/rust.md",
+        "website/vitest.config.ts",
+        "npm-packages/render/vitest.config.ts",
+        "npm-packages/sandbox/vitest.config.ts"
+      ],
+      "created_at": "2026-12-11T09:25:51Z",
+      "updated_at": "2026-12-11T09:25:51Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-11T09:25:51Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 674
     }
   ]
 }
