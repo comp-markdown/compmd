@@ -24,6 +24,9 @@ exclude = [
   '^https?://(host|a\.org)(/|$)',
   # The made-up packages of the registry rules' examples (`@kit/…`), which npm doesn't have.
   '^https://registry\.npmjs\.org/@kit(/|%2f)',
+  # The embeds' examples of a player's address (`/embed/abc`), with a made-up video; youtube-nocookie.com answers 404
+  # for its own home page too.
+  '^https://www\.youtube-nocookie\.com/',
   # npm's site answers a checker 403 for every page.
   '^https://www\.npmjs\.com/',
   # The sitemap's XML namespace, a name rather than a link, which sitemaps.org answers a checker 403 for.
