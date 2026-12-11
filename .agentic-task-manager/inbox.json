@@ -3,36 +3,6 @@
   "next": 22,
   "items": [
     {
-      "id": "IN-1",
-      "text": "Some ideas for the LSP/editor integrations:\n- templates for common types of containers (with params filled appropriately)\n- organize imports\n- organize front matter (and add common properties)\n- convert front matter to/from yaml/toml\n- auto import a known pack (all comp-markdown can be such)\n- auto complete `CEL`, and show documentation\n- extract inline component from selection\n- extract external component from selection or inline component\n- generate/regenerate/update signature block for host component\n- toggle compmd preview",
-      "state": "injected",
-      "created_at": "2026-11-25T16:31:17Z",
-      "created_by": "Hakan Serce",
-      "updated_at": "2026-11-25T18:07:41Z",
-      "updated_by": "Hakan Serce",
-      "tasks": [
-        "CMD-418",
-        "CMD-420",
-        "CMD-421",
-        "CMD-33",
-        "CMD-35",
-        "CMD-30"
-      ],
-      "decided_at": "2026-11-25T18:07:41Z",
-      "decided_by": "claude:89a77ee9"
-    },
-    {
-      "id": "IN-2",
-      "text": "test",
-      "state": "discarded",
-      "created_at": "2026-11-26T22:37:57Z",
-      "created_by": "Hakan Serce",
-      "updated_at": "2026-11-26T22:38:10Z",
-      "reason": "testing",
-      "decided_at": "2026-11-26T22:38:10Z",
-      "decided_by": "Hakan Serce"
-    },
-    {
       "id": "IN-3",
       "text": "A processor API to find, and rewrite, every reference to a metadata path in a document\n\n**Who needs it.** A host whose documents read its own fields through `md.doc.<key>` and that lets a user change a key. Fig is one: renaming a field's key (`due_date` to `due`), or moving a row into a database where the matched field has another key, must update every body that reads the old key, so `{{md.doc.due_date}}` keeps showing the value. Editors and the language server need the same thing for \"find references\" and \"rename\".\n\n**What 0.11.0 offers, and why it isn't enough** (read from docs.rs, compmd 0.11.0):\n- `cel::Selection { name, range }`: a field an expression selects by dot (`title` in `md.doc.title`), but its range is in code points from the start of *that expression*, and nothing public says which expressions a document has or where each one starts in the text.\n- `hints::PositionalHint`: what is at *one* position, for hover and completion; no list of all uses.\n- `components::Used { name, uses }`: where a document uses each *component* name, with ranges in the document. The same kind of list is what's missing for metadata paths.\n- `TextEdit { start, end, text }`: an edit's shape, with nothing that produces edits.\n\nSo a host today can only replace text, which also hits text that merely looks like a reference (in a code block, in prose, inside a string) and misses forms like `has(md.doc.due_date)` or `md.doc[\"due_date\"]` if those are allowed.\n\n**What would solve it.**\n1. **Find references:** given a processed document and a path (`md.doc.due_date`, and more generally any `md.*` path, such as `md.input.week` or `md.data.sales`), every place it is read, each with its range in the document's text (code points, as the trees' offsets and `TextEdit` count them). It should cover every place an expression can be: `{{ … }}` interpolations, attribute expressions `(…)`, `::: if` and `::: each` conditions, `:value[…]{of=(…)}`, frontmatter fields that hold expressions, and components' params; and every way CEL can name the field (a selection by dot, `has(…)`, an index by a string literal if that names a field).\n2. **Rename:** from that, the `TextEdit`s that turn one key into another, with the exact span of the key's name only (so `md.doc.due_date` becomes `md.doc.due` and nothing else changes); what it can't rewrite safely (a key built at run time, such as `md.doc[name]`) reported instead of edited.\n\n**Suggested acceptance.** A document with the key in an interpolation, an attribute, an `if`, an `each`, `:value`, `has(…)` and a component param, plus the same text in a code block, in prose and inside a CEL string: find returns exactly the real uses with their ranges; rename's edits applied give a document that processes to the same output with the new key, and leave the look-alikes untouched.\n\n**Fig's side.** Fig's task FIG-721 (rewriting a field key in bodies, for moves and key changes) is blocked on this and would use it from a released crate.",
       "state": "injected",
