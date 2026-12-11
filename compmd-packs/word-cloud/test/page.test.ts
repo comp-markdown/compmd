@@ -112,19 +112,27 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("draws the heaviest words in the theme's accent and the rest in the page's colour, in dark too", async () => {
     const frame = await frameWith(page, FEW);
-    const scheme = () => frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+    // The scheme, the drawing's colour and each word's fill, read at one moment: the host tells the frame the scheme and
+    // the colours in two messages, so between them the frame has the new scheme with the old colour.
+    const drawn = () =>
+      frame.locator(cloud(FEW)).evaluate((svg) => ({
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+        ink: getComputedStyle(svg).color,
+        fills: [...svg.querySelectorAll("text")].map((text) => getComputedStyle(text).fill),
+      }));
+    // The reference host style's text colour in each scheme.
+    const inks = { light: "rgb(27, 36, 48)", dark: "rgb(228, 233, 239)" };
     try {
       // The page's own switch, which its frames follow.
       await page.getByLabel("Colour scheme").selectOption("dark");
-      await expect.poll(scheme).toBe("dark");
-      const fills = await frame.locator(`${cloud(FEW)} text`).evaluateAll((all) => all.map((text) => getComputedStyle(text).fill));
-      const ink = await frame.locator(cloud(FEW)).evaluate((svg) => getComputedStyle(svg).color);
+      await expect.poll(drawn).toMatchObject({ scheme: "dark", ink: inks.dark });
+      const { fills } = await drawn();
       // The spec's default accent: the test page's theme sets none.
       expect(fills[0]).toBe("rgb(9, 105, 218)");
-      expect(fills.at(-1)).toBe(ink);
+      expect(fills.at(-1)).toBe(inks.dark);
     } finally {
       await page.getByLabel("Colour scheme").selectOption("light");
-      await expect.poll(scheme).toBe("light");
+      await expect.poll(drawn).toMatchObject({ scheme: "light", ink: inks.light });
     }
   });
 
