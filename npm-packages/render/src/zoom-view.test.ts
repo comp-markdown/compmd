@@ -146,6 +146,16 @@ describe("ZoomView", () => {
     expect(zoom.scale).toBe(1.25);
   });
 
+  it("lays a drawing fitted to the window's height out at the window's width, not wider: one as wide as its box would grow taller, and fit smaller, each time", () => {
+    const { view, drawing, inside, zoom } = setup();
+    sized(drawing, { scrollWidth: 400, scrollHeight: 1200 });
+    sized(view, { clientWidth: 1600, clientHeight: 600 });
+    zoom.start("fit");
+    zoom.enterWindow();
+    expect(zoom.scale).toBe(0.5);
+    expect(inside.style.inlineSize).toBe("1600px");
+  });
+
   it("zooms by +, = , - and 0 while the view has focus, only with the zoom control", () => {
     const { view, zoom, onZoom } = setup();
     zoom.start("natural");

@@ -244,8 +244,9 @@ export class ZoomView {
     else this.#inside.style.setProperty(VIEW_SCALE, String(this.#scale));
     const sized = width > 0 && (this.#scale !== 1 || width > across);
     // `zoom` scales the inside's own width too: at a scale above 1 it is the view's width over the scale, so the
-    // drawing doesn't scroll in the window where it fits.
-    this.#inside.style.inlineSize = sized ? `${String(Math.max(width, across / this.#scale))}px` : "";
+    // drawing doesn't scroll in the window where it fits. Below 1 it is never wider than the view's: a drawing as wide
+    // as its box, fitted to the window's height, would grow taller with it and be fitted smaller each time.
+    this.#inside.style.inlineSize = sized ? `${String(Math.max(width, across / Math.max(1, this.#scale)))}px` : "";
     this.#inside.style.blockSize = this.#scale !== 1 && layoutHeight > 0 ? `${String(layoutHeight)}px` : "";
     const view = this.#view;
     const larger = view.scrollWidth > view.clientWidth + 1 || view.scrollHeight > view.clientHeight + 1;

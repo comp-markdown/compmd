@@ -80,7 +80,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const frame = frames(page).first();
     const before = await frame.boundingBox();
     await page.getByRole("button", { name: `Expand ${first}` }).click();
-    await expect.poll(async () => (await frame.boundingBox())?.width ?? 0).toBeGreaterThan((before?.width ?? 0) * 1.5);
+    await expect.poll(async () => (await frame.boundingBox())?.width ?? 0).toBeGreaterThan((before?.width ?? 0) * 1.25);
+    // A window wider than 4:3 fits the page to its height, at its ratio, where it stays.
+    const ratio = async () => {
+      const box = await frame.boundingBox();
+      return box === null ? 0 : Math.round((box.width / box.height) * 100) / 100;
+    };
+    await expect.poll(ratio).toBe(1.33);
     await page.keyboard.press("Escape");
     await expect.poll(async () => Math.round((await frame.boundingBox())?.width ?? 0)).toBe(Math.round(before?.width ?? 0));
     expect(await page.getByRole("button", { name: `Zoom in on ${first}` }).count()).toBe(1);
