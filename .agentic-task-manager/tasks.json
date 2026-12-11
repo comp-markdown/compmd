@@ -23005,7 +23005,7 @@
       "description": "For a `file` param declared `read: false` (spec §7.4), the host gets the file's details with a `HEAD` request and takes its size from `Content-Length` (`npm-packages/sandbox/src/host-files.ts`). That length isn't the file's when the answer is compressed, and there is none on some servers:\n\n- Vite's dev server gives no `Content-Length`: embed-file's card shows \"0 bytes\".\n- GitHub Pages compresses text files and gives the compressed length: compmd.dev's `earthquakes.json` is 236,081 bytes and its `HEAD` says 30,522. A one-byte range request gives the compressed length too, and a page can't ask for an answer uncompressed.\n\n## Decided (with the maintainer, 2026-12-11)\n\nThe details' `size` is `null` when the host can't tell it: an answer with no `Content-Length`, or one with a `Content-Encoding`. A file the host holds or gives (a `Blob`) keeps its size. A component shows no size rather than a wrong one.\n\n## Change\n\n- Spec §7.4, *A file param's file*: `size` the file's bytes, or `null`; `spec/CHANGELOG.md` under `### Unreleased`.\n- `@compmd/render`: `FileDetails.size` is `number | null`, and `isFileDetails` takes `null`.\n- `@compmd/sandbox`: `host-files.ts` gives `null` so; the frames pass it on.\n- embed-file: its details line leaves the size out when it is `null`, before its first release (CMD-651), so the packs' tags move after this.\n\n## Tests\n\nUnit: `host-files.test.ts` (no length, a compressed answer, a plain one), `file-params` (`isFileDetails` with `null`), embed-file's details line. embed-file's page test: a card without a size.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
       ],
@@ -23017,7 +23017,7 @@
         "compmd-packs/embed-file/src/embed-file.ts"
       ],
       "created_at": "2026-12-11T09:51:39Z",
-      "updated_at": "2026-12-11T09:54:11Z",
+      "updated_at": "2026-12-11T09:54:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23038,15 +23038,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T09:54:11Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T09:54:11Z",
           "kind": "review",
           "text": "CR-446: A file's details have no size when the host can't tell it (spec §7.4)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T09:54:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-446 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T09:54:47Z",
+          "kind": "outcome",
+          "text": "CR-446 approved: a file’s details have size null when the host can’t tell it (spec §7.4).",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T09:54:11Z",
+          "to": "2026-12-11T09:54:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T09:54:47Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }
