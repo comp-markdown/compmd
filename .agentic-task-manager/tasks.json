@@ -22822,7 +22822,7 @@
       "description": "CMD-673 lets a permissive pack's `network` take patterns: `https://*.example.com` (a host's subdomains) and `https:` (every HTTPS origin). embed-page's docs still say a permissive host lists the page's origin only. Say what a host can now list, and that the patterns need CompMD 0.20.0 or later (an earlier host refuses them), in the pack's README (*A host offers it*) and its `index.comp.md`, before its first release (CMD-651), since the README ships in its npm package. The demo stays as it is: its page tests check that only compmd.dev's pages go out.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a2644f-9e33-74d8-98e0-b0d1974ba9a8"
       ],
@@ -22831,7 +22831,7 @@
         "compmd-packs/embed-page/index.comp.md"
       ],
       "created_at": "2026-12-11T09:33:04Z",
-      "updated_at": "2026-12-11T09:33:31Z",
+      "updated_at": "2026-12-11T09:33:55Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22852,15 +22852,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T09:33:31Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T09:33:31Z",
           "kind": "review",
           "text": "CR-443: embed-page's docs: the network's patterns, from CompMD 0.20.0",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T09:33:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-443 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T09:33:55Z",
+          "kind": "outcome",
+          "text": "CR-443 approved: embed-page’s docs name the network’s patterns, from CompMD 0.20.0.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T09:33:31Z",
+          "to": "2026-12-11T09:33:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T09:33:55Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }
