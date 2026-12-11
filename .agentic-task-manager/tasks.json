@@ -22709,7 +22709,7 @@
       "description": "Decided with the maintainer on 2026-12-11: a blog's author is its only writer, so its readers should never see an **Open** button on an embedded page, as on a blog made with any other tool. Listing each site in `network` is the only way today, and a host that can't is pushed to make the pack trusted, which gives it everything.\n\n## Spec\n\n§15 opens with a tenet: the host decides how far to trust; a processor offers each grant as narrow as a pack can use it, and doesn't refuse one the configuration states. A permissive pack's `network` takes, besides an origin, `https://*.example.com` (every subdomain, not the host itself) and `https:` (every origin of a scheme), as a CSP source names them, and `frame` opens a page at any origin an entry matches. Changelog entry under *Unreleased*.\n\n## Code\n\n- `crates/project`: the configuration's check takes the two patterns in `network` (only there: other origin lists keep refusing wildcards), and still refuses a path, query, user name or password.\n- `npm-packages/vite/compmd.config.schema.json`: `network`'s pattern.\n- `npm-packages/sandbox`: `networkPolicy` takes the patterns into the permissive frame's CSP; `providerPageOf` matches an address against them.\n- [The embeds](docs/embeds.md): a decision on patterns, and the threat table.\n- The blog's `compmd.config.json` gives `embed-page` `https:`.\n\n## Tests\n\nThe configuration's tests for each form and each refusal; `providerPageOf` for a subdomain, the bare host under a wildcard, a lookalike (`https://example.com.evil.net`) and `https:`; the CSP a pattern gives.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22723,7 +22723,7 @@
         "website/blog/compmd.config.json"
       ],
       "created_at": "2026-12-11T08:54:29Z",
-      "updated_at": "2026-12-11T09:06:35Z",
+      "updated_at": "2026-12-11T09:24:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22744,15 +22744,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T09:06:35Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T09:06:35Z",
           "kind": "review",
           "text": "CR-442: Network patterns for permissive packs, and the host decides how far to trust (spec §15)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T09:24:27Z",
+          "kind": "note",
+          "text": "Approved: in CR-442 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T09:24:31Z",
+          "kind": "outcome",
+          "text": "CR-442 approved: network patterns for permissive packs, and the §15 tenet.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T09:06:35Z",
+          "to": "2026-12-11T09:24:27Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T09:24:31Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }
