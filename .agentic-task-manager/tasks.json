@@ -21779,7 +21779,7 @@
       "description": "Asked in CR-375 (c3, c6, c10): a play button in `chord-sheet`'s frame, as `music-abc` has, that plays the song's chords strummed on a synthesized guitar. Not the lyrics: nothing sings them.\n\n## How\n- A plucked-string synth (Karplus-Strong) in the Web Audio API, a few KB of code and no sound font, so the pack stays small. A frame allows Web Audio, as music-abc's player shows.\n- The tempo from `{tempo}`, the bar from `{time}` (4/4 when there is none), and the strokes from `{x_strum}` (one strum a beat when there is none).\n- The voicings: each chord's notes in an open or barre shape, following `transpose` and the reader's capo choice.\n- **Timing:** ChordPro places a chord on a syllable, not a beat, so a chord lasts a bar unless a `{start_of_grid}` part counts its bars. Say so in the README: it is for practising the changes, not a recording.\n- The reader starts it: browsers keep audio suspended until the reader acts. The button is left off paper.\n\n## Tests\nThe schedule (chords, strokes and their times) as unit tests. On the test page in Chrome and WebKit: the button plays and stops, and the strict policy refuses nothing.\n\n## Release\nA new version of the pack (0.2.0, or later if another comes first). Done once it is on npm and in the pack index.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57d8f585a478"
       ],
@@ -21790,9 +21790,9 @@
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-07T08:58:08Z",
-      "updated_at": "2026-12-08T23:52:01Z",
+      "updated_at": "2026-12-11T01:02:25Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "number": 621,
       "notes": [
         {
@@ -21800,8 +21800,18 @@
           "kind": "note",
           "text": "CMD-650’s design doc decides this task: its guitar synth weighed against playback through abcjs, then done by CMD-650 or skipped (2026-12-08, with the maintainer).",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-11T01:02:25Z",
+          "kind": "note",
+          "text": "Skipped: Done by CMD-659: chord-sheet plays the chords it shows, for the capo chosen.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "related": [
+        "01a2615b-e20d-703e-bdd8-05f1d9c3be5f"
+      ],
+      "skipped_at": "2026-12-11T01:02:25Z"
     },
     {
       "id": "01a24ffa-8fbd-7305-a768-0b11b41d2e53",
