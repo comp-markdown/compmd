@@ -23209,7 +23209,7 @@
         "compmd-packs/mermaid/test/page.test.ts"
       ],
       "created_at": "2026-12-11T15:03:25Z",
-      "updated_at": "2026-12-11T15:03:31Z",
+      "updated_at": "2026-12-11T15:05:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23221,7 +23221,8 @@
       "sprint": "Packs 5: embeds",
       "number": 679,
       "started_at": "2026-12-11T15:03:31Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "b4097fb5f30ddb80290faf09725dcbfe60c9c775"
     },
     {
       "id": "01a265a1-6255-7600-a6a9-3bf77e81112e",

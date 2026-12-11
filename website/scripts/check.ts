@@ -69,7 +69,7 @@ function check(condition: boolean, message: string): asserts condition {
 }
 
 /** A page that records its errors and failed requests. */
-async function open(browser: Browser, path: string, options: { width: number; height: number; scheme?: "light" | "dark" }): Promise<{ page: Page; problems: string[] }> {
+async function open(browser: Browser, path: string, options: { width: number; height: number; scheme?: "light" | "dark" }): Promise<{ page: Page; problems: string[]; pending: Set<string> }> {
   const page = await browser.newPage({ viewport: { width: options.width, height: options.height }, colorScheme: options.scheme ?? "light" });
   // The blog's comments are giscus's, a service of its own: its script is answered here, empty, so the check sees it
   // asked for and never depends on giscus, nor on a post's discussion existing yet.
@@ -82,8 +82,13 @@ async function open(browser: Browser, path: string, options: { width: number; he
   page.on("response", (response) => {
     if (response.status() >= 400) problems.push(`${String(response.status())} for ${response.url()}`);
   });
+  // The requests not answered yet, so a page whose network never goes quiet says which keep it busy.
+  const pending = new Set<string>();
+  page.on("request", (request) => pending.add(request.url()));
+  page.on("requestfinished", (request) => pending.delete(request.url()));
+  page.on("requestfailed", (request) => pending.delete(request.url()));
   await page.goto(ROOT + path);
-  return { page, problems };
+  return { page, problems, pending };
 }
 
 /**
@@ -104,8 +109,10 @@ async function everyPage(browser: Browser): Promise<void> {
   for (const path of PAGES) {
     for (const view of VIEWS) {
       for (const scheme of ["light", "dark"] as const) {
-        const { page, problems } = await open(browser, path, { ...view, scheme });
-        await page.waitForLoadState("networkidle");
+        const { page, problems, pending } = await open(browser, path, { ...view, scheme });
+        await page.waitForLoadState("networkidle").catch((error: unknown) => {
+          throw new Error(`/${path} (${view.name}, ${scheme})'s network never went quiet, its requests still open: ${[...pending].join(", ") || "none"}`, { cause: error });
+        });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         check(problems.length === 0, `/${path} (${view.name}, ${scheme}): ${problems.join("; ")}`);
         check(overflow <= 0, `/${path} (${view.name}, ${scheme}) is ${String(overflow)}px wider than the window`);
