@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 669,
+    "next_number": 671,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21391,10 +21391,10 @@
         "release",
         "packs"
       ],
-      "description": "The packs' release ([RELEASING.md](RELEASING.md), *The release task*): nineteen versions npm doesn't have. It waits for CompMD 0.19.0 (CMD-652): the embed packs call `frame` and `expand`, which a 0.18.0 host doesn't have.\n\n| Pack | Version | New on npm |\n|---|---|---|\n| before-after | 0.1.0 | yes |\n| chord | 0.3.0 | |\n| chord-shapes | 0.5.1 | yes, a library pack |\n| chord-sheet | 0.2.0 | |\n| embed-bluesky | 0.1.0 | yes |\n| embed-codepen | 0.1.0 | yes |\n| embed-file | 0.1.0 | yes |\n| embed-instagram | 0.1.0 | yes |\n| embed-mastodon | 0.1.0 | yes |\n| embed-page | 0.1.0 | yes |\n| embed-pdf | 0.1.0 | yes |\n| embed-soundcloud | 0.1.0 | yes |\n| embed-spotify | 0.1.0 | yes |\n| embed-vimeo | 0.1.0 | yes |\n| embed-x | 0.1.0 | yes |\n| embed-youtube | 0.1.0 | yes |\n| guitar-player | 1.9.0 | yes, a library pack |\n| guitar-tab | 0.3.0 | |\n| music-abc | 0.2.0 | |\n\n## The order\n\n1. [ ] CompMD 0.19.0 is on npm (CMD-652).\n2. [ ] The placeholders, all fifteen at once, right before the next step, since a trusted publisher that hasn't published in 2 days expires (the maintainer): `cargo make pack-placeholders before-after chord-shapes embed-bluesky embed-codepen embed-file embed-instagram embed-mastodon embed-page embed-pdf embed-soundcloud embed-spotify embed-vimeo embed-x embed-youtube guitar-player`\n3. [ ] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n4. [ ] `cargo make approve-packs`, all nineteen at once: they are staged in name order, so `chord` would otherwise be on npm before `chord-shapes`, which it needs (the maintainer)\n5. [ ] Each version's `dist-tags` gives it as `latest`.\n6. [ ] The thirteen new packs that aren't libraries in the index's `listing.json` (before-after and the twelve embeds), the index pushed, the submodule moved here, and `compmd-packs/unreleased.json` emptied. The library packs, chord-shapes and guitar-player, are never listed.\n7. [ ] `cargo make deprecate-placeholders`\n8. [ ] `cargo make release-status` lists no pack.\n\nDone once npm has every version and the index lists the new packs.\n",
+      "description": "The packs' release ([RELEASING.md](RELEASING.md), *The release task*): nineteen versions npm doesn't have. It waits for CompMD 0.19.0 (CMD-652): the embed packs call `frame` and `expand`, which a 0.18.0 host doesn't have.\n\n| Pack | Version | New on npm |\n|---|---|---|\n| before-after | 0.1.0 | yes |\n| chord | 0.3.0 | |\n| chord-shapes | 0.5.1 | yes, a library pack |\n| chord-sheet | 0.2.0 | |\n| embed-bluesky | 0.1.0 | yes |\n| embed-codepen | 0.1.0 | yes |\n| embed-file | 0.1.0 | yes |\n| embed-instagram | 0.1.0 | yes |\n| embed-mastodon | 0.1.0 | yes |\n| embed-page | 0.1.0 | yes |\n| embed-pdf | 0.1.0 | yes |\n| embed-soundcloud | 0.1.0 | yes |\n| embed-spotify | 0.1.0 | yes |\n| embed-vimeo | 0.1.0 | yes |\n| embed-x | 0.1.0 | yes |\n| embed-youtube | 0.1.0 | yes |\n| guitar-player | 1.9.0 | yes, a library pack |\n| guitar-tab | 0.3.0 | |\n| music-abc | 0.2.0 | |\n\n## The order\n\n1. [x] CompMD 0.19.0 is on npm (CMD-652).\n2. [x] The placeholders, all fifteen at once, right before the next step, since a trusted publisher that hasn't published in 2 days expires (the maintainer): `cargo make pack-placeholders before-after chord-shapes embed-bluesky embed-codepen embed-file embed-instagram embed-mastodon embed-page embed-pdf embed-soundcloud embed-spotify embed-vimeo embed-x embed-youtube guitar-player`\n3. [x] `cargo make release-packs --dry-run`, then `cargo make release-packs` (the maintainer)\n4. [ ] `cargo make approve-packs`, all nineteen at once: they are staged in name order, so `chord` would otherwise be on npm before `chord-shapes`, which it needs (the maintainer)\n5. [ ] Each version's `dist-tags` gives it as `latest`.\n6. [ ] The thirteen new packs that aren't libraries in the index's `listing.json` (before-after and the twelve embeds), the index pushed, the submodule moved here, and `compmd-packs/unreleased.json` emptied. The library packs, chord-shapes and guitar-player, are never listed.\n7. [ ] `cargo make deprecate-placeholders`\n8. [ ] `cargo make release-status` lists no pack.\n\nDone once npm has every version and the index lists the new packs.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
         "01a25195-7b7a-700e-a27a-b949858ea09f",
@@ -21422,7 +21422,7 @@
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-11T03:52:05Z",
+      "updated_at": "2026-12-11T06:00:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21440,8 +21440,16 @@
           "kind": "note",
           "text": "chord 0.2.0 (CMD-655) reads its voicings from the library pack @comp-markdown/chord-shapes 0.5.1, which must be on npm first: library packs' release is CMD-657.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T06:00:42Z",
+          "kind": "note",
+          "text": "The 19 tags are at a76ec465. release-packs.yml run 48723111799 is staging them. CI run 48722921833 on the same commit is running.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-11T06:00:37Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a259ec-d528-70c8-8682-053992fa049e",
@@ -22472,6 +22480,74 @@
       ],
       "completed_at": "2026-12-11T05:01:52Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a263bb-5e5f-72eb-a396-31557b6bc206",
+      "name": "The host drops a reader's click in a frame when the frame's focus reaches the host page after the frame's message",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "sandbox"
+      ],
+      "description": "Found by embed-pdf's Expand page test failing in Chrome on CI (release-packs run 48723111799), then reproduced: with 12 pages at once in one Chrome, 3 to 10 of 48 Expand clicks were dropped.\n\n## Cause\n\n`readerClickIn` (`npm-packages/sandbox/src/reader-click-in.ts`) grants `open`, `expand` and a frame's refusal only when, at the moment the frame's ask arrives, the host page has the reader's activation and the frame has the host page's focus. The asks came on the frame's port (a `MessageChannel`). In Chrome a sandboxed frame is another process: under load its port message reached the host page before the host page saw the frame focused (145 of 192 clicks in a probe), and the ask was dropped. A reader on a busy machine clicked Expand, Open or Download and nothing happened. No event can be waited for instead: the host window gets a `blur` when the focus goes from its text into a frame, and nothing when it goes from one frame to another.\n\n## Fix (decided with the maintainer, 2026-12-11)\n\nThe frame posts its three asks to its parent's window, which the browser delivers after the click's activation and focus (192 of 192 in the probe, Chrome and WebKit), with a key the parent's `hello` gives for each load it greets; the parent takes them only from the frame's own window with that key, and no longer from the port. Protocol version 8. `docs/sandbox-protocol.md`, *The asks*, says why, and what it gives code in a frame (nothing new).\n\n## Tests\n\n- Unit: both protocol ends route the asks (`frame-end.test.ts`, `parent-end.test.ts`); a browser test of the parent's source and key checks (`test/frame-asks.test.ts`).\n- The sandbox's browser tests click once, with no retry, after the view or the runtime's frames have settled: clicking at the component's first `set` hit the frame before it was placed over its box, a race of the tests' own. The packs' page tests that click wait for the test page to settle the same way (`settled` in `@compmd/pack/test-page`).\n- The Expand probe, 12 and 16 pages at once: 0 of 288 dropped.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/reader-click-in.ts",
+        "npm-packages/sandbox/src/host/runtime.ts",
+        "npm-packages/sandbox/src/pages.ts",
+        "docs/embeds.md",
+        "npm-packages/sandbox/src/frame-asks.ts",
+        "npm-packages/sandbox/src/frame/parent-asks.ts",
+        "docs/sandbox-protocol.md",
+        "npm-packages/pack/src/test-page.ts"
+      ],
+      "created_at": "2026-12-11T06:12:33Z",
+      "updated_at": "2026-12-11T06:36:18Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T06:12:33Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 669,
+      "started_at": "2026-12-11T06:12:36Z",
+      "started_by": "claude:310896f7"
+    },
+    {
+      "id": "01a263d1-6a92-7723-85f5-ca76d331b614",
+      "name": "Release: CompMD 0.20.0",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Release CompMD 0.20.0 (the npm packages, the crates and the language server), then the VS Code extension that ships its language server. [RELEASING.md](RELEASING.md) has each step in full.\n\n## What it ships\n\n- `@compmd/sandbox`: a frame's `open`, `expand` and `frame` reach the host's page as window messages with a key `hello` gives, not on the port, so a reader's click in a frame is never dropped on a busy machine (CMD-669, [the protocol's *The asks*](docs/sandbox-protocol.md#the-asks)). Breaking: the frames speak the sandbox protocol's version 8, so a host's page and the frame documents it serves are upgraded together; hence a minor version, as 0.18.0 was for version 7.\n- `@compmd/pack`: `settled(page)` in `@compmd/pack/test-page`, for a pack's page test to click only once the test page has settled.\n\nThe spec is unchanged (draft 31).\n\n## The order\n\n1. **Before the push**\n   - [ ] `cargo make ci` green locally\n   - [ ] `git log origin/main..HEAD -i --grep=claude` finds nothing\n2. **The version commit**\n   - [ ] 0.20.0 in the npm packages' `package.json` and the crates' `Cargo.toml`, with the crates' dependencies on each other\n   - [ ] each package's README says what 0.20.0 changes\n   - [ ] `editors/vscode/package.json`: `compmdLsp` 0.20.0, the extension's own version (`cargo make editor-versions`)\n   - [ ] `cargo make release-status` lists what this ships\n3. **Push** (the maintainer's go)\n   - [ ] `main` pushed; CI green on the pushed commit\n4. **Tag** (the maintainer's go)\n   - [ ] `v0.20.0` pushed; `release.yml` stages the npm packages\n   - [ ] `cargo make approve-release` (the maintainer's one-time code)\n   - [ ] the `crates` job approved on GitHub; `cargo search compmd` gives 0.20.0\n   - [ ] the GitHub release `v0.20.0` has the language server's binaries and `SHA256SUMS`\n   - [ ] each package's `dist-tags` gives 0.20.0 as `latest`\n5. **The VS Code extension**: its own release task, after this one.\n6. **After**\n   - [ ] `cargo make release-status` lists nothing for CompMD\n\nDone once npm and crates.io have 0.20.0 and the GitHub release has the language server's binaries.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a263bb-5e5f-72eb-a396-31557b6bc206"
+      ],
+      "files": [],
+      "created_at": "2026-12-11T06:36:38Z",
+      "updated_at": "2026-12-11T06:36:38Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-11T06:36:38Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "with": "user",
+      "number": 670
     }
   ]
 }

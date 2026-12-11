@@ -99,16 +99,10 @@ function openWith(component: HostComponent, mode: "frame" | "host", options: Par
   return { area, view, values, errors, asked, frame };
 }
 
-/**
- * Clicks with `click` until `done`. The test files run side by side in one browser, and another file's click can take
- * the focus between this click and the ask, which then isn't a reader's click in the use: a reader's is never raced so.
- */
-async function clickUntil(click: () => Promise<void>, done: () => boolean) {
-  for (let attempt = 0; attempt < 5 && !done(); attempt += 1) {
-    await click();
-    await expect.poll(done, { timeout: 1000 }).toBe(true).catch(() => undefined);
-  }
-  expect(done()).toBe(true);
+/** Clicks once with `click`, a reader's click in the use once the view has settled, and waits until `done`. */
+async function clickThenWait(click: () => Promise<void>, done: () => boolean) {
+  await click();
+  await expect.poll(done, { timeout: 5000 }).toBe(true);
 }
 
 describe("a use's files", () => {
@@ -176,9 +170,10 @@ describe("a use's files", () => {
       const { view, values, frame } = open(mode, { openFile: (url, name, how) => opened.push([url, name, how]) });
       view.render(doc(reading("stored/tab.gp5", { read: false })));
       await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
-      await clickUntil(() => frame().getByText("Open").click(), () => opened.length === 1);
+      await view.settled();
+      await clickThenWait(() => frame().getByText("Open").click(), () => opened.length === 1);
       expect(opened).toEqual([[resolve("stored/tab.gp5"), "tab.gp5", undefined]]);
-      await clickUntil(() => frame().getByText("View").click(), () => opened.length === 2);
+      await clickThenWait(() => frame().getByText("View").click(), () => opened.length === 2);
       expect(opened.at(-1)).toEqual([resolve("stored/tab.gp5"), "tab.gp5", "view"]);
     });
   }
@@ -236,7 +231,8 @@ describe("a use's files", () => {
     const { view, values, frame } = open("host");
     view.render(doc(reading("stored/tab.gp5", { read: false })));
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
-    await clickUntil(() => frame().getByText("Open").click(), () => downloads.length === 1);
+    await view.settled();
+    await clickThenWait(() => frame().getByText("Open").click(), () => downloads.length === 1);
     expect(downloads).toEqual([{ name: "tab.gp5", blob: true }]);
   });
 
@@ -250,7 +246,8 @@ describe("a use's files", () => {
     const { view, values, frame } = open("host");
     view.render(doc(reading("stored/tab.gp5", { read: false })));
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
-    await clickUntil(() => frame().getByText("View").click(), () => tabs.length === 1);
+    await view.settled();
+    await clickThenWait(() => frame().getByText("View").click(), () => tabs.length === 1);
     expect(tabs).toEqual([expect.stringMatching(/^blob:/)]);
     expect(downloads).not.toHaveBeenCalled();
   });

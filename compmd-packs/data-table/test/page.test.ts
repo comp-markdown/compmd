@@ -6,7 +6,7 @@
 // refusing nothing.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
-import { problemsOn, reported } from "@compmd/pack/test-page";
+import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -89,6 +89,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);
+    await settled(page);
     found = await tables(page);
   });
 

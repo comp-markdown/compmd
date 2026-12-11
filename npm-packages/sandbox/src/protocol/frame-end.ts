@@ -3,7 +3,7 @@
 
 import type { CodeLines, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
 import { messageOf } from "../message-of.ts";
-import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type AskSink, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import type { ObserverEntry } from "./observed.ts";
 import { frameFontsIn, typeStyleIn } from "./type-style.ts";
 
@@ -101,15 +101,19 @@ export interface FrameEnd {
 
 /**
  * Serves the frame's end on `port`, the one its parent gave it: says it is ready, then takes the parent's messages in
- * the protocol's order.
+ * the protocol's order. Its asks (`ASKS`: `open`, `expand`, `frame`) go to `asks`, its parent's window in a browser,
+ * and on `port` without it.
  *
  * @example
- * const parent = serveParent(port, { level: applyPolicy, code: load, part: render });
+ * const parent = serveParent(port, { level: applyPolicy, code: load, part: render }, parentAsks(window.parent, key));
  * parent.set("region", "eu");
  */
-export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
+export function serveParent(port: Port, handlers: FrameHandlers, asks: AskSink = port): FrameEnd {
   const post = (message: FromFrame) => {
     port.postMessage(message);
+  };
+  const ask = (message: FromFrame) => {
+    asks.postMessage(message);
   };
   let level: Level | undefined;
   /** The images asked for and not answered yet, by URL. */
@@ -285,13 +289,13 @@ export function serveParent(port: Port, handlers: FrameHandlers): FrameEnd {
         post({ type: "file", id, param });
       }),
     open: (param, how) => {
-      post({ type: "open", param, ...(how === undefined ? {} : { how }) });
+      ask({ type: "open", param, ...(how === undefined ? {} : { how }) });
     },
     expand: (on) => {
-      post({ type: "expand", on });
+      ask({ type: "expand", on });
     },
     frame: (url, allow) => {
-      post({ type: "frame", url, ...(allow.length > 0 ? { allow: [...allow] } : {}) });
+      ask({ type: "frame", url, ...(allow.length > 0 ? { allow: [...allow] } : {}) });
     },
     get seen() {
       return seen;

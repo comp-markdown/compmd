@@ -5,7 +5,7 @@ import type { ExpandedComponent } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { HostRuntime } from "../src/host/runtime.ts";
-import { frames, pause } from "./harness.ts";
+import { frames, hostSettling, pause } from "./harness.ts";
 
 const runtimes: HostRuntime[] = [];
 const areas: HTMLElement[] = [];
@@ -31,29 +31,19 @@ const use: ExpandedComponent = {
 };
 
 /**
- * Mounts `full` and waits for it to draw, in a shadow root when `shadow`, as a page that keeps its styles apart does;
- * whether its box is over the window, and its frame's "Full".
+ * Mounts `full` and waits for it to settle in its box, in a shadow root when `shadow`, as a page that keeps its styles
+ * apart does; whether its box is over the window, and its frame's "Full".
  */
 async function mounted(atMount: boolean, shadow = false) {
-  let drawnNow: () => void = () => undefined;
-  const drawn = new Promise<void>((resolve) => (drawnNow = resolve));
-  const runtime = new HostRuntime(
-    { base: frames, timeout: 1500, compiled: null },
-    {
-      set: () => {
-        drawnNow();
-      },
-      link: () => undefined,
-      error: () => undefined,
-    },
-  );
+  const settling = hostSettling(() => runtime.frames());
+  const runtime = new HostRuntime({ base: frames, timeout: 1500, compiled: null }, { set: () => undefined, link: () => undefined, error: () => undefined, moved: settling.moved });
   runtimes.push(runtime);
   const holder = document.body.appendChild(document.createElement("div"));
   areas.push(holder);
   const area = shadow ? holder.attachShadow({ mode: "open" }).appendChild(document.createElement("div")) : holder;
   await runtime.set([{ name: "full", language: "js", code: fullCode(atMount), trust: { level: "strict" } }]);
   runtime.mountUse(area, use, { result: { type: "string", value: "" } });
-  await drawn;
+  await settling.settled();
   const frame = area.querySelector("iframe");
   if (!frame) throw new Error("the use has no frame");
   const expanded = () => area.querySelector(".compmd-component-expanded") !== null;
@@ -67,13 +57,8 @@ describe("a framed component's expand", () => {
     ["in a shadow root", true],
   ])("puts its box over the window on the reader's click in its frame, %s", async (_where, shadow) => {
     const { expanded, full } = await mounted(false, shadow);
-    // The test files run side by side in one browser, and another file's click can take the focus between this click
-    // and the ask: a reader's click is never raced so.
-    for (let attempt = 0; attempt < 5 && !expanded(); attempt += 1) {
-      await full();
-      await expect.poll(expanded, { timeout: 1000 }).toBe(true).catch(() => undefined);
-    }
-    expect(expanded()).toBe(true);
+    await full();
+    await expect.poll(expanded, { timeout: 5000 }).toBe(true);
   });
 
   it("doesn't, when it asks after a reader's click elsewhere on the page", async () => {

@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
 import { PLAYER_SANDBOX } from "../src/player-frame.ts";
-import { allowed, denied, frames, hits, pause, tagged } from "./harness.ts";
+import { allowed, denied, frames, hits, hostSettling, pause, tagged } from "./harness.ts";
 
 const runtimes: HostRuntime[] = [];
 const areas: HTMLElement[] = [];
@@ -17,23 +17,16 @@ afterEach(() => {
   for (const area of areas.splice(0)) area.remove();
 });
 
-/** A runtime, a place on the page for its uses, and a promise of the component's first `set`, once it has drawn. */
+/** A runtime, a place on the page for its uses, and `settled`, which resolves once its use frames are in their boxes. */
 function setup(trusted: Readonly<Record<string, Mount>> = {}) {
-  let drawnNow: () => void = () => undefined;
-  const drawn = new Promise<void>((resolve) => (drawnNow = resolve));
-  const events: HostEvents = {
-    set: () => {
-      drawnNow();
-    },
-    link: () => undefined,
-    error: () => undefined,
-  };
+  const settling = hostSettling(() => runtime.frames());
+  const events: HostEvents = { set: () => undefined, link: () => undefined, error: () => undefined, moved: settling.moved };
   const runtime = new HostRuntime({ base: frames, timeout: 1500, compiled: null, trusted }, events);
   runtimes.push(runtime);
   const area = document.body.appendChild(document.createElement("div"));
   area.style.height = "200px";
   areas.push(area);
-  return { runtime, area, drawn };
+  return { runtime, area, settled: settling.settled };
 }
 
 /**
@@ -65,32 +58,26 @@ const video = (label = "A talk"): ExpandedComponent => ({
 /** The document's inputs: `result`, which the use reads, and `other`, which it doesn't. */
 const inputs = (result = "", other = ""): Record<string, ExpandedInput> => ({ result: { type: "string", value: result }, other: { type: "string", value: other } });
 
-/** Mounts `video` with `trust` and `code` in a fresh runtime, and waits for it to draw; its frame is the first. */
+/** Mounts `video` with `trust` and `code` in a fresh runtime, and waits for it to settle in its box; its frame is the first. */
 async function mounted(trust: HostComponent["trust"], code: string) {
-  const { runtime, area, drawn } = setup();
+  const { runtime, area, settled } = setup();
   await runtime.set([{ name: "video", language: "js", code, trust }]);
   const use = runtime.mountUse(area, video(), inputs());
-  await drawn;
+  await settled();
   const component = area.querySelector("iframe");
   if (!component) throw new Error("the use has no frame");
   const play = () => page.frameLocator(page.elementLocator(component)).getByText("Play").click();
   const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
   const notice = () => area.querySelector(".compmd-page-refused");
-  /**
-   * Clicks "Play" until `shown`. The test files run side by side in one browser, and another file's click can take the
-   * focus between this click and the ask: a reader's click is never raced so.
-   */
-  const playUntil = async (shown: () => boolean) => {
-    for (let attempt = 0; attempt < 5 && !shown(); attempt += 1) {
-      await play();
-      await expect.poll(shown, { timeout: 1000 }).toBe(true).catch(() => undefined);
-    }
-    expect(shown()).toBe(true);
+  /** Clicks "Play" once, a reader's click in the use, and waits until `shown`. */
+  const playThenWait = async (shown: () => boolean) => {
+    await play();
+    await expect.poll(shown, { timeout: 5000 }).toBe(true);
   };
-  /** Clicks "Play" until the player opens. */
-  const open = () => playUntil(() => pages().length === 1);
-  /** Clicks "Play" until the host's notice shows. */
-  const refused = () => playUntil(() => notice() !== null);
+  /** Clicks "Play", and waits for the player. */
+  const open = () => playThenWait(() => pages().length === 1);
+  /** Clicks "Play", and waits for the host's notice. */
+  const refused = () => playThenWait(() => notice() !== null);
   return { area, use, component, play, open, refused, pages, notice };
 }
 
@@ -115,20 +102,18 @@ describe("a provider's page in a use's box", () => {
   it("is framed from a `url` param the component gets with no question about its origin (decision 9)", async () => {
     const tag = tagged();
     const url = `${allowed}${tag}/embed`;
-    const { runtime, area, drawn } = setup();
+    const { runtime, area, settled } = setup();
     const code = playerCode(url, []).replace(JSON.stringify(url), "context.params.url");
     await runtime.set([{ name: "video", language: "js", code, trust: permissive([new URL(allowed).origin]) }]);
     const use = video();
     runtime.mountUse(area, { ...use, params: [...use.params, { key: "url", breakpoint: null, value: url, destination: "url" }] }, inputs());
     // The runtime's gate asks no one and allows nothing: a question would leave the use on its fallback.
-    await drawn;
+    await settled();
     const component = area.querySelector("iframe");
     if (!component) throw new Error("the use has no frame");
     const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
-    for (let attempt = 0; attempt < 5 && pages().length === 0; attempt += 1) {
-      await page.frameLocator(page.elementLocator(component)).getByText("Play").click();
-      await expect.poll(() => pages().length, { timeout: 1000 }).toBe(1).catch(() => undefined);
-    }
+    await page.frameLocator(page.elementLocator(component)).getByText("Play").click();
+    await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
     expect(pages()[0]?.src).toBe(url);
   });
 

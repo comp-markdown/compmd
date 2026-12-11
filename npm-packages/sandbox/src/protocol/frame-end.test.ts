@@ -345,4 +345,24 @@ describe("the frame's end (serveParent)", () => {
       { type: "frame", url: "https://player.example.com/embed/2" },
     ]);
   });
+
+  it("sends its asks to `asks` when given, its parent's window in a browser, and nothing else there", async () => {
+    const { parent, frame, got } = frameChannel();
+    const asked: unknown[] = [];
+    const end = serveParent(frame, { level: () => undefined }, { postMessage: (message) => asked.push(message) });
+    parent.postMessage({ type: "level", level: "permissive" });
+    await settle();
+    const tabs = { key: "src", url: "./tabs.gp5", destination: "file", pack: false, read: true } as const;
+    end.open(tabs);
+    end.expand(true);
+    end.frame("https://player.example.com/embed/1", []);
+    end.link("https://example.com/");
+    await settle();
+    expect(asked).toEqual([
+      { type: "open", param: tabs },
+      { type: "expand", on: true },
+      { type: "frame", url: "https://player.example.com/embed/1" },
+    ]);
+    expect(got.slice(1)).toEqual([{ type: "link", url: "https://example.com/" }]);
+  });
 });

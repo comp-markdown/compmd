@@ -5,6 +5,7 @@
 import { BUSY_MS, fileSources, languageOf, sameType, typeStyleOf, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
 import { fontFilesOf, namesFonts } from "./box-fonts.ts";
 import { fallbackUntilDrawn } from "./fallback-until-drawn.ts";
+import { frameAsks } from "./frame-asks.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { placeFrame } from "./frame-placement.ts";
 import { framedNode } from "./framed-node.ts";
@@ -225,9 +226,12 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   const connect = () => {
     child?.close();
     const { port1, port2 } = new MessageChannel();
-    iframe.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION }, "*", [port2]);
+    // A new key for each load it greets: a document the frame navigated to has none.
+    const asks = frameAsks(iframe);
+    iframe.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION, key: asks.key }, "*", [port2]);
     const end = connectChild(observer && id !== undefined ? observer.port(id, port1) : port1, {
       level: options.level,
+      asks,
       ...(options.network ? { policy: networkPolicy(options.network) } : {}),
       ...(options.schemes?.length ? { schemes: options.schemes } : {}),
       ...(options.packs === undefined ? {} : { packs: options.packs }),

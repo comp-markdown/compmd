@@ -4,6 +4,7 @@
 import { applySplices, createPage, fallbackMessage, reveal, type Change, type ExpandedRoot, type Line, type Page, type Splice } from "@compmd/render";
 import { connectFrame, type FrameConnection } from "@compmd/render/frame";
 import type { DocumentFolder } from "./document-folder.ts";
+import { frameAsks } from "./frame-asks.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { frameUrl } from "./frame-url.ts";
 import { packFileOf } from "./found.ts";
@@ -206,8 +207,11 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   const { port1, port2 } = new MessageChannel();
   const id = observer.frame("strict", { kind: "page" });
   const port = observer.port(id, port1);
+  // Greeted once (below), so one key.
+  const asks = frameAsks(iframe);
   const child: ChildEnd = connectChild(port, {
     level: "strict",
+    asks,
     ...(runtime.schemes.length ? { schemes: runtime.schemes } : {}),
     ...(options.packs === undefined ? {} : { packs: options.packs }),
     binds: (input) => inputs.binds(input),
@@ -277,7 +281,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   // Greeted once: a second load is its code navigating it, or the frame moved, and the page it held is gone either way
   // (docs/running-components-in-the-sandbox.md, decision 10).
   const loads = followLoads(iframe, url, {
-    started: () => iframe.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION }, "*", [port2]),
+    started: () => iframe.contentWindow?.postMessage({ type: HELLO, version: SANDBOX_VERSION, key: asks.key }, "*", [port2]),
     other: () => {
       loads.stop();
       child.close();

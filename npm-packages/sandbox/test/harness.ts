@@ -5,6 +5,7 @@ import type { ExpandedComponent } from "@compmd/render";
 import { inject } from "vitest";
 import type { OriginAnswer, OriginAnswers } from "../src/origins.ts";
 import type { ComponentCode, Level } from "../src/protocol/messages.ts";
+import { nextRendering, Settling } from "../src/settling.ts";
 import { frameUse, type UseFrame, type UseFrameOptions } from "../src/use.ts";
 
 export const frames = inject("frames");
@@ -22,6 +23,30 @@ export const tagged = () => `t${crypto.randomUUID().replaceAll("-", "")}`;
 /** The requests that reached `server` with `tag` in them, each as `<path>?<query>`. */
 export async function hits(server: string, tag: string): Promise<string[]> {
   return ((await (await fetch(`${server}hits`)).json()) as string[]).filter((hit) => hit.includes(tag));
+}
+
+/**
+ * Settling as a view settles (docs/sandbox-protocol.md, *Settled*), for a test of a `HostRuntime`'s uses: their frames
+ * settled after what they were sent, then the page's next rendering step, which puts each frame over its box, again
+ * after each frame that `moved`. A test clicks in a frame once it has settled: before, the frame may still be where its
+ * fallback was, and the click lands elsewhere.
+ *
+ * @example
+ * const settling = hostSettling(() => runtime.frames());
+ * const runtime = new HostRuntime(options, { ...events, moved: settling.moved });
+ * await settling.settled();
+ */
+export function hostSettling(frames: () => Iterable<{ settled(): Promise<void> }>) {
+  const settling = new Settling({ drawn: () => Promise.resolve(), frames, root: () => undefined, layOut: () => false, rendered: nextRendering }, () => undefined);
+  return {
+    moved: () => {
+      settling.changed();
+    },
+    settled: () => {
+      settling.changed();
+      return settling.whenSettled();
+    },
+  };
 }
 
 /** Waits `ms`, for requests that would have been made to arrive. */

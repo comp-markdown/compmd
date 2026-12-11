@@ -4,7 +4,7 @@
 import { BUSY_MS, offerIn, safeUrl, type CodeLines, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
 import { afterAwake } from "./awake.ts";
 import { fileParamIn } from "./file-param-in.ts";
-import { ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+import { ASKS, ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type AskSource, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import { shortened } from "./observed.ts";
 
 export interface ChildOptions {
@@ -64,6 +64,11 @@ export interface ChildOptions {
    * the page would be framed. Without it, the ask is dropped: a parent that isn't the host's page frames no page.
    */
   frame?(url: string, allow: readonly string[]): void;
+  /**
+   * Where the frame's asks (`open`, `expand`, `frame`) come from, its window's messages in a browser (`frameAsks`):
+   * given it, the parent takes none from the port. Without it, they come on the port.
+   */
+  asks?: AskSource;
 }
 
 /**
@@ -374,22 +379,12 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
           });
         break;
       }
-      case "open": {
-        // Strict code may have sent it, at any time: whether it may is checked where it is offered.
-        const param = fileParamIn((data as { param: unknown }).param);
-        if (param) options.open?.(param, offerIn((data as { how?: unknown }).how));
-        break;
-      }
+      case "open":
       case "expand":
-        // Strict code may have sent it, at any time: whether it may is checked where the box expands.
-        options.expand?.((data as { on: unknown }).on === true);
+      case "frame":
+        // Given `asks`, they come there only.
+        if (!options.asks) takeAsk(data);
         break;
-      case "frame": {
-        // Code of the frame's level may have written anything: an ask that isn't an address with names is dropped.
-        const { url, allow = [] } = data as { url: unknown; allow?: unknown };
-        if (typeof url === "string" && Array.isArray(allow) && allow.every((feature) => typeof feature === "string")) options.frame?.(url, allow);
-        break;
-      }
       case "settled":
         // For an older change, the frame isn't settled yet: it will say so again for the latest.
         if (data.seen === changes) {
@@ -403,14 +398,38 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
         break;
     }
   };
+  /** The frame's asks, which code of its level may have sent at any time: whether each may is checked where it acts. */
+  function takeAsk(data: FromFrame) {
+    switch (data.type) {
+      case "open": {
+        const param = fileParamIn((data as { param: unknown }).param);
+        if (param) options.open?.(param, offerIn((data as { how?: unknown }).how));
+        break;
+      }
+      case "expand":
+        options.expand?.((data as { on: unknown }).on === true);
+        break;
+      case "frame": {
+        // An ask that isn't an address with names is dropped.
+        const { url, allow = [] } = data as { url: unknown; allow?: unknown };
+        if (typeof url === "string" && Array.isArray(allow) && allow.every((feature) => typeof feature === "string")) options.frame?.(url, allow);
+        break;
+      }
+    }
+  }
+  const askListener = ({ data }: { data: unknown }) => {
+    if (!waiting && isMessage<FromFrame>(data, ASKS)) takeAsk(data);
+  };
   port.addEventListener("message", listener);
   port.start?.();
+  options.asks?.addEventListener("message", askListener);
 
   function close() {
     closed = true;
     cancelUnloaded();
     if (pings !== undefined) clearInterval(pings);
     port.removeEventListener("message", listener);
+    options.asks?.removeEventListener("message", askListener);
     // A frame that went, or was stopped, holds nothing up.
     settle();
   }

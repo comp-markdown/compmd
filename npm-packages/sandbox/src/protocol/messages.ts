@@ -9,12 +9,20 @@ import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, File
  * (docs/sizing-components.md); 4 gave `compile`, `compiled` and `failed` an `id`, and code's components their `pack`
  * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4); 7 added `file`,
  * `file-given` and `open`, `part`'s `files`, and the reason `file` (docs/files-in-the-sandbox.md), then `expand`,
- * `expanded` and `frame` (docs/embeds.md), which a frame that doesn't know them never sends.
+ * `expanded` and `frame` (docs/embeds.md), which a frame that doesn't know them never sends; 8 sends `open`, `expand`
+ * and `frame` as window messages (`ASKS`), with the key `hello` gives.
  */
-export const SANDBOX_VERSION = 7;
+export const SANDBOX_VERSION = 8;
 
-/** What the parent first posts to the frame's window, with the frame's port. */
+/** What the parent first posts to the frame's window, with the frame's port and the key of its asks (`ASK`). */
 export const HELLO = "compmd-sandbox";
+
+/**
+ * What a frame posts to its parent's window, `{ type: ASK, key, message }`, for each of its `ASKS`, with the key its
+ * `hello` gave: a window message reaches the parent after the reader's click that made it, where one on the port may
+ * come before the parent sees the frame focused (docs/sandbox-protocol.md, *The asks*).
+ */
+export const ASK = "compmd-sandbox-ask";
 
 /** A frame's trust level; trusted code never runs in a frame. */
 export type Level = "strict" | "permissive";
@@ -279,6 +287,9 @@ export type FromFrame =
 export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box", "expanded"];
 export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "frame", "settled"];
 
+/** The messages from a frame its parent acts on only on a reader's click in it, or that may show over it: its asks. */
+export const ASKS: readonly FromFrame["type"][] = ["open", "expand", "frame"];
+
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
 export const HIGHLIGHT_MS = 5000;
 
@@ -298,6 +309,12 @@ export interface Port {
   removeEventListener(type: "message", listener: (event: { data: unknown; ports?: readonly MessagePort[] }) => void): void;
   start?(): void;
 }
+
+/** Where a frame posts its asks (`ASKS`): its parent's window, in a browser. */
+export type AskSink = Pick<Port, "postMessage">;
+
+/** Where a parent takes its frame's asks (`ASKS`) from: its own window's messages from that frame, in a browser. */
+export type AskSource = Pick<Port, "addEventListener" | "removeEventListener">;
 
 /** Whether `data` is a message of one of `types`, by its `type`. */
 export function isMessage<T extends { type: string }>(data: unknown, types: readonly T["type"][]): data is T {

@@ -2,6 +2,7 @@
 // as the tallest, their cards filling the boxes the grid stretches, and a click on a card's text follows its link.
 import { join } from "node:path";
 import { readPack, servePack } from "@compmd/pack";
+import { settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -43,6 +44,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);
+    await settled(page);
     await card(page, "#canal").waitFor({ timeout: 8_000 });
   });
 

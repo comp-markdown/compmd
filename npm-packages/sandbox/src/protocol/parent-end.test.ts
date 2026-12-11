@@ -542,4 +542,39 @@ describe("the parent's end (connectChild)", () => {
     frame.postMessage({ type: "frame", url: "https://player.example.com/embed/1" });
     await expect(settle()).resolves.toBeUndefined();
   });
+
+  it("given `asks`, takes the frame's asks only there, after its `ready` and until it is closed", async () => {
+    const { parent, frame } = parentChannel();
+    const { port1: asks, port2: frameAsks } = new MessageChannel();
+    const asked: unknown[] = [];
+    const child = connectChild(parent, {
+      level: "permissive",
+      binds: () => false,
+      asks,
+      open: (param) => asked.push(["open", param]),
+      expand: (on) => asked.push(["expand", on]),
+      frame: (url) => asked.push(["frame", url]),
+    });
+    asks.start();
+    frameAsks.postMessage({ type: "expand", on: true });
+    await settle();
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "expand", on: true });
+    frame.postMessage({ type: "open", param: MINUTES });
+    frame.postMessage({ type: "frame", url: "https://player.example.com/embed/1" });
+    await settle();
+    frameAsks.postMessage({ type: "open", param: MINUTES });
+    frameAsks.postMessage({ type: "expand", on: false });
+    frameAsks.postMessage({ type: "frame", url: "https://player.example.com/embed/2" });
+    frameAsks.postMessage({ type: "set", input: "region", value: "eu" });
+    await settle();
+    child.close();
+    frameAsks.postMessage({ type: "expand", on: true });
+    await settle();
+    expect(asked).toEqual([
+      ["open", MINUTES],
+      ["expand", false],
+      ["frame", "https://player.example.com/embed/2"],
+    ]);
+  });
 });

@@ -30,6 +30,25 @@ export function problemsOn(page: PageEvents): string[] {
   return problems;
 }
 
+/** A browser page's elements, by selector: a Playwright `Page` has them. */
+export interface PageElements {
+  locator(selector: string): { waitFor(options: { state: "attached" }): Promise<void> };
+}
+
+/**
+ * Resolves once the test page's view has settled (`data-compmd-settled`, as `@compmd/sandbox`'s `view.settled()`
+ * says): its uses drawn, and their frames in their boxes with their last sizes. A test clicks in a component's frame
+ * only then: before, the frame may still be where its use's fallback was, and the click lands elsewhere.
+ *
+ * @example
+ * await page.goto(url);
+ * await settled(page);
+ * await frame.getByRole("button", { name: "Expand" }).click();
+ */
+export async function settled(page: PageElements): Promise<void> {
+  await page.locator("[data-compmd-settled]").waitFor({ state: "attached" });
+}
+
 /**
  * What the test page's Console says went wrong, each once, as it says it: the document's diagnostics now (its code,
  * its place, its message), and each component's failure (its code, the component, why), what a component threw after

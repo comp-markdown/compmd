@@ -12,7 +12,7 @@ import { codeFor, Mounts } from "../mounts.ts";
 import { batches, Observer } from "../observer.ts";
 import { serveParent, type FrameEnd } from "../protocol/frame-end.ts";
 import { failureText } from "../protocol/parent-end.ts";
-import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
+import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type AskSink, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
 import { Settling } from "../settling.ts";
 import { frameUse } from "../use.ts";
 import { compile } from "./compile.ts";
@@ -25,6 +25,7 @@ import { withSource } from "./source.ts";
 import { SizeReports } from "./size-reports.ts";
 import { reportUncaught } from "./uncaught.ts";
 import { naturalSize, USE_FRAME, useBoxIn } from "./use-layout.ts";
+import { parentAsks } from "./parent-asks.ts";
 import { ParentExpansion } from "./parent-expansion.ts";
 
 /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
@@ -212,7 +213,8 @@ function fontsFrom(images: ImageSource): FontSource {
   };
 }
 
-function start(port: MessagePort): void {
+/** Runs the frame on `port`, its asks going to `asks` (the compile frame's parent gives no key: it never asks). */
+function start(port: MessagePort, asks: AskSink | undefined): void {
   let level: Level = "strict";
   let components: readonly ComponentCode[] = [];
   /** The host's stylesheets, which this frame's nested frames get too. */
@@ -509,7 +511,7 @@ function start(port: MessagePort): void {
       expansion.expanded(on);
     },
     changed: moved,
-  });
+  }, asks);
   // A use frame's theme (a page frame's is `serveFrame`'s): the tokens on its part, and on its own nested frames.
   port.addEventListener("message", ({ data }: MessageEvent<{ type?: unknown; tokens?: Record<string, string> }>) => {
     if (data.type !== "theme" || !data.tokens) return;
@@ -530,12 +532,13 @@ const sandboxed = self.origin === "null";
 
 if (sandboxed) {
   /** The parent's hello, once: the frame's port, from the window that made it. */
-  addEventListener("message", function hello(event: MessageEvent<{ type?: unknown; version?: unknown }>) {
+  addEventListener("message", function hello(event: MessageEvent<{ type?: unknown; version?: unknown; key?: unknown }>) {
     const [port] = event.ports;
     if (event.source !== window.parent || event.data.type !== HELLO || !port) return;
     removeEventListener("message", hello);
     if (event.data.version !== SANDBOX_VERSION) return;
-    start(port);
+    const { key } = event.data;
+    start(port, typeof key === "string" ? parentAsks(window.parent, key) : undefined);
   });
 } else {
   console.error(
