@@ -335,19 +335,47 @@
     {
       "id": "IN-20",
       "text": "We can support lini diagrams as well: https://crates.io/crates/mdbook-lini\n\nSeems like a new one, but also has some nice properties like being rust, being small in size, having fence renderer implementations, having tree-sitter grammar are all great.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-08T00:51:32Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-08T00:52:30Z",
-      "updated_by": "Hakan Serce"
+      "updated_at": "2026-12-11T00:33:29Z",
+      "updated_by": "Hakan Serce",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:310896f7",
+          "at": "2026-12-11T00:33:29Z",
+          "body": "Became CMD-665 in the sprint Packs 6, as the maintainer asked: a design first, which tries the lini renderer in a page and settles its size, licence and grammar for the editors, then the pack."
+        }
+      ],
+      "tasks": [
+        "CMD-665"
+      ],
+      "decided_at": "2026-12-11T00:33:29Z",
+      "decided_by": "claude:310896f7"
     },
     {
       "id": "IN-21",
       "text": "We can use the chart library https://github.com/wangjiawen2013/charton, this one is a new library but has a lot of different chart types supported. Let's see if we can turn chart component to use this one with all the flavors.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-08T00:55:44Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-08T00:55:44Z"
+      "updated_at": "2026-12-11T00:33:29Z",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:310896f7",
+          "at": "2026-12-11T00:33:29Z",
+          "body": "Became CMD-664 in the sprint Packs 6, as the maintainer asked: a design first, which tries charton in a page and settles its size, licence and what a change of library does to today's charts, then the pack."
+        }
+      ],
+      "tasks": [
+        "CMD-664"
+      ],
+      "decided_at": "2026-12-11T00:33:29Z",
+      "decided_by": "claude:310896f7"
     }
   ]
 }

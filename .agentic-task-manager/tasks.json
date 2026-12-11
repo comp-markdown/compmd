@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 663,
+    "next_number": 666,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -5155,7 +5155,7 @@
       "description": "[Embeds](docs/first-components.md#embeds): a Vimeo video from `vimeo.com/ID`, the player `https://player.vimeo.com/video/ID?dnt=1`, opened by the facade.\n\n## Do\nThe leaf, a demo, tests that nothing reaches Vimeo before the click.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -5163,9 +5163,9 @@
         "compmd-packs/embed-vimeo/"
       ],
       "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-10T21:51:52Z",
+      "updated_at": "2026-12-10T22:17:02Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "number": 335,
       "sprint_history": [
         {
@@ -5183,8 +5183,7 @@
           "ref": "CR-424"
         }
       ],
-      "review_requested_at": "2026-12-10T21:24:22Z",
-      "review_state": "changes_requested",
+      "review_requested_at": "2026-12-10T22:14:05Z",
       "notes": [
         {
           "at": "2026-12-10T21:24:22Z",
@@ -5197,9 +5196,34 @@
           "kind": "rejection",
           "text": "CR-424 round 1: 1 open comment",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-10T22:14:05Z",
+          "kind": "review",
+          "text": "CR-424: round 2",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T22:16:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-424 (round 2)",
+          "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-10T21:51:52Z"
+      "reviews": [
+        {
+          "from": "2026-12-10T21:24:22Z",
+          "to": "2026-12-10T21:51:52Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-12-10T22:14:05Z",
+          "to": "2026-12-10T22:16:57Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T22:17:02Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a1f870-9ad9-761a-afe5-57dff706534a",
@@ -5698,9 +5722,9 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-11-20T10:26:34Z",
+      "updated_at": "2026-12-10T22:25:34Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
@@ -5708,7 +5732,14 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 343
+      "number": 343,
+      "attempts": [
+        {
+          "from": "2026-12-10T22:17:52Z",
+          "to": "2026-12-10T22:25:34Z",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1f87e-62f3-721c-a878-aef9f83919b5",
@@ -22409,7 +22440,7 @@
       "description": "Asked for by the maintainer on 2026-12-07. A web page shown in place, from its own address, loaded only once the reader allows its site, as remote images are (spec §15, *Privacy*). A link to the page stays the fallback.\n\nIts frame is close to the provider embeds' (CMD-332); how a component names a destination is being settled with CMD-330's question, together with file and PDF embeds. This task waits for that design.\n\n## Do\nThe pack, once the design is settled: a demo, tests in Chrome and WebKit, print.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a25198-6033-71b1-b6f2-3444a3fd50dd",
         "01a251a6-c3e1-7510-a646-ff7d0929479c",
@@ -22418,7 +22449,7 @@
       ],
       "files": [],
       "created_at": "2026-12-07T17:38:00Z",
-      "updated_at": "2026-12-10T21:54:26Z",
+      "updated_at": "2026-12-11T00:31:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22449,7 +22480,9 @@
           "to": "2026-12-10T21:54:26Z",
           "on": "user"
         }
-      ]
+      ],
+      "started_at": "2026-12-11T00:31:07Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a25198-6033-71b1-b6f2-3444a3fd50dd",
@@ -23785,7 +23818,7 @@
       "description": "Every music component plays, as music-abc does: a play button, offline, that the reader presses, and while it plays a cursor shows where the playback is (CMD-649 adds it to music-abc).\n\n- **chord:** the chord, strummed once; the diagram's dots light as each string sounds.\n- **chord-sheet:** the progression, in time with the lyrics: the current chord and its line highlighted, the cursor moving through the sheet.\n- **guitar-tab:** the tab, note by note: the cursor at the current beat, the frets played highlighted, the score's notes too when the tab shows one.\n\n## First, a design doc (decided 2026-12-08)\nBefore the code, a design doc in `docs/` settles how the packs play, reviewed with the maintainer. It weighs the decisions below against CMD-621's plan for chord-sheet (a Karplus-Strong guitar synth in the Web Audio API, a few KB and no sound font), and takes CMD-621's points on timing: the tempo from `{tempo}`, the bar from `{time}`, the strokes from `{x_strum}`, and that ChordPro places a chord on a syllable, not a beat. It decides CMD-621's fate too: done by this task, or skipped.\n\n## Decided (2026-12-08, with the maintainer)\n- **All playing goes through abcjs, behind the scenes:** each component writes what it plays as ABC (its notes, chords and timing) and plays it with abcjs's synth, as music-abc does, with abcjs's timing for the cursor. Verify while building that abcjs can say each one (a strum, a tab's frets, a sheet's chords in time with its lyrics); where it can't, ask before going another way.\n- **The instrument:** start with the easier one, music-abc's piano, already in its note cache. Check whether it is good enough for chords and tabs, then decide with the maintainer whether a guitar's sounds are needed.\n- **The tempo:** a default when the component gives none.\n- Still open, a size question: music-abc's player and piano shared as a library pack, or a copy in each pack. Each frame loads what it uses, so sharing changes the packs' size, not their speed.\n\n## Checks, for each\nNothing reaches the network (the strict frame refuses it); no button and no cursor on paper; reduced motion keeps the highlights without a moving line; the colours from the page's scheme.\n\n## Tests\nUnit tests of each piece of ABC a component writes and of each cursor's steps, with a mock of abcjs's timing; each pack's page test in Chrome and WebKit: playing moves the cursor and highlights what sounds, stopping clears it.\n\nA new version of each pack (`compmd-packs/versions.json`, each README's releases): their release joins the open pack release task, or creates one.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a257d9-0c88-754d-a516-899e5b10906b",
         "01a2615b-e20d-703e-bdd8-05ede71d4f61",
@@ -23803,7 +23836,7 @@
         "docs"
       ],
       "created_at": "2026-12-08T23:06:57Z",
-      "updated_at": "2026-12-10T19:09:05Z",
+      "updated_at": "2026-12-11T00:30:48Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23819,6 +23852,10 @@
         {
           "id": "01a25a0a-2569-7017-89fb-96c44fb73fa0",
           "ref": "CR-413"
+        },
+        {
+          "id": "01a2625a-64a3-7017-a278-42d4588550fa",
+          "ref": "CR-433"
         }
       ],
       "notes": [
@@ -23845,12 +23882,35 @@
           "kind": "note",
           "text": "Split on 2026-12-10 into CMD-655 to CMD-660, one review each: the two library packs (chord-shapes, guitar-player), releasing library packs, then chord, chord-sheet and guitar-tab playing. Done when they are.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:46:53Z",
+          "kind": "note",
+          "text": "Done: its parts CMD-655 to CMD-660 are, each reviewed and approved (CR-424 to CR-430).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:47:00Z",
+          "kind": "review",
+          "text": "CR-433: The music packs play: CMD-655 to CMD-660 together",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T00:30:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-433 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-09T09:02:24Z",
           "to": "2026-12-10T08:35:20Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-10T23:47:00Z",
+          "to": "2026-12-11T00:30:44Z",
           "outcome": "approved"
         }
       ],
@@ -23860,7 +23920,12 @@
           "to": "2026-12-10T19:09:05Z",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-10T23:46:53Z",
+      "started_by": "claude:310896f7",
+      "review_requested_at": "2026-12-10T23:47:00Z",
+      "completed_at": "2026-12-11T00:30:48Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a25838-4298-7356-bc09-49015da61c3c",
@@ -23889,11 +23954,15 @@
         "01a1f870-9ad9-761a-afe5-57dee26e5d59",
         "01a1f870-9ad9-761a-afe5-57dff706534a",
         "01a1f870-9ad9-761a-afe5-57e2c628e5b9",
-        "01a261f3-455d-72ce-984c-42177d654b42"
+        "01a261f3-455d-72ce-984c-42177d654b42",
+        "01a2615b-e20d-703e-bdd8-05f2a14d8359",
+        "01a2615b-e20d-703e-bdd8-05f0e68d8098",
+        "01a2615b-e20d-703e-bdd8-05f1d9c3be5f",
+        "01a26242-c844-724b-aa9c-238948fd7db1"
       ],
       "files": [],
       "created_at": "2026-12-09T00:33:31Z",
-      "updated_at": "2026-12-10T22:06:58Z",
+      "updated_at": "2026-12-10T23:21:16Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23932,11 +24001,12 @@
         "01a25f2d-16af-70c7-a248-bc2189c05d19",
         "01a2615b-e20d-703e-bdd8-05ee1781848f",
         "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
-        "01a261f3-455d-72ce-984c-42177d654b42"
+        "01a261f3-455d-72ce-984c-42177d654b42",
+        "01a2615b-e20d-703e-bdd8-05efad6957c8"
       ],
       "files": [],
       "created_at": "2026-12-09T08:30:23Z",
-      "updated_at": "2026-12-10T22:06:58Z",
+      "updated_at": "2026-12-10T23:04:59Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24145,14 +24215,14 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 1 and 2): alphaTab and its SoundFont as a library pack, `compmd-packs/guitar-player`, which `chord`, `chord-sheet` and `guitar-tab` import.\n\n## Do\n- `src/index.ts` re-exports `@coderline/alphatab` (1.9.0, its version the pack's) and Sonivox's bytes from alphaTab's package, so nothing is fetched.\n- A helper that makes alphaSynth on the frame's thread (`AlphaSynthScriptProcessorOutput`) with the SoundFont loaded, as decision 1 says.\n- `guitar-tab` imports alphaTab from it instead of bundling it; a new minor version.\n\n## Tests\n`guitar-tab`'s tests and page test unchanged and passing; a unit test that the helper makes a synth with the SoundFont loaded.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/guitar-player",
         "compmd-packs/guitar-tab"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T21:10:31Z",
+      "updated_at": "2026-12-10T22:20:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24173,15 +24243,29 @@
         }
       ],
       "review_requested_at": "2026-12-10T21:10:31Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-10T21:10:31Z",
           "kind": "review",
           "text": "CR-421: guitar-player, a library pack of alphaTab's core and its SoundFont, which guitar-tab imports",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T22:20:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-421 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T21:10:31Z",
+          "to": "2026-12-10T22:20:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T22:20:57Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05efad6957c8",
@@ -24194,7 +24278,7 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), settled 1): `chord-shapes` and `guitar-player` are the first library packs to release. What `compmd-packs/versions.json`, the release tools (`tools/packs`) and the pack index's listing need for a pack with no document, whose version is its library's; ask the maintainer before changing the index's listing format.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a2615b-e20d-703e-bdd8-05ede71d4f61",
         "01a2615b-e20d-703e-bdd8-05ee1781848f"
@@ -24205,7 +24289,7 @@
         "docs/releases.md"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T21:06:49Z",
+      "updated_at": "2026-12-10T23:46:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24222,8 +24306,38 @@
           "kind": "note",
           "text": "Types for pack authors: guitar-player (CMD-656) publishes index.d.ts, which re-exports @coderline/alphatab/core's types (the pack that imports it has alphatab as a devDependency) and is checked against src/index.ts by a test. chord-shapes publishes none; chord declares the module itself (src/chord-shapes.d.ts). Settle one way for library packs here, and say it in @compmd/pack's README.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:04:59Z",
+          "kind": "review",
+          "text": "CR-431: Library packs: released, never listed, their types published",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:46:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-431 (round 1)",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "started_at": "2026-12-10T23:03:53Z",
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a26233-e9f9-7719-9345-d4cfbd1b0e6d",
+          "ref": "CR-431"
+        }
+      ],
+      "review_requested_at": "2026-12-10T23:04:59Z",
+      "reviews": [
+        {
+          "from": "2026-12-10T23:04:59Z",
+          "to": "2026-12-10T23:46:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T23:46:43Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05f0e68d8098",
@@ -24236,7 +24350,7 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), decisions 1, 3, 6 and 7): a play button; the chord written as one alphaTex tab beat with a brush down, played with `guitar-player`'s synth at 100 bpm; the dots lit from `midiEventsPlayed`; a `sound` param (`piano`, `guitar`), `cursor` and `highlight` params; nothing on paper; reduced motion. Unit tests of the alphaTex and the dots' steps with the synth mocked; the page test in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a2615b-e20d-703e-bdd8-05ede71d4f61",
         "01a2615b-e20d-703e-bdd8-05ee1781848f"
@@ -24245,7 +24359,7 @@
         "compmd-packs/chord"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T23:46:35Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24255,7 +24369,39 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 658
+      "number": 658,
+      "started_at": "2026-12-10T22:34:42Z",
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a2621c-7df7-706f-9bf1-48bc9e0682a9",
+          "ref": "CR-429"
+        }
+      ],
+      "review_requested_at": "2026-12-10T22:39:24Z",
+      "notes": [
+        {
+          "at": "2026-12-10T22:39:24Z",
+          "kind": "review",
+          "text": "CR-429: chord plays, one strum down on the frame's synth, each string's mark lit as it sounds",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:46:31Z",
+          "kind": "note",
+          "text": "Approved: in CR-429 (round 4)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T22:39:24Z",
+          "to": "2026-12-10T23:46:31Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T23:46:35Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05f1d9c3be5f",
@@ -24268,7 +24414,7 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), decisions 1, 2, 4, 6 and 7): `{time}` read (the demo's `{tempo: 3/4}` becomes `{time: 3/4}`), each chord a bar of chords-db's first voicing on a tab staff, strokes from `{x_strum}` (the table of decision 4), the cursor from `tickLookup.findBeat`, the line kept in view; `sound`, `cursor` and `highlight` params. Unit tests of the alphaTex for each row of decision 4's table and of the cursor's steps; the page test in Chrome and WebKit. Skips CMD-621 (decision 8).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a2615b-e20d-703e-bdd8-05ede71d4f61",
         "01a2615b-e20d-703e-bdd8-05ee1781848f"
@@ -24277,7 +24423,7 @@
         "compmd-packs/chord-sheet"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T23:45:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24287,7 +24433,39 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 659
+      "number": 659,
+      "started_at": "2026-12-10T22:39:27Z",
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a26232-a816-70a3-b6ea-a284c572ae0e",
+          "ref": "CR-430"
+        }
+      ],
+      "review_requested_at": "2026-12-10T23:03:36Z",
+      "notes": [
+        {
+          "at": "2026-12-10T23:03:36Z",
+          "kind": "review",
+          "text": "CR-430: chord-sheet plays its chords, the lookup by name in chord-shapes",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:45:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-430 (round 6)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T23:03:36Z",
+          "to": "2026-12-10T23:45:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T23:45:57Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2615b-e20d-703e-bdd8-05f2a14d8359",
@@ -24300,7 +24478,7 @@
       "description": "Part of CMD-650 ([docs/music-playback.md](docs/music-playback.md), decisions 1, 5, 6 and 7): `createWorkerPlayer` replaced with `guitar-player`'s synth, `enableCursor` and `.at-highlight` in the scheme's colours, a play button, the `sound` param (the file's instrument by default), 100 bpm when the file gives no tempo. The page test in Chrome and WebKit: Play plays, the cursor moves, Stop clears, nothing refused, nothing on paper.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a2615b-e20d-703e-bdd8-05ee1781848f"
       ],
@@ -24308,7 +24486,7 @@
         "compmd-packs/guitar-tab"
       ],
       "created_at": "2026-12-10T19:09:01Z",
-      "updated_at": "2026-12-10T19:09:01Z",
+      "updated_at": "2026-12-10T23:19:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24318,7 +24496,39 @@
         }
       ],
       "sprint": "Packs 5: embeds",
-      "number": 660
+      "number": 660,
+      "started_at": "2026-12-10T22:21:55Z",
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a26218-00cf-7522-8836-b6ffa7b1ef07",
+          "ref": "CR-428"
+        }
+      ],
+      "review_requested_at": "2026-12-10T22:34:29Z",
+      "notes": [
+        {
+          "at": "2026-12-10T22:34:29Z",
+          "kind": "review",
+          "text": "CR-428: guitar-tab plays, on alphaTab's player with a synth on the frame's thread",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T23:18:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-428 (round 2)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T22:34:29Z",
+          "to": "2026-12-10T23:18:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T23:19:38Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2618e-116a-7011-95df-b2a7aa2faea4",
@@ -24381,7 +24591,7 @@
       "description": "Decided with the maintainer on 2026-12-10, replacing [embeds](docs/embeds.md) decisions 2 and 6. An embed that waits for a click before it draws isn't what most hosts want.\n\n## Decisions\n- **Permissive (and trusted):** `frame(url, allow)` opens the page as the component asks, with no reader's click, still only for an origin the configuration lists for the pack (`network`), still without `autoplay` (decision 4). The embed packs ask as they draw: no facade where the use is permissive. The host chose this by making the pack permissive and listing the origin: every reader who opens the page is seen by the provider.\n- **Strict:** the host's page shows its own confirmation in the box, naming the page's site; the page opens on the reader's click on the host's button, which no pack can skip or style. The host frames only the use's declared `url` param, the address the author wrote, never one the component gives, so nothing a strict component computes leaves by the click. The host's `origins` can allow a site ahead, as for remote images (spec §15, *Privacy*).\n- Settles CMD-630 (embed-page) as option B, with the host's confirmation for a strict use.\n\n## Do\n1. The design: [embeds](docs/embeds.md) decisions 2, 4, 6, 9, the threat model (T15 to T17 rewritten, the strict use's address), what was checked.\n2. The spec: §7.4 `frame`, §15, with the changelog; the configuration reference if it changes.\n3. `@compmd/sandbox`: the host's page opening a permissive page at once and a strict use's on its confirmation; browser tests in Chrome and WebKit, the old click tests replaced.\n4. `compmd-packs/embed` and the five embed packs: ask at draw; their READMEs, demos and page tests (no request before the confirmation for a strict use; the page at once for a permissive one).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a1f870-9ad9-761a-afe5-57dbe40450cc"
       ],
@@ -24397,7 +24607,7 @@
         "docs/sandbox-protocol.md"
       ],
       "created_at": "2026-12-10T21:54:22Z",
-      "updated_at": "2026-12-10T22:11:09Z",
+      "updated_at": "2026-12-10T22:17:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24422,7 +24632,167 @@
           "kind": "note",
           "text": "Added at the maintainer's ask (2026-12-10): each embed's signature fence says controls, so its box has a diagram's zoom and expand. Expand shows the open player over the window, Escape puts it back, tested in each pack's page tests in Chrome and WebKit. Design decision 12.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T22:11:38Z",
+          "kind": "review",
+          "text": "CR-427: Embeds open as the page draws for a permissive pack, on the reader's confirmation for a strict one, with a diagram's controls",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-10T22:17:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-427 (round 1)",
+          "by": "Hakan Serce"
         }
+      ],
+      "code_reviews": [
+        {
+          "id": "01a26203-13c9-7308-ba0c-dad56c864c10",
+          "ref": "CR-427"
+        }
+      ],
+      "review_requested_at": "2026-12-10T22:11:38Z",
+      "reviews": [
+        {
+          "from": "2026-12-10T22:11:38Z",
+          "to": "2026-12-10T22:17:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-10T22:17:16Z",
+      "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a26242-c844-724b-aa9c-238948fd7db1",
+      "name": "Every music component's play button is optional: a play param, true by default",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "The maintainer's request on 2026-12-10: an author who only wants to show the music, not to play it, turns the play button off. Each music pack's component (`chord`, `chord-sheet`, `guitar-tab`, `music-abc`) takes `play`, a boolean, `true` by default; with `play=false` it draws no button and loads no synth.\n\n## Each pack\n- the param in its signature (`index.comp.md`) and `Params`;\n- the button left out with `play=false`, and whatever only playing needs (guitar-tab: alphaTab's player stays disabled);\n- a unit test that `play=false` draws no button, the README and the demo.\n\nTheir versions are all unreleased (CMD-651), so none moves.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/chord",
+        "compmd-packs/chord-sheet",
+        "compmd-packs/guitar-tab",
+        "compmd-packs/music-abc"
+      ],
+      "created_at": "2026-12-10T23:21:13Z",
+      "updated_at": "2026-12-11T00:28:18Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-10T23:21:13Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 663,
+      "started_at": "2026-12-10T23:21:16Z",
+      "started_by": "claude:310896f7",
+      "code_reviews": [
+        {
+          "id": "01a26245-f59a-7227-af39-a439c322822c",
+          "ref": "CR-432"
+        }
+      ],
+      "review_requested_at": "2026-12-10T23:24:41Z",
+      "notes": [
+        {
+          "at": "2026-12-10T23:24:41Z",
+          "kind": "review",
+          "text": "CR-432: A play param on every music component",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T00:28:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-432 (round 1)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-10T23:24:41Z",
+          "to": "2026-12-11T00:28:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T00:28:18Z",
+      "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a26284-de6a-75cf-8d59-66e45e726026",
+      "name": "chart: drawn with charton, a Rust chart library, with all its chart types",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Asked for by the maintainer (CMD-IN-21): see whether the `chart` pack can draw with [charton](https://github.com/wangjiawen2013/charton), a new Rust chart library with many chart types, in place of Observable Plot, and offer all its chart types.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from charton itself and tried in a page:\n- what charton draws (its chart types against `chart`'s today), how it is written (its grammar), and what it outputs (SVG, a canvas);\n- how a pack runs it: a WebAssembly build, its size against Plot's, and whether it draws offline in a strict frame;\n- its licence, its maturity (a new library: releases, maintainers) and what a change of library does to the documents written for `chart` today (the same params, or a new version of the pack);\n- the gaps, listed up front, and whether the switch is worth it.\n\n## Then\nOnly once the design is approved: the pack drawn with charton, each chart type in the demo, tests in Chrome and WebKit, print, and a new version of the pack.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/chart/",
+        "docs/"
+      ],
+      "created_at": "2026-12-11T00:33:24Z",
+      "updated_at": "2026-12-11T00:33:24Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-11T00:33:24Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 664,
+      "from": [
+        "IN-21"
+      ]
+    },
+    {
+      "id": "01a26284-de6a-75cf-8d59-66e5e26501ee",
+      "name": "A lini pack: lini diagrams in a document",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Asked for by the maintainer (CMD-IN-20): lini diagrams, as [mdbook-lini](https://crates.io/crates/mdbook-lini) draws them, in a pack of their own, as `mermaid` and `graphviz` draw theirs. What makes lini a good fit: it is written in Rust, it is small, it has fence renderers already, and it has a tree-sitter grammar.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from the crate itself and tried in a page:\n- the language and what it draws, against `mermaid`'s and `graphviz`'s diagrams;\n- how a pack runs it: a WebAssembly build of the renderer, its size, drawing offline in a strict frame, and the colours from the page's scheme;\n- its tree-sitter grammar: whether the editors' grammars (`grammars/compmd-grammars`) can highlight a ```lini fence with it;\n- its licence and maturity (a new crate), and the gaps, listed up front.\n\n## Then\nOnly once the design is approved: the pack, its demo, tests in Chrome and WebKit, print, and its release with the open pack release task.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/",
+        "docs/"
+      ],
+      "created_at": "2026-12-11T00:33:24Z",
+      "updated_at": "2026-12-11T00:33:24Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-11T00:33:24Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 665,
+      "from": [
+        "IN-20"
       ]
     }
   ]
