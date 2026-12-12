@@ -40,7 +40,7 @@ every package and crate, checked by the release workflow (decision 2); each pack
     A host loads a pack of its major and a minor it implements; one of a later minor with a warning naming the version
     it needs; none of another major, with an error. `create-pack` writes it, `release-packs` checks it, the pack
     index shows it. A spec change for 1.0, with its changelog entry and conformance cases.
-13. **What 1.0 promises** is written in a design of its own, `docs/compatibility.md`: what 1.x keeps for documents, packs and
+13. **What 1.0 promises** is written in a design of its own, [what 1.0 promises](compatibility.md): what 1.x keeps for documents, packs and
     hosts, the stable surface (8), a pack's spec version (12), and support:
     - the latest release is the supported one, best effort, with no backports and no support period;
     - what a major version will remove is deprecated in a minor first (`@deprecated`, `#[deprecated]`, a warning in

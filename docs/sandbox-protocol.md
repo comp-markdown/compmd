@@ -238,6 +238,8 @@ sequenceDiagram
 
 The sandbox's version travels in `hello` and `ready`, beside `@compmd/render`'s. A host may serve the frame documents from an older deploy than its page: a frame with another version gets nothing, and its parent removes it and reports it with the reason `version`.
 
+**After 1.0.0, a new version is a new major version of the packages** (decided 2026-12-12, [Release 1.0.0](release-1.0.md), decision 9), since a host's page and the frames it serves of another version don't work together: `@compmd/sandbox` and the packages released with it go to the next major version with it. The one exception is a version whose frames and parents also accept the version before it, so a page and frames one version apart still work; it may come in a minor version. Adding a message an end may ignore, as versions 7's later changes did, needs no new version at all.
+
 - **Version 2** added `highlight` and `highlighted` and the level's `timeout`: the frames ask the host's page for their code blocks' tokens and load no highlighter ([the host's code highlighter](host-highlighter.md)). A host's page and the frames it serves upgrade together.
 - **Version 8** (2026-12-11, CMD-669) sends `open`, `expand` and `frame` as window messages with a key `hello` gives ([the asks](#the-asks)): a frame of version 7 sends them on the port, where a parent of version 8 drops them.
 - **Version 7, later still** (2026-12-10, CMD-332) adds `frame` without a new version: a frame that doesn't know it never sends it. The same task made H act on `open` and `expand` only on a reader's click in the asking frame, as spec §7.4 says, where it acted on a click anywhere on its page before.
