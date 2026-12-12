@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 687,
+    "next_number": 694,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21701,14 +21701,14 @@
       "description": "A retrospective with the maintainer, held before the sprint closes (`/atm-close-sprint`), once its releases are out.\n\n## To bring\n\nA short list drawn from the sprint's tasks, notes and reviews, each with what happened and what it cost:\n\n- **The release order.** The pack tags were moved and the packs' release started before CompMD 0.20.0, though the packs were built and tested against it; RELEASING.md now says a pack that needs unreleased CompMD code waits for CompMD's release (CMD-651, CMD-670).\n- **Tests that failed only on a busy machine.** Mermaid's zoom test and Chrome's ratio flicker (CMD-679), the site check's `networkidle` timeout with no page named (CMD-680), and the word cloud's dark-scheme test, which failed the first `v0.20.0` release run (CMD-681), its cause in the sandbox (CMD-682).\n- **A failure found only at the release.** The release run is the first run of `cargo make ci` that the word cloud's test failed on: what would have caught it earlier.\n- **Reproducing under load.** A load generator was run on the shared machine without asking; such runs now go in a container with its cores capped, agreed beforehand (CMD-683).\n- **What worked.** The unit and integration split and its run times (CMD-674), measuring before fixing, the releases' checklists.\n- **Tooling gaps met on the way.** For example, `atm vcs commit` refusing a submodule, `gh run list --commit` needing the full SHA.\n\n## In the session\n\nFor each point: what was learned, what changes (a rule in AGENTS.md or RELEASING.md, a design, a tool, a task), and who does it. Nothing changes without the maintainer's word.\n\n## Done when\n\nThe agreed changes are written where they belong, or are tasks of their own, and the sprint can be closed.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a25838-4298-7356-bc09-49015da61c3c",
         "01a262a5-59e6-7702-9b1d-15ce9ed9e028"
       ],
       "files": [],
       "created_at": "2026-12-11T23:11:01Z",
-      "updated_at": "2026-12-11T23:11:01Z",
+      "updated_at": "2026-12-12T08:49:55Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21719,7 +21719,37 @@
       ],
       "sprint": "Packs 5: embeds",
       "with": "user",
-      "number": 684
+      "number": 684,
+      "notes": [
+        {
+          "at": "2026-12-12T08:46:15Z",
+          "kind": "note",
+          "text": "Held with the maintainer, who agreed with every proposal. Tasks in Packs 6: CMD-687 (release-packs checks CompMD first), CMD-688 (Playwright rule), CMD-689 (AGENTS.md: CI failures, shared machine), CMD-690 (RELEASING.md lines), CMD-691 (nextest pin), CMD-692 (index push over SSH), CMD-693 (atm and submodules). Already tasks: CMD-683, CMD-686.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T08:49:55Z",
+          "kind": "answer",
+          "text": "The retrospective is held and its tasks are in Packs 6 (CMD-687 to CMD-693): mark it done? → Reviewed as a document: the retrospective written in docs/retrospectives/packs-5.md.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-12T08:49:17Z",
+          "to": "2026-12-12T08:49:55Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-12T08:35:44Z",
+          "to": "2026-12-12T08:49:17Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-12T08:49:55Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a26947-7d17-711b-9999-c7aa43482349",
@@ -21818,6 +21848,217 @@
       ],
       "sprint": "Packs 5: embeds",
       "number": 686
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf0807d665d3",
+      "name": "release-packs refuses while CompMD has unreleased commits, unless told to go on",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684): the packs' release was started before CompMD 0.20.0, though the packs were built and tested against it. RELEASING.md says a pack that needs unreleased CompMD code waits for CompMD's release, but nothing checks it.\n\n## Change\n\n`cargo make release-packs` (`tools/packs/release-packs.ts`) reads what `cargo make release-status` reads for CompMD: when CompMD (the npm packages and the crates) has commits since its last tag, it stops before tagging anything, naming them and saying that CompMD's release comes first when a pack needs that code (RELEASING.md, *The packs*). A flag (`--without-compmd`) goes on anyway, for packs that don't need it. `--dry-run` says the same.\n\n## Docs\n\nRELEASING.md, *The packs*: the check and the flag.\n\n## Tests\n\nUnit tests of the decision: no CompMD commits since its tag, some, some with the flag.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "tools/packs/release-packs.ts",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 687
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf09ab75fc36",
+      "name": "Playwright guide: a test waits for the state it checks and reads what it compares in one evaluate",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "testing",
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684): three browser tests failed only on a busy machine (CMD-679, CMD-680, CMD-681). Each waited for one sign, then read other state separately, and on a loaded runner the state changed in between.\n\n## Change\n\nA rule in `docs/code/playwright.md`, with the word cloud's test (CMD-681) as its example: a test polls for the final state it asserts, not for a sign that it is coming, and reads every value it compares in one `evaluate`, so they are of one moment. A failure that only load shows is reproduced in the CPU-capped container (CMD-683), agreed with the maintainer beforehand, never on the shared machine.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/code/playwright.md"
+      ],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 688
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf0a29e88b86",
+      "name": "AGENTS.md: a CI failure that doesn't come back still gets a task, and nothing heavy runs on the shared machine without the maintainer's go",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684), two lines in `AGENTS.md`, *How to work*:\n\n- **A CI failure is a bug when it first shows**, even one that doesn't happen again: it gets a task before the work moves on, with the diagnostics added when its cause isn't known (as CMD-680 did). A flaky test blocks a release: the word cloud's test failed the first `v0.20.0` run (CMD-681).\n- **The machine is shared:** nothing heavy runs on it (load, stress runs, long parallel jobs) without the maintainer's go; load runs in the CPU-capped container (CMD-683).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "AGENTS.md"
+      ],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 689
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf0b6123a7e1",
+      "name": "RELEASING.md: npm view runs from outside the repository, and the extension's stores take minutes to list a version",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "release",
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684), two lines in `RELEASING.md`:\n\n- Where a release checks each package's `dist-tags`: `npm view` refuses to run in the repository (its root's `devEngines` names pnpm), so it runs from a folder outside it.\n- *The VS Code extension*, step 3: Open VSX listed 0.1.4 about 3 minutes after publishing, the Marketplace about 7; a version not listed at once hasn't failed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 690
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf0ca3b5f759",
+      "name": "CI installs cargo-nextest without the install action's fallback",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "ci",
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684): every CI and release job warns that the install action doesn't know cargo-nextest 0.9.152 (`tools/versions.yml`) and falls back to `cargo-binstall`.\n\n## Change\n\nFind which nextest versions the pinned install action knows, and either pin a nextest version it knows, or update the action's pin to a release that knows 0.9.152 (`.github/actions/setup/action.yml`), keeping `tools/linux-ci/Dockerfile` on the same version. Say which and why in the commit.\n\n## Checks\n\nCI's jobs without the warning.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "tools/versions.yml",
+        ".github/actions/setup/action.yml",
+        "tools/linux-ci/Dockerfile"
+      ],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 691
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf0d356b61bd",
+      "name": "The pack index submodule pushes over SSH, as the repository does",
+      "type": "infra",
+      "priority": "P3",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684): `compmd-index`'s remote is `https://github.com/comp-markdown/index.git`, which has no credentials on the maintainer's machine, so its push went to the SSH address by hand.\n\nWith the maintainer, who makes the change since it is their git config: the submodule's push address set to `git@github.com:comp-markdown/index.git` (fetching may stay HTTPS), and whether `.gitmodules` should name the SSH address for the other submodules too, or only the local config. Note in the README's submodule lines what was decided.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        ".gitmodules",
+        "README.md"
+      ],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "with": "user",
+      "number": 692
+    },
+    {
+      "id": "01a2696e-4acd-7350-bbd4-cf0e88e367c4",
+      "name": "Tell atm that its commit refuses a submodule's move",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From the Packs 5 retrospective (CMD-684): `atm vcs commit` refuses `compmd-index` (\"is a directory: name the files in it\"), so a commit moving a submodule (the pack index's listing, CMD-651's `4652bc38`) is made with git and isn't recorded on its task.\n\nThe maintainer adds an item to atm's inbox (adding inbox items is theirs): `atm vcs commit` taking a submodule's path as the gitlink it is, committing the move and recording it on the task.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:46:05Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:46:05Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "with": "user",
+      "number": 693
     }
   ]
 }
