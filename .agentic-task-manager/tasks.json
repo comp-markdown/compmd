@@ -1127,10 +1127,11 @@
       },
       {
         "id": "Release 1.0.0",
-        "state": "planned",
+        "state": "active",
         "goal": "Release version 1.0.0 of the spec and of the packages",
         "release": "1.0.0",
-        "due": "2026-12-14"
+        "due": "2026-12-14",
+        "start": "2026-12-12T08:56:00Z"
       }
     ],
     "archived": 393,
