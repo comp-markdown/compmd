@@ -18672,15 +18672,15 @@
       "description": "Plan the release of version 1.0.0 of the spec and of the packages, with the maintainer.\n\n## What the plan settles\n- **The spec:** what is left between the current draft and 1.0.0 (open points, gaps, the changelog's Unreleased entries), and how the revision is cut (`cargo make spec-revision`, [releases](docs/releases.md)).\n- **The packages:** which npm packages and crates go to 1.0.0, what their public APIs keep stable from then on, and what breaking changes go in before.\n- **The packs:** whether CompMD's own packs follow, and at which versions.\n- **What 1.0.0 promises:** compatibility from then on, for documents, packs and hosts.\n- **The checks before it goes out:** conformance, the guides, the website, the editors.\n\n## How\nA plan document in `docs/`, decisions first, new terms defined concretely, each step detailed, ending with a task list with checklists. Open points are settled with the maintainer in conversation first. The sprint's tasks are created only once the plan is agreed.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/"
       ],
       "created_at": "2026-12-08T00:12:17Z",
-      "updated_at": "2026-12-08T00:12:17Z",
+      "updated_at": "2026-12-12T08:56:29Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -18689,7 +18689,9 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 638
+      "number": 638,
+      "started_at": "2026-12-12T08:56:29Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a253c1-7841-7793-8403-457c86ec8788",
