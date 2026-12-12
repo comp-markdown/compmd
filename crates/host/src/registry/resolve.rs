@@ -73,9 +73,10 @@ pub fn resolve(
                 } => client.map_or_else(offline, |client| {
                     client.tarball(&registry, &version, max_bytes)
                 }),
-                Step::Keep { release, files, .. } => {
-                    if let Err(error) = cache.keep(&release, files) {
-                        unkept.push(not_kept(release.pack, &error));
+                Step::Keep { verified, .. } => {
+                    let pack = verified.release().pack.clone();
+                    if let Err(error) = cache.keep(verified) {
+                        unkept.push(not_kept(pack, &error));
                     }
                     Answer::Done
                 }

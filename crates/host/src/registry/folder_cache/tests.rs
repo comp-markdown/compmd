@@ -46,6 +46,19 @@ fn release(integrity: &str) -> KeptRelease {
     }
 }
 
+/// `files` as `@kit/mermaid@1.2.0`, read from its tarball after the integrity check, as a resolution keeps one.
+fn verified(files: &[(&str, &[u8])]) -> VerifiedRelease {
+    let files = files
+        .iter()
+        .map(|(path, bytes)| ((*path).to_owned(), bytes.to_vec()))
+        .collect();
+    let bytes = crate::registry::tarball(&files);
+    let integrity = crate::registry::integrity::integrity_of(&bytes);
+    VerifiedRelease::from_tarball(release(&integrity), &bytes, 1 << 20, 1 << 20)
+        .expect("a tarball")
+        .expect("it matches its integrity")
+}
+
 #[test]
 fn versions_are_kept_by_registry_fresh_for_their_max_age() {
     let temp = Temp::new();
@@ -107,15 +120,15 @@ fn a_scopes_packs_are_those_whose_versions_at_the_registry_are_kept() {
 fn a_release_is_given_back_only_with_the_integrity_it_was_kept_with() {
     let temp = Temp::new();
     let cache = FolderCache::new(&temp.0);
+    let mermaid = verified(&[("index.comp.md", b"# Mermaid"), ("logo.png", &[0x89, 0xff])]);
+    let kept = mermaid.release().clone();
     let files = Files {
         text: BTreeMap::from([("index.comp.md".to_owned(), "# Mermaid".to_owned())]),
         binary: BTreeMap::from([("logo.png".to_owned(), vec![0x89, 0xff])]),
     };
-    assert_eq!(cache.kept(&release("sha512-abc")), None);
-    cache
-        .keep(&release("sha512-abc"), files.clone())
-        .expect("kept");
-    assert_eq!(cache.kept(&release("sha512-abc")), Some(files));
+    assert_eq!(cache.kept(&kept), None);
+    cache.keep(mermaid).expect("kept");
+    assert_eq!(cache.kept(&kept), Some(files));
     assert_eq!(
         cache.kept(&release("sha512-other")),
         None,
@@ -126,18 +139,13 @@ fn a_release_is_given_back_only_with_the_integrity_it_was_kept_with() {
 #[test]
 fn what_a_store_cant_keep_is_an_error() {
     let temp = Temp::new();
+    fs::write(&temp.0, "a file, not a folder").expect("written");
     let cache = FolderCache::new(&temp.0);
-    let unsafe_path = Files {
-        text: BTreeMap::from([("../outside.js".to_owned(), String::new())]),
-        binary: BTreeMap::new(),
-    };
     assert!(
         cache
-            .keep(&release("not an integrity"), Files::default())
+            .keep(verified(&[("index.comp.md", b"# Mermaid")]))
             .is_err()
     );
-    assert!(cache.keep(&release("sha512-abc"), unsafe_path).is_err());
-    fs::write(&temp.0, "a file, not a folder").expect("written");
     assert!(
         cache
             .keep_versions(NPM, &pack("@kit/mermaid"), Vec::new(), 0)

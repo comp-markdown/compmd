@@ -48,6 +48,7 @@ mod resolved;
 mod search;
 mod step;
 mod tar;
+mod verified_release;
 
 #[cfg(feature = "client")]
 pub use client::{Client, Metadata};
@@ -66,3 +67,4 @@ pub use resolve::resolve;
 pub use resolved::{FrameFile, Problem, Release, ResolvedPacks};
 pub use search::{PACK_KEYWORD, search_path, searched};
 pub use step::{Answer, Files, KeptRelease, KeptVersions, MissingPack, Step, StepId};
+pub use verified_release::VerifiedRelease;

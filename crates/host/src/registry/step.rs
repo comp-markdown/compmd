@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::metadata::VersionInfo;
 use super::resolved::Release;
 use super::tar::split;
+use super::verified_release::VerifiedRelease;
 
 /// A step, by the number the resolution gave it: the host answers it with the same number.
 pub type StepId = u64;
@@ -88,8 +89,9 @@ pub struct KeptVersions {
     pub fresh: bool,
 }
 
-/// What the resolution needs the host to do.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// What the resolution needs the host to do. Written as JSON for a host in JavaScript, never read back: a
+/// [`Step::Keep`]'s release is one only the tarball check makes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -159,14 +161,13 @@ pub enum Step {
         /// The most bytes it may have.
         max_bytes: u64,
     },
-    /// Keep `release`'s checked `files` in the cache: [`Answer::Done`].
+    /// Keep a release whose tarball matched its integrity in the cache, as its `release` and `files`: [`Answer::Done`].
     Keep {
         /// The step's number.
         id: StepId,
-        /// The release.
-        release: KeptRelease,
-        /// Its files.
-        files: Files,
+        /// The release and its files.
+        #[serde(flatten)]
+        verified: VerifiedRelease,
     },
 }
 

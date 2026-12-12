@@ -13,12 +13,12 @@ use compmd_pack::{PackName, newest_matching};
 use semver::Version;
 
 use super::file_types::file_type_of;
-use super::integrity::{integrity_of, is_checked};
+use super::integrity::is_checked;
 use super::metadata::VersionInfo;
 use super::options::Options;
 use super::resolved::{FrameFile, Problem, Release, ResolvedPacks};
 use super::step::{Answer, Files, KeptRelease, KeptVersions, MissingPack, Step, StepId};
-use super::tar::{gunzip, untar};
+use super::verified_release::VerifiedRelease;
 
 /// A megabyte, as the size cap's messages count them.
 const MB: f64 = 1_000_000.0;
@@ -506,38 +506,34 @@ impl Resolution {
             Answer::Failed { message } => Err(message),
             _ => return,
         };
-        if let Ok(Some(files)) = &checked {
-            let (release, files) = (fetch.release.clone(), files.clone());
-            self.queue(AnswerTarget::Nothing, |id| Step::Keep {
-                id,
-                release,
-                files,
-            });
+        if let Ok(Some(verified)) = &checked {
+            let verified = verified.clone();
+            self.queue(AnswerTarget::Nothing, |id| Step::Keep { id, verified });
         }
-        self.fetched(key, checked);
+        let files = checked.map(|verified| verified.map(|verified| verified.into_parts().1));
+        self.fetched(key, files);
     }
 
-    /// `bytes`, `fetch`'s tarball, taken in (audit A9): refused past the size cap, hashed, gunzipped up to the cap,
-    /// and read as a tar whose files may take no more than the unpacked size the registry declares. `None` when it
-    /// doesn't match its integrity.
-    fn intake(&self, fetch: &Fetch, bytes: &[u8]) -> Result<Option<Files>, String> {
+    /// `bytes`, `fetch`'s tarball, taken in (audit A9): refused past the size cap, then checked against its integrity,
+    /// gunzipped up to the cap, and read as a tar whose files may take no more than the unpacked size the registry
+    /// declares ([`VerifiedRelease::from_tarball`]). `None` when it doesn't match its integrity.
+    fn intake(&self, fetch: &Fetch, bytes: &[u8]) -> Result<Option<VerifiedRelease>, String> {
         let max = self.options.max_pack_size;
         let cap = usize::try_from(max).unwrap_or(usize::MAX);
         if bytes.len() > cap {
             return Err(format!("{} is larger than {max} bytes", fetch.info.tarball));
         }
-        if integrity_of(bytes) != fetch.release.integrity {
-            return Ok(None);
-        }
         let declared = fetch.info.unpacked_size.map_or(max, |size| size.min(max));
-        let files = untar(
-            &gunzip(bytes, cap)?,
+        VerifiedRelease::from_tarball(
+            fetch.release.clone(),
+            bytes,
+            cap,
             usize::try_from(declared).unwrap_or(cap),
-        )?;
-        Ok(Some(Files::from(files)))
+        )
     }
 
-    /// A release got: each import waiting for it resolves to it, or to a broken release, or to the problem.
+    /// A release got, its files checked now or when the cache kept them: each import waiting for it resolves to it, or
+    /// to a broken release, or to the problem.
     fn fetched(&mut self, key: &str, checked: Result<Option<Files>, String>) {
         let Some(fetch) = self.fetching.remove(key) else {
             return;

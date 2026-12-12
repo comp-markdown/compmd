@@ -175,7 +175,8 @@ impl Host {
                     message: format!("{url} answered 404"),
                 })
             }
-            Step::Keep { release, .. } => {
+            Step::Keep { verified, .. } => {
+                let release = verified.release();
                 self.log
                     .push(format!("keep {}@{}", release.pack, release.version));
                 Answer::Done

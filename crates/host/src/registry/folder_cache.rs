@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use super::metadata::VersionInfo;
 use super::step::{Files, KeptRelease, KeptVersions};
+use super::verified_release::VerifiedRelease;
 use crate::folder_store::FolderStore;
 use crate::store::Store;
 
@@ -143,12 +144,13 @@ impl FolderCache {
             .flatten()
     }
 
-    /// Keeps `release`'s checked `files`: [`super::Step::Keep`].
+    /// Keeps a release whose tarball matched its integrity: [`super::Step::Keep`].
     ///
     /// # Errors
     ///
-    /// An I/O error, or a release whose integrity or paths aren't ones a store keeps.
-    pub fn keep(&self, release: &KeptRelease, files: Files) -> io::Result<()> {
+    /// An I/O error, or a file whose path a store doesn't keep.
+    pub fn keep(&self, verified: VerifiedRelease) -> io::Result<()> {
+        let (release, files) = verified.into_parts();
         let invalid =
             |error: compmd_pack::InvalidInput| io::Error::new(io::ErrorKind::InvalidInput, error);
         let integrity: Integrity = release.integrity.parse().map_err(invalid)?;

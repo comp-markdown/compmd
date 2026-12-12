@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use semver::Version;
 
+use super::keeping::replace;
 use super::*;
 
 /// A folder of its own under the system's temporary folder, removed when dropped.

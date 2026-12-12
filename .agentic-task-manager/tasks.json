@@ -5472,7 +5472,7 @@
       "description": "The verifying part of audit S20 and A9, split from CMD-295, which writes a stored release whole.\n\nNothing in Rust checks an integrity: `FolderStore::keep`'s contract (\"its files already checked\") is a comment (`crates/host/src/folder_store.rs`), and `HostPacks` reports stored releases as intact.\n\nIt waits on H1 in [the hosting design](docs/hosting.md): a registry client in Rust, still a proposal. Settle H1 first, then write the decision into the design.\n\n## Change\n`keep` takes a `VerifiedRelease` that only the tarball checker builds (gunzip, the tar reader and the sha512 check in `compmd-host`). The hashing and gzip crates (`sha2`, `flate2`) are new dependencies, checked against `deny.toml`.\n\n## Tests\nA release whose files don't match its integrity isn't kept; one that matches is.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1f7b7-53d9-7730-bb1c-8cf1503ca5c4"
       ],
@@ -5481,7 +5481,7 @@
         "crates/host/src/packs.rs"
       ],
       "created_at": "2026-11-24T14:20:38Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:17:50Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:310896f7",
       "related": [
@@ -5494,7 +5494,9 @@
           "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-12T11:17:50Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a20ef2-635a-746c-b513-73d8c2567029",
@@ -22190,13 +22192,13 @@
       "description": "From the Packs 5 retrospective (CMD-684), two lines in `AGENTS.md`, *How to work*:\n\n- **A CI failure is a bug when it first shows**, even one that doesn't happen again: it gets a task before the work moves on, with the diagnostics added when its cause isn't known (as CMD-680 did). A flaky test blocks a release: the word cloud's test failed the first `v0.20.0` run (CMD-681).\n- **The machine is shared:** nothing heavy runs on it (load, stress runs, long parallel jobs) without the maintainer's go; load runs in the CPU-capped container (CMD-683).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T11:16:16Z",
+      "updated_at": "2026-12-12T11:16:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22213,7 +22215,24 @@
       "sprint": "Release 1.0.0",
       "number": 689,
       "started_at": "2026-12-12T11:16:16Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "f0cef0d230a736984e8262e277f9d7a1c5617726",
+      "code_reviews": [
+        {
+          "id": "01a269f7-faf4-713d-b9c4-68a497ed23e6",
+          "ref": "CR-465"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:16:29Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:16:29Z",
+          "kind": "review",
+          "text": "CR-465: AGENTS.md: CI failures get a task, nothing heavy on the shared machine",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0b6123a7e1",
@@ -22495,14 +22514,14 @@
       "description": "Step 4 of [Release 1.0.0](docs/release-1.0.md#steps), decision 4, as spec §13.2 asks.\n\n## Change\n- The conformance runner reports the diagnostic codes, the spec's sections and the spec's examples that no case covers, and fails while any is missing (W133, the renderer's, tested there, is named as such, not missing).\n- Every example in the spec becomes a case (6 are today).\n\nThe largest step: it runs beside the others, and step 10 checks its report is clean.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "conformance/",
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T11:18:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22512,7 +22531,15 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 697
+      "number": 697,
+      "started_at": "2026-12-12T11:16:29Z",
+      "started_by": "claude:310896f7",
+      "waiting_on": "user",
+      "questions": [
+        "How does a case say which spec section it covers? case.json holds only requires, and nothing maps the 337 cases to the 68 sections. Recommended: (a) case.json gains \"sections\": [\"4.1\"], documented in §13.2 (a spec change, needing your go), filled in for every case. Or (b) a table in conformance/README.md from each area folder to its sections (no spec change, coarse), or (c) sections left out of the report.",
+        "Which spec blocks are its examples? Recommended: the 25 md blocks (4 are cases today), each a case examples/spec-SECTION-SLUG whose input.comp.md is the block text, matched by text so an edited example fails until its case follows. A fragment gets what it needs in other files of its case. The 12 yaml, 2 json, ts, js and abnf blocks are not examples. Or should the yaml frontmatter snippets be cases too?"
+      ],
+      "blocked_at": "2026-12-12T11:18:01Z"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ef6192bb1f",
