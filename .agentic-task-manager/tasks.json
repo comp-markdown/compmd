@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 685,
+    "next_number": 686,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -20504,7 +20504,7 @@
       "description": "Release the VS Code extension 0.1.4 with the language server of CompMD 0.20.0 (CMD-670). 0.1.4 was never published, so it skips 0.19.0's language server: 0.20.0's version commit sets `compmdLsp` to 0.20.0 in `editors/vscode/package.json` and keeps the extension's version at 0.1.4. The steps are in [RELEASING.md](RELEASING.md#the-vs-code-extension) and [the extension's README](editors/vscode/README.md#publishing).\n\n- [ ] The GitHub release `v0.20.0` has the language server's binaries.\n- [ ] The tag `vscode-v0.1.4` pushed (the maintainer's go); `release-vscode.yml` builds the six packages.\n- [ ] Its environments `vscode-marketplace` and `open-vsx` approved (the maintainer).\n- [ ] The Marketplace and Open VSX list 0.1.4.\n\nDone once both list it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a259ec-d528-70c8-8682-053992fa049e",
         "01a263d1-6a92-7723-85f5-ca76d331b614"
@@ -20513,7 +20513,7 @@
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-11T01:08:53Z",
-      "updated_at": "2026-12-11T23:40:19Z",
+      "updated_at": "2026-12-11T23:42:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -20534,15 +20534,35 @@
         }
       ],
       "review_requested_at": "2026-12-11T23:40:19Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-11T23:40:19Z",
           "kind": "review",
           "text": "CR-454: The VS Code extension 0.1.4 on the Marketplace and Open VSX",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-11T23:42:19Z",
+          "kind": "note",
+          "text": "Approved: in CR-454 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-11T23:42:25Z",
+          "kind": "outcome",
+          "text": "CR-454 approved. The extension 0.1.4, with CompMD 0.20.0’s language server, on the Marketplace and Open VSX.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-11T23:40:19Z",
+          "to": "2026-12-11T23:42:19Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-11T23:42:25Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a262a8-3309-739e-ae70-63c8ce196c49",
@@ -21700,6 +21720,37 @@
       "sprint": "Packs 5: embeds",
       "with": "user",
       "number": 684
+    },
+    {
+      "id": "01a26947-7d17-711b-9999-c7aa43482349",
+      "name": "The music post's chord sheets mark their bars, so the play button holds each chord as long as the song does",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "blog"
+      ],
+      "description": "In `website/blog/posts/compmd-for-music.comp.md`, the play button of the *Songs with chords* sheets played each chord as one bar, as `chord-sheet` does for a song without bar lines, so the songs sounded wrong. Amazing Grace also wrote `{tempo: 3/4}` for its metre.\n\n## Change\n\n`|` bar lines in Amazing Grace (3/4, a pickup and 16 bars), Silent Night (6/8, 12 bars, in its section and in the songbook exercise) and Oh! Susanna (4/4, a pickup, 8 bars of verse and 8 of chorus), each from a public-domain score's bars (Wikibooks' songbooks), and `{time: …}` for each. One sentence in the post says what `|` does.\n\n## Checks\n\nThe pack's own reader (`barsOf`) gives each song's bars as its score has them. The site builds and its check passes.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/blog/posts/compmd-for-music.comp.md"
+      ],
+      "created_at": "2026-12-12T08:03:42Z",
+      "updated_at": "2026-12-12T08:03:44Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-12T08:03:42Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 685,
+      "started_at": "2026-12-12T08:03:44Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }

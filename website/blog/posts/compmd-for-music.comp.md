@@ -25,11 +25,11 @@ md:
       names: [chord-sheet]
 ---
 
-```chordpro {alt="Amazing Grace, its first verse in G, with its chords"}
+```chordpro {play=false alt="Amazing Grace, its first verse in G, with its chords"}
 {title: Amazing Grace}
 {subtitle: John Newton, 1779}
 {key: G}
-{tempo: 3/4}
+{time: 3/4}
 {x_strum: >D - D U D U}
 
 A[G]mazing [G7]grace, how [C]sweet the [G]sound
@@ -39,9 +39,8 @@ Was [Em]blind, but [D]now I [G]see.
 ```
 ````
 
-`{x_strum: …}` draws the strumming pattern as arrows. The menu over the sheet chooses the chords to play: with a capo,
-or the easy ones. Silent Night in B♭ needs barre chords; choose *Easy*, and it is the capo on the first fret, with A,
-D and E7. The song sounds the same:
+Well, just showing the music is good, but it is better if you can actually hear it, right? You can do that as well,
+for the chords. Try the following two:
 
 ````compmd {render=both}
 ---
@@ -55,13 +54,15 @@ md:
 {title: Silent Night}
 {subtitle: Joseph Mohr and Franz Xaver Gruber, 1818}
 {key: Bb}
+{time: 6/8}
+{tempo: 50}
 
-[Bb]Silent night, holy night,
-[F7]All is calm, [Bb]all is bright
-[Eb]Round yon virgin [Bb]mother and child,
-[Eb]Holy infant so [Bb]tender and mild,
-[F7]Sleep in heavenly [Bb]peace,
-[Bb]Sleep in [F7]heavenly [Bb]peace.
+| [Bb]Silent night, | holy night, |
+| [F7]All is calm, | [Bb]all is bright |
+| [Eb]Round yon virgin | [Bb]mother and child, |
+| [Eb]Holy infant so | [Bb]tender and mild, |
+| [F7]Sleep in heavenly | [Bb]peace, |
+| [Bb]Sleep in [F7]heavenly | [Bb]peace. |
 ```
 ````
 
@@ -80,15 +81,16 @@ md:
 {title: Oh! Susanna}
 {artist: Stephen Foster, 1848}
 {key: C}
+{tempo: 200}
 
 {start_of_verse}
-I [C]come from Alabama with my [G7]banjo on my knee,
-I'm [C]going to Louisi[G7]ana, my true love for to [C]see.
+I | [C]come from Ala|bama with my | [G7]banjo on my | knee, I'm
+| [C]going to Louisi|[G7]ana, my | true love for to | [C]see. |
 {end_of_verse}
 
 {start_of_chorus}
-[F]Oh! Su[C]sanna, oh [G7]don't you cry for me,
-For I [C]come from Alabama with my [G7]banjo on my [C]knee.
+| [F]Oh! Su|[C]sanna, oh | [G7]don't you cry for | me, for I
+| [C]come from Ala|bama with my | [G7]banjo on my | [C]knee. |
 {end_of_chorus}
 
 {chorus}
@@ -274,13 +276,15 @@ md:
 ```chordpro {alt="Silent Night, in B flat, with its chords"}
 {title: Silent Night}
 {key: Bb}
+{time: 6/8}
+{tempo: 50}
 
-[Bb]Silent night, holy night,
-[F7]All is calm, [Bb]all is bright
-[Eb]Round yon virgin [Bb]mother and child,
-[Eb]Holy infant so [Bb]tender and mild,
-[F7]Sleep in heavenly [Bb]peace,
-[Bb]Sleep in [F7]heavenly [Bb]peace.
+| [Bb]Silent night, | holy night, |
+| [F7]All is calm, | [Bb]all is bright |
+| [Eb]Round yon virgin | [Bb]mother and child, |
+| [Eb]Holy infant so | [Bb]tender and mild, |
+| [F7]Sleep in heavenly | [Bb]peace, |
+| [Bb]Sleep in [F7]heavenly | [Bb]peace. |
 ```
 ````
 
