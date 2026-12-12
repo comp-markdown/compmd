@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 686,
+    "next_number": 687,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21732,13 +21732,13 @@
       "description": "In `website/blog/posts/compmd-for-music.comp.md`, the play button of the *Songs with chords* sheets played each chord as one bar, as `chord-sheet` does for a song without bar lines, so the songs sounded wrong. Amazing Grace also wrote `{tempo: 3/4}` for its metre.\n\n## Change\n\n`|` bar lines in Amazing Grace (3/4, a pickup and 16 bars), Silent Night (6/8, 12 bars, in its section and in the songbook exercise) and Oh! Susanna (4/4, a pickup, 8 bars of verse and 8 of chorus), each from a public-domain score's bars (Wikibooks' songbooks), and `{time: …}` for each. One sentence in the post says what `|` does.\n\n## Checks\n\nThe pack's own reader (`barsOf`) gives each song's bars as its score has them. The site builds and its check passes.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/blog/posts/compmd-for-music.comp.md"
       ],
       "created_at": "2026-12-12T08:03:42Z",
-      "updated_at": "2026-12-12T08:03:44Z",
+      "updated_at": "2026-12-12T08:23:27Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21750,7 +21750,74 @@
       "sprint": "Packs 5: embeds",
       "number": 685,
       "started_at": "2026-12-12T08:03:44Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "9a449b08f75de375f5c49035b02bc71122ce0340",
+      "code_reviews": [
+        {
+          "id": "01a26957-4324-71db-ba36-e250ee7ec2b4",
+          "ref": "CR-455"
+        }
+      ],
+      "review_requested_at": "2026-12-12T08:20:56Z",
+      "notes": [
+        {
+          "at": "2026-12-12T08:20:56Z",
+          "kind": "review",
+          "text": "CR-455: The music post's chord sheets: bar lines and tempos for Silent Night and Oh! Susanna, Amazing Grace not played",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T08:23:20Z",
+          "kind": "note",
+          "text": "Approved: in CR-455 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-12T08:23:27Z",
+          "kind": "outcome",
+          "text": "CR-455 approved. Silent Night and Oh! Susanna play in their bars at the maintainer’s tempos, Amazing Grace is not played.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T08:20:56Z",
+          "to": "2026-12-12T08:23:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-12T08:23:27Z",
+      "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a2695a-913c-72f3-be8f-560a42516a98",
+      "name": "The site build gets the library packs the music packs need, so the music post's components draw instead of their fallbacks",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "blog",
+        "packs"
+      ],
+      "description": "`cargo make site` warns W121 on each music component of `website/blog/posts/compmd-for-music.comp.md`: `@comp-markdown/chord-sheet@0.2.0`, `chord@0.3.0` and `guitar-tab@0.3.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get, so its components that use it render their fallbacks\". Both library packs are on npm since the packs' release (CMD-651), and the dev server plays the songs, so the built site may be the only one showing the fallbacks.\n\n## To do\n\n1. Find, by reading the code and measuring, where the site build resolves a pack's library packs and why it doesn't get these two (the website's pack store, a lockfile, a pinned list, the build's network, or the host's reading of a library dependency). Explain the cause before changing anything.\n2. Check what the published site shows for the post today.\n3. Fix the cause, as the spec and the designs say a host gets a pack's library packs.\n\n## Tests\n\nThe site build without W121 for the post, and a check that fails while a listed post's component renders its fallback because a library pack is missing.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/blog/posts/compmd-for-music.comp.md"
+      ],
+      "created_at": "2026-12-12T08:24:32Z",
+      "updated_at": "2026-12-12T08:24:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 5: embeds",
+          "from": "2026-12-12T08:24:32Z"
+        }
+      ],
+      "sprint": "Packs 5: embeds",
+      "number": 686
     }
   ]
 }
