@@ -243,6 +243,19 @@ describe("loadApp", () => {
     );
   });
 
+  it("offers the processor the libraries the configuration names, at their installed versions", async () => {
+    expect((await loadApp(root)).request.policy.libraries).toBeUndefined();
+    await write({
+      "compmd.config.json": { libraries: ["d3", { name: "@kit/shapes", imports: ["@kit/shapes"] }] },
+      "node_modules/d3/package.json": { name: "d3", version: "7.9.0" },
+      "node_modules/@kit/shapes/package.json": { name: "@kit/shapes", version: "0.5.1" },
+    });
+    expect((await loadApp(root)).request.policy.libraries).toEqual([
+      { name: "d3", version: "7.9.0" },
+      { name: "@kit/shapes", version: "0.5.1" },
+    ]);
+  });
+
   it("stops at an error in a listed pack, and reports its warnings", async () => {
     await write({
       "node_modules/@acme/maps/index.comp.md": "---\nmd:\n  export:\n    pack: \"@acme/maps\"\n    names: [map, pin]\n---\n\n```jsx component=map\nexport default () => null;\n```\n\n```compmd component=map signature\nparams:\n  place: string\n```\n\n```jsx component=pin runtime=react@19\nexport default () => null;\n```\n",

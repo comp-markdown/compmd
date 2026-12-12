@@ -48,6 +48,13 @@ export interface BuiltBlog {
   folders: string[];
 }
 
+/**
+ * The blog's warnings that a post's component renders its fallback because a library it needs can't be had (W121):
+ * the site offers every library its posts' packs need (`compmd.config.json`'s `libraries`), so the site's build stops
+ * at any.
+ */
+export const missingLibraries = (warnings: readonly string[]): string[] => warnings.filter((warning) => /: W121 /.test(warning));
+
 /** The blog built as `options` say, in their layout (`blogLayout`). @throws BlogError for what is wrong with it. */
 export async function buildBlog(options: BuildOptions & { layout: string }): Promise<BuiltBlog> {
   const shared = await sharedFiles();

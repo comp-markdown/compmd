@@ -154,6 +154,22 @@ export interface LoadOptions {
 }
 
 /**
+ * `translated` with the libraries the configuration offers in its policy, each at the version installed at `root`, as
+ * the frames will build them: a pack's `peerDependencies` they meet are then no W121 for whoever processes with the
+ * request before the frames are built, as a blog does when it writes its posts' pages ([sharing library packs](
+ * ../../../docs/sharing-library-packs.md), decision 8). The plugin's own request takes the built frames' libraries.
+ */
+function withLibraries(translated: TranslatedConfig, config: ReadConfig, root: string): TranslatedConfig {
+  if (config.libraries.length === 0) return translated;
+  const installed = ({ name }: { name: string }) => {
+    const folder = packageFolderOf(name, root) ?? "";
+    const { version } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { version: string };
+    return { name, version };
+  };
+  return { ...translated, policy: { ...translated.policy, libraries: config.libraries.map(installed) } };
+}
+
+/**
  * Everything the plugin gives the app at `root`, with the configuration `given` in the plugin's options, if any.
  *
  * @example
@@ -185,7 +201,7 @@ export async function loadApp(root: string, given?: unknown, { analysis = true, 
     else if (lockFile !== undefined && isInstalled(pack)) unlocked.push(`${pack.name}@${pack.version}`);
     if (config.maxPackSize !== undefined && pack.size > config.maxPackSize) refused[pack.name] = `its files are ${String(pack.size)} bytes, more than the ${String(config.maxPackSize)} this app serves`;
   }
-  const translated = policyOf(config, (key) => byKey(key)?.name ?? key, refused);
+  const translated = withLibraries(policyOf(config, (key) => byKey(key)?.name ?? key, refused), config, root);
   const trustedPacks = packs.filter((pack) => translated.policy.packs?.[pack.name]?.level === "trusted");
   const releases: Record<string, PackRelease[]> = {};
   for (const pack of packs.filter((pack) => !(pack.name in refused))) (releases[pack.name] ??= []).push(releaseOf(pack, { trusted: trustedPacks.includes(pack) }));

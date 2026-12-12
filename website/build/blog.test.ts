@@ -3,7 +3,7 @@
 // builds the blog in it.
 import { CONTENT_MARKER } from "@compmd/blog";
 import { describe, expect, it } from "vitest";
-import { blogLayout } from "./blog.ts";
+import { blogLayout, missingLibraries } from "./blog.ts";
 
 const TEMPLATE = `<!doctype html><html><head><link rel="icon" href="../logo/icon.svg"><link rel="stylesheet" href="../assets/spec.css"><!--head--></head><body><!--app--><script type="module" src="../assets/spec.js"></script></body></html>`;
 
@@ -19,5 +19,14 @@ describe("blogLayout", () => {
     expect(layout).toContain('href="/logo/icon.svg"');
     expect(layout).toContain('src="/assets/spec.js"');
     expect(layout).not.toContain('="../');
+  });
+});
+
+describe("missingLibraries", () => {
+  it("picks the warnings of a component rendering its fallback for a library the site doesn't offer", () => {
+    const missing = "posts/music.comp.md:24:13: W121 `@comp-markdown/chord@0.3.0` needs `@comp-markdown/chord-shapes` `^0.5.1`, which this host couldn't get, so its components that use it render their fallbacks";
+    const other = "posts/notes.comp.md:3:1: W110 the document is written for CompMD 1.3, and this processor implements 1.0";
+    expect(missingLibraries([other, missing])).toEqual([missing]);
+    expect(missingLibraries([other])).toEqual([]);
   });
 });

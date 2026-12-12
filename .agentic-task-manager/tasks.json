@@ -22047,13 +22047,13 @@
       "description": "`cargo make site` warns W121 on each music component of `website/blog/posts/compmd-for-music.comp.md`: `@comp-markdown/chord-sheet@0.2.0`, `chord@0.3.0` and `guitar-tab@0.3.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get, so its components that use it render their fallbacks\". Both library packs are on npm since the packs' release (CMD-651), and the dev server plays the songs, so the built site may be the only one showing the fallbacks.\n\n## To do\n\n1. Find, by reading the code and measuring, where the site build resolves a pack's library packs and why it doesn't get these two (the website's pack store, a lockfile, a pinned list, the build's network, or the host's reading of a library dependency). Explain the cause before changing anything.\n2. Check what the published site shows for the post today.\n3. Fix the cause, as the spec and the designs say a host gets a pack's library packs.\n\n## Tests\n\nThe site build without W121 for the post, and a check that fails while a listed post's component renders its fallback because a library pack is missing.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/blog/posts/compmd-for-music.comp.md"
       ],
       "created_at": "2026-12-12T08:24:32Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:03:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22073,7 +22073,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 686
+      "number": 686,
+      "started_at": "2026-12-12T11:03:42Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0807d665d3",
@@ -22599,7 +22601,7 @@
       "description": "Step 8 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n## Wording\n\"Draft\", \"in development\", \"0.x while the spec is a draft\" and the like out of: the READMEs, the website (front page, About, the spec page, the spec PDF's name), both guides, the crates' `Cargo.toml` descriptions and the npm packages' descriptions. The spec's own wording is the cut's (step 3). The GitHub repositories' descriptions are changed on GitHub: list the new text in the task and ask the maintainer's go before changing them.\n\n## Stale docs\n- the language server crate's README (it is on crates.io);\n- the Tauri README's install snippet (0.7.0);\n- the Developer's Guide's \"written for 0.7.0\";\n- the grammars' CI's CompMD version (0.11.0; `grammars/compmd-grammars/`, a submodule: push it before the commit here that points to it);\n- [releases](docs/releases.md) step 2 and its \"both package.json files\".\n\nRun `cargo make site` after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "README.md",
@@ -22610,7 +22612,7 @@
         "docs/releases.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:52:34Z",
+      "updated_at": "2026-12-12T11:03:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22622,7 +22624,24 @@
       "sprint": "Release 1.0.0",
       "number": 701,
       "started_at": "2026-12-12T10:52:34Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "2c91f57f9c1c4f792399ce1a110ae5400682e806",
+      "code_reviews": [
+        {
+          "id": "01a269ec-4930-70cd-8332-c351675ce6ea",
+          "ref": "CR-462"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:03:42Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:03:42Z",
+          "kind": "review",
+          "text": "CR-462: No draft wording left, and the stale docs brought up to date",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a269d0-260e-774d-989d-45f37e6cc093",

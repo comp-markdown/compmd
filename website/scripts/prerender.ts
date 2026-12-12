@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { blogLayout, BLOG_PATH, buildBlog } from "../build/blog.ts";
+import { blogLayout, BLOG_PATH, buildBlog, missingLibraries } from "../build/blog.ts";
 import { renderSpecPage } from "../build/companion.ts";
 import { bookPages, type BookProps } from "../build/book.ts";
 import { guidePages } from "../build/guide-pages.ts";
@@ -82,6 +82,8 @@ for (const page of guide) {
 const blogTemplate = readFileSync(join(DIST, BLOG_PATH, "index.html"), "utf8");
 const blog = await buildBlog({ layout: blogLayout(blogTemplate, server.renderBlogLayout, stylesheet(BLOG_PATH)), drafts: false });
 for (const warning of blog.site.warnings) console.warn(`blog: ${warning}`);
+const missing = missingLibraries(blog.site.warnings);
+if (missing.length > 0) throw new Error(`the blog's posts render fallbacks for libraries the site doesn't offer:\n${missing.join("\n")}`);
 for (const [path, content] of blog.site.files) {
   const file = join(DIST, BLOG_PATH, ...path.split("/"));
   mkdirSync(dirname(file), { recursive: true });
