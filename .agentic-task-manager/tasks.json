@@ -1128,10 +1128,18 @@
       {
         "id": "Release 1.0.0",
         "state": "planned",
-        "goal": "Release version 1.0.0 of the spec and of the packages"
+        "goal": "Release version 1.0.0 of the spec and of the packages",
+        "release": "1.0.0",
+        "due": "2026-12-14"
       }
     ],
-    "archived": 393
+    "archived": 393,
+    "releases": [
+      {
+        "id": "1.0.0",
+        "state": "planned"
+      }
+    ]
   },
   "tasks": [
     {
@@ -1248,11 +1256,18 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-18T01:19:02Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 6
+      "number": 6,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68e49113138d",
@@ -5465,13 +5480,20 @@
         "crates/host/src/packs.rs"
       ],
       "created_at": "2026-11-24T14:20:38Z",
-      "updated_at": "2026-11-24T14:20:38Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:e419ca2a",
-      "updated_by": "claude:e419ca2a",
+      "updated_by": "claude:310896f7",
       "related": [
         "01a1f7b7-53d9-7730-bb1c-8cf1503ca5c4"
       ],
-      "number": 397
+      "number": 397,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a20ef2-635a-746c-b513-73d8c2567029",
@@ -5597,11 +5619,18 @@
         "RELEASING.md"
       ],
       "created_at": "2026-11-25T00:11:48Z",
-      "updated_at": "2026-11-25T00:11:48Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 406
+      "number": 406,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a216fa-ddc3-72da-9a02-e6cc1a552f0f",
@@ -6262,17 +6291,22 @@
         "tools/"
       ],
       "created_at": "2026-11-27T19:42:21Z",
-      "updated_at": "2026-11-28T00:07:49Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:89a77ee9",
-      "updated_by": "claude:89a77ee9",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Editors 1: Neovim, Helix and Emacs",
           "from": "2026-11-27T19:42:21Z",
           "to": "2026-11-28T00:07:49Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "number": 461
+      "number": 461,
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a21f4b-c111-71f2-bab2-b041278275d1",
@@ -21734,16 +21768,21 @@
         "npm-packages/sandbox/src/frame/runtime.ts"
       ],
       "created_at": "2026-12-11T21:03:17Z",
-      "updated_at": "2026-12-11T21:03:17Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-11T21:03:17Z"
+          "from": "2026-12-11T21:03:17Z",
+          "to": "2026-12-12T08:55:39Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 682
     },
     {
@@ -21953,7 +21992,7 @@
         "website/blog/posts/compmd-for-music.comp.md"
       ],
       "created_at": "2026-12-12T08:24:32Z",
-      "updated_at": "2026-12-12T08:51:18Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21964,10 +22003,15 @@
         },
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-12T08:51:18Z"
+          "from": "2026-12-12T08:51:18Z",
+          "to": "2026-12-12T08:55:39Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 686
     },
     {
@@ -21989,16 +22033,21 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-12T08:46:05Z"
+          "from": "2026-12-12T08:46:05Z",
+          "to": "2026-12-12T08:55:39Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 687
     },
     {
@@ -22048,16 +22097,21 @@
         "AGENTS.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-12T08:46:05Z"
+          "from": "2026-12-12T08:46:05Z",
+          "to": "2026-12-12T08:55:39Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 689
     },
     {
@@ -22078,16 +22132,21 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-12T08:46:05Z"
+          "from": "2026-12-12T08:46:05Z",
+          "to": "2026-12-12T08:55:39Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 690
     },
     {
@@ -22110,16 +22169,21 @@
         "tools/linux-ci/Dockerfile"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-12T08:55:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-12T08:46:05Z"
+          "from": "2026-12-12T08:46:05Z",
+          "to": "2026-12-12T08:55:39Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 691
     },
     {
