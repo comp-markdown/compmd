@@ -118,7 +118,7 @@ The extension ships the language server (its `package.json`'s `compmdLsp` names 
 
 1. Once the implementation's GitHub release has the language server's binaries, push the tag `vscode-v<version>`, the extension's version that the release's version commit set.
 2. `release-vscode.yml` builds the six packages with those binaries; approve its environments `vscode-marketplace` and `open-vsx`.
-3. Check the Marketplace and Open VSX list the version.
+3. Check the Marketplace and Open VSX list the version. They take minutes: Open VSX listed 0.1.4 about 3 minutes after publishing, the Marketplace about 7. A version not listed at once hasn't failed.
 
 ## A new pack
 

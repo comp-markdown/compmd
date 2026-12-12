@@ -21858,7 +21858,7 @@
       "description": "On a scheme switch the host sends the frame `scheme`, then `type-style`, which carries the colours (`npm-packages/sandbox/src/use.ts`, `child?.scheme(next); restyle();`). The frame handles each in its own task (`npm-packages/sandbox/src/frame/runtime.ts`), so between them it shows the new scheme with the old colour, and a component is drawn twice, once in the wrong colours. Under load this is visible: the word cloud's dark-scheme test caught it.\n\n## Change\n\nThe frame gets the scheme and the colours in one message and applies them together, so a component sees them change at once and draws once. This changes the frame protocol (a new protocol version): read the sandbox design and the spec's sandbox sections first, and settle with the maintainer whether the spec or the design must change.\n\n## Tests\n\nA browser test that switches the scheme and sees no state with the new scheme and the old colour, and one drawing per switch.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a266ea-dbd7-7548-b683-b73fde0160d7"
       ],
@@ -21867,7 +21867,7 @@
         "npm-packages/sandbox/src/frame/runtime.ts"
       ],
       "created_at": "2026-12-11T21:03:17Z",
-      "updated_at": "2026-12-12T11:43:45Z",
+      "updated_at": "2026-12-12T11:50:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21884,7 +21884,24 @@
       "sprint": "Release 1.0.0",
       "number": 682,
       "started_at": "2026-12-12T11:43:45Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "aaf48734a2d080b59768f6657830d280d5cedc60",
+      "code_reviews": [
+        {
+          "id": "01a26a17-2b32-719a-8809-b6328839d26c",
+          "ref": "CR-468"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:50:33Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:50:33Z",
+          "kind": "review",
+          "text": "CR-468: Sandbox protocol 9: scheme carries the box type, so a component draws once per switch",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a266f4-9d25-7657-b13b-e60c28a26ab2",
@@ -22284,13 +22301,13 @@
       "description": "From the Packs 5 retrospective (CMD-684), two lines in `RELEASING.md`:\n\n- Where a release checks each package's `dist-tags`: `npm view` refuses to run in the repository (its root's `devEngines` names pnpm), so it runs from a folder outside it.\n- *The VS Code extension*, step 3: Open VSX listed 0.1.4 about 3 minutes after publishing, the Marketplace about 7; a version not listed at once hasn't failed.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:51:15Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22305,7 +22322,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 690
+      "number": 690,
+      "started_at": "2026-12-12T11:51:15Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0ca3b5f759",
@@ -22319,7 +22338,7 @@
       "description": "From the Packs 5 retrospective (CMD-684): every CI and release job warns that the install action doesn't know cargo-nextest 0.9.152 (`tools/versions.yml`) and falls back to `cargo-binstall`.\n\n## Change\n\nFind which nextest versions the pinned install action knows, and either pin a nextest version it knows, or update the action's pin to a release that knows 0.9.152 (`.github/actions/setup/action.yml`), keeping `tools/linux-ci/Dockerfile` on the same version. Say which and why in the commit.\n\n## Checks\n\nCI's jobs without the warning.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "tools/versions.yml",
@@ -22327,7 +22346,7 @@
         "tools/linux-ci/Dockerfile"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:51:11Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22342,7 +22361,14 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 691
+      "number": 691,
+      "started_at": "2026-12-12T11:50:37Z",
+      "started_by": "claude:310896f7",
+      "waiting_on": "user",
+      "questions": [
+        "The pinned install-action (v2.90.0) knows cargo-nextest up to 0.9.151, and v2.91.0 (released 2026-12-11) knows 0.9.152. Which fix? (a, recommended) pin cargo-nextest 0.9.151 in tools/versions.yml, which the Dockerfile reads too: no change to the third-party action. (b) move install-action to the v2.91.0 commit SHA, a newer third-party release CI runs. Either is one line, and the loop changes CI only on your word."
+      ],
+      "blocked_at": "2026-12-12T11:51:11Z"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0d356b61bd",
