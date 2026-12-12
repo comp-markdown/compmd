@@ -18672,13 +18672,13 @@
       "description": "Plan the release of version 1.0.0 of the spec and of the packages, with the maintainer.\n\n## What the plan settles\n- **The spec:** what is left between the current draft and 1.0.0 (open points, gaps, the changelog's Unreleased entries), and how the revision is cut (`cargo make spec-revision`, [releases](docs/releases.md)).\n- **The packages:** which npm packages and crates go to 1.0.0, what their public APIs keep stable from then on, and what breaking changes go in before.\n- **The packs:** whether CompMD's own packs follow, and at which versions.\n- **What 1.0.0 promises:** compatibility from then on, for documents, packs and hosts.\n- **The checks before it goes out:** conformance, the guides, the website, the editors.\n\n## How\nA plan document in `docs/`, decisions first, new terms defined concretely, each step detailed, ending with a task list with checklists. Open points are settled with the maintainer in conversation first. The sprint's tasks are created only once the plan is agreed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/"
       ],
       "created_at": "2026-12-08T00:12:17Z",
-      "updated_at": "2026-12-12T08:56:29Z",
+      "updated_at": "2026-12-12T09:16:18Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -18691,7 +18691,24 @@
       "with": "user",
       "number": 638,
       "started_at": "2026-12-12T08:56:29Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "818ed9f01c5e0cbcc7c7338ed5fe1bfabb031df3",
+      "code_reviews": [
+        {
+          "id": "01a26989-f66c-7322-ae31-698aad206886",
+          "ref": "CR-457"
+        }
+      ],
+      "review_requested_at": "2026-12-12T09:16:18Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T09:16:18Z",
+          "kind": "review",
+          "text": "CR-457: Release 1.0.0: the plan and its open issues",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a253c1-7841-7793-8403-457c86ec8788",
