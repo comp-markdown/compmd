@@ -20,6 +20,7 @@
     "keywords": { "type": "array", "items": { "type": "string" } },
     "category": { "type": "string", "maxLength": 32, "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "languages": { "type": "array", "description": "The registry companion's compmd.languages." },
+    "spec": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$", "description": "The spec version the pack is written for, 1.0 when it names none." },
     "peerDependencies": { "type": "object", "additionalProperties": { "type": "string" } },
     "components": {
       "type": "array",

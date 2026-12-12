@@ -22318,7 +22318,7 @@
       "description": "Step 1 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 1, 2, 3 and 12.\n\n## Change\n- §17: record keys may come in a minor version (their item no longer open).\n- §8.2: the clause \"behaves exactly as cel-go's does, at the release a revision of this spec names\" goes; cel-go stays only as where the extensions' names come from. Every edge the clause leaves to cel-go today (an empty list, a `NaN`, a negative range, a pattern that matches nothing, …) gets a sentence in §8.2 or a conformance case.\n- §17: formatted dates and numbers follow a recent CLDR and may change in a minor version; a document must not depend on an exact formatted string.\n- A pack's `\"compmd\": { \"spec\": \"MAJOR.MINOR\" }` in the registry companion (`spec/compmd-registry-v1.md`, its JSON Schemas in `spec/schemas/index-v1/` if the index shows it) and in the spec's loading of packs: read as `1.0` when absent; a later minor of the same major loads with a warning naming the version needed; another major doesn't load, with an error. New diagnostic codes as the spec's numbering gives them.\n- §13.1's table: the \"remote data\" and \"interactive inputs\" rows on lines of their own.\n\nEach change with its entry under `### Unreleased` in `spec/CHANGELOG.md` and its conformance cases. Spec changes need the maintainer's go: the review of this task is that go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22327,7 +22327,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:34:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22337,7 +22337,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 694
+      "number": 694,
+      "started_at": "2026-12-12T10:34:26Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ece7b7096e",

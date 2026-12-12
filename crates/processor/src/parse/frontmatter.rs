@@ -8,11 +8,12 @@ use super::yaml::{self, Mark, YamlRefusal};
 use crate::diagnostic::{Code, Diagnostic, Location};
 use crate::line_index::LineIndex;
 use crate::nearest::nearest;
+use crate::spec_version::SpecVersion;
 use serde_json::{Map, Value};
 
 /// The version of the spec this processor implements.
-const MAJOR: u64 = 1;
-const MINOR: u64 = 0;
+const MAJOR: u64 = SpecVersion::IMPLEMENTED.major;
+const MINOR: u64 = SpecVersion::IMPLEMENTED.minor;
 
 /// The keys under `md` (spec §2.1), each with what it holds.
 pub(crate) const MD_KEYS: [(&str, &str); 10] = [

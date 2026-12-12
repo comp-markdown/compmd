@@ -1,0 +1,17 @@
+{
+  "requires": ["processor"],
+  "expression": "[math.round(x - 0.5), math.round(0.5 - x), math.isNaN(math.sign(x / x)), math.isInf(math.round(1.0 / x)), math.isNaN(math.floor(x / x)), math.greatest([2, 2.0, 1u]), math.least(1u, 1, 1.0)]",
+  "variables": {
+    "x": "number"
+  },
+  "evaluations": [
+    {
+      "values": { "x": 0 },
+      "result": [-1, 1, true, true, true, 2, 1]
+    },
+    {
+      "values": { "x": 1 },
+      "result": [1, -1, false, false, false, 2, 1]
+    }
+  ]
+}

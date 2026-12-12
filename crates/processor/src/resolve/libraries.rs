@@ -1,11 +1,12 @@
 //! Library packs (the companion, *CompMD packs on a registry*, section 5; `docs/sharing-library-packs.md`): the
-//! libraries the packs a document loads name in `peerDependencies`, one version of each per document, and W121 for
-//! one that can't be had.
+//! libraries the packs a document loads name in `peerDependencies`, one version of each per document, W121 for one
+//! that can't be had, and W110 for one written for a later minor version of the spec.
 
 use super::{DocumentId, LibraryModule, Origin, Store};
 use crate::diagnostic::Location;
 use crate::host::{NeededPack, Release};
 use crate::policy::Policy;
+use crate::spec_version::{SpecFit, SpecVersion};
 use compmd_pack::range;
 use compmd_pack::{FilePath, PackName, Place, ReleaseId};
 use indexmap::IndexSet;
@@ -79,10 +80,20 @@ pub(super) struct UnmetLibrary {
     pub(super) missing: String,
 }
 
-/// What choosing gave: the libraries, those that can't be had, and those to fetch.
+/// A library chosen that is written for a later minor version of the spec than the processor implements (W110):
+/// where it is reported, and the version.
+pub(super) struct LaterLibrary {
+    pub(super) at: (DocumentId, Location),
+    pub(super) library: ReleaseId,
+    pub(super) version: SpecVersion,
+}
+
+/// What choosing gave: the libraries, those that can't be had, those written for a later minor version, and those to
+/// fetch.
 pub(super) struct LibraryChoice {
     pub(super) libraries: Libraries,
     pub(super) unmet: Vec<UnmetLibrary>,
+    pub(super) later: Vec<LaterLibrary>,
     /// Each once, in the order they are asked for.
     pub(super) needed: IndexSet<NeededPack>,
 }
@@ -211,6 +222,20 @@ impl Chooser<'_, '_> {
         let Some(path) = self.library_path(&id) else {
             return Err(LibraryGap::Why(format!("but `{id}` isn't a library pack")));
         };
+        match self.spec(&id) {
+            Ok(version) if version.fit() == SpecFit::OtherMajor => {
+                return Err(LibraryGap::Why(format!(
+                    "but `{id}` is written for CompMD {version}, and this processor implements {}",
+                    SpecVersion::IMPLEMENTED
+                )));
+            }
+            Err(written) => {
+                return Err(LibraryGap::Why(format!(
+                    "but `{id}`'s `compmd.spec` is {written}, not a version such as \"1.0\""
+                )));
+            }
+            Ok(_) => {}
+        }
         let module = Place::new(id, path);
         if self.store.read(&Origin::Pack(module.clone())).is_none() {
             return Err(LibraryGap::Why(format!(
@@ -236,6 +261,12 @@ impl Chooser<'_, '_> {
         let manifest = self.manifest(release)?;
         let path = manifest.get("compmd")?.get("library")?.as_str()?;
         FilePath::new(path.trim_start_matches("./")).ok()
+    }
+
+    /// The spec version a library pack's `release` is written for (spec §6.4), or its `compmd.spec` as written when
+    /// that isn't a version.
+    fn spec(&self, release: &ReleaseId) -> Result<SpecVersion, String> {
+        SpecVersion::of_pack(&self.manifest(release).unwrap_or_default())
     }
 
     /// Whether the library pack says it can't have two copies in one sandbox: `"single": true` in its `compmd` field.
@@ -327,7 +358,17 @@ impl Chooser<'_, '_> {
                 ),
             });
         }
+        let mut later = Vec::new();
         for (named, at) in chosen_once(asks, outcomes) {
+            if let Ok(version) = self.spec(&named)
+                && version.fit() == SpecFit::LaterMinor
+            {
+                later.push(LaterLibrary {
+                    at,
+                    library: named.clone(),
+                    version,
+                });
+            }
             for (need, range) in self.needs(&named) {
                 let missing = self
                     .policy
@@ -347,6 +388,7 @@ impl Chooser<'_, '_> {
         LibraryChoice {
             libraries: Libraries(libraries),
             unmet,
+            later,
             needed,
         }
     }

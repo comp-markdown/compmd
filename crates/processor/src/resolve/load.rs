@@ -143,6 +143,10 @@ impl<'h, 'p> Loader<'h, 'p> {
             let (id, at) = unmet.at;
             self.unmet(id, &unmet.asker, at, &unmet.missing);
         }
+        for later in &chosen.later {
+            let (id, at) = later.at;
+            self.later_library(id, at, &later.library, later.version);
+        }
         self.missing.extend(chosen.needed);
         fonts::name_families(&mut self.fonts, main);
         let mut resolved = Resolution {

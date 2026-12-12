@@ -1,0 +1,7 @@
+{
+  "registry": {
+    "@acme/charts": [
+      {"version": "2.1.0", "path": "registry/charts-2.1.0", "integrity": "sha512-AAA"}
+    ]
+  }
+}

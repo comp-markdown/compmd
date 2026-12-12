@@ -1,0 +1,8 @@
+{
+  "name": "@acme/charts",
+  "version": "2.1.0",
+  "compmd": {
+    "document": "index.comp.md",
+    "spec": "1.9"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "registry": {
+    "@acme/charts": [
+      {"version": "2.1.0", "path": "registry/charts-2.1.0", "integrity": "sha512-AAA"}
+    ],
+    "@acme/maps": [
+      {"version": "1.0.0", "path": "registry/maps-1.0.0", "integrity": "sha512-BBB"}
+    ]
+  }
+}

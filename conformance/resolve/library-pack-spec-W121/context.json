@@ -1,0 +1,13 @@
+{
+  "registry": {
+    "@acme/charts": [
+      {"version": "1.0.0", "path": "registry/charts-1.0.0", "integrity": "sha512-AAA"}
+    ],
+    "@kit/three": [
+      {"version": "0.170.0", "path": "registry/three-0.170.0", "integrity": "sha512-BBB"}
+    ],
+    "@kit/plot": [
+      {"version": "1.0.0", "path": "registry/plot-1.0.0", "integrity": "sha512-CCC"}
+    ]
+  }
+}

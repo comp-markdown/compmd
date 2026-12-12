@@ -53,6 +53,7 @@ pub mod rendered_blocks;
 mod reserved;
 mod resolve;
 mod settings;
+mod spec_version;
 mod surrounding;
 pub mod syntax;
 #[cfg(test)]

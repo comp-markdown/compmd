@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 mod needs;
+mod spec_versions;
 mod unavailable;
 mod versions;
 

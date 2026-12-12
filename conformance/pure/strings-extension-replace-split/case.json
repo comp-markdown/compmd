@@ -1,0 +1,27 @@
+{
+  "requires": ["processor"],
+  "expression": "[s.replace(\"a\", \"o\"), s.replace(\"a\", \"o\", int(n)), s.split(\",\"), s.split(\",\", int(n)), s.split(\"\"), t.trim(), [\"a\", \"b\"].join(), [\"a\", \"b\"].join(\"-\"), \"ÇA va\".lowerAscii()]",
+  "variables": {
+    "s": "string",
+    "t": "string",
+    "n": "number"
+  },
+  "evaluations": [
+    {
+      "values": { "s": "a,ba,c", "t": "  x\n", "n": 1 },
+      "result": ["o,bo,c", "o,ba,c", ["a", "ba", "c"], ["a,ba,c"], ["a", ",", "b", "a", ",", "c"], "x", "ab", "a-b", "Ça va"]
+    },
+    {
+      "values": { "s": "a,ba,c", "t": "x", "n": 2 },
+      "result": ["o,bo,c", "o,bo,c", ["a", "ba", "c"], ["a", "ba,c"], ["a", ",", "b", "a", ",", "c"], "x", "ab", "a-b", "Ça va"]
+    },
+    {
+      "values": { "s": "a,ba,c", "t": "x", "n": 0 },
+      "result": ["o,bo,c", "a,ba,c", ["a", "ba", "c"], [], ["a", ",", "b", "a", ",", "c"], "x", "ab", "a-b", "Ça va"]
+    },
+    {
+      "values": { "s": "a,ba,c", "t": "x", "n": -1 },
+      "result": ["o,bo,c", "o,bo,c", ["a", "ba", "c"], ["a", "ba", "c"], ["a", ",", "b", "a", ",", "c"], "x", "ab", "a-b", "Ça va"]
+    }
+  ]
+}

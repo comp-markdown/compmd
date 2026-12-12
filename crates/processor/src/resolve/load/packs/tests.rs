@@ -75,6 +75,20 @@ fn a_packs_export_names_its_package_json_or_is_f022() {
 }
 
 #[test]
+fn a_pack_loads_by_the_spec_version_it_is_written_for() {
+    let text = "---\nmd:\n  import:\n    - from: \"@acme/kit@1.4.2\"\n      names: [chip]\n---\n\n:: chip[New]\n";
+    let written_for = |spec: Value| {
+        let manifest =
+            json!({ "name": "@acme/kit", "version": "1.4.2", "compmd": { "spec": spec } });
+        codes_with(text, &[kit("1.4.2", &manifest, "")])
+    };
+    assert_eq!(written_for(json!("1.0")), Vec::<String>::new());
+    assert_eq!(written_for(json!("1.3")), ["W110 4:13"]);
+    assert_eq!(written_for(json!("2.0")), ["F026 4:13"]);
+    assert_eq!(written_for(json!("next")), ["F026 4:13"]);
+}
+
+#[test]
 fn a_need_that_isnt_a_range_is_skipped() {
     let needs =
         json!({ "name": "@acme/kit", "version": "1.4.2", "peerDependencies": { "solid-js": 1 } });

@@ -1,0 +1,5 @@
+{
+  "name": "@kit/plot",
+  "version": "1.0.0",
+  "compmd": { "library": "dist/plot.js", "spec": "1.9" }
+}

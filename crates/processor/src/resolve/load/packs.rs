@@ -1,5 +1,6 @@
 //! The packs a document imports (spec §6.4): their releases, checked against the import's `integrity` (F009, F035),
-//! the host's policy (F026) and their `package.json` (F022), and what they need from the host (W121).
+//! the host's policy (F026), their `package.json` (F022) and the spec version they are written for (F026, W110), and
+//! what they need from the host (W121).
 
 use super::{Loader, Refusal};
 use crate::diagnostic::{Code, Location};
@@ -8,6 +9,7 @@ use crate::resolve::libraries::Ask;
 use crate::resolve::source::PackSpec;
 use crate::resolve::{DocumentId, Origin};
 use crate::settings::Import;
+use crate::spec_version::{SpecFit, SpecVersion};
 use compmd_pack::{FilePath, Integrity, PackName, Place, ReleaseId};
 use semver::VersionReq;
 use serde_json::Value;
@@ -94,6 +96,7 @@ impl Loader<'_, '_> {
             ));
         }
         let release = ReleaseId::new(spec.name.clone(), release.version);
+        self.check_spec(id, &release, from.at)?;
         let document = self.package(&release, from.at, false)?;
         self.check_needs(id, &release, from.at);
         Ok(document)
@@ -127,6 +130,44 @@ impl Loader<'_, '_> {
             library: false,
         };
         self.missing.insert(needed);
+    }
+
+    /// The spec version the pack's `release` is written for (spec §6.4), on the import at `at`: another major
+    /// version, or a value that isn't one, can't be loaded (F026); a later minor version is W110, and loads.
+    fn check_spec(
+        &mut self,
+        id: DocumentId,
+        release: &ReleaseId,
+        at: Location,
+    ) -> Result<(), Refusal> {
+        let manifest = self.manifest(release).unwrap_or_default();
+        let implemented = SpecVersion::IMPLEMENTED;
+        let version = SpecVersion::of_pack(&manifest).map_err(|written| {
+            Refusal::new(
+                Code::F026,
+                at,
+                format!("`{release}`'s `compmd.spec` is {written}, not a version such as \"1.0\"; the import is dropped"),
+            )
+        })?;
+        match version.fit() {
+            SpecFit::Implemented => Ok(()),
+            SpecFit::LaterMinor => {
+                self.report(
+                    id,
+                    Code::W110,
+                    at,
+                    format!("`{release}` is written for CompMD {version}; this processor implements {implemented}"),
+                );
+                Ok(())
+            }
+            SpecFit::OtherMajor => Err(Refusal::new(
+                Code::F026,
+                at,
+                format!(
+                    "`{release}` is written for CompMD {version}, and this processor implements {implemented}; the import is dropped"
+                ),
+            )),
+        }
     }
 
     /// W121: what the pack's `release` needs from the host, its `peerDependencies` (spec §6.4), that the host's
@@ -170,6 +211,26 @@ impl Loader<'_, '_> {
             at,
             format!(
                 "`{release}` needs {missing}, so its components that use it render their fallbacks"
+            ),
+        );
+    }
+
+    /// W110 on the import at `at`: the library pack `library` it needs is written for `version`, a later minor
+    /// version of the spec.
+    pub(super) fn later_library(
+        &mut self,
+        id: DocumentId,
+        at: Location,
+        library: &ReleaseId,
+        version: SpecVersion,
+    ) {
+        self.report(
+            id,
+            Code::W110,
+            at,
+            format!(
+                "the library `{library}` is written for CompMD {version}; this processor implements {}",
+                SpecVersion::IMPLEMENTED
             ),
         );
     }
