@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 694,
+    "next_number": 707,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -18672,13 +18672,13 @@
       "description": "Plan the release of version 1.0.0 of the spec and of the packages, with the maintainer.\n\n## What the plan settles\n- **The spec:** what is left between the current draft and 1.0.0 (open points, gaps, the changelog's Unreleased entries), and how the revision is cut (`cargo make spec-revision`, [releases](docs/releases.md)).\n- **The packages:** which npm packages and crates go to 1.0.0, what their public APIs keep stable from then on, and what breaking changes go in before.\n- **The packs:** whether CompMD's own packs follow, and at which versions.\n- **What 1.0.0 promises:** compatibility from then on, for documents, packs and hosts.\n- **The checks before it goes out:** conformance, the guides, the website, the editors.\n\n## How\nA plan document in `docs/`, decisions first, new terms defined concretely, each step detailed, ending with a task list with checklists. Open points are settled with the maintainer in conversation first. The sprint's tasks are created only once the plan is agreed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/"
       ],
       "created_at": "2026-12-08T00:12:17Z",
-      "updated_at": "2026-12-12T09:16:18Z",
+      "updated_at": "2026-12-12T10:31:26Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -18690,23 +18690,34 @@
       "sprint": "Release 1.0.0",
       "with": "user",
       "number": 638,
-      "started_at": "2026-12-12T08:56:29Z",
+      "started_at": "2026-12-12T10:31:26Z",
       "started_by": "claude:310896f7",
-      "commit": "818ed9f01c5e0cbcc7c7338ed5fe1bfabb031df3",
+      "commit": "e58417ccbb686f9f98ffd1990b46a860b120e0b3",
       "code_reviews": [
         {
           "id": "01a26989-f66c-7322-ae31-698aad206886",
           "ref": "CR-457"
         }
       ],
-      "review_requested_at": "2026-12-12T09:16:18Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T09:16:18Z",
           "kind": "review",
           "text": "CR-457: Release 1.0.0: the plan and its open issues",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T10:31:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-457 (round 2)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T09:16:18Z",
+          "to": "2026-12-12T10:31:12Z",
+          "outcome": "approved"
         }
       ]
     },
@@ -22264,6 +22275,441 @@
       "sprint": "Packs 6: drawing in documents",
       "with": "user",
       "number": 693
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45eb4c97d648",
+      "name": "The spec for 1.0: record keys deferred, CEL extensions defined by the spec, CLDR unpinned, a pack's spec version",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "spec"
+      ],
+      "description": "Step 1 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 1, 2, 3 and 12.\n\n## Change\n- §17: record keys may come in a minor version (their item no longer open).\n- §8.2: the clause \"behaves exactly as cel-go's does, at the release a revision of this spec names\" goes; cel-go stays only as where the extensions' names come from. Every edge the clause leaves to cel-go today (an empty list, a `NaN`, a negative range, a pattern that matches nothing, …) gets a sentence in §8.2 or a conformance case.\n- §17: formatted dates and numbers follow a recent CLDR and may change in a minor version; a document must not depend on an exact formatted string.\n- A pack's `\"compmd\": { \"spec\": \"MAJOR.MINOR\" }` in the registry companion (`spec/compmd-registry-v1.md`, its JSON Schemas in `spec/schemas/index-v1/` if the index shows it) and in the spec's loading of packs: read as `1.0` when absent; a later minor of the same major loads with a warning naming the version needed; another major doesn't load, with an error. New diagnostic codes as the spec's numbering gives them.\n- §13.1's table: the \"remote data\" and \"interactive inputs\" rows on lines of their own.\n\nEach change with its entry under `### Unreleased` in `spec/CHANGELOG.md` and its conformance cases. Spec changes need the maintainer's go: the review of this task is that go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 694
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45ece7b7096e",
+      "name": "A pack's spec version: read, checked and shown by the processor, the registry, create-pack, release-packs and the index",
+      "type": "feature",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "packs"
+      ],
+      "description": "Step 2 of [Release 1.0.0](docs/release-1.0.md#steps), decision 12, as step 1 writes it in the spec.\n\n## Change\n- The processor and `@compmd/registry` read `compmd.spec` from a pack's `package.json` and report its diagnostics (a later minor: the warning; another major: the error, the pack not loaded); absent is `1.0`.\n- `create-pack` writes `\"spec\": \"1.0\"` in a new pack.\n- `release-packs` refuses a pack whose `compmd.spec` is later than the CompMD it releases with.\n- The index builder (`compmd-index/`, a submodule: push it before the commit here that points to it) shows each version's `spec`.\n\n## Tests\nUnit tests for each reader and check, the spec's conformance cases passing, and an integration test of `release-packs` refusing.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45eb4c97d648"
+      ],
+      "files": [
+        "crates/processor/src/",
+        "npm-packages/registry/src/",
+        "npm-packages/create-pack/",
+        "tools/packs/",
+        "compmd-index/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 695
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45ed532b831d",
+      "name": "The spec's release cut also changes the draft titles, the working-draft sentence and the changelog's heading",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "spec"
+      ],
+      "description": "Step 3 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n`cargo make spec-revision --release` today rewrites only the documents' header lines. It also changes, so a release is one command:\n- the \"(draft)\" titles of `spec/compmd-spec-v1.md` and `spec/compmd-registry-v1.md`;\n- \"This is a working draft\";\n- `spec/CHANGELOG.md`'s `## Version 1 (draft)` heading and its intro.\n\n## Tests\nThe tool's tests on a copy of the documents: each line changed, and nothing else. The cut itself runs in step 10, not here.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "tools/spec-revision/",
+        "docs/releases.md"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 696
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45ee5a103f1f",
+      "name": "Conformance coverage: the runner reports codes, sections and spec examples without a case, and the examples become cases",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "conformance"
+      ],
+      "description": "Step 4 of [Release 1.0.0](docs/release-1.0.md#steps), decision 4, as spec §13.2 asks.\n\n## Change\n- The conformance runner reports the diagnostic codes, the spec's sections and the spec's examples that no case covers, and fails while any is missing (W133, the renderer's, tested there, is named as such, not missing).\n- Every example in the spec becomes a case (6 are today).\n\nThe largest step: it runs beside the others, and step 10 checks its report is clean.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "conformance/",
+        "crates/processor/tests/conformance.rs"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 697
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45ef6192bb1f",
+      "name": "The stable surface: compmd-macros hidden, #[non_exhaustive] where types may grow, each crate and package naming its entry points",
+      "type": "refactor",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "Step 5 of [Release 1.0.0](docs/release-1.0.md#steps), decision 8.\n\n## Change\n- `compmd-macros` `#[doc(hidden)]` where it is re-exported, and its README says it is for the processor's use only.\n- `#[non_exhaustive]` on the public enums and structs that a minor version may add to (diagnostics, errors, options, catalog entries); the code that builds them changed to match.\n- Each crate's crate docs and README, and each npm package's README, name its stable entry points: for a package the `exports` entry points and the types they export, for a crate its documented entry points.\n\nAfter CMD-461 and CMD-6, which rename and remove first.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466",
+        "01a1ebb5-4120-7007-85a3-68e3a6c54ad2"
+      ],
+      "files": [
+        "crates/",
+        "npm-packages/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 698
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f0f7a757e0",
+      "name": "What 1.0 promises: docs/compatibility.md, the sandbox protocol's rule and SECURITY.md",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "Step 6 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 9 and 13.\n\n## Change\n- `docs/compatibility.md`, a design: what 1.x keeps for documents (a 1.0 document processes the same in every 1.x), packs (a pack written for 1.0 keeps working; its `compmd.spec`) and hosts (a host on 1.0 loads any 1.x frame, or knows it can't); the stable surface; support: the latest release is the supported one, best effort, no backports and no support period; what a major version removes is deprecated in a minor first; the spec's released versions stay published. Listed in `docs/README.md`.\n- `docs/sandbox-protocol.md`: after 1.0, a new protocol version is a new major version of the packages, unless frames accept the version before it too.\n- `SECURITY.md` at the root: the supported version (the latest release only) and how to report a vulnerability privately (GitHub's private vulnerability reporting).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/compatibility.md",
+        "docs/sandbox-protocol.md",
+        "docs/README.md",
+        "SECURITY.md"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 699
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f14ed5217f",
+      "name": "The proposed designs settled or put off, with the maintainer",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Step 7 of [Release 1.0.0](docs/release-1.0.md#steps), decision 14.\n\nThe 15 designs still *proposed* in [the designs' list](docs/README.md): for each, its open points brought to the maintainer one by one (the language server's Q6 and Q8, music playback's, no-code components', npm packages', …), then the design settled or marked as later, its status line changed. Some are only stale (what they propose is built). Then `docs/README.md`'s labels brought up to date.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 700
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f26486d13e",
+      "name": "No draft wording left, and the stale docs brought up to date",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "Step 8 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n## Wording\n\"Draft\", \"in development\", \"0.x while the spec is a draft\" and the like out of: the READMEs, the website (front page, About, the spec page, the spec PDF's name), both guides, the crates' `Cargo.toml` descriptions and the npm packages' descriptions. The spec's own wording is the cut's (step 3). The GitHub repositories' descriptions are changed on GitHub: list the new text in the task and ask the maintainer's go before changing them.\n\n## Stale docs\n- the language server crate's README (it is on crates.io);\n- the Tauri README's install snippet (0.7.0);\n- the Developer's Guide's \"written for 0.7.0\";\n- the grammars' CI's CompMD version (0.11.0; `grammars/compmd-grammars/`, a submodule: push it before the commit here that points to it);\n- [releases](docs/releases.md) step 2 and its \"both package.json files\".\n\nRun `cargo make site` after.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "README.md",
+        "website/",
+        "guides/",
+        "crates/",
+        "npm-packages/",
+        "docs/releases.md"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 701
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f37e6cc093",
+      "name": "compmd-markdown 1.0.0, released from the parser's fork",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "Step 9 of [Release 1.0.0](docs/release-1.0.md#steps), decision 7.\n\n`compmd-markdown` (the fork `crates/markdown-rs/`, branch `compmd`) goes from 0.3.0 to 1.0.0, its README saying its public API is stable in 1.x and it keeps its own version from then on. Released from the fork as its earlier versions were, with the maintainer's go for the push and the publish; then the `compmd` crate depends on `1.0.0`. Before CompMD's release (step 10).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/markdown-rs/",
+        "Cargo.toml"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 702
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f40415da77",
+      "name": "The release checklist, then CompMD 1.0.0 and the spec's version 1.0",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "Step 10 of [Release 1.0.0](docs/release-1.0.md#steps), decision 15.\n\n## The checklist\n- [ ] the conformance coverage report clean (step 4)\n- [ ] the guides' tests\n- [ ] `cargo make ci`\n- [ ] `cargo make site`\n- [ ] the editors' versions (the VS Code extension, the grammars)\n- [ ] a search for draft and in-development wording finds none (step 8)\n- [ ] `SECURITY.md` in place (step 6)\n- [ ] `cargo make release-status`\n\n## The release\nThe version commit (1.0.0 in every package and crate, each README's 1.0.0 line, the changelog), the cut (`cargo make spec-revision --release`), and the `v1.0.0` tag, as [RELEASING.md](RELEASING.md) says, each push with the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45eb4c97d648",
+        "01a269d0-260e-774d-989d-45ece7b7096e",
+        "01a269d0-260e-774d-989d-45ed532b831d",
+        "01a269d0-260e-774d-989d-45ee5a103f1f",
+        "01a269d0-260e-774d-989d-45ef6192bb1f",
+        "01a269d0-260e-774d-989d-45f0f7a757e0",
+        "01a269d0-260e-774d-989d-45f14ed5217f",
+        "01a269d0-260e-774d-989d-45f26486d13e",
+        "01a269d0-260e-774d-989d-45f37e6cc093",
+        "01a266ea-dbd7-7548-b683-b7401d41b658",
+        "01a20dee-1db3-729d-b1b4-0cff65157842",
+        "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466",
+        "01a1ebb5-4120-7007-85a3-68e3a6c54ad2"
+      ],
+      "files": [
+        "Cargo.toml",
+        "npm-packages/",
+        "spec/",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 703
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f5bf30dc88",
+      "name": "Every pack released again, built and tested on CompMD 1.0.0, with its spec version",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "packs"
+      ],
+      "description": "Step 11 of [Release 1.0.0](docs/release-1.0.md#steps), decision 11.\n\nEach of the 38 packs in `compmd-packs/` gets its next version (each keeps its own), with `\"compmd\": { \"spec\": \"1.0\" }`, built and tested on 1.0.0; released in one batch after CompMD's ([RELEASING.md](RELEASING.md), *The release task*), the index updated.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45f40415da77"
+      ],
+      "files": [
+        "compmd-packs/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 704
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f6b7dbbc27",
+      "name": "The VS Code extension with 1.0.0's language server",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Step 12 of [Release 1.0.0](docs/release-1.0.md#steps).\n\nThe extension's next version, with the 1.0.0 language server, its README's version lines updated; released as [RELEASING.md](RELEASING.md) says for the extension.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45f40415da77"
+      ],
+      "files": [
+        "editors/vscode/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 705
+    },
+    {
+      "id": "01a269d0-260e-774d-989d-45f789a22458",
+      "name": "The compmd media type registered with IANA",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "spec"
+      ],
+      "description": "Step 13 of [Release 1.0.0](docs/release-1.0.md#steps), decision 6.\n\nThe registration of `compmd` in IANA's Markdown Variants registry (RFC 7764, spec §1), its text drafted in `docs/` from RFC 7764's template, for the maintainer to submit under their name. After the release.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45f40415da77"
+      ],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:32:58Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T10:32:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 706
     }
   ]
 }
