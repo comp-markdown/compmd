@@ -22047,13 +22047,13 @@
       "description": "`cargo make site` warns W121 on each music component of `website/blog/posts/compmd-for-music.comp.md`: `@comp-markdown/chord-sheet@0.2.0`, `chord@0.3.0` and `guitar-tab@0.3.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get, so its components that use it render their fallbacks\". Both library packs are on npm since the packs' release (CMD-651), and the dev server plays the songs, so the built site may be the only one showing the fallbacks.\n\n## To do\n\n1. Find, by reading the code and measuring, where the site build resolves a pack's library packs and why it doesn't get these two (the website's pack store, a lockfile, a pinned list, the build's network, or the host's reading of a library dependency). Explain the cause before changing anything.\n2. Check what the published site shows for the post today.\n3. Fix the cause, as the spec and the designs say a host gets a pack's library packs.\n\n## Tests\n\nThe site build without W121 for the post, and a check that fails while a listed post's component renders its fallback because a library pack is missing.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "website/blog/posts/compmd-for-music.comp.md"
       ],
       "created_at": "2026-12-12T08:24:32Z",
-      "updated_at": "2026-12-12T11:03:42Z",
+      "updated_at": "2026-12-12T11:14:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22075,7 +22075,24 @@
       "sprint": "Release 1.0.0",
       "number": 686,
       "started_at": "2026-12-12T11:03:42Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "6b16c156e0001a0f0a89a516ccf4f31a0a9a6650",
+      "code_reviews": [
+        {
+          "id": "01a269f6-678a-76d7-9df5-71ed395f74b2",
+          "ref": "CR-463"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:14:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:14:45Z",
+          "kind": "review",
+          "text": "CR-463: The blog's posts get the libraries the site offers: no false W121",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0807d665d3",
@@ -22089,14 +22106,14 @@
       "description": "From the Packs 5 retrospective (CMD-684): the packs' release was started before CompMD 0.20.0, though the packs were built and tested against it. RELEASING.md says a pack that needs unreleased CompMD code waits for CompMD's release, but nothing checks it.\n\n## Change\n\n`cargo make release-packs` (`tools/packs/release-packs.ts`) reads what `cargo make release-status` reads for CompMD: when CompMD (the npm packages and the crates) has commits since its last tag, it stops before tagging anything, naming them and saying that CompMD's release comes first when a pack needs that code (RELEASING.md, *The packs*). A flag (`--without-compmd`) goes on anyway, for packs that don't need it. `--dry-run` says the same.\n\n## Docs\n\nRELEASING.md, *The packs*: the check and the flag.\n\n## Tests\n\nUnit tests of the decision: no CompMD commits since its tag, some, some with the flag.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "tools/packs/release-packs.ts",
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:14:46Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22111,7 +22128,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 687
+      "number": 687,
+      "started_at": "2026-12-12T11:14:46Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf09ab75fc36",
@@ -22699,7 +22718,8 @@
         "01a266ea-dbd7-7548-b683-b7401d41b658",
         "01a20dee-1db3-729d-b1b4-0cff65157842",
         "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466",
-        "01a1ebb5-4120-7007-85a3-68e3a6c54ad2"
+        "01a1ebb5-4120-7007-85a3-68e3a6c54ad2",
+        "01a2695a-913c-72f3-be8f-560a42516a98"
       ],
       "files": [
         "Cargo.toml",
@@ -22708,7 +22728,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T11:14:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [

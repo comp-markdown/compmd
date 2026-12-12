@@ -1,16 +1,18 @@
 // `cargo make release-packs` (docs/releases.md, decision 8): releases every pack whose version in
 // `compmd-packs/versions.json` npm doesn't have. It writes the versions into the packs' files when they differ (then
 // stops, for a commit), shows the releases, and on the author's yes tags each `<pack>-v<version>`, pushes the tags and
-// starts one run of `release-packs.yml`, which stages them all. Before that, it refuses a pack the latest CompMD on npm
+// starts one run of `release-packs.yml`, which stages them all. Before that, it stops while CompMD has commits since its
+// last release, unless `--without-compmd` says the packs don't need them, and refuses a pack the latest CompMD on npm
 // can't process (`released-compmd.ts`). With `--dry-run` it says what it would do, and changes nothing.
 //
-//   node tools/packs/release-packs.ts [--dry-run]
+//   node tools/packs/release-packs.ts [--dry-run] [--without-compmd]
 
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { checkWithReleased, onlyReleasedProblems, type CompatibilityReport } from "./released-compmd.ts";
 import { versionsOf } from "./registry.ts";
+import { backlogOf, COMPMD, sinceOf, type ArtifactBacklog } from "./release-status.ts";
 import { unreleased, type Release } from "./unreleased.ts";
 import { differing, errors, PACKS, readPacks, VERSIONS, withVersion, writePack, type Pack, type Versions } from "./versions.ts";
 
@@ -24,6 +26,8 @@ export interface Steps {
   read(): { versions: Versions; packs: Pack[] };
   write(pack: Pack): void;
   has(name: string, version: string): Promise<boolean>;
+  /** CompMD's commits since its last release (`cargo make release-status`'s). */
+  compmdBacklog(): ArtifactBacklog;
   /** Builds the packs, by their folders' names, and checks each with the pack tool on npm and with this repository's. */
   checkWithReleased(packs: readonly string[]): Promise<CompatibilityReport>;
   git: {
@@ -44,12 +48,29 @@ export interface Steps {
 const describe = (release: Release) => `${release.name} ${release.version} (${release.tag})`;
 
 /**
+ * Whether the packs wait for CompMD's release: while CompMD has commits since its last tag, a pack built and tested
+ * against them would need them (RELEASING.md, *The packs*), unless `withoutCompmd` says they don't. Logs the commits.
+ */
+function waitsForCompmd(backlog: ArtifactBacklog, withoutCompmd: boolean, log: (line: string) => void): boolean {
+  const { name, tag, commits } = backlog;
+  if (commits.length === 0) return false;
+  log(`${name} has ${String(commits.length)} commit${commits.length === 1 ? "" : "s"} ${sinceOf(tag)}:`);
+  for (const commit of commits) log(`  ${commit}`);
+  if (withoutCompmd) {
+    log("going on without CompMD's release (--without-compmd): these packs don't need those commits");
+    return false;
+  }
+  log("a pack that needs them waits for CompMD's release (RELEASING.md, The packs): release CompMD first, or run this again with --without-compmd if these packs don't need them");
+  return true;
+}
+
+/**
  * Releases the packs whose version npm doesn't have.
  *
  * @returns The exit code: 0 when released, nothing to release, or a dry run; 1 when something must be done first
  *   (said in the log), or the author said no.
  */
-export async function releasePacks(options: { dryRun: boolean }, steps: Steps): Promise<number> {
+export async function releasePacks(options: { dryRun: boolean; withoutCompmd?: boolean }, steps: Steps): Promise<number> {
   const { versions, packs } = steps.read();
   const wrong = errors(versions, packs);
   if (wrong.length > 0) {
@@ -73,6 +94,7 @@ export async function releasePacks(options: { dryRun: boolean }, steps: Steps): 
   }
   steps.log(`to release, ${String(releases.length)}:`);
   for (const release of releases) steps.log(`  ${describe(release)}`);
+  if (waitsForCompmd(steps.compmdBacklog(), options.withoutCompmd ?? false, steps.log)) return 1;
   // A pack the latest CompMD on npm can't process waits for CompMD's release (RELEASING.md, *The packs*).
   const report = await steps.checkWithReleased(releases.map((release) => release.pack));
   const waiting = onlyReleasedProblems(report.released, report.current);
@@ -115,6 +137,7 @@ function realSteps(root: string): Steps {
       writePack(root, pack);
     },
     has: async (name, version) => (await versionsOf(name)).includes(version),
+    compmdBacklog: () => backlogOf(COMPMD, (repository, ...args) => execFileSync("git", args, { cwd: join(root, repository), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()),
     checkWithReleased: (packs) => checkWithReleased(root, packs),
     git: {
       commitOf: (revision) => git("rev-parse", `${revision}^{commit}`),
@@ -145,7 +168,8 @@ function realSteps(root: string): Steps {
 
 if (import.meta.main) {
   try {
-    process.exitCode = await releasePacks({ dryRun: process.argv.includes("--dry-run") }, realSteps(join(import.meta.dirname, "../..")));
+    const options = { dryRun: process.argv.includes("--dry-run"), withoutCompmd: process.argv.includes("--without-compmd") };
+    process.exitCode = await releasePacks(options, realSteps(join(import.meta.dirname, "../..")));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

@@ -318,7 +318,7 @@ command = "node"
 args = ["tools/packs/settle-times.ts", "${@}"]
 
 [tasks.release-packs]
-description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, refuses a pack the latest CompMD on npm can't process, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
+description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, stops while CompMD has commits since its last tag (unless `--without-compmd`), refuses a pack the latest CompMD on npm can't process, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
 clear = true
 command = "node"
 args = ["tools/packs/release-packs.ts", "${@}"]

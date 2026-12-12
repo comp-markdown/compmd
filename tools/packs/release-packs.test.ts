@@ -5,7 +5,7 @@ import { packAt } from "./testing.ts";
 import type { Pack, Versions } from "./versions.ts";
 
 /** Steps over `versions` and `packs`, npm having `published` (`name@version`), recording what they were asked. */
-function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string>; releasedProblems?: Record<string, string[]> } = {}) {
+function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string>; releasedProblems?: Record<string, string[]>; compmdCommits?: string[] } = {}) {
   const done: string[] = [];
   const log: string[] = [];
   const tags = { ...options.tags };
@@ -15,6 +15,7 @@ function stubs(versions: Versions, packs: Pack[], published: readonly string[], 
       done.push(`write ${pack.name}`);
     },
     has: (name, version) => Promise.resolve(published.includes(`${name}@${version}`)),
+    compmdBacklog: () => ({ name: "CompMD (the npm packages and the crates)", tag: "v0.20.0", commits: options.compmdCommits ?? [] }),
     checkWithReleased: (checked) => {
       done.push(`check ${checked.join(" ")}`);
       const released = new Map(checked.map((pack) => [pack, options.releasedProblems?.[pack] ?? []]));
@@ -66,6 +67,32 @@ describe("cargo make release-packs", () => {
       assert.deepEqual(done, ["check card"]);
       assert.deepEqual(log.slice(-2), [`card needs what CompMD 0.17.0, the latest on npm, doesn't have: ${problem}`, "release CompMD first (RELEASING.md, The implementation), then run this again"]);
     }
+  });
+
+  it("stops while CompMD has commits since its last release, before building or tagging anything, in a dry run too", async () => {
+    const commits = ["6b16c15 feat(CMD-686): the blog's posts get the site's libraries", "2c91f57 feat(CMD-701): no draft wording left"];
+    for (const dryRun of [false, true]) {
+      const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED, { compmdCommits: commits });
+      assert.equal(await releasePacks({ dryRun }, steps), 1);
+      assert.deepEqual(done, []);
+      assert.deepEqual(log.slice(2), [
+        "CompMD (the npm packages and the crates) has 2 commits since v0.20.0:",
+        `  ${commits[0] ?? ""}`,
+        `  ${commits[1] ?? ""}`,
+        "a pack that needs them waits for CompMD's release (RELEASING.md, The packs): release CompMD first, or run this again with --without-compmd if these packs don't need them",
+      ]);
+    }
+  });
+
+  it("with --without-compmd, names CompMD's commits and goes on", async () => {
+    const { steps, done, log } = stubs(VERSIONS, PACKS, PUBLISHED, { compmdCommits: ["2c91f57 feat(CMD-701): no draft wording left"] });
+    assert.equal(await releasePacks({ dryRun: false, withoutCompmd: true }, steps), 0);
+    assert.deepEqual(done, ["check card", "asked", "tag card-v0.2.0", "push card-v0.2.0", "run release-packs.yml"]);
+    assert.deepEqual(log.slice(2, 5), [
+      "CompMD (the npm packages and the crates) has 1 commit since v0.20.0:",
+      "  2c91f57 feat(CMD-701): no draft wording left",
+      "going on without CompMD's release (--without-compmd): these packs don't need those commits",
+    ]);
   });
 
   it("with --dry-run, shows what it would release and does nothing", async () => {

@@ -22,9 +22,12 @@ export interface TaggedArtifact {
   paths: readonly string[];
 }
 
+/** CompMD itself: the npm packages and the crates, released together. */
+export const COMPMD: TaggedArtifact = { name: "CompMD (the npm packages and the crates)", repository: ".", tags: "v[0-9]*", paths: ["crates", "npm-packages"] };
+
 /** The artifacts released by tags (RELEASING.md); the packs are released by version, from `versions.json`. */
 export const TAGGED_ARTIFACTS: readonly TaggedArtifact[] = [
-  { name: "CompMD (the npm packages and the crates)", repository: ".", tags: "v[0-9]*", paths: ["crates", "npm-packages"] },
+  COMPMD,
   { name: "the grammars (compmd-grammars)", repository: "grammars/compmd-grammars", tags: "v[0-9]*", paths: ["."] },
   { name: "the VS Code extension", repository: ".", tags: "vscode-v*", paths: ["editors/vscode"] },
 ];
@@ -53,6 +56,9 @@ export function backlogOf(artifact: TaggedArtifact, git: Git): ArtifactBacklog {
   return { name: artifact.name, tag, commits: log === "" ? [] : log.split("\n") };
 }
 
+/** Since when a backlog's commits are: `since v0.20.0`, or `with no release yet`. */
+export const sinceOf = (tag: string | undefined): string => (tag === undefined ? "with no release yet" : `since ${tag}`);
+
 /**
  * The report's lines: each artifact with what waits for its release, then the packs.
  *
@@ -63,7 +69,7 @@ export function backlogOf(artifact: TaggedArtifact, git: Git): ArtifactBacklog {
 export function reportLines(backlogs: readonly ArtifactBacklog[], packs: readonly Release[]): string[] {
   const lines: string[] = [];
   for (const { name, tag, commits } of backlogs) {
-    const since = tag === undefined ? "with no release yet" : `since ${tag}`;
+    const since = sinceOf(tag);
     if (commits.length === 0) lines.push(`${name}: nothing ${since}`);
     else lines.push(`${name}: ${String(commits.length)} commit${commits.length === 1 ? "" : "s"} ${since}, to release`, ...commits.map((commit) => `  ${commit}`));
   }
