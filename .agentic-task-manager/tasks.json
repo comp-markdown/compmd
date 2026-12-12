@@ -22318,7 +22318,7 @@
       "description": "Step 1 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 1, 2, 3 and 12.\n\n## Change\n- §17: record keys may come in a minor version (their item no longer open).\n- §8.2: the clause \"behaves exactly as cel-go's does, at the release a revision of this spec names\" goes; cel-go stays only as where the extensions' names come from. Every edge the clause leaves to cel-go today (an empty list, a `NaN`, a negative range, a pattern that matches nothing, …) gets a sentence in §8.2 or a conformance case.\n- §17: formatted dates and numbers follow a recent CLDR and may change in a minor version; a document must not depend on an exact formatted string.\n- A pack's `\"compmd\": { \"spec\": \"MAJOR.MINOR\" }` in the registry companion (`spec/compmd-registry-v1.md`, its JSON Schemas in `spec/schemas/index-v1/` if the index shows it) and in the spec's loading of packs: read as `1.0` when absent; a later minor of the same major loads with a warning naming the version needed; another major doesn't load, with an error. New diagnostic codes as the spec's numbering gives them.\n- §13.1's table: the \"remote data\" and \"interactive inputs\" rows on lines of their own.\n\nEach change with its entry under `### Unreleased` in `spec/CHANGELOG.md` and its conformance cases. Spec changes need the maintainer's go: the review of this task is that go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22327,7 +22327,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:34:26Z",
+      "updated_at": "2026-12-12T10:49:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22339,7 +22339,24 @@
       "sprint": "Release 1.0.0",
       "number": 694,
       "started_at": "2026-12-12T10:34:26Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "ed99bb3e550ade771083ecb9fb0657b1f1225b27",
+      "code_reviews": [
+        {
+          "id": "01a269df-a16b-74f9-aa02-62f851e463f5",
+          "ref": "CR-459"
+        }
+      ],
+      "review_requested_at": "2026-12-12T10:49:53Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T10:49:53Z",
+          "kind": "review",
+          "text": "CR-459: The spec for 1.0: CEL extensions, CLDR, a pack's spec version, record keys",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a269d0-260e-774d-989d-45ece7b7096e",
@@ -22350,7 +22367,7 @@
         "release",
         "packs"
       ],
-      "description": "Step 2 of [Release 1.0.0](docs/release-1.0.md#steps), decision 12, as step 1 writes it in the spec.\n\n## Change\n- The processor and `@compmd/registry` read `compmd.spec` from a pack's `package.json` and report its diagnostics (a later minor: the warning; another major: the error, the pack not loaded); absent is `1.0`.\n- `create-pack` writes `\"spec\": \"1.0\"` in a new pack.\n- `release-packs` refuses a pack whose `compmd.spec` is later than the CompMD it releases with.\n- The index builder (`compmd-index/`, a submodule: push it before the commit here that points to it) shows each version's `spec`.\n\n## Tests\nUnit tests for each reader and check, the spec's conformance cases passing, and an integration test of `release-packs` refusing.",
+      "description": "Step 2 of [Release 1.0.0](docs/release-1.0.md#steps), decision 12, as CMD-694 wrote it in the spec (§6.4, the registry companion's section 2 and 6.4).\n\nThe processor already reads and checks `compmd.spec` (CMD-694, `crates/processor/src/spec_version.rs`, its conformance cases `resolve/pack-spec-*` and `resolve/library-pack-spec-W121`). What is left:\n\n## Change\n- `@compmd/registry` reads `compmd.spec` where it reads a pack's `compmd` field, if it acts on it (check what it does with a pack's manifest first).\n- `create-pack` writes `\"spec\": \"1.0\"` in a new pack's `compmd` object.\n- `release-packs` refuses a pack whose `compmd.spec` is a later version than the CompMD it releases with.\n- The index builder (`compmd-index/`, a submodule: push it before the commit here that points to it) writes each version's `spec` (`1.0` when the pack names none), as `spec/schemas/index-v1/entry.schema.json` now allows.\n\n## Tests\nUnit tests for each, and an integration test of `release-packs` refusing.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -22358,14 +22375,13 @@
         "01a269d0-260e-774d-989d-45eb4c97d648"
       ],
       "files": [
-        "crates/processor/src/",
         "npm-packages/registry/src/",
         "npm-packages/create-pack/",
         "tools/packs/",
         "compmd-index/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:49:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22389,14 +22405,14 @@
       "description": "Step 3 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n`cargo make spec-revision --release` today rewrites only the documents' header lines. It also changes, so a release is one command:\n- the \"(draft)\" titles of `spec/compmd-spec-v1.md` and `spec/compmd-registry-v1.md`;\n- \"This is a working draft\";\n- `spec/CHANGELOG.md`'s `## Version 1 (draft)` heading and its intro.\n\n## Tests\nThe tool's tests on a copy of the documents: each line changed, and nothing else. The cut itself runs in step 10, not here.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "tools/spec-revision/",
         "docs/releases.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:49:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22406,7 +22422,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 696
+      "number": 696,
+      "started_at": "2026-12-12T10:49:57Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ee5a103f1f",

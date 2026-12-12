@@ -197,7 +197,7 @@ and the same for `@comp-markdown/wireframe`. A new trusted publisher that hasn't
 2. Cut the release, then push it with its tag:
 
    ```sh
-   cargo make spec-revision --release   # 1.0: the headers and the changelog's heading, a commit and the tag spec-v1.0
+   cargo make spec-revision --release   # 1.0: the headers, the changelog's heading, the draft wording, a commit and the tag spec-v1.0
    git push --follow-tags
    ```
 

@@ -3,12 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { CHANGELOG, COMPANION, cut, cutRevision, localDay, nextRevision, problems, releaseOf, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
+import { CHANGELOG, COMPANION, cut, cutRevision, localDay, nextRevision, problems, releaseOf, releaseText, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
 
 const FILES: Files = {
-  spec: "# CompMD Specification v1 (draft)\n\n**Version 1.0-draft.13. Last changed 2026-11-17.** Every change is in the changelog.\n",
-  companion: "# CompMD packs on a registry\n\n**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**\n",
-  changelog: "# Changelog\n\n## Version 1 (draft)\n\n### Unreleased\n\n- **A change (§2).** Said.\n\n### 1.0-draft.13, 2026-11-17\n\n- Older.\n",
+  spec: "# CompMD Specification v1 (draft)\n\n**Version 1.0-draft.13. Last changed 2026-11-17.** Every change is in the changelog.\n\n## 1. Status\n\nThis is a working draft of CompMD version 1. It specifies document format only.\n",
+  companion: "# CompMD packs on a registry, version 1 (draft)\n\n**Version 1.0-draft.13, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**\n",
+  changelog:
+    "# Changelog\n\nChanges, newest first. Version 1 is a draft until it is published; until then, a change can break documents written against an earlier draft, and its entry says so. Each entry is a revision.\n\n## Version 1 (draft)\n\n### Unreleased\n\n- **A change (§2).** Said.\n\n### 1.0-draft.13, 2026-11-17\n\n- Older.\n",
 };
 
 /** A git with `tags`, where `changed` paths differ from every tag. */
@@ -68,6 +69,31 @@ describe("cut", () => {
     assert.equal(revisionOf(release.spec), "1.0");
     assert.match(release.changelog, /\n### 1\.0, 2027-01-04\n/);
     assert.match(release.companion, /^\*\*Version 1\.0, with the spec\. Last changed 2027-01-04, in 1\.0\.\*\*$/m);
+  });
+
+  it("takes a release's draft wording away, changing nothing else", () => {
+    const release = cut(FILES, "2027-01-04", false, true);
+    assert.equal(release.spec, "# CompMD Specification v1\n\n**Version 1.0. Last changed 2027-01-04.** Every change is in the changelog.\n\n## 1. Status\n\nThis is version 1.0 of CompMD. It specifies document format only.\n");
+    assert.equal(release.companion, "# CompMD packs on a registry, version 1\n\n**Version 1.0, with the spec. Last changed 2026-11-02, in 1.0-draft.9.**\n");
+    assert.equal(
+      release.changelog,
+      "# Changelog\n\nChanges, newest first. Version 1 is published: a minor version only adds to it, and a breaking change is a new major version (spec §1). Each entry is a revision.\n\n## Version 1\n\n### 1.0, 2027-01-04\n\n- **A change (§2).** Said.\n\n### 1.0-draft.13, 2026-11-17\n\n- Older.\n",
+    );
+    assert.equal(cut(FILES, "2026-11-20", false).spec.includes("(draft)"), true, "a draft keeps its wording");
+  });
+
+  it("refuses a release whose draft wording isn't all there, naming what is missing", () => {
+    const companion = FILES.companion.replace(" (draft)", "");
+    const changelog = FILES.changelog.replace("## Version 1 (draft)", "## Version 1");
+    assert.throws(() => releaseText({ ...FILES, companion, changelog }, "1.0"), /some isn't there: companion: the title's "\(draft\)"; changelog: "## Version … \(draft\)"$/);
+  });
+
+  it("finds all of the draft wording in the spec as it is", () => {
+    const read = (path: string) => readFileSync(join(import.meta.dirname, "../..", path), "utf8");
+    const released = releaseText({ spec: read(SPEC), companion: read(COMPANION), changelog: read(CHANGELOG) }, "1.0");
+    assert.doesNotMatch(released.spec, /\(draft\)|working draft/);
+    assert.doesNotMatch(released.companion, /\(draft\)/);
+    assert.doesNotMatch(released.changelog, /\(draft\)|is a draft until/);
   });
 
   it("refuses a changelog with nothing unreleased, and headers it can't read", () => {

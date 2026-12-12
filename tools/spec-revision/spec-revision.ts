@@ -81,14 +81,48 @@ export function unreleasedOf(changelog: string): string | undefined {
   return (end === -1 ? after : after.slice(0, end)).trim();
 }
 
+/** A draft's title: `# CompMD Specification v1 (draft)`, the companion's `# … , version 1 (draft)`. */
+const DRAFT_TITLE = /^(# .*) \(draft\)(\r?)$/m;
+/** The spec's first sentence while it is a draft. */
+const WORKING_DRAFT = /^This is a working draft of CompMD version (\d+)\./m;
+/** The changelog's heading for a major version's drafts. */
+const DRAFT_HEADING = /^(## Version \d+) \(draft\)(\r?)$/m;
+/** The changelog intro's sentence on drafts. */
+const DRAFT_PROMISE = /Version (\d+) is a draft until it is published; until then, a change can break documents written against an earlier draft, and its entry says so\./;
+
+/**
+ * The files with their draft wording made a release's, `revision` (`1.0`): the titles without "(draft)", the spec's
+ * first sentence, and the changelog's heading and the intro's sentence on drafts.
+ *
+ * @throws Error naming each piece of draft wording it doesn't find, so a release never keeps one unchanged.
+ */
+export function releaseText(files: Files, revision: string): Files {
+  const pieces: [keyof Files, RegExp, string][] = [
+    ["spec", DRAFT_TITLE, "the title's \"(draft)\""],
+    ["spec", WORKING_DRAFT, "\"This is a working draft of CompMD version …\""],
+    ["companion", DRAFT_TITLE, "the title's \"(draft)\""],
+    ["changelog", DRAFT_HEADING, "\"## Version … (draft)\""],
+    ["changelog", DRAFT_PROMISE, "\"Version … is a draft until it is published; …\""],
+  ];
+  const missing = pieces.filter(([file, pattern]) => !pattern.test(files[file])).map(([file, , what]) => `${file}: ${what}`);
+  if (missing.length > 0) throw new Error(`a release changes the draft wording, but some isn't there: ${missing.join("; ")}`);
+  return {
+    spec: files.spec.replace(DRAFT_TITLE, "$1$2").replace(WORKING_DRAFT, `This is version ${revision} of CompMD.`),
+    companion: files.companion.replace(DRAFT_TITLE, "$1$2"),
+    changelog: files.changelog
+      .replace(DRAFT_HEADING, "$1$2")
+      .replace(DRAFT_PROMISE, (_, major: string) => `Version ${major} is published: a minor version only adds to it, and a breaking change is a new major version (spec §1).`),
+  };
+}
+
 /**
  * The files with the next revision cut on `date` (`YYYY-MM-DD`): the changelog's `### Unreleased` becomes the
  * revision's heading, the spec's header names it with the date, and the companion's names it too, with its own date
  * and revision when `companionChanged`. The next revision is the next draft, or with `release` the release the draft
- * leads to (`1.0`).
+ * leads to (`1.0`), whose draft wording goes as well ({@link releaseText}).
  *
  * @throws Error when the changelog has nothing unreleased, a header isn't as expected, or `release` and the spec is
- * a release already.
+ * a release already or its draft wording isn't all there.
  */
 export function cut(files: Files, date: string, companionChanged: boolean, release = false): Files & { revision: string } {
   if (!unreleasedOf(files.changelog)) throw new Error(`${CHANGELOG} has nothing under "${UNRELEASED}": write the changes there first`);
@@ -96,14 +130,15 @@ export function cut(files: Files, date: string, companionChanged: boolean, relea
   if (current === undefined) throw new Error(`${SPEC}'s header names no revision`);
   if (!COMPANION_HEADER.test(files.companion)) throw new Error(`${COMPANION}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
   const revision = release ? releaseOf(current) : nextRevision(current);
-  const companion = files.companion.replace(COMPANION_HEADER, (_, _version: string, changed: string, changedIn: string) =>
+  const worded = release ? releaseText(files, revision) : files;
+  const companion = worded.companion.replace(COMPANION_HEADER, (_, _version: string, changed: string, changedIn: string) =>
     companionChanged ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${changed}, in ${changedIn}.**`,
   );
   return {
     revision,
-    spec: files.spec.replace(HEADER, `**Version ${revision}. Last changed ${date}.**`),
+    spec: worded.spec.replace(HEADER, `**Version ${revision}. Last changed ${date}.**`),
     companion,
-    changelog: files.changelog.replace(UNRELEASED_LINE, (_, ending: string) => `### ${revision}, ${date}${ending}`),
+    changelog: worded.changelog.replace(UNRELEASED_LINE, (_, ending: string) => `### ${revision}, ${date}${ending}`),
   };
 }
 
