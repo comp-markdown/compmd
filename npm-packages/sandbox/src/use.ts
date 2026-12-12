@@ -373,8 +373,16 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     },
     scheme: (next) => {
       scheme = next;
-      child?.scheme(next);
-      restyle();
+      relang();
+      // The box's colour changes with the scheme: it goes in the same message, so the component draws once, in both.
+      const now = typeStyleOf(target);
+      if (sentType && sameType(now, sentType)) {
+        child?.scheme(next);
+        return;
+      }
+      sentType = now;
+      child?.scheme(next, now);
+      sendFonts(now);
     },
     restyle,
     settled: async () => {

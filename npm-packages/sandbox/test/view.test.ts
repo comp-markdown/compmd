@@ -285,6 +285,41 @@ describe("the page's colour scheme", () => {
       expect(values().at(-1)).toBe("light light");
     });
 
+    it(`draws a component once per scheme switch, already in the new scheme's colour (${mode} mode)`, async () => {
+      // Each drawing, numbered, with the scheme and the box's colour it was drawn in: set after the update, which may not set.
+      const drawings: HostComponent = {
+        name: "label",
+        language: "js",
+        code: `export default function mount(target, context) {
+  let n = 0;
+  const draw = () => {
+    const drawing = JSON.stringify([++n, context.scheme, context.type.color]);
+    queueMicrotask(() => context.set("result", drawing));
+  };
+  draw();
+  return { update: draw };
+}`,
+        trust: { level: "strict" },
+      };
+      const { area, view, until, values } = open(mode, [drawings]);
+      const drawn = () => values() as [number, string, string][];
+      view.render(page("one"));
+      await until(() => drawn().some(([, scheme]) => scheme === "light"));
+      await view.settled();
+      const [, , light] = drawn().at(-1) ?? [];
+      const before = drawn().length;
+      // The host's own dark theme: its scheme and its text's colour.
+      area.style.colorScheme = "dark";
+      area.style.color = "rgb(240, 240, 240)";
+      view.scheme();
+      await until(() => drawn().some(([, scheme]) => scheme === "dark"));
+      await view.settled();
+      const after = drawn().slice(before);
+      expect(after).toHaveLength(1);
+      expect(after[0]?.[1]).toBe("dark");
+      expect(after[0]?.[2], "the dark scheme's own colour, never the light one's").not.toBe(light);
+    });
+
     it(`follows a theme the host switches itself, without a render, when it says so (${mode} mode)`, async () => {
       const { area, view, until, values } = open(mode, [scheme]);
       view.render(page("one"));

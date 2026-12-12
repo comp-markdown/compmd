@@ -10,9 +10,10 @@ import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, File
  * (docs/sandbox-protocol.md, decisions 6 and 7); 5 added `lang`; 6 added `uncaught` (spec §7.4); 7 added `file`,
  * `file-given` and `open`, `part`'s `files`, and the reason `file` (docs/files-in-the-sandbox.md), then `expand`,
  * `expanded` and `frame` (docs/embeds.md), which a frame that doesn't know them never sends; 8 sends `open`, `expand`
- * and `frame` as window messages (`ASKS`), with the key `hello` gives.
+ * and `frame` as window messages (`ASKS`), with the key `hello` gives; 9 gives `scheme` the box's type when it changed
+ * with the scheme, so a frame takes both at once.
  */
-export const SANDBOX_VERSION = 8;
+export const SANDBOX_VERSION = 9;
 
 /** What the parent first posts to the frame's window, with the frame's port and the key of its asks (`ASK`). */
 export const HELLO = "compmd-sandbox";
@@ -145,7 +146,11 @@ export type ToFrame =
   | { type: "code"; components: ComponentCode[] }
   | { type: "part"; part: Part }
   | { type: "styles"; urls: string[] }
-  | { type: "scheme"; scheme: Scheme }
+  /**
+   * The page's colour scheme; with the use's box's type when it changed with it (its colour), which the frame's root
+   * takes first, so a component sees the scheme and its colours change at once and draws once (version 9).
+   */
+  | { type: "scheme"; scheme: Scheme; style?: TypeStyle }
   /**
    * The use's box's type in the page (spec §7.4), which the frame's root takes, so what the component draws inherits it;
    * with the files of the document's own fonts its family names (spec §9.4), which the frame declares.

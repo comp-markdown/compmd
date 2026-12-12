@@ -113,6 +113,21 @@ describe("the frame's end (serveParent)", () => {
     ]);
   });
 
+  it("takes the box's type that comes with the scheme with it, and drops a type that isn't one", async () => {
+    const { parent, frame } = frameChannel();
+    const given: unknown[] = [];
+    serveParent(frame, { level: () => undefined, scheme: (scheme, style) => given.push([scheme, style]) });
+    const style = { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(240, 240, 240)", lineHeight: "24px", letterSpacing: "normal" };
+    parent.postMessage({ type: "level", level: "strict" });
+    parent.postMessage({ type: "scheme", scheme: "dark", style });
+    parent.postMessage({ type: "scheme", scheme: "light", style: { family: 3 } });
+    await settle();
+    expect(given).toEqual([
+      ["dark", style],
+      ["light", undefined],
+    ]);
+  });
+
   it("answers each ping with its number", async () => {
     const { parent, frame, got } = frameChannel();
     serveParent(frame, recording().handlers);

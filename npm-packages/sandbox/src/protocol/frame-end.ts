@@ -24,8 +24,11 @@ export interface FrameHandlers {
   code?(components: ComponentCode[]): Promise<void>;
   part?(part: Part): void;
   styles?(urls: string[]): void;
-  /** The page's colour scheme, which the frame's document takes. */
-  scheme?(scheme: Scheme): void;
+  /**
+   * The page's colour scheme, which the frame's document takes; with the use's box's type when it changed with it,
+   * which the frame's root takes before its components see the scheme.
+   */
+  scheme?(scheme: Scheme, style?: TypeStyle): void;
   /** The use's box's type in the page, which the frame's root takes, and the files of the fonts it names. */
   typeStyle?(style: TypeStyle, fonts: FrameFont[]): void;
   /** The use's box's language in the page, a BCP 47 tag, which the frame's root takes. */
@@ -160,9 +163,11 @@ export function serveParent(port: Port, handlers: FrameHandlers, asks: AskSink =
       case "styles":
         handlers.styles?.(data.urls);
         break;
-      case "scheme":
-        handlers.scheme?.(data.scheme === "dark" ? "dark" : "light");
+      case "scheme": {
+        const style = data.style === undefined ? undefined : typeStyleIn(data.style);
+        handlers.scheme?.(data.scheme === "dark" ? "dark" : "light", style);
         break;
+      }
       case "type-style": {
         const style = typeStyleIn(data.style);
         if (style) handlers.typeStyle?.(style, frameFontsIn(data.fonts));

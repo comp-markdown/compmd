@@ -52,7 +52,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
     },
   },
   { type: "styles", urls: ["/docs.css"] },
-  { type: "scheme", scheme: "dark" },
+  { type: "scheme", scheme: "dark", style: { family: "Georgia, serif", size: 16, weight: "400", style: "normal", color: "rgb(240, 240, 240)", lineHeight: "24px", letterSpacing: "normal" } },
   {
     type: "type-style",
     style: { family: '"compmd-font-0-harbour-serif", Georgia, serif', size: 14, weight: "700", style: "normal", color: "rgb(164, 14, 38)", lineHeight: "normal", letterSpacing: "normal" },

@@ -6303,7 +6303,7 @@
       "description": "Asked by the maintainer in CR-195 (2026-11-27): functions named only by a generic verb or word, such as `find`, `rename`, `of`, `read`, `check`, `walk`, `get` or `run`, read as nothing at their call (`path_references::find`, `tokens::of`). Find every such name in the Rust crates and the TypeScript packages and tools, and give each a concise descriptive one, a specific verb and the noun it acts on (`find_references`, `tokens_of`).\n\n## How\n\n- List the candidates first (functions, methods and modules' entry points), and fix them crate by crate, package by package, each a commit of its own if it is large.\n- Public API names are kept, or changed with a deprecation where the crate's or package's users would break: say which in the review.\n- No behaviour changes; `cargo make ci` green.\n\n## Not in it\n\nNames a trait or a framework fixes (`fmt`, `from`, `new`, `default`), and closures' and tests' local names.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/",
@@ -6311,7 +6311,7 @@
         "tools/"
       ],
       "created_at": "2026-11-27T19:42:21Z",
-      "updated_at": "2026-12-12T11:24:38Z",
+      "updated_at": "2026-12-12T11:43:41Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -6328,7 +6328,24 @@
       "number": 461,
       "sprint": "Release 1.0.0",
       "started_at": "2026-12-12T11:24:38Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "e65809ad16b2ec3307fdf9ed42910afc12e56fbb",
+      "code_reviews": [
+        {
+          "id": "01a26a10-e458-7078-a61f-6a2306f60ec7",
+          "ref": "CR-467"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:43:41Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:43:41Z",
+          "kind": "review",
+          "text": "CR-467: Descriptive names for free functions named only by a generic word",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a21f4b-c111-71f2-bab2-b041278275d1",
@@ -21841,7 +21858,7 @@
       "description": "On a scheme switch the host sends the frame `scheme`, then `type-style`, which carries the colours (`npm-packages/sandbox/src/use.ts`, `child?.scheme(next); restyle();`). The frame handles each in its own task (`npm-packages/sandbox/src/frame/runtime.ts`), so between them it shows the new scheme with the old colour, and a component is drawn twice, once in the wrong colours. Under load this is visible: the word cloud's dark-scheme test caught it.\n\n## Change\n\nThe frame gets the scheme and the colours in one message and applies them together, so a component sees them change at once and draws once. This changes the frame protocol (a new protocol version): read the sandbox design and the spec's sandbox sections first, and settle with the maintainer whether the spec or the design must change.\n\n## Tests\n\nA browser test that switches the scheme and sees no state with the new scheme and the old colour, and one drawing per switch.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a266ea-dbd7-7548-b683-b73fde0160d7"
       ],
@@ -21850,7 +21867,7 @@
         "npm-packages/sandbox/src/frame/runtime.ts"
       ],
       "created_at": "2026-12-11T21:03:17Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:43:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21865,7 +21882,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 682
+      "number": 682,
+      "started_at": "2026-12-12T11:43:45Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a266f4-9d25-7657-b13b-e60c28a26ab2",

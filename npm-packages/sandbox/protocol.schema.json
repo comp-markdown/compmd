@@ -190,9 +190,13 @@
       "additionalProperties": false
     },
     "scheme": {
-      "description": "The colour scheme of the page around the frame, which the frame's document takes.",
+      "description": "The colour scheme of the page around the frame, which the frame's document takes; with the use's box's type when it changed with the scheme (its colour), which the frame's root takes first, so a component sees both change at once (version 9).",
       "type": "object",
-      "properties": { "type": { "const": "scheme" }, "scheme": { "enum": ["light", "dark"] } },
+      "properties": {
+        "type": { "const": "scheme" },
+        "scheme": { "enum": ["light", "dark"] },
+        "style": { "$ref": "#/$defs/typeStyle/properties/style" }
+      },
       "required": ["type", "scheme"],
       "additionalProperties": false
     },

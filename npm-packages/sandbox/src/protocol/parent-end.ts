@@ -145,7 +145,8 @@ export interface ChildEnd {
   code(components: ComponentCode[]): void;
   part(part: Part): void;
   styles(urls: string[]): void;
-  scheme(scheme: Scheme): void;
+  /** The page's colour scheme; with the use's box's type when it changed with it, which the frame takes at once. */
+  scheme(scheme: Scheme, style?: TypeStyle): void;
   /** The use's box's type in the page, which the frame's root takes, with the files of the fonts it names. */
   typeStyle(style: TypeStyle, fonts?: FrameFont[]): void;
   /** The use's box's language in the page, a BCP 47 tag, which the frame's root takes. */
@@ -444,8 +445,8 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
     styles: (urls) => {
       post({ type: "styles", urls } satisfies ToFrame);
     },
-    scheme: (scheme) => {
-      post({ type: "scheme", scheme } satisfies ToFrame);
+    scheme: (scheme, style) => {
+      post({ type: "scheme", scheme, ...(style ? { style: { ...style } } : {}) } satisfies ToFrame);
     },
     typeStyle: (style, fonts) => {
       post({ type: "type-style", style: { ...style }, ...(fonts?.length ? { fonts: [...fonts] } : {}) } satisfies ToFrame);

@@ -40,6 +40,21 @@ describe("the parent's end (connectChild)", () => {
     expect(got[0]).toEqual({ type: "level", level: "permissive", policy: "connect-src https://tiles.example.com" });
   });
 
+  it("sends the box's type in the scheme's message when it is given, and the scheme alone otherwise", async () => {
+    const { parent, frame, got } = parentChannel();
+    const child = connectChild(parent, { level: "strict", binds: () => false });
+    const style = { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(240, 240, 240)", lineHeight: "24px", letterSpacing: "normal" };
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    await settle();
+    child.scheme("dark", style);
+    child.scheme("light");
+    await settle();
+    expect(got.slice(1)).toEqual([
+      { type: "scheme", scheme: "dark", style },
+      { type: "scheme", scheme: "light" },
+    ]);
+  });
+
   it("sends at once once the frame is ready", async () => {
     const { parent, frame, got } = parentChannel();
     const child = connectChild(parent, { level: "strict", binds: () => false });

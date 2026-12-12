@@ -4,7 +4,7 @@
 // on the same port) or one use with its slots.
 // A component of a lower level gets a nested strict frame; one of a higher level shows its fallback.
 
-import { createRegion, fallbackMessage, measureZoomViews, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region } from "@compmd/render";
+import { createRegion, fallbackMessage, measureZoomViews, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region, type TypeStyle } from "@compmd/render";
 import { serveFrame, type Port as RenderPort } from "@compmd/render/frame";
 import { packFileOf, type PackFile } from "../found.ts";
 import { hostClient, type HostClient } from "../host-api.ts";
@@ -23,6 +23,7 @@ import { temmlMath } from "../math.ts";
 import { narrowed, networkPolicy } from "./narrow.ts";
 import { withSource } from "./source.ts";
 import { SizeReports } from "./size-reports.ts";
+import { applyType } from "./root-type.ts";
 import { reportUncaught } from "./uncaught.ts";
 import { naturalSize, USE_FRAME, useBoxIn } from "./use-layout.ts";
 import { parentAsks } from "./parent-asks.ts";
@@ -449,7 +450,10 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
       styles(urls);
       mounts.styles(urls);
     },
-    scheme: (scheme: Scheme) => {
+    scheme: (scheme: Scheme, style?: TypeStyle) => {
+      // The box's colour that came with the scheme, on the root before the components read the scheme: each reads its
+      // box's type as it takes the scheme, so it draws once, in both.
+      if (style) applyType(document, style);
       // The page's scheme, so the frame stays transparent on it, its text in the page's colours, and its components
       // follow it in `context.scheme` (their `prefers-color-scheme` is the reader's, which needn't be the page's).
       document.documentElement.style.colorScheme = scheme;
@@ -460,20 +464,7 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
     typeStyle: (style, fonts) => {
       // The document's own fonts the box's type names (spec §9.4), declared here from their files.
       void frameFonts.declare(fonts);
-      // The use's box's type in the page (spec §7.4), so what the component draws here inherits it as it would there,
-      // and its `context.type` is the box's. On the body too: a host's stylesheet, which the frame links, styles the
-      // body's type for a page of its own, and the box's type is what the use has in this one.
-      const type = {
-        fontFamily: style.family,
-        fontSize: `${String(style.size)}px`,
-        fontWeight: style.weight,
-        fontStyle: style.style,
-        color: style.color,
-        lineHeight: style.lineHeight,
-        letterSpacing: style.letterSpacing,
-      };
-      Object.assign(document.documentElement.style, type);
-      Object.assign(document.body.style, type);
+      applyType(document, style);
       region?.restyle();
       page?.restyle();
     },
