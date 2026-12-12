@@ -1,7 +1,7 @@
 [package]
 name = "compmd"
 version = "0.20.0"
-description = "The CompMD processor: parses, validates and expands CompMD (Component Markdown) documents. In development."
+description = "The CompMD processor: parses, validates and expands CompMD (Component Markdown) documents."
 readme = "README.md"
 homepage = "https://compmd.dev/"
 keywords = ["markdown", "compmd", "commonmark", "components", "parser"]

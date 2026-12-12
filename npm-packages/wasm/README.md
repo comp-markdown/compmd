@@ -13,7 +13,7 @@ The [CompMD](https://compmd.dev/) [processor](https://github.com/comp-markdown/c
 npm install @compmd/processor @compmd/render
 ```
 
-It implements version **1.0-draft.33** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/render` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.0-draft.33** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. It shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 - **0.20.0:** the spec's draft `1.0-draft.33`, which `SPEC_VERSION` names: its changes are to the host contract (a permissive pack's `network`, a file's details without a size), so the processor's tree is unchanged.

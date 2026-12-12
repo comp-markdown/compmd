@@ -12,7 +12,7 @@ The processor (`compmd`, which re-exports it as `compmd::pack`) and `compmd-host
 
 ## Status
 
-In development, released with CompMD's packages at the same version.
+Released with CompMD's packages at the same version.
 
 **Versions:**
 - **0.20.0:** the release's version; nothing else changed.

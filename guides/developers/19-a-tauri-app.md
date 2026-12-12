@@ -46,10 +46,10 @@ Two dependencies, the same crate with different features:
 ```toml
 # src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-compmd = { version = "0.7.0", features = ["processor"] }
+tauri-plugin-compmd = { version = "0.20.0", features = ["processor"] }
 
 [build-dependencies]
-tauri-plugin-compmd = { version = "0.7.0", features = ["build"] }
+tauri-plugin-compmd = { version = "0.20.0", features = ["build"] }
 ```
 
 The `build` feature embeds the bundle; `processor` is for an app that processes documents in Rust (below). The plugin needs Tauri 2.11.1 or later, which has the fix for [GHSA-7gmj-67g7-phm9](https://github.com/tauri-apps/tauri/security/advisories/GHSA-7gmj-67g7-phm9).

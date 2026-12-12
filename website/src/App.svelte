@@ -81,7 +81,7 @@
   ];
 
   const PLACES = [
-    { href: "spec/", title: "The spec", text: "Version 1, a draft: the syntax, the components, expressions, data and security." },
+    { href: "spec/", title: "The spec", text: "Version 1: the syntax, the components, expressions, data and security." },
     { href: "guides/", title: "The guides", text: "The Author's Guide, for writing documents, and the Developer's Guide, for building CompMD into your app." },
     { href: "playground/", title: "The playground", text: "Write CompMD and watch the page, with a tour, examples and the diagnostics." },
     { href: "https://github.com/comp-markdown/compmd/tree/main/conformance", title: "The conformance set", text: `${String(facts.cases)} cases any implementation can run, with their expected trees.` },
@@ -210,7 +210,8 @@
       <p class="lede">A Vite plugin and a line of configuration. Your documents get components of your own and from packs, each run at the trust you give it.</p>
       <pre class="install"><code>npm install @compmd/vite @compmd/processor @compmd/sandbox</code></pre>
       <p class="note">
-        <strong>An early stage:</strong> versions are <code>0.x</code> while the spec is a draft, and until version 1 a release can break documents and code written for the one before.
+        <strong>Version 1:</strong> a 1.x release only adds, so a document, a pack or an app written for 1.0 keeps working
+        (<a href="https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md">what 1.0 promises</a>).
         On npm: <a href="https://www.npmjs.com/package/@compmd/vite">@compmd/vite</a>, <a href="https://www.npmjs.com/package/@compmd/processor">@compmd/processor</a>,
         <a href="https://www.npmjs.com/package/@compmd/sandbox">@compmd/sandbox</a> and <a href="https://www.npmjs.com/package/@compmd/render">@compmd/render</a>; in Rust, the crate
         <a href="https://crates.io/crates/compmd">compmd</a>, and for a desktop app <a href="https://crates.io/crates/tauri-plugin-compmd">tauri-plugin-compmd</a>. What each release changed: <a href="https://github.com/comp-markdown/compmd/releases">the releases</a> and

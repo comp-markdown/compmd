@@ -1,7 +1,7 @@
 [package]
 name = "compmd-pack"
 version = "0.20.0"
-description = "The names CompMD packs and their files are known by: a pack's name, a release, a file's path and place, an integrity. In development."
+description = "The names CompMD packs and their files are known by: a pack's name, a release, a file's path and place, an integrity."
 readme = "README.md"
 homepage = "https://compmd.dev/"
 keywords = ["compmd", "markdown", "packs"]

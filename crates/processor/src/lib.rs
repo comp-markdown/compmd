@@ -82,8 +82,8 @@ pub use parse::{ParseOptions, TextEdit};
 pub use processor::Processor;
 pub use resolve::{Ambient, Language};
 
-/// The version of the CompMD specification this processor implements (spec §1): a draft, `1.0-draft.N`, until the
-/// spec's version 1 is released. The spec is versioned on its own, apart from this crate.
+/// The version of the CompMD specification this processor implements (spec §1): a release, `1.0`, or a draft of the
+/// next, `1.1-draft.N`. The spec is versioned on its own, apart from this crate.
 ///
 /// ```
 /// assert!(compmd::SPEC_VERSION.starts_with("1.0"));

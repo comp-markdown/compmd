@@ -25,7 +25,7 @@ Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/m
 
 ## Status
 
-In development, released with CompMD's packages at the same version.
+Released with CompMD's packages at the same version.
 
 **Versions:**
 - **0.20.0:** on the processor's 0.20.0; nothing else changed.

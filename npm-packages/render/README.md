@@ -15,7 +15,7 @@ It renders trees; it doesn't process documents. A processor (stages 1 to 4b, spe
 npm install @compmd/render @compmd/processor
 ```
 
-It implements version **1.0-draft.33** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. Its versions are `0.x` until the spec's version 1 is published, and it shares its version with `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.0-draft.33** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. It shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 

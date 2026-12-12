@@ -1,7 +1,7 @@
 [package]
 name = "tauri-plugin-compmd"
 version = "0.20.0"
-description = "The Tauri adapter of CompMD's hosting: embeds the bundle @compmd/vite writes, serves it on a scheme of the app's own, and gives the page its origin. In development."
+description = "The Tauri adapter of CompMD's hosting: embeds the bundle @compmd/vite writes, serves it on a scheme of the app's own, and gives the page its origin."
 readme = "README.md"
 homepage = "https://compmd.dev/"
 keywords = ["tauri", "tauri-plugin", "compmd", "markdown", "sandbox"]

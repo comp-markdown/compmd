@@ -22518,7 +22518,7 @@
       "description": "Step 6 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 9 and 13.\n\n## Change\n- `docs/compatibility.md`, a design: what 1.x keeps for documents (a 1.0 document processes the same in every 1.x), packs (a pack written for 1.0 keeps working; its `compmd.spec`) and hosts (a host on 1.0 loads any 1.x frame, or knows it can't); the stable surface; support: the latest release is the supported one, best effort, no backports and no support period; what a major version removes is deprecated in a minor first; the spec's released versions stay published. Listed in `docs/README.md`.\n- `docs/sandbox-protocol.md`: after 1.0, a new protocol version is a new major version of the packages, unless frames accept the version before it too.\n- `SECURITY.md` at the root: the supported version (the latest release only) and how to report a vulnerability privately (GitHub's private vulnerability reporting).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/compatibility.md",
@@ -22527,7 +22527,7 @@
         "SECURITY.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:51:35Z",
+      "updated_at": "2026-12-12T10:52:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22539,7 +22539,24 @@
       "sprint": "Release 1.0.0",
       "number": 699,
       "started_at": "2026-12-12T10:51:35Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "3a90341573ee2d66efd5b433e1e04b5a0ea1df9c",
+      "code_reviews": [
+        {
+          "id": "01a269e2-1701-744d-aac8-f3e0558a439e",
+          "ref": "CR-461"
+        }
+      ],
+      "review_requested_at": "2026-12-12T10:52:34Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T10:52:34Z",
+          "kind": "review",
+          "text": "CR-461: What 1.0 promises, the protocol's rule and SECURITY.md",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a269d0-260e-774d-989d-45f14ed5217f",
@@ -22582,7 +22599,7 @@
       "description": "Step 8 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n## Wording\n\"Draft\", \"in development\", \"0.x while the spec is a draft\" and the like out of: the READMEs, the website (front page, About, the spec page, the spec PDF's name), both guides, the crates' `Cargo.toml` descriptions and the npm packages' descriptions. The spec's own wording is the cut's (step 3). The GitHub repositories' descriptions are changed on GitHub: list the new text in the task and ask the maintainer's go before changing them.\n\n## Stale docs\n- the language server crate's README (it is on crates.io);\n- the Tauri README's install snippet (0.7.0);\n- the Developer's Guide's \"written for 0.7.0\";\n- the grammars' CI's CompMD version (0.11.0; `grammars/compmd-grammars/`, a submodule: push it before the commit here that points to it);\n- [releases](docs/releases.md) step 2 and its \"both package.json files\".\n\nRun `cargo make site` after.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "README.md",
@@ -22593,7 +22610,7 @@
         "docs/releases.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-12T10:52:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22603,7 +22620,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 701
+      "number": 701,
+      "started_at": "2026-12-12T10:52:34Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45f37e6cc093",

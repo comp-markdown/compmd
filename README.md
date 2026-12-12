@@ -20,7 +20,7 @@
 
 **[The website](https://compmd.dev/)** shows CompMD live, with [the guides](https://compmd.dev/guides/), [the components](https://compmd.dev/components/) and [the spec](https://compmd.dev/spec/) as a page.
 
-**Status: early draft.** CompMD is at an early stage. Until version 1 is released, the spec and the packages will change in ways that break documents and code written for an earlier draft; the [changelog](spec/CHANGELOG.md) says when one does.
+**Status: version 1.** The spec is at version 1.0, and the packages and crates at 1.0.0. A 1.x release only adds: a document, a pack or a host written for 1.0 keeps working ([what 1.0 promises](docs/compatibility.md)), and the [changelog](spec/CHANGELOG.md) says what each version adds.
 
 ## The repository's layout
 
@@ -30,7 +30,7 @@ Each top-level folder holds one kind of thing.
 
 | File | What it holds |
 |---|---|
-| [compmd-spec-v1.md](spec/compmd-spec-v1.md) | The specification, version 1 (draft) |
+| [compmd-spec-v1.md](spec/compmd-spec-v1.md) | The specification, version 1 |
 | [compmd-registry-v1.md](spec/compmd-registry-v1.md) | *CompMD packs on a registry*, the spec's companion for pack authors, hosts and tools that list packs: what a pack on npm must be, how a host reads one, library packs, and the pack index (its JSON Schemas in [schemas/index-v1/](spec/schemas/index-v1/)) |
 | [CHANGELOG.md](spec/CHANGELOG.md) | Every change to the spec and its companion, newest first |
 | [llms.txt](spec/llms.txt) | The AI authoring guide: what an AI agent reads before writing CompMD (measured below) |
@@ -40,7 +40,7 @@ Each top-level folder holds one kind of thing.
 
 | Folder | What it holds |
 |---|---|
-| [processor/](crates/processor/README.md) | `compmd`: the processor, which parses, validates and expands documents (in development) |
+| [processor/](crates/processor/README.md) | `compmd`: the processor, which parses, validates and expands documents |
 | [host/](crates/host/README.md) | `compmd-host`: what every host shares: the bundle it builds, the store of packs it gets later, and `respond`, the serving contract |
 | [pack-types/](crates/pack-types/README.md) | `compmd-pack`: the names packs and their files are known by (spec §6.4), each checked once, when it is made |
 | [components/](crates/components/README.md) | `compmd-components`: the component reader, what a JSX, TSX or Svelte component takes, read from its source with oxc, for W104 |
@@ -92,7 +92,7 @@ A git submodule, the repository [`comp-markdown/index`](https://github.com/comp-
 | Folder | What it holds |
 |---|---|
 | [conformance/](conformance/README.md) | Test cases any implementation can run (spec §13.2) |
-| `editors/` | The drafts of the editors' entries upstream, until they are opened there, each checked against local builds: [neovim/](editors/neovim/README.md), the file type, nvim-treesitter's parsers, nvim-lspconfig's config and mason's package (`cargo make neovim-check`) |
+| `editors/` | The editors' entries upstream, written here until they are opened there, each checked against local builds: [neovim/](editors/neovim/README.md), the file type, nvim-treesitter's parsers, nvim-lspconfig's config and mason's package (`cargo make neovim-check`) |
 | [guides/](guides/README.md) | The CompMD guides: the Author's Guide, for writing documents, and the Developer's Guide, for building with CompMD, from a first page to a published pack; their examples are tested |
 | [website/](website/README.md) | [The CompMD website](https://compmd.dev/): the landing page, with the playground and the spec, published on GitHub Pages. [The playground](website/playground/README.md) is in `website/playground/`: the site's page that embeds the Developer Tools, with a menu of documents and the host's stylesheets to try, which works offline once loaded |
 | [docs/](docs/README.md) | The design documents, [indexed by kind](docs/README.md), and how the repository is run: [releases and versions](docs/releases.md), [CI on GitHub](docs/ci.md); the spec [compared with MDX, Markdoc, Nuxt MDC and others](docs/existing-specs-comparison.md) |
@@ -104,27 +104,10 @@ At the root: [RELEASING.md](RELEASING.md), how to release the packages, the crat
 
 The spec is a document format of its own and doesn't depend on any application.
 
-## Publishing version 1
+## Version 1
 
-*Proposed; to be confirmed.* Version 1 is published when every item below is done. Publishing freezes version 1: later changes are minor versions that only add (§2.2).
-
-**When.** Publishing needs an outside reason: another implementer, users asking, or a partner. Until then the spec stays a draft in this repository, with its own changelog and conformance set.
-
-**Checklist** (status as of 2026-10-27):
-
-| | Item | Status |
-|---|---|---|
-| 1 | No open issues: every item in §17 is decided or deferred with a reason | To do: record keys are open |
-| 2 | The tree schema (§12.4), and every expected tree in the conformance set fits it | Done |
-| 3 | The changelog, with a version line in the spec | Done |
-| 4 | The conformance set covers every construct and every diagnostic code | Done: 188 cases, all 57 codes |
-| 5 | An implementation passes the whole set, including the `js` case (the plain binding) | Partly: the prototype passes all 172 cases it can run; the `js` case needs a plain-JavaScript runner, and the `origins` case an implementation of the `origins` feature |
-| 6 | Plain renderers: every case degrades cleanly in a CommonMark and a GFM renderer | Done (the prototype's degradation report: 174/174 each) |
-| 7 | The AI authoring guide, `llms.txt`, measured with an AI writing documents | Done (see below) |
-| 8 | A review of the whole spec, start to end, with its editor | To do |
-| 9 | License files: [`LICENSE`](LICENSE) (CC BY 4.0) for the text, [`LICENSE-CODE`](LICENSE-CODE) (Apache 2.0, MIT before 0.15.0) for the conformance set and code | Done |
-| 10 | The media type `text/markdown; variant=compmd` submitted to IANA's Markdown Variants registry (RFC 7764) | To do, at publication |
-| 11 | The spec, conformance set and examples in `comp-markdown/compmd`, tagged `spec-v1.0` ([releases](docs/releases.md)); applications that implement it use it pinned (for example, as a git submodule) | Partly: the repository exists as a public draft; tagged `spec-v1.0` at publication |
+Version 1 is frozen: later changes are minor versions that only add (spec §2.2), and the released spec stays online at its own address, [compmd.dev/spec/1.0/](https://compmd.dev/spec/1.0/). [Release 1.0.0](docs/release-1.0.md) is how it was released; [what 1.0 promises](docs/compatibility.md) says what 1.x keeps and what support comes with it; [SECURITY.md](SECURITY.md) says how to report a vulnerability. Applications that implement the spec use it pinned at its tag `spec-v1.0`, for example as a git submodule, with its conformance set (spec §13.2).
+The text is under [`LICENSE`](LICENSE) (CC BY 4.0), the conformance set and the code under [`LICENSE-CODE`](LICENSE-CODE) (Apache 2.0, MIT before 0.15.0).
 
 ## The AI authoring guide
 

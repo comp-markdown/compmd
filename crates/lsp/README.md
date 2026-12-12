@@ -157,7 +157,7 @@ A GFM table is read from the processor's tree, so its cells are where GFM puts t
 
 ## Status
 
-In development, released with CompMD's packages at the same version. It isn't published on crates.io.
+Released with CompMD's packages at the same version, and published on crates.io as `compmd-lsp`.
 
 **Versions:**
 - **0.20.0:** on the processor's 0.20.0, the spec's draft `1.0-draft.33`, and `compmd-project`'s 0.20.0, whose `network` takes patterns; its preview on the sandbox's 0.20.0, whose frames speak the protocol's version 8. Nothing else changed.

@@ -11,7 +11,7 @@ npm installs the binary for your platform beside it, from one of its optional de
 
 ## Status
 
-In development, released with CompMD's packages at the same version.
+Released with CompMD's packages at the same version.
 
 **Versions:**
 - **0.20.0:** `compmd-lsp` 0.20.0: the spec's draft `1.0-draft.33`, and a preview on the sandbox's 0.20.0 ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).

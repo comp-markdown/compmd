@@ -1,7 +1,7 @@
 [package]
 name = "compmd-components"
 version = "0.20.0"
-description = "The component reader for CompMD: what a JSX, TSX or Svelte component takes, read from its source with oxc, for component analysis (W104). In development."
+description = "The component reader for CompMD: what a JSX, TSX or Svelte component takes, read from its source with oxc, for component analysis (W104)."
 readme = "README.md"
 homepage = "https://compmd.dev/"
 keywords = ["compmd", "markdown", "components", "jsx", "svelte"]

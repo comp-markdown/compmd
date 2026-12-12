@@ -12,15 +12,15 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **0.9.0:** the same adapter as 0.8.0, serving the sandbox's 0.9.0 frames, which ask the app's page to highlight their code and no longer compile WebAssembly; an app's own policy keeps `'wasm-unsafe-eval'` in its `script-src`, as `cspFor` gives it, since its page now highlights every frame's code.
 - **0.10.0:** the same adapter as 0.9.0, serving the sandbox's 0.10.0 frames, which speak its protocol's version 3 and take a document's own fonts as `blob:`.
 - **0.11.0:** serving the sandbox's 0.11.0 frames, which speak its protocol's version 4 and start only in a sandboxed frame. A Rust app processes documents with the bundle's policy and ambient packs (`packs.policy()`, `packs.ambient()`, with `resolve_with`), so its `deny`, `imports: "listed"` and `refused` hold. Request paths are percent-decoded, and the 404 when there is no bundle carries the contract's refusal headers. Breaking: an embedded bundle that can't be served panics when the app starts, naming why, instead of serving nothing; an app's page and the frames are upgraded together.
+- **0.12.0:** serving the sandbox's 0.12.0 frames. The scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
 - **0.13.0:** serving the sandbox's 0.13.0 frames; nothing else changed.
 - **0.14.0:** serving the sandbox's 0.14.0 frames; nothing else changed.
 - **0.15.0:** under the Apache License 2.0 from this version (MIT before); serving the sandbox's 0.15.0 frames, which speak its protocol's version 5 (a use's box's language) and run `@compmd/basics`; an app's page and the frames are upgraded together. Nothing else changed.
 - **0.16.0:** serving the sandbox's 0.16.0 frames, which speak its protocol's version 6 (a framed component's error after it drew, W118); an app's page and the frames are upgraded together. Nothing else changed.
 - **0.17.0:** serving the sandbox's 0.17.0 frames, which a box's controls zoom from outside; the protocol's version is still 6. Nothing else changed.
 - **0.18.0:** serving the sandbox's 0.18.0 frames, which speak its protocol's version 7 (a use's files); an app's page and the frames are upgraded together. Nothing else changed.
-- **0.20.0:** serving the sandbox's 0.20.0 frames, which speak the protocol's version 8. Nothing else changed.
 - **0.19.0:** serving the sandbox's 0.19.0 frames, which show a provider's page in a use's box and expand a use's box; the protocol's version is still 7. Nothing else changed.
-- **0.12.0:** serving the sandbox's 0.12.0 frames. The scheme serves `registry/`, the proxy of the registries the bundle's configuration fetches through the host (`fetch: "host"`), as `@compmd/vite`'s dev server does, answered on a thread of its own: a page that processes documents gets registry packs as on its site.
+- **0.20.0:** serving the sandbox's 0.20.0 frames, which speak the protocol's version 8. Nothing else changed.
 
 ## Use
 
@@ -37,10 +37,10 @@ The app's `build.rs` embeds it, and its `main` gives it to the plugin:
 ```toml
 # src-tauri/Cargo.toml
 [dependencies]
-tauri-plugin-compmd = "0.7.0"
+tauri-plugin-compmd = "0.20.0"
 
 [build-dependencies]
-tauri-plugin-compmd = { version = "0.7.0", features = ["build"] }
+tauri-plugin-compmd = { version = "0.20.0", features = ["build"] }
 ```
 
 ```rust
@@ -92,4 +92,4 @@ cspFor("compmd://localhost"); cspFor("http://compmd.localhost"); // Windows and 
 
 ## Status
 
-In development, released with CompMD's packages at the same version. Tested on Linux (WebKitGTK) in CI by the example app, `crates/tauri/examples/tauri-app/`, and by hand on macOS; iOS and Android aren't tested yet.
+Released with CompMD's packages at the same version. Tested on Linux (WebKitGTK) in CI by the example app, `crates/tauri/examples/tauri-app/`, and by hand on macOS; iOS and Android aren't tested yet.

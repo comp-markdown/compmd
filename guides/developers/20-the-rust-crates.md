@@ -12,7 +12,7 @@ cargo add compmd serde_json
 
 Its parser, a fork of markdown-rs, comes with it as the crate `compmd-markdown`.
 
-**Versions.** The crates share their version with the npm packages, and each release publishes them all ([RELEASING.md](../../RELEASING.md)): this chapter is written for 0.7.0, as the rest of the guide is. Its source is the folder `crates/processor/` of [the repository](https://github.com/comp-markdown/compmd), and its API documentation is on [docs.rs](https://docs.rs/compmd).
+**Versions.** The crates share their version with the npm packages, and each release publishes them all ([RELEASING.md](../../RELEASING.md)): this chapter is written for their latest version, as the rest of the guide is. Its source is the folder `crates/processor/` of [the repository](https://github.com/comp-markdown/compmd), and its API documentation is on [docs.rs](https://docs.rs/compmd).
 
 ## The stages
 
