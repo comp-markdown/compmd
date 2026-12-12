@@ -18672,13 +18672,13 @@
       "description": "Plan the release of version 1.0.0 of the spec and of the packages, with the maintainer.\n\n## What the plan settles\n- **The spec:** what is left between the current draft and 1.0.0 (open points, gaps, the changelog's Unreleased entries), and how the revision is cut (`cargo make spec-revision`, [releases](docs/releases.md)).\n- **The packages:** which npm packages and crates go to 1.0.0, what their public APIs keep stable from then on, and what breaking changes go in before.\n- **The packs:** whether CompMD's own packs follow, and at which versions.\n- **What 1.0.0 promises:** compatibility from then on, for documents, packs and hosts.\n- **The checks before it goes out:** conformance, the guides, the website, the editors.\n\n## How\nA plan document in `docs/`, decisions first, new terms defined concretely, each step detailed, ending with a task list with checklists. Open points are settled with the maintainer in conversation first. The sprint's tasks are created only once the plan is agreed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/"
       ],
       "created_at": "2026-12-08T00:12:17Z",
-      "updated_at": "2026-12-12T10:31:26Z",
+      "updated_at": "2026-12-12T10:33:46Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -18697,6 +18697,10 @@
         {
           "id": "01a26989-f66c-7322-ae31-698aad206886",
           "ref": "CR-457"
+        },
+        {
+          "id": "01a269d0-8163-7338-a0a9-c60befd50eb3",
+          "ref": "CR-458"
         }
       ],
       "notes": [
@@ -18711,6 +18715,24 @@
           "kind": "note",
           "text": "Approved: in CR-457 (round 2)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-12T10:33:22Z",
+          "kind": "review",
+          "text": "CR-458: Release 1.0.0: the plan's steps as tasks",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T10:33:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-458 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-12T10:33:46Z",
+          "kind": "outcome",
+          "text": "Plan decided in docs/release-1.0.md (CR-457), its 13 steps added to the sprint as CMD-694 to CMD-706 (CR-458).",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
@@ -18718,8 +18740,16 @@
           "from": "2026-12-12T09:16:18Z",
           "to": "2026-12-12T10:31:12Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-12T10:33:22Z",
+          "to": "2026-12-12T10:33:37Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-12T10:33:22Z",
+      "completed_at": "2026-12-12T10:33:46Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a253c1-7841-7793-8403-457c86ec8788",
