@@ -35,6 +35,8 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 - **Never assume.** If a requirement, a design point or a behaviour is not settled in the spec or the designs, ask before acting. Settle open design points in conversation, then write them into the design.
 - **Decisions first** in designs and plans: the decisions at the top, new terms defined concretely, then the rest. Test a spec proposal on real example documents and list its gaps up front.
 - **Verify before claiming.** Run the tests and checks; report failures as they are.
+- **A CI failure is a bug when it first shows,** even one that doesn't come back: it gets a task before the work moves on, with diagnostics added when its cause isn't known. A flaky test blocks a release.
+- **The machine is shared:** nothing heavy (load, stress runs, long parallel jobs) runs on it without the maintainer's go; load runs in the CPU-capped container.
 - **Stay in scope.** Do what the task asks.
 - **Docs:** plain wording, one edit per change.
 - **Git:** commit only when asked, never push unless asked, no `Co-Authored-By`, `Claude-Session` or other AI attribution lines in commit messages. Push the `markdown-rs` fork before a commit here that points to it.

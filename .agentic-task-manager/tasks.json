@@ -22106,14 +22106,14 @@
       "description": "From the Packs 5 retrospective (CMD-684): the packs' release was started before CompMD 0.20.0, though the packs were built and tested against it. RELEASING.md says a pack that needs unreleased CompMD code waits for CompMD's release, but nothing checks it.\n\n## Change\n\n`cargo make release-packs` (`tools/packs/release-packs.ts`) reads what `cargo make release-status` reads for CompMD: when CompMD (the npm packages and the crates) has commits since its last tag, it stops before tagging anything, naming them and saying that CompMD's release comes first when a pack needs that code (RELEASING.md, *The packs*). A flag (`--without-compmd`) goes on anyway, for packs that don't need it. `--dry-run` says the same.\n\n## Docs\n\nRELEASING.md, *The packs*: the check and the flag.\n\n## Tests\n\nUnit tests of the decision: no CompMD commits since its tag, some, some with the flag.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "tools/packs/release-packs.ts",
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T11:14:46Z",
+      "updated_at": "2026-12-12T11:16:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22130,7 +22130,24 @@
       "sprint": "Release 1.0.0",
       "number": 687,
       "started_at": "2026-12-12T11:14:46Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "ff8cabb9203f639d723a62aada803c17917ca7cf",
+      "code_reviews": [
+        {
+          "id": "01a269f7-ca6e-7277-9edb-714fc79ae75b",
+          "ref": "CR-464"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:16:16Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:16:16Z",
+          "kind": "review",
+          "text": "CR-464: release-packs stops while CompMD has unreleased commits",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf09ab75fc36",
@@ -22173,13 +22190,13 @@
       "description": "From the Packs 5 retrospective (CMD-684), two lines in `AGENTS.md`, *How to work*:\n\n- **A CI failure is a bug when it first shows**, even one that doesn't happen again: it gets a task before the work moves on, with the diagnostics added when its cause isn't known (as CMD-680 did). A flaky test blocks a release: the word cloud's test failed the first `v0.20.0` run (CMD-681).\n- **The machine is shared:** nothing heavy runs on it (load, stress runs, long parallel jobs) without the maintainer's go; load runs in the CPU-capped container (CMD-683).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:16:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22194,7 +22211,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 689
+      "number": 689,
+      "started_at": "2026-12-12T11:16:16Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0b6123a7e1",
