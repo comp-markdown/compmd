@@ -960,10 +960,91 @@
       },
       {
         "id": "Packs 5: embeds",
-        "state": "active",
+        "state": "closed",
         "goal": "From 2026-12-17. A permissive frame that opens a provider’s player, and YouTube, Spotify, Vimeo, SoundCloud, Bluesky, X and CodePen; images in a component’s frame; files, PDFs and web pages embedded; the music packs playing, with a cursor where the playback is; a post on embeds.",
         "due": "2026-12-21",
-        "start": "2026-12-08T23:52:02Z"
+        "start": "2026-12-08T23:52:02Z",
+        "end": "2026-12-12T08:51:29Z",
+        "report": {
+          "done": [
+            "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
+            "01a1f870-9ad9-761a-afe5-57dbe40450cc",
+            "01a1f870-9ad9-761a-afe5-57dc2e07c59f",
+            "01a1f870-9ad9-761a-afe5-57dd80489563",
+            "01a1f870-9ad9-761a-afe5-57dee26e5d59",
+            "01a1f870-9ad9-761a-afe5-57dff706534a",
+            "01a1f870-9ad9-761a-afe5-57e0f4291c04",
+            "01a1f870-9ad9-761a-afe5-57e14d51322b",
+            "01a1f870-9ad9-761a-afe5-57e2c628e5b9",
+            "01a1f87e-62f3-721c-a878-aef8351ab5e4",
+            "01a25195-7b7a-700e-a27a-b949858ea09f",
+            "01a25195-7b7a-700e-a27a-b94ac48f9ec7",
+            "01a25195-7b7a-700e-a27a-b94b589332c0",
+            "01a257d9-0c88-754d-a516-899e5b10906b",
+            "01a257e8-fff0-76b0-be1a-04237f6d3c99",
+            "01a25838-4298-7356-bc09-49015da61c3c",
+            "01a259ec-d528-70c8-8682-053992fa049e",
+            "01a25f2d-16af-70c7-a248-bc2189c05d19",
+            "01a26148-7959-7574-bf6c-d223307ba2ec",
+            "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+            "01a2615b-e20d-703e-bdd8-05ee1781848f",
+            "01a2615b-e20d-703e-bdd8-05efad6957c8",
+            "01a2615b-e20d-703e-bdd8-05f0e68d8098",
+            "01a2615b-e20d-703e-bdd8-05f1d9c3be5f",
+            "01a2615b-e20d-703e-bdd8-05f2a14d8359",
+            "01a261f3-455d-72ce-984c-42177d654b42",
+            "01a26242-c844-724b-aa9c-238948fd7db1",
+            "01a262a5-59e6-7702-9b1d-15ce9ed9e028",
+            "01a262a8-3309-739e-ae70-63c8ce196c49",
+            "01a262a8-3309-739e-ae70-63c9d14e039f",
+            "01a263bb-5e5f-72eb-a396-31557b6bc206",
+            "01a263d1-6a92-7723-85f5-ca76d331b614",
+            "01a2641b-1d94-778e-8056-a3bc751c77fa",
+            "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
+            "01a2646c-5530-73d9-8405-f7a2c0428839",
+            "01a26472-f369-72f9-9b09-c7b76fbbc445",
+            "01a26477-d4fb-7593-af62-98d1d44e88ce",
+            "01a26483-f51d-7028-9839-a372043d6f98",
+            "01a264b0-716d-7439-8e70-85aa276eda7e",
+            "01a265a1-6255-7600-a6a9-3bf642337984",
+            "01a265a1-6255-7600-a6a9-3bf77e81112e",
+            "01a266ea-dbd7-7548-b683-b73fde0160d7",
+            "01a2675f-ce2e-7448-a1f1-ff7fdf0cd408",
+            "01a26947-7d17-711b-9999-c7aa43482349"
+          ],
+          "carried": [],
+          "added": [
+            "01a25838-4298-7356-bc09-49015da61c3c",
+            "01a259ec-d528-70c8-8682-053992fa049e",
+            "01a25f2d-16af-70c7-a248-bc2189c05d19",
+            "01a26148-7959-7574-bf6c-d223307ba2ec",
+            "01a2615b-e20d-703e-bdd8-05ede71d4f61",
+            "01a2615b-e20d-703e-bdd8-05ee1781848f",
+            "01a2615b-e20d-703e-bdd8-05efad6957c8",
+            "01a2615b-e20d-703e-bdd8-05f0e68d8098",
+            "01a2615b-e20d-703e-bdd8-05f1d9c3be5f",
+            "01a2615b-e20d-703e-bdd8-05f2a14d8359",
+            "01a261f3-455d-72ce-984c-42177d654b42",
+            "01a26242-c844-724b-aa9c-238948fd7db1",
+            "01a262a5-59e6-7702-9b1d-15ce9ed9e028",
+            "01a262a8-3309-739e-ae70-63c8ce196c49",
+            "01a262a8-3309-739e-ae70-63c9d14e039f",
+            "01a263bb-5e5f-72eb-a396-31557b6bc206",
+            "01a263d1-6a92-7723-85f5-ca76d331b614",
+            "01a2641b-1d94-778e-8056-a3bc751c77fa",
+            "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
+            "01a2646c-5530-73d9-8405-f7a2c0428839",
+            "01a26472-f369-72f9-9b09-c7b76fbbc445",
+            "01a26477-d4fb-7593-af62-98d1d44e88ce",
+            "01a26483-f51d-7028-9839-a372043d6f98",
+            "01a264b0-716d-7439-8e70-85aa276eda7e",
+            "01a265a1-6255-7600-a6a9-3bf642337984",
+            "01a265a1-6255-7600-a6a9-3bf77e81112e",
+            "01a266ea-dbd7-7548-b683-b73fde0160d7",
+            "01a2675f-ce2e-7448-a1f1-ff7fdf0cd408",
+            "01a26947-7d17-711b-9999-c7aa43482349"
+          ]
+        }
       },
       {
         "id": "Packs 6: drawing in documents",
@@ -21701,14 +21782,14 @@
       "description": "A retrospective with the maintainer, held before the sprint closes (`/atm-close-sprint`), once its releases are out.\n\n## To bring\n\nA short list drawn from the sprint's tasks, notes and reviews, each with what happened and what it cost:\n\n- **The release order.** The pack tags were moved and the packs' release started before CompMD 0.20.0, though the packs were built and tested against it; RELEASING.md now says a pack that needs unreleased CompMD code waits for CompMD's release (CMD-651, CMD-670).\n- **Tests that failed only on a busy machine.** Mermaid's zoom test and Chrome's ratio flicker (CMD-679), the site check's `networkidle` timeout with no page named (CMD-680), and the word cloud's dark-scheme test, which failed the first `v0.20.0` release run (CMD-681), its cause in the sandbox (CMD-682).\n- **A failure found only at the release.** The release run is the first run of `cargo make ci` that the word cloud's test failed on: what would have caught it earlier.\n- **Reproducing under load.** A load generator was run on the shared machine without asking; such runs now go in a container with its cores capped, agreed beforehand (CMD-683).\n- **What worked.** The unit and integration split and its run times (CMD-674), measuring before fixing, the releases' checklists.\n- **Tooling gaps met on the way.** For example, `atm vcs commit` refusing a submodule, `gh run list --commit` needing the full SHA.\n\n## In the session\n\nFor each point: what was learned, what changes (a rule in AGENTS.md or RELEASING.md, a design, a tool, a task), and who does it. Nothing changes without the maintainer's word.\n\n## Done when\n\nThe agreed changes are written where they belong, or are tasks of their own, and the sprint can be closed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a25838-4298-7356-bc09-49015da61c3c",
         "01a262a5-59e6-7702-9b1d-15ce9ed9e028"
       ],
       "files": [],
       "created_at": "2026-12-11T23:11:01Z",
-      "updated_at": "2026-12-12T08:49:55Z",
+      "updated_at": "2026-12-12T08:50:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21732,6 +21813,24 @@
           "kind": "answer",
           "text": "The retrospective is held and its tasks are in Packs 6 (CMD-687 to CMD-693): mark it done? → Reviewed as a document: the retrospective written in docs/retrospectives/packs-5.md.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T08:50:10Z",
+          "kind": "review",
+          "text": "CR-456: The Packs 5 retrospective and its decisions",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T08:50:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-456 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-12T08:50:49Z",
+          "kind": "outcome",
+          "text": "CR-456 approved. The retrospective is in docs/retrospectives/packs-5.md, its changes tasks CMD-687 to CMD-693 in Packs 6.",
+          "by": "claude:310896f7"
         }
       ],
       "blocks": [
@@ -21749,7 +21848,24 @@
         }
       ],
       "started_at": "2026-12-12T08:49:55Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "29a856a6e4a88a6c2819447b359196e03ecddd9d",
+      "code_reviews": [
+        {
+          "id": "01a26972-07b5-76e5-8c80-fd522418c878",
+          "ref": "CR-456"
+        }
+      ],
+      "review_requested_at": "2026-12-12T08:50:10Z",
+      "reviews": [
+        {
+          "from": "2026-12-12T08:50:10Z",
+          "to": "2026-12-12T08:50:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-12T08:50:49Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26947-7d17-711b-9999-c7aa43482349",
@@ -21837,16 +21953,21 @@
         "website/blog/posts/compmd-for-music.comp.md"
       ],
       "created_at": "2026-12-12T08:24:32Z",
-      "updated_at": "2026-12-12T08:24:32Z",
+      "updated_at": "2026-12-12T08:51:18Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 5: embeds",
-          "from": "2026-12-12T08:24:32Z"
+          "from": "2026-12-12T08:24:32Z",
+          "to": "2026-12-12T08:51:18Z"
+        },
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-12T08:51:18Z"
         }
       ],
-      "sprint": "Packs 5: embeds",
+      "sprint": "Packs 6: drawing in documents",
       "number": 686
     },
     {
