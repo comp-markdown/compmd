@@ -79,7 +79,7 @@ fn compmd_actions(range: Range, asked: &RequestContext) -> Vec<CodeAction> {
     actions.extend(organize_imports::organize(asked));
     actions.extend(organize_frontmatter::organize(asked));
     actions.extend(frontmatter_keys::offered(range, asked));
-    actions.extend(frontmatter_syntax::convert(range, asked));
+    actions.extend(frontmatter_syntax::convert_syntax(range, asked));
     actions.extend(signatures::signature_action(range, asked));
     actions.extend(table_actions::table_actions(range, asked));
     actions.extend(leaf_container::leaf_container(range, asked));

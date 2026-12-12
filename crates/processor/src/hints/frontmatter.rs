@@ -82,7 +82,7 @@ struct Line {
     value: usize,
 }
 
-fn read(text: &[char]) -> Line {
+fn read_line(text: &[char]) -> Line {
     let indent = text.iter().take_while(|c| **c == ' ').count();
     let dash = text.get(indent) == Some(&'-') && text.get(indent + 1).is_none_or(|c| *c == ' ');
     let start = if dash {
@@ -128,7 +128,7 @@ fn parents(place: &Place, number: usize, line: &Line) -> Vec<String> {
         if blank {
             continue;
         }
-        let read = read(&text);
+        let read = read_line(&text);
         if let Some((start, end)) = read.key.filter(|(start, _)| *start < want) {
             found.push(text[start..end].iter().collect());
             want = if read.dash { read.indent } else { start };
@@ -169,7 +169,7 @@ fn declares(path: &[&str]) -> bool {
 pub(super) fn hint(place: &Place) -> Option<HintMatch> {
     let text = &place.text;
     let at = place.at;
-    let line = read(text);
+    let line = read_line(text);
     let mut path = parents(place, place.line, &line);
     if let Some((start, end)) = line.key {
         let key: String = text[start..end].iter().collect();

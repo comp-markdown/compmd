@@ -138,7 +138,7 @@ impl<'r> Expander<'r> {
         self.node(block, env, &mut nodes);
         let mut nodes = text::joined(nodes);
         origins::finish(&mut nodes);
-        let layout = layout::check(&nodes);
+        let layout = layout::check_layout(&nodes);
         if !self.options.origins {
             origins::strip(&mut nodes);
         }

@@ -74,7 +74,7 @@ impl Pure {
             ));
         }
         let program = Program::parse(source)?;
-        let result = check::check(&program.expr, scope, &PureSignatures, Profile::Pure)?;
+        let result = check::check_expr(&program.expr, scope, &PureSignatures, Profile::Pure)?;
         Ok(Self { program, result })
     }
 

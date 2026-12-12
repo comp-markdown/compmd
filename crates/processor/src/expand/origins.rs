@@ -8,7 +8,7 @@ use crate::tree::{self, Moved, Point};
 use std::collections::HashMap;
 
 /// The origin of what `node` makes in `env`: the invocation's in a body, else where `node` is written.
-pub(super) fn of(node: &tree::Node, env: &Env) -> Option<Origin> {
+pub(super) fn origin_of(node: &tree::Node, env: &Env) -> Option<Origin> {
     env.origin.or_else(|| range(node))
 }
 
@@ -60,10 +60,14 @@ fn content_end(node: &tree::Node) -> Point {
 /// Origins finished: a node without one takes its parent's, and each gets its occurrence in its list; a template
 /// slot's instances count as one list.
 pub(super) fn finish(nodes: &mut [Node]) {
-    list(nodes, None, &mut HashMap::new());
+    finish_list(nodes, None, &mut HashMap::new());
 }
 
-fn list(nodes: &mut [Node], parent: Option<Origin>, seen: &mut HashMap<(Point, Point), usize>) {
+fn finish_list(
+    nodes: &mut [Node],
+    parent: Option<Origin>,
+    seen: &mut HashMap<(Point, Point), usize>,
+) {
     for node in nodes {
         node.origin = numbered(node.origin.or(parent), seen);
         let inner = node.origin;
@@ -71,21 +75,21 @@ fn list(nodes: &mut [Node], parent: Option<Origin>, seen: &mut HashMap<(Point, P
             let mut slots = HashMap::new();
             for slot in &mut container.slots {
                 slot.origin = numbered(slot.origin.or(inner), &mut slots);
-                list(&mut slot.children, slot.origin, &mut HashMap::new());
-                instances(slot.instances.as_deref_mut(), slot.origin);
+                finish_list(&mut slot.children, slot.origin, &mut HashMap::new());
+                finish_instances(slot.instances.as_deref_mut(), slot.origin);
             }
-            instances(container.instances.as_deref_mut(), inner);
+            finish_instances(container.instances.as_deref_mut(), inner);
         }
         if let Some(children) = node.content.children_mut() {
-            list(children, inner, &mut HashMap::new());
+            finish_list(children, inner, &mut HashMap::new());
         }
     }
 }
 
-fn instances(instances: Option<&mut [crate::expanded::Instance]>, parent: Option<Origin>) {
+fn finish_instances(instances: Option<&mut [crate::expanded::Instance]>, parent: Option<Origin>) {
     let mut seen = HashMap::new();
     for instance in instances.into_iter().flatten() {
-        list(&mut instance.children, parent, &mut seen);
+        finish_list(&mut instance.children, parent, &mut seen);
     }
 }
 

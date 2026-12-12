@@ -8,7 +8,7 @@
 
 use super::Functions;
 use super::functions::Call;
-use super::library::list;
+use super::library::list_arg;
 use super::value::Value;
 use compmd_macros::library;
 
@@ -80,12 +80,12 @@ fn holds_any(set: &[Value], elements: &[Value], limit: usize) -> (bool, usize) {
 
 fn contains(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     Ok(Value::Bool(
-        holds_all(list(args, 0), list(args, 1), usize::MAX).0,
+        holds_all(list_arg(args, 0), list_arg(args, 1), usize::MAX).0,
     ))
 }
 
 fn equivalent(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let (a, b) = (list(args, 0), list(args, 1));
+    let (a, b) = (list_arg(args, 0), list_arg(args, 1));
     Ok(Value::Bool(
         holds_all(a, b, usize::MAX).0 && holds_all(b, a, usize::MAX).0,
     ))
@@ -93,19 +93,19 @@ fn equivalent(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
 
 fn intersects(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     Ok(Value::Bool(
-        holds_any(list(args, 0), list(args, 1), usize::MAX).0,
+        holds_any(list_arg(args, 0), list_arg(args, 1), usize::MAX).0,
     ))
 }
 
 /// A step for each element of the two lists, and for each pair of values `sets.contains` compares.
 fn contains_size(args: &[Value]) -> usize {
-    let (a, b) = (list(args, 0), list(args, 1));
+    let (a, b) = (list_arg(args, 0), list_arg(args, 1));
     elements(args).saturating_add(holds_all(a, b, limit()).1)
 }
 
 /// A step for each element of the two lists, and for each pair of values `sets.equivalent` compares.
 fn equivalent_size(args: &[Value]) -> usize {
-    let (a, b) = (list(args, 0), list(args, 1));
+    let (a, b) = (list_arg(args, 0), list_arg(args, 1));
     let (forth, compared) = holds_all(a, b, limit());
     let back = if forth { holds_all(b, a, limit()).1 } else { 0 };
     elements(args).saturating_add(compared).saturating_add(back)
@@ -113,12 +113,14 @@ fn equivalent_size(args: &[Value]) -> usize {
 
 /// A step for each element of the two lists, and for each pair of values `sets.intersects` compares.
 fn intersects_size(args: &[Value]) -> usize {
-    let (a, b) = (list(args, 0), list(args, 1));
+    let (a, b) = (list_arg(args, 0), list_arg(args, 1));
     elements(args).saturating_add(holds_any(a, b, limit()).1)
 }
 
 fn elements(args: &[Value]) -> usize {
-    list(args, 0).len().saturating_add(list(args, 1).len())
+    list_arg(args, 0)
+        .len()
+        .saturating_add(list_arg(args, 1).len())
 }
 
 #[cfg(test)]

@@ -40,7 +40,7 @@ pub(super) fn target(
         match part {
             StringPart::Text(text) => from.push_str(&text.value),
             StringPart::Interpolation(interpolation) => {
-                let value = lookup(&interpolation.path, &doc, input);
+                let value = lookup_path(&interpolation.path, &doc, input);
                 let text = value.written().ok().flatten().unwrap_or_default();
                 from.push_str(&encoded(&text));
             }
@@ -81,7 +81,7 @@ fn pack_file(document: &Document, from: &str) -> Result<Target, String> {
 }
 
 /// The value of a `md.doc` or `md.input` path; `null` for anything else, which validating refuses.
-fn lookup(path: &str, doc: &Value, input: &Value) -> Value {
+fn lookup_path(path: &str, doc: &Value, input: &Value) -> Value {
     let mut segments = path.split('.');
     let mut value = match (segments.next(), segments.next()) {
         (Some("md"), Some("doc")) => doc.clone(),

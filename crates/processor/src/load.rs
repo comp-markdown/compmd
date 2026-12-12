@@ -87,7 +87,7 @@ pub(crate) fn sources(
     context: &RenderContext,
     allowed_origins: &AllowedOrigins,
 ) -> MissingResources {
-    let (inputs, _) = inputs::of(resolved, context);
+    let (inputs, _) = inputs::inputs_of(resolved, context);
     let input = inputs.value();
     let mut remote = IndexSet::new();
     let mut disallowed = IndexSet::new();
@@ -151,13 +151,13 @@ pub(crate) struct Host<'a> {
 
 /// Loads, stage 4a of spec §11: the inputs' values for `context`, and every data import that validating didn't
 /// refuse, from `host`; a refused or failed import is its `fallback`, or `null` (spec §10.3).
-pub(crate) fn load(
+pub(crate) fn load_data(
     resolved: &Resolution,
     validated: &ValidationReport,
     context: &RenderContext,
     host: &Host,
 ) -> LoadedData {
-    let (inputs, diagnostics) = inputs::of(resolved, context);
+    let (inputs, diagnostics) = inputs::inputs_of(resolved, context);
     let mut loader = Loader {
         resolved,
         host,
@@ -432,7 +432,7 @@ impl Loader<'_, '_> {
     /// with F027.
     fn typed(&mut self, id: DocumentId, import: &DataImport, parsed: SourceRecords) -> Value {
         let (value, violations) = match &import.schema {
-            Some(fields) => schema::apply(parsed, fields),
+            Some(fields) => schema::apply_schema(parsed, fields),
             None => (parsed.value, parsed.dropped),
         };
         for violation in violations {

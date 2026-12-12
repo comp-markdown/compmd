@@ -7,7 +7,7 @@
 )]
 
 use super::{Md, number_of};
-use crate::cel::library::{list, text};
+use crate::cel::library::{list_arg, text_arg};
 use crate::cel::{Key, Value};
 use indexmap::IndexMap;
 use std::rc::Rc;
@@ -38,7 +38,7 @@ const SEPARATOR_LENGTH: usize = 16;
 
 /// The most characters `md.list` gives for the list: each element as `written` writes it, and a separator after it.
 pub(super) fn written_size(args: &[Value]) -> usize {
-    list(args, 0)
+    list_arg(args, 0)
         .iter()
         .map(|item| {
             let element = match item {
@@ -69,7 +69,7 @@ fn field_of<'v>(item: &'v Value, field: &str) -> Result<&'v Value, String> {
 
 /// The numbers of the list argument.
 fn numbers(args: &[Value]) -> Result<Vec<f64>, String> {
-    list(args, 0)
+    list_arg(args, 0)
         .iter()
         .map(|item| {
             number_of(item).ok_or_else(|| format!("md.sum() needs numbers, not {}", item.kind()))
@@ -80,9 +80,9 @@ fn numbers(args: &[Value]) -> Result<Vec<f64>, String> {
 /// A map from each value of the field to the elements that have it, in order of first occurrence. A whole number
 /// from data groups under an `int` key.
 pub(super) fn group_by(_: &Md, args: &[Value]) -> Result<Value, String> {
-    let field = text(args, 1);
+    let field = text_arg(args, 1);
     let mut groups: IndexMap<Key, Vec<Value>> = IndexMap::new();
-    for item in list(args, 0) {
+    for item in list_arg(args, 0) {
         let value = field_of(item, field)?;
         let key = Key::to_find(value)
             .ok_or_else(|| format!("can't group by '{field}': {} isn't a map key", value.text()))?;

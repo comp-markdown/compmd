@@ -16,5 +16,5 @@ pub(crate) struct WrittenExpression {
 
 /// The expressions of `document`, in the order they start.
 pub(crate) fn expressions_of(document: &Document) -> Vec<WrittenExpression> {
-    crate::tokens::reader::read(document).expressions
+    crate::tokens::reader::read_syntax(document).expressions
 }

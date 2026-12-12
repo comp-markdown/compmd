@@ -31,7 +31,7 @@ impl Layout {
     pub(crate) fn of(tree: &Root, text: &str) -> Self {
         let source = Source::new(text, Encoding::Utf32);
         let mut extents = Vec::new();
-        walk(&tree.children, &source, &mut extents);
+        collect_extents(&tree.children, &source, &mut extents);
         Self(extents)
     }
 
@@ -62,7 +62,7 @@ impl Layout {
     }
 }
 
-fn walk(nodes: &[Node], source: &Source, extents: &mut Vec<Extent>) {
+fn collect_extents(nodes: &[Node], source: &Source, extents: &mut Vec<Extent>) {
     for node in nodes {
         let lines = match node {
             Node::ComponentContainer(container) => container.position.map(|opener| {
@@ -92,10 +92,10 @@ fn walk(nodes: &[Node], source: &Source, extents: &mut Vec<Extent>) {
                 });
             }
         }
-        walk(node.children(), source, extents);
+        collect_extents(node.children(), source, extents);
         if let Node::ComponentContainer(container) = node {
             for slot in &container.slots {
-                walk(&slot.children, source, extents);
+                collect_extents(&slot.children, source, extents);
             }
         }
     }

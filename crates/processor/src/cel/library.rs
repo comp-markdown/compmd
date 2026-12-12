@@ -323,7 +323,7 @@ pub(crate) fn type_of<L: Library>(
     receiver: Option<&Type>,
     args: &[Type],
 ) -> Result<Type, String> {
-    let function = resolve::<L>(name)?.definition();
+    let function = resolve_function::<L>(name)?.definition();
     let Some(overload) = overload_for::<L>(function, receiver, args) else {
         let hint = if function.counts && args.contains(&Type::Double) {
             INT_HINT
@@ -370,7 +370,7 @@ pub(crate) fn select<L: Library>(
     receiver: Option<&Value>,
     args: &[Value],
 ) -> Result<&'static Overload<L::Call>, String> {
-    resolve::<L>(name)?
+    resolve_function::<L>(name)?
         .definition()
         .overloads
         .iter()
@@ -382,7 +382,7 @@ pub(crate) fn select<L: Library>(
         })
 }
 
-fn resolve<L: Library>(name: &str) -> Result<L, String> {
+fn resolve_function<L: Library>(name: &str) -> Result<L, String> {
     L::from_name(name).ok_or_else(|| {
         let written = format!("{}{name}", L::PREFIX);
         let known: Vec<String> = L::names()
@@ -412,7 +412,7 @@ fn no_overload<L: Library>(
 
 /// The string argument at `i`. Overloads are selected by their arguments' values, so a call finds the type it
 /// declares; the empty string is never used.
-pub(crate) fn text(args: &[Value], i: usize) -> &str {
+pub(crate) fn text_arg(args: &[Value], i: usize) -> &str {
     match args.get(i) {
         Some(Value::String(s)) => s,
         _ => "",
@@ -420,7 +420,7 @@ pub(crate) fn text(args: &[Value], i: usize) -> &str {
 }
 
 /// The `int` argument at `i`, if there is one.
-pub(crate) fn int(args: &[Value], i: usize) -> Option<i64> {
+pub(crate) fn int_arg(args: &[Value], i: usize) -> Option<i64> {
     match args.get(i) {
         Some(Value::Int(n)) => Some(*n),
         _ => None,
@@ -428,7 +428,7 @@ pub(crate) fn int(args: &[Value], i: usize) -> Option<i64> {
 }
 
 /// The list argument at `i`.
-pub(crate) fn list(args: &[Value], i: usize) -> &[Value] {
+pub(crate) fn list_arg(args: &[Value], i: usize) -> &[Value] {
     match args.get(i) {
         Some(Value::List(items)) => items,
         _ => &[],
@@ -509,8 +509,8 @@ mod tests {
     fn a_value_of_another_type_reads_as_none_of_the_kind_asked() {
         assert_eq!(element(&Type::list(Type::Int)), Type::Int);
         assert_eq!(element(&Type::Dyn), Type::Dyn);
-        assert!(list(&[Value::Int(1)], 0).is_empty());
-        assert_eq!(int(&[Value::Int(1)], 0), Some(1));
+        assert!(list_arg(&[Value::Int(1)], 0).is_empty());
+        assert_eq!(int_arg(&[Value::Int(1)], 0), Some(1));
     }
 
     #[test]

@@ -89,7 +89,9 @@ impl<'r> Expander<'r> {
             instances: None,
             slots: Vec::new(),
         });
-        Some(vec![self.made(content, origins::of(invocation.node, env))])
+        Some(vec![
+            self.made(content, origins::origin_of(invocation.node, env)),
+        ])
     }
 
     /// An inline invocation's box (spec §7.2): its fence's params under the caller's, but `box`'s layout params, as a
@@ -121,7 +123,7 @@ impl<'r> Expander<'r> {
             params,
             fallback: children,
         });
-        vec![self.made(content, origins::of(invocation.node, env))]
+        vec![self.made(content, origins::origin_of(invocation.node, env))]
     }
 
     /// A `compmd` component's box params: its fence's, with the controls the use's form `kind` gives, under the
@@ -269,7 +271,7 @@ impl<'r> Expander<'r> {
             })),
             breakpoints: responsive.then(|| Rc::new(at_breakpoints)),
             shift,
-            origin: origins::of(invocation.node, env),
+            origin: origins::origin_of(invocation.node, env),
             bases: Rc::new(bases),
         })
     }

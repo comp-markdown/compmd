@@ -26,7 +26,7 @@ pub struct Proxy {
 }
 
 /// An answer of `status` with `text`.
-fn text(status: StatusCode, text: &str) -> Response<Vec<u8>> {
+fn text_response(status: StatusCode, text: &str) -> Response<Vec<u8>> {
     Response::builder()
         .status(status)
         .header(header::CONTENT_TYPE, "text/plain")
@@ -86,7 +86,7 @@ impl Proxy {
     /// configured for, or one the registry hasn't, is `404`; a registry that fails, `502`.
     #[must_use]
     pub fn answer(&self, path: &str, base: &str) -> Response<Vec<u8>> {
-        let not_found = || text(StatusCode::NOT_FOUND, "Not found");
+        let not_found = || text_response(StatusCode::NOT_FOUND, "Not found");
         let Some(asked) = asked(path) else {
             return not_found();
         };
@@ -100,14 +100,14 @@ impl Proxy {
             ProxyRequest::Metadata(pack) => self.metadata(registry, pack, base),
             ProxyRequest::Tarball(pack, version) => self.tarball(registry, pack, version),
         };
-        answered.unwrap_or_else(|| text(StatusCode::BAD_GATEWAY, "Bad gateway"))
+        answered.unwrap_or_else(|| text_response(StatusCode::BAD_GATEWAY, "Bad gateway"))
     }
 
     /// `pack`'s metadata from `registry`, each tarball's URL the proxy's own; `None` when the registry fails.
     fn metadata(&self, registry: &str, pack: &PackName, base: &str) -> Option<Response<Vec<u8>>> {
         let metadata = self.client.metadata(registry, pack).ok()?;
         if metadata.status == 404 {
-            return Some(text(StatusCode::NOT_FOUND, "Not found"));
+            return Some(text_response(StatusCode::NOT_FOUND, "Not found"));
         }
         if !(200..300).contains(&metadata.status) {
             return None;
@@ -139,7 +139,7 @@ impl Proxy {
             .iter()
             .find(|info| info.version.to_string() == version)
         else {
-            return Some(text(StatusCode::NOT_FOUND, "Not found"));
+            return Some(text_response(StatusCode::NOT_FOUND, "Not found"));
         };
         let Answer::Tarball { bytes } =
             self.client

@@ -3,11 +3,11 @@
 //! Per thread, as a parse holds `Rc`s.
 
 use super::{CORE_TEXT, Origin, Parses};
-use crate::parse::{ParseOptions, ParseResult, parse};
+use crate::parse::{ParseOptions, ParseResult, parse_document};
 use std::collections::HashMap;
 
 thread_local! {
-    static CORE_PARSE: ParseResult = parse(CORE_TEXT, &ParseOptions::default());
+    static CORE_PARSE: ParseResult = parse_document(CORE_TEXT, &ParseOptions::default());
 }
 
 impl Default for Parses {
@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn new_parses_hold_cores_parse_of_its_text() {
-        let made = parse(CORE_TEXT, &ParseOptions::default());
+        let made = parse_document(CORE_TEXT, &ParseOptions::default());
         let parses = Parses::default();
         let (text, kept) = &parses.0[&Origin::core()];
         assert_eq!(text, CORE_TEXT);

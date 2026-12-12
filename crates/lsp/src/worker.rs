@@ -179,7 +179,7 @@ struct ProcessedDocument {
 /// those `fetched` from registries (CompMD's own from `own` when the configuration names no registry for them), a
 /// `.md` file with wiki links when `markdown_wiki_links`, and checked with the host's object types, the setting's
 /// (`setting`) or the project's file's; or why the project can't be read.
-fn process(
+fn process_document(
     processor: &dyn DocumentProcessor,
     (path, root): (&Path, &Path),
     text: &str,
@@ -308,7 +308,7 @@ impl Worker {
             let markdown_wiki_links = index.wiki_links().in_markdown_files;
             let setting = self.document.setting_types.get();
             let processed = catch_unwind(AssertUnwindSafe(|| {
-                process(
+                process_document(
                     self.processing.as_ref(),
                     (path, root),
                     text,
@@ -635,7 +635,7 @@ pub(crate) struct Queue<'q> {
 
 /// Runs the worker of `document` until it closes: processes it, then each job its `queue` brings, posting on `output`
 /// and asking `registry` for the packs nothing holds; processing it, and its preview when opened, with `backends`.
-pub(crate) fn run(
+pub(crate) fn run_worker(
     document: Document,
     client: Client,
     open: OpenTexts,

@@ -312,7 +312,7 @@ impl Program {
     /// A syntax error, or nesting deeper than [`MAX_DEPTH`].
     pub fn parse(source: &str) -> Result<Self, Error> {
         Ok(Self {
-            expr: parser::parse(source)?,
+            expr: parser::parse_expr(source)?,
             source: source.to_string(),
         })
     }
@@ -325,7 +325,7 @@ impl Program {
     /// The first type error; an unknown name, field or function comes with the nearest known one, and a `double`
     /// where an `int` is needed with the way out.
     pub fn check(&self, scope: &Scope, functions: &dyn FunctionTypes) -> Result<Type, Error> {
-        check::check(&self.expr, scope, functions, check::Profile::Document)
+        check::check_expr(&self.expr, scope, functions, check::Profile::Document)
     }
 
     /// Evaluates the program within [`BUDGET`] steps.

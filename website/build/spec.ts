@@ -30,7 +30,7 @@ let highlight: Promise<Highlight> | undefined;
 let loaded = false;
 
 /** Loads the processor's module and the highlighter, once. */
-function load(): Promise<Highlight> {
+function loadProcessorAndHighlighter(): Promise<Highlight> {
   if (!loaded) {
     initSync({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
     loaded = true;
@@ -103,7 +103,7 @@ export interface RenderOptions {
  * place.
  */
 export async function renderMarkdown(markdown: string, source: Source, options: RenderOptions = {}): Promise<RenderedSpec> {
-  const highlighted = await load();
+  const highlighted = await loadProcessorAndHighlighter();
   const window = new Window();
   const document = window.document;
   const root = document.createElement("article");

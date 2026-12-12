@@ -1,12 +1,12 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use super::{UnwritableValue, write};
+use super::{UnwritableValue, write_toml};
 use crate::features::code_actions::frontmatter::comments::Comments;
 use crate::features::code_actions::frontmatter::testing::{mappings, read_back};
 
 fn written(value: &Value) -> Result<String, UnwritableValue> {
-    write(value.as_object().expect("a mapping"), &Comments::default())
+    write_toml(value.as_object().expect("a mapping"), &Comments::default())
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn comments_go_above_keys_and_headers() {
         end: Vec::new(),
     };
     assert_eq!(
-        write(value.as_object().expect("a mapping"), &comments),
+        write_toml(value.as_object().expect("a mapping"), &comments),
         Ok("# first\na = 1\n\n# CompMD's\n[md]\nlang = \"de\"\n".into())
     );
 }
@@ -70,7 +70,7 @@ fn comments_go_above_keys_and_headers() {
 proptest! {
     #[test]
     fn what_is_written_reads_back_the_same(mapping in mappings(false)) {
-        let text = write(&mapping, &Comments::default()).expect("TOML holds it");
+        let text = write_toml(&mapping, &Comments::default()).expect("TOML holds it");
         prop_assert_eq!(read_back("+++", &text), Value::Object(mapping), "{}", text);
     }
 }

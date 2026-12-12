@@ -363,10 +363,10 @@ impl Reader<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parse::{ParseOptions, parse};
+    use crate::parse::{ParseOptions, parse_document};
 
     fn settings(text: &str) -> Settings {
-        parse(text, &ParseOptions::default()).settings
+        parse_document(text, &ParseOptions::default()).settings
     }
 
     #[test]

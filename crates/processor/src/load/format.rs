@@ -5,7 +5,7 @@
 use super::{Failure, Violation};
 use crate::diagnostic::Location;
 use crate::line_index::LineIndex;
-use crate::parse::{ParseOptions, parse, yaml};
+use crate::parse::{ParseOptions, parse_document, yaml};
 use csv::ReaderBuilder;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -83,7 +83,7 @@ impl Format {
                     Failure::inside(format!("`{name}` isn't JSON: {error}"), name, at)
                 }),
             Self::Yaml => {
-                let document = yaml::parse(text).map_err(|yaml::YamlRefusal(mark, why)| {
+                let document = yaml::parse_yaml(text).map_err(|yaml::YamlRefusal(mark, why)| {
                     let at = Location::new(mark.line, mark.column + 1);
                     Failure::inside(format!("`{name}` isn't YAML 1.2 core: {why}"), name, at)
                 })?;
@@ -106,7 +106,7 @@ impl Format {
             }
             Self::Delimited(delimiter) => table(name, text, delimiter),
             Self::Compmd => {
-                let parsed = parse(text, &ParseOptions::default());
+                let parsed = parse_document(text, &ParseOptions::default());
                 Ok(SourceRecords::value(Value::Object(parsed.settings.doc)))
             }
         }

@@ -34,7 +34,7 @@ impl Profile {
 }
 
 /// Checks `expr` as `profile` against the types of the variables in `scope`, and gives its type.
-pub(crate) fn check(
+pub(crate) fn check_expr(
     expr: &Expr,
     scope: &Scope,
     functions: &dyn FunctionTypes,
@@ -96,13 +96,13 @@ impl<'a> Checker<'a> {
             Expr::Select(operand, field, at) | Expr::OptSelect(operand, field, at) => {
                 let (operand_type, optional) = unwrapped(self.check(operand)?);
                 let selected = self.select(expr, &operand_type, field, *at);
-                read(expr, selected, &operand_type, optional)
+                read_type(expr, selected, &operand_type, optional)
             }
             Expr::Index(operand, index, at) | Expr::OptIndex(operand, index, at) => {
                 let (operand, optional) = unwrapped(self.check(operand)?);
                 let index_type = self.check(index)?;
                 let found = self::index(&operand, &index_type, index, *at);
-                read(expr, found, &operand, optional)
+                read_type(expr, found, &operand, optional)
             }
             Expr::Unary(op, operand, at) => {
                 let operand = self.check(operand)?;
@@ -509,7 +509,7 @@ impl<'a> Checker<'a> {
                 ),
             ));
         }
-        patterns::check(name, args)?;
+        patterns::check_pattern(name, args)?;
         Ok(result)
     }
 
@@ -543,7 +543,7 @@ fn unwrapped(ty: Type) -> (Type, bool) {
 /// The type of `expr`, a select or an index whose operand has type `operand` and gives `found`: optional when it is
 /// `.?` or `[?…]`, or reads an optional (`on_optional`). `.?` and `[?…]` read a field a record of known fields lacks
 /// as `dyn`, which is none when evaluated rather than an error; a host's object has no field it lacks.
-fn read(
+fn read_type(
     expr: &Expr,
     found: Result<Type, Error>,
     operand: &Type,

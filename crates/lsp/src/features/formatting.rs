@@ -137,7 +137,7 @@ fn place(text: &str, offset: usize) -> (usize, usize) {
 fn closers_before_text(nodes: &[Node], lines: &[&str]) -> BTreeSet<usize> {
     let mut paragraphs = BTreeSet::new();
     let mut closers = BTreeSet::new();
-    collect(nodes, &mut paragraphs, &mut closers);
+    collect_paragraph_and_closer_lines(nodes, &mut paragraphs, &mut closers);
     closers
         .into_iter()
         .filter(|line| {
@@ -148,7 +148,11 @@ fn closers_before_text(nodes: &[Node], lines: &[&str]) -> BTreeSet<usize> {
 }
 
 /// The lines (from 1) paragraphs start on, and closers are on, in `nodes`.
-fn collect(nodes: &[Node], paragraphs: &mut BTreeSet<usize>, closers: &mut BTreeSet<usize>) {
+fn collect_paragraph_and_closer_lines(
+    nodes: &[Node],
+    paragraphs: &mut BTreeSet<usize>,
+    closers: &mut BTreeSet<usize>,
+) {
     for node in nodes {
         match node {
             Node::Paragraph(_) => {
@@ -156,12 +160,12 @@ fn collect(nodes: &[Node], paragraphs: &mut BTreeSet<usize>, closers: &mut BTree
             }
             Node::ComponentContainer(container) => {
                 closers.extend(container.close_position.map(|at| at.start.line));
-                collect(&container.children, paragraphs, closers);
+                collect_paragraph_and_closer_lines(&container.children, paragraphs, closers);
                 for slot in &container.slots {
-                    collect(&slot.children, paragraphs, closers);
+                    collect_paragraph_and_closer_lines(&slot.children, paragraphs, closers);
                 }
             }
-            other => collect(other.children(), paragraphs, closers),
+            other => collect_paragraph_and_closer_lines(other.children(), paragraphs, closers),
         }
     }
 }

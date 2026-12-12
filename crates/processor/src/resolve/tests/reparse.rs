@@ -13,8 +13,8 @@ fn a_document_is_parsed_again_only_when_its_text_changed() {
             packs: &(),
             props: &(),
         };
-        let parsed = parse(text, &ParseOptions::default());
-        let resolved = resolve(
+        let parsed = parse_document(text, &ParseOptions::default());
+        let resolved = resolve_document(
             "input.comp.md",
             text.to_string(),
             parsed,

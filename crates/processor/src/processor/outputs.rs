@@ -37,7 +37,7 @@ impl Processor<Expanded> {
     #[must_use]
     pub fn frontmatter(&self) -> crate::frontmatter::Frontmatter {
         let resolved = &self.state.validated.resolved;
-        crate::frontmatter::of(resolved, resolved.main, &self.state.data)
+        crate::frontmatter::frontmatter_of(resolved, resolved.main, &self.state.data)
     }
 
     /// The components the processed document can name, grouped by the file that defines them, each with where the
@@ -66,7 +66,7 @@ impl Processor<Expanded> {
     /// ```
     #[must_use]
     pub fn components(&self) -> crate::components::Components {
-        crate::components::of(&self.state.validated.resolved)
+        crate::components::components_of(&self.state.validated.resolved)
     }
 
     /// The processed document's code blocks that a code renderer renders (spec §7.7), in written order, each with its
@@ -93,7 +93,7 @@ impl Processor<Expanded> {
     /// ```
     #[must_use]
     pub fn rendered_blocks(&self) -> Vec<crate::rendered_blocks::RenderedBlock> {
-        crate::rendered_blocks::of(&self.state.validated.resolved)
+        crate::rendered_blocks::rendered_blocks_of(&self.state.validated.resolved)
     }
 
     /// What is at code point `offset` of the processed document's text, and what it takes: a component's name, a
@@ -218,7 +218,7 @@ impl Processor<Expanded> {
             return Vec::new();
         }
         let resolved = &self.state.validated.resolved;
-        crate::tokens::of(resolved.document(resolved.main))
+        crate::tokens::tokens_of(resolved.document(resolved.main))
     }
 
     /// Every place the processed document reads the metadata path `path` (`md.doc.due_date`, `md.input.week`,

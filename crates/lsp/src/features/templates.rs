@@ -82,7 +82,7 @@ pub(crate) fn templates(position: Position, asked: &RequestContext) -> Vec<Compl
         SIGNATURE,
     ));
     made.into_iter()
-        .map(|(label, detail, text)| item(label, detail, text, range))
+        .map(|(label, detail, text)| template_item(label, detail, text, range))
         .collect()
 }
 
@@ -190,7 +190,7 @@ const SIGNATURE: &str =
     "```compmd component=${1:name} signature\nparams:\n  ${2:title}: ${3:string}\n```$0";
 
 /// A template as a completion item, a snippet replacing what is typed (`range`), after the hint's own completions.
-fn item(label: String, detail: String, text: String, range: Range) -> CompletionItem {
+fn template_item(label: String, detail: String, text: String, range: Range) -> CompletionItem {
     CompletionItem {
         label,
         kind: Some(CompletionItemKind::SNIPPET),

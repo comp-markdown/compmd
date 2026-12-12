@@ -157,7 +157,7 @@ pub(crate) enum Error {
 
 /// Runs stages 1 to 4b on the request in `json`, its components analysed by `reader` and the host's objects read from
 /// `objects`: `{parse, expanded, diagnostics, failed, cacheKeys, pending}`.
-pub(crate) fn process(
+pub(crate) fn process_request(
     json: &str,
     time: Rc<dyn Time>,
     reader: Rc<dyn ComponentProps>,
@@ -341,7 +341,7 @@ mod tests {
 
     #[test]
     fn requests_need_a_time_and_their_document() {
-        let late = process(
+        let late = process_request(
             r#"{"path": "a", "now": "yesterday"}"#,
             Rc::new(()),
             Rc::new(()),
@@ -353,7 +353,8 @@ mod tests {
                 .contains("`yesterday` isn't an RFC 3339 time")
         );
         let missing = json!({ "path": "a.comp.md", "now": "2026-10-22T09:00:00Z" }).to_string();
-        let error = process(&missing, Rc::new(()), Rc::new(()), None).expect_err("an error");
+        let error =
+            process_request(&missing, Rc::new(()), Rc::new(()), None).expect_err("an error");
         assert_eq!(
             error.to_string(),
             "`a.comp.md` isn't one of the request's files"
@@ -402,7 +403,8 @@ mod tests {
             "origins": true
         });
         let processed: Json = serde_json::from_str(
-            &process(&request.to_string(), Rc::new(()), Rc::new(()), None).expect("processed"),
+            &process_request(&request.to_string(), Rc::new(()), Rc::new(()), None)
+                .expect("processed"),
         )
         .expect("JSON");
         assert_eq!(processed["parse"]["children"][0]["type"], "paragraph");
@@ -424,7 +426,8 @@ mod tests {
             "definitionExamples": true
         });
         let processed: Json = serde_json::from_str(
-            &process(&request.to_string(), Rc::new(()), Rc::new(()), None).expect("processed"),
+            &process_request(&request.to_string(), Rc::new(()), Rc::new(()), None)
+                .expect("processed"),
         )
         .expect("JSON");
         let example = &processed["expanded"]["children"][0];
@@ -438,7 +441,7 @@ mod tests {
     fn a_tool_asks_for_the_imported_components_examples() {
         let kit = "---\nmd:\n  export:\n    names: [note]\n---\n\n```compmd component=note\nexamples:\n  - \":: note[N]\"\n---\nA note.\n```\n";
         let processed: Json = serde_json::from_str(
-            &process(
+            &process_request(
                 &json!({
                     "path": "a.comp.md",
                     "files": {
@@ -509,7 +512,7 @@ mod tests {
     #[test]
     fn an_examples_input_values_are_its_own() {
         let text = "---\nmd:\n  inputs:\n    live: boolean = false\n---\n\nLive: {{md.input.live}}.\n\n```compmd {render=output}\n---\nmd:\n  inputs:\n    live: boolean = false\n---\nLive: {{md.input.live}}.\n```\n";
-        let processed = process(
+        let processed = process_request(
             &json!({
                 "path": "a.comp.md",
                 "files": { "a.comp.md": text },
@@ -546,7 +549,8 @@ mod tests {
             "pending": { "packs": ["@kit/charts"], "remote": ["https://a.org/x.json"], "host": ["tasks"] }
         });
         let processed: Json = serde_json::from_str(
-            &process(&request.to_string(), Rc::new(()), Rc::new(()), None).expect("processed"),
+            &process_request(&request.to_string(), Rc::new(()), Rc::new(()), None)
+                .expect("processed"),
         )
         .expect("JSON");
         assert_eq!(processed["diagnostics"], json!([]));
@@ -571,7 +575,7 @@ mod tests {
                 "remote": { "https://a.org/x.json": { "text": "{\"v\": \"fetched\"}" } },
                 "now": "2026-10-22T09:00:00Z"
             });
-            process(&request.to_string(), Rc::new(()), Rc::new(()), None)
+            process_request(&request.to_string(), Rc::new(()), Rc::new(()), None)
                 .map(|text| serde_json::from_str(&text).expect("JSON"))
                 .map_err(|error| error.to_string())
         };
@@ -611,7 +615,7 @@ mod tests {
         };
         let book = json!([{ "id": "Book", "label": "Book", "fields": [{ "id": "title", "label": "Title", "type": "string" }] }]);
         let processed: Json = serde_json::from_str(
-            &process(
+            &process_request(
                 &request(book),
                 Rc::new(()),
                 Rc::new(()),
@@ -628,7 +632,7 @@ mod tests {
             processed["diagnostics"][0]["code"], "F024",
             "`==` with a string, refused when checked"
         );
-        let refused = process(
+        let refused = process_request(
             &request(json!([{ "id": "map", "label": "Map", "fields": [] }])),
             Rc::new(()),
             Rc::new(()),
@@ -687,7 +691,8 @@ mod tests {
                 "mode": mode
             });
             serde_json::from_str(
-                &process(&request.to_string(), Rc::new(()), Rc::new(()), None).expect("processed"),
+                &process_request(&request.to_string(), Rc::new(()), Rc::new(()), None)
+                    .expect("processed"),
             )
             .expect("JSON")
         };

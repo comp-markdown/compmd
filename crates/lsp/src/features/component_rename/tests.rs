@@ -1,6 +1,6 @@
 use lsp_types::{Position, TextEdit, Uri, WorkspaceEdit};
 
-use super::{prepare, rename};
+use super::{prepare_component_rename, rename_component};
 use crate::features::testing::{asking, asking_in_project, caret, processed, project_folder};
 
 mod exports;
@@ -42,7 +42,8 @@ fn renamed(marked: &str, new_name: &str) -> Result<String, String> {
     let (text, at) = caret(marked);
     let processor = processed(&text);
     asking(&text, &processor, &[], |asked| {
-        let edit = rename(position_of(&text, at), new_name, asked).expect("a component named")?;
+        let edit = rename_component(position_of(&text, at), new_name, asked)
+            .expect("a component named")?;
         Ok(edited(&text, edit_of(&edit, asked.uri)))
     })
 }
@@ -69,16 +70,18 @@ fn prepared_on_the_name_and_refused_with_the_reason() {
     let (text, at) = caret(&format!("{CARD}::: |box\n::: /box\n\n:: card[x]\n"));
     let processor = processed(&text);
     asking(&text, &processor, &[], |asked| {
-        let built_in = prepare(position_of(&text, at), asked).expect("a name");
+        let built_in = prepare_component_rename(position_of(&text, at), asked).expect("a name");
         assert_eq!(
             built_in,
             Err("`box` is built in, and keeps its name".to_owned())
         );
         let card = position_of(&text, text.rfind("card").expect("a use"));
-        let range = prepare(card, asked).expect("a name").expect("renamable");
+        let range = prepare_component_rename(card, asked)
+            .expect("a name")
+            .expect("renamable");
         assert_eq!((range.start.character, range.end.character), (3, 7));
         assert_eq!(
-            prepare(
+            prepare_component_rename(
                 Position {
                     line: 2,
                     character: 0

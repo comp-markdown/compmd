@@ -98,7 +98,7 @@ pub(crate) fn embedding(folder: &Path) -> Result<String, BuildError> {
     }
     let mut files = vec![(MANIFEST.to_owned(), manifest)];
     for served in SERVED {
-        collect(&folder.join(served), served, &mut files)?;
+        collect_files(&folder.join(served), served, &mut files)?;
     }
     files.sort();
     let mut code = String::from("::core::option::Option::Some(&[\n");
@@ -114,7 +114,11 @@ pub(crate) fn embedding(folder: &Path) -> Result<String, BuildError> {
 }
 
 /// Every file under `dir`, whose path in the bundle is `at`, with its own path there; none when there is no `dir`.
-fn collect(dir: &Path, at: &str, files: &mut Vec<(String, PathBuf)>) -> Result<(), BuildError> {
+fn collect_files(
+    dir: &Path,
+    at: &str,
+    files: &mut Vec<(String, PathBuf)>,
+) -> Result<(), BuildError> {
     if !dir.exists() {
         return Ok(());
     }
@@ -129,7 +133,7 @@ fn collect(dir: &Path, at: &str, files: &mut Vec<(String, PathBuf)>) -> Result<(
             format!("{at}/{}", entry.file_name().to_string_lossy()),
         );
         if path.is_dir() {
-            collect(&path, &name, files)?;
+            collect_files(&path, &name, files)?;
         } else {
             files.push((name, path));
         }

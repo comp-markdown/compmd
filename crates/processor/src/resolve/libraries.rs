@@ -416,7 +416,7 @@ fn cut_cycles(
     let mut starts: Vec<ReleaseId> = libraries.keys().cloned().collect();
     starts.sort();
     for start in starts {
-        visit(libraries, &start, &mut Vec::new(), &mut done, &mut cut);
+        find_cycles(libraries, &start, &mut Vec::new(), &mut done, &mut cut);
     }
     for (asker, import, _) in &cut {
         if let Some(imports) = libraries.get_mut(asker) {
@@ -426,7 +426,7 @@ fn cut_cycles(
     cut
 }
 
-fn visit(
+fn find_cycles(
     libraries: &HashMap<ReleaseId, BTreeMap<String, Place>>,
     node: &ReleaseId,
     stack: &mut Vec<ReleaseId>,
@@ -447,7 +447,7 @@ fn visit(
                 .collect();
             cut.push((node.clone(), import.clone(), names));
         } else {
-            visit(libraries, &next, stack, done, cut);
+            find_cycles(libraries, &next, stack, done, cut);
         }
     }
     stack.pop();

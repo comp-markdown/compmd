@@ -78,7 +78,7 @@ struct DrawingParams {
 }
 
 /// The document `params` asks the plan of, and the lines and window it asks for.
-pub(crate) fn read(params: Value) -> Result<(Uri, Viewport), serde_json::Error> {
+pub(crate) fn read_drawing_params(params: Value) -> Result<(Uri, Viewport), serde_json::Error> {
     serde_json::from_value(params).map(
         |DrawingParams {
              text_document,

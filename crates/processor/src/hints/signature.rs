@@ -41,7 +41,7 @@ pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<SignatureHelp> 
     if surrounding(&place.document.root.children, offset) != Surrounding::Text {
         return None;
     }
-    if let Some(call) = call(&place) {
+    if let Some(call) = call_help(&place) {
         return Some(call);
     }
     let found = invocation::hint(&place)?;
@@ -68,7 +68,7 @@ pub(crate) fn at(resolved: &Resolution, offset: usize) -> Option<SignatureHelp> 
 
 /// The call the place is in, inside an expression param, `=(…)`: the innermost parenthesis that a name opens,
 /// skipping those that only group.
-fn call(place: &Place) -> Option<SignatureHelp> {
+fn call_help(place: &Place) -> Option<SignatureHelp> {
     let (line, at) = (place.text.as_slice(), place.at);
     // Each parenthesis open before `at`, with the commas in it since.
     let mut open: Vec<(usize, usize)> = Vec::new();

@@ -85,7 +85,11 @@ pub struct DataImport {
 }
 
 /// The frontmatter of the document `id` as `loaded` gives it.
-pub(crate) fn of(resolved: &Resolution, id: DocumentId, loaded: &load::LoadedData) -> Frontmatter {
+pub(crate) fn frontmatter_of(
+    resolved: &Resolution,
+    id: DocumentId,
+    loaded: &load::LoadedData,
+) -> Frontmatter {
     let Settings {
         doc,
         imports,

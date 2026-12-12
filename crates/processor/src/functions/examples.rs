@@ -92,7 +92,7 @@ pub(super) fn same(a: &Json, b: &Json) -> bool {
 
 #[test]
 fn every_macro_example_gives_its_result() {
-    for function in macros::all() {
+    for function in macros::all_macros() {
         for example in &function.examples {
             assert_example(example);
         }

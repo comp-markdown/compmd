@@ -8,7 +8,7 @@ use super::frontmatter::{Frontmatter, UnwritableValue};
 use super::{RequestContext, editing};
 
 /// The action that writes the frontmatter in the other syntax, when `range` starts in it.
-pub(super) fn convert(range: Range, asked: &RequestContext) -> Option<CodeAction> {
+pub(super) fn convert_syntax(range: Range, asked: &RequestContext) -> Option<CodeAction> {
     let frontmatter = Frontmatter::of(asked)?;
     if !frontmatter.holds(range.start) {
         return None;

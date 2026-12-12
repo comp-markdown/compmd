@@ -36,7 +36,7 @@ pub(super) struct Reads {
 /// An index by a literal that isn't a string (`[0]`) names no field, and isn't counted.
 pub(super) fn reads(expr: &Expr, path: &[&str]) -> Reads {
     let mut found = Reads::default();
-    walk(expr, path, &mut Vec::new(), &mut found);
+    collect_reads(expr, path, &mut Vec::new(), &mut found);
     found
         .selections
         .sort_by_key(|selection| selection.range.start);
@@ -55,7 +55,7 @@ fn is_path(expr: &Expr, path: &[&str], bound: &[String]) -> bool {
     }
 }
 
-fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) {
+fn collect_reads(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) {
     match expr {
         Expr::Literal(..) | Expr::Ident(..) => {}
         Expr::Select(operand, field, at)
@@ -67,9 +67,9 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) 
                     range: *at..*at + field.chars().count(),
                 });
             }
-            walk(operand, path, bound, found);
+            collect_reads(operand, path, bound, found);
         }
-        Expr::Unary(_, operand, _) => walk(operand, path, bound, found),
+        Expr::Unary(_, operand, _) => collect_reads(operand, path, bound, found),
         Expr::Index(left, right, at) | Expr::OptIndex(left, right, at) => {
             if is_path(left, path, bound) {
                 match &**right {
@@ -83,32 +83,32 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) 
                     _ => found.indexings.push(Indexing { key: None, at: *at }),
                 }
             }
-            walk(left, path, bound, found);
-            walk(right, path, bound, found);
+            collect_reads(left, path, bound, found);
+            collect_reads(right, path, bound, found);
         }
         Expr::Binary(_, left, right, _) | Expr::And(left, right, _) | Expr::Or(left, right, _) => {
-            walk(left, path, bound, found);
-            walk(right, path, bound, found);
+            collect_reads(left, path, bound, found);
+            collect_reads(right, path, bound, found);
         }
         Expr::Conditional(condition, then, otherwise, _) => {
             for expr in [condition, then, otherwise] {
-                walk(expr, path, bound, found);
+                collect_reads(expr, path, bound, found);
             }
         }
         Expr::Call { target, args, .. } => {
             for expr in target.iter().map(AsRef::as_ref).chain(args) {
-                walk(expr, path, bound, found);
+                collect_reads(expr, path, bound, found);
             }
         }
         Expr::List(items, _) => {
             for item in items {
-                walk(&item.expr, path, bound, found);
+                collect_reads(&item.expr, path, bound, found);
             }
         }
         Expr::Map(entries, _) => {
             for entry in entries {
-                walk(&entry.key, path, bound, found);
-                walk(&entry.value, path, bound, found);
+                collect_reads(&entry.key, path, bound, found);
+                collect_reads(&entry.value, path, bound, found);
             }
         }
         Expr::Comprehension {
@@ -119,20 +119,20 @@ fn walk(expr: &Expr, path: &[&str], bound: &mut Vec<String>, found: &mut Reads) 
             body,
             ..
         } => {
-            walk(range, path, bound, found);
+            collect_reads(range, path, bound, found);
             let count = bound.len();
             bound.extend([var].into_iter().chain(second).cloned());
             for expr in filter.iter().map(AsRef::as_ref).chain([body.as_ref()]) {
-                walk(expr, path, bound, found);
+                collect_reads(expr, path, bound, found);
             }
             bound.truncate(count);
         }
         Expr::Bind {
             name, value, body, ..
         } => {
-            walk(value, path, bound, found);
+            collect_reads(value, path, bound, found);
             bound.push(name.clone());
-            walk(body, path, bound, found);
+            collect_reads(body, path, bound, found);
             bound.pop();
         }
     }

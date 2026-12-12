@@ -77,12 +77,12 @@ impl Reader<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parse::{ParseOptions, parse};
+    use crate::parse::{ParseOptions, parse_document};
     use serde_json::json;
 
     #[test]
     fn reads_each_font_with_its_files_and_their_places() {
-        let fonts = parse(
+        let fonts = parse_document(
             "---\nmd:\n  fonts:\n    harbour-serif:\n      fallback: heading\n      files:\n        - { from: ./h.woff2 }\n        - { from: \"./h-bold.woff2\", weight: bold, style: italic }\n    plain: {}\n---\n",
             &ParseOptions::default(),
         )

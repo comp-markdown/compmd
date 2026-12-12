@@ -580,7 +580,7 @@ impl Server {
             return self.will_rename_files(id, params);
         }
         let read = if method == drawing::METHOD {
-            Some(drawing::read(params).map(|(uri, viewport)| {
+            Some(drawing::read_drawing_params(params).map(|(uri, viewport)| {
                 let planning = Arc::clone(&self.planning);
                 (uri, DocumentRequest::Drawing { viewport, planning })
             }))
@@ -753,7 +753,7 @@ impl Server {
                 jobs: &received,
                 sender,
             };
-            worker::run(document, client, open, queue, output, registry, backends);
+            worker::run_worker(document, client, open, queue, output, registry, backends);
         });
         self.documents.insert(
             text_document.uri.as_str().to_owned(),

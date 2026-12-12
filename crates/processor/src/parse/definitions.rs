@@ -115,7 +115,7 @@ impl Converter<'_, '_> {
     /// A signature: YAML whose `params` are declarations in short or long form (spec §7.3), written from line
     /// `first` of the document; `None` when it isn't YAML.
     fn signature(&self, yaml_text: &str, first: usize) -> Option<Signature> {
-        let document = yaml::parse(yaml_text).ok()?;
+        let document = yaml::parse_yaml(yaml_text).ok()?;
         let yaml_lines: Vec<&str> = yaml_text.split('\n').collect();
         // Where column `column` of the YAML's line `yaml_line` is in the document: past what the fence's container (a
         // list item, a quote) puts before each of its lines.

@@ -29,22 +29,22 @@ use line_edits::line_edits;
 /// body, which isn't the document's text, is left out.
 pub(crate) fn tables_of(nodes: &[Node], source: &Source) -> Vec<TableText> {
     let mut tables = Vec::new();
-    collect(nodes, source, &mut tables);
+    collect_tables(nodes, source, &mut tables);
     tables
 }
 
-fn collect(nodes: &[Node], source: &Source, tables: &mut Vec<TableText>) {
+fn collect_tables(nodes: &[Node], source: &Source, tables: &mut Vec<TableText>) {
     for node in nodes {
         match node {
             Node::Table(table) => tables.extend(TableText::read(table, source)),
             Node::ComponentDefinition(_) | Node::ComponentSignature(_) => {}
             Node::ComponentContainer(container) => {
-                collect(&container.children, source, tables);
+                collect_tables(&container.children, source, tables);
                 for slot in &container.slots {
-                    collect(&slot.children, source, tables);
+                    collect_tables(&slot.children, source, tables);
                 }
             }
-            _ => collect(node.children(), source, tables),
+            _ => collect_tables(node.children(), source, tables),
         }
     }
 }

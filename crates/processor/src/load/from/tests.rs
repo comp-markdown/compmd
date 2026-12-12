@@ -105,10 +105,13 @@ fn an_imported_documents_from_reads_its_own_frontmatter() {
 fn a_path_neither_md_doc_nor_md_input_reads_as_null() {
     let doc = Value::from_json(&json!({ "region": "north" }));
     assert!(matches!(
-        lookup("md.data.region", &doc, &Value::Null),
+        lookup_path("md.data.region", &doc, &Value::Null),
         Value::Null
     ));
-    assert!(matches!(lookup("region", &doc, &Value::Null), Value::Null));
+    assert!(matches!(
+        lookup_path("region", &doc, &Value::Null),
+        Value::Null
+    ));
 }
 
 #[test]

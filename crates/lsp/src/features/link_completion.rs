@@ -71,7 +71,7 @@ fn files(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
         .keys()
         .filter(|file| *file != asked.path)
         .map(|file| {
-            item(
+            completion_item(
                 relative_path(file, folder),
                 CompletionItemKind::FILE,
                 None,
@@ -97,7 +97,7 @@ fn anchors(path: &str, range: Range, asked: &RequestContext) -> Vec<CompletionIt
                 "#".repeat(usize::from(heading.depth)),
                 heading.text
             );
-            item(
+            completion_item(
                 heading.anchor,
                 CompletionItemKind::REFERENCE,
                 Some(detail),
@@ -114,7 +114,7 @@ fn labels(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
         if let LinkKind::Definition { identifier, url } = link.kind
             && !items.iter().any(|item| item.label == identifier)
         {
-            items.push(item(
+            items.push(completion_item(
                 identifier,
                 CompletionItemKind::REFERENCE,
                 Some(url),
@@ -126,7 +126,7 @@ fn labels(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
 }
 
 /// The completion writing `label` over `range`.
-pub(super) fn item(
+pub(super) fn completion_item(
     label: String,
     kind: CompletionItemKind,
     detail: Option<String>,

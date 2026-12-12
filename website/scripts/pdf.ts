@@ -18,9 +18,9 @@ const PORT = 4194;
 const tags = execFileSync("git", ["tag", "--list", "spec-v*"], { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
 const jobs = printJobs(specPages(tags));
 
-const serve = serveFolder("/", DIST);
+const serveDist = serveFolder("/", DIST);
 const server = createServer((request, response) => {
-  serve(request, response, () => {
+  serveDist(request, response, () => {
     response.statusCode = 404;
     response.end();
   });

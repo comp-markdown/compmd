@@ -64,7 +64,7 @@ pub struct NameUse {
 }
 
 /// The components the processed document of `resolved` can name.
-pub(crate) fn of(resolved: &Resolution) -> Components {
+pub(crate) fn components_of(resolved: &Resolution) -> Components {
     let document = resolved.document(resolved.main);
     let lines = document.lines();
     let mut uses: BTreeMap<&str, Vec<Range>> = BTreeMap::new();

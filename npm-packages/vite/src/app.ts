@@ -126,7 +126,7 @@ const lineOf = ({ code, message, file, range }: Diagnostic): string => `${file ?
  *
  * @throws AppError with every error.
  */
-function check(listed: readonly Pack[], request: App["request"], warnings: string[], reader: ComponentReader | undefined): void {
+function checkListedPacks(listed: readonly Pack[], request: App["request"], warnings: string[], reader: ComponentReader | undefined): void {
   if (listed.length === 0) return;
   loadProcessor();
   const imports = listed.map((pack) => `    - from: "${pack.name}@${pack.version}"\n      names: "*"`).join("\n");
@@ -218,8 +218,8 @@ export async function loadApp(root: string, given?: unknown, { analysis = true, 
   // Component analysis (W104, spec §13.1) reads the trusted packs' sources too, which the request leaves empty.
   const sources: Record<string, PackRelease[]> = {};
   for (const pack of packs.filter((pack) => !(pack.name in refused))) (sources[pack.name] ??= []).push(releaseOf(pack, { trusted: false }));
-  if (analysis) check(listed, { ...request, packs: sources }, warnings, componentReader());
-  else check(listed, request, warnings, undefined);
+  if (analysis) checkListedPacks(listed, { ...request, packs: sources }, warnings, componentReader());
+  else checkListedPacks(listed, request, warnings, undefined);
   warnings.push(...ambientClashes(request));
   for (const [name, why] of Object.entries(refused)) warnings.push(`${name} is left out: ${why}`);
   // docs/vite.md, V1: the lock file holds every package installed from a registry, so a pack it lacks is a sign the

@@ -95,7 +95,7 @@ impl<'r> Expander<'r> {
                 children: vec![text],
                 position: None,
             });
-            let made = self.made(paragraph, origins::of(invocation.node, env));
+            let made = self.made(paragraph, origins::origin_of(invocation.node, env));
             out.push(made);
         }
     }

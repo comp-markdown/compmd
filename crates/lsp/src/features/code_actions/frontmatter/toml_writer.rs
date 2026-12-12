@@ -13,7 +13,7 @@ use super::comments::Comments;
 pub(crate) struct UnwritableValue(pub(crate) String);
 
 /// `mapping` as the text of a TOML frontmatter, with `comments` above their keys.
-pub(crate) fn write(
+pub(crate) fn write_toml(
     mapping: &Map<String, Value>,
     comments: &Comments,
 ) -> Result<String, UnwritableValue> {

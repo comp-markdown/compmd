@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { serveFolder } from "../build/static.ts";
 
 const port = Number(process.argv[2] ?? 4173);
-const serve = serveFolder("/", join(import.meta.dirname, "../dist"));
+const serveDist = serveFolder("/", join(import.meta.dirname, "../dist"));
 createServer((request, response) => {
-  serve(request, response, () => {
+  serveDist(request, response, () => {
     response.statusCode = 404;
     response.end("Not found");
   });

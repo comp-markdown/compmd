@@ -37,7 +37,7 @@ export function keyed(split: Split, key: string): Split | undefined {
 }
 
 /** The split `storage` remembers, or the default; storage may be missing or refuse. */
-export function load(storage: Pick<Storage, "getItem"> | undefined): Split {
+export function loadSplit(storage: Pick<Storage, "getItem"> | undefined): Split {
   try {
     const saved = JSON.parse(storage?.getItem(KEY) ?? "null") as Partial<Split> | null;
     const folded = saved?.folded === "text" || saved?.folded === "views" ? saved.folded : undefined;
@@ -48,7 +48,7 @@ export function load(storage: Pick<Storage, "getItem"> | undefined): Split {
 }
 
 /** Remembers `split` in `storage`, when it may. */
-export function save(storage: Pick<Storage, "setItem"> | undefined, split: Split): void {
+export function saveSplit(storage: Pick<Storage, "setItem"> | undefined, split: Split): void {
   try {
     storage?.setItem(KEY, JSON.stringify(split));
   } catch {

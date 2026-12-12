@@ -10,7 +10,7 @@ use compmd::hints::FileHint;
 use lsp_types::{CompletionItem, CompletionItemKind, Range};
 
 use super::RequestContext;
-use super::link_completion::item;
+use super::link_completion::completion_item;
 use crate::file_types::accepts;
 use crate::links::relative_path::relative_path;
 use crate::project_walk::project_walk;
@@ -34,7 +34,7 @@ pub(super) fn file_param_completions(
         .filter(|path| path != asked.path && accepts(&file.accept, path))
         .take(MOST_FILES)
         .map(|path| written(&path, folder))
-        .map(|path| item(path, CompletionItemKind::FILE, None, range))
+        .map(|path| completion_item(path, CompletionItemKind::FILE, None, range))
         .collect()
 }
 

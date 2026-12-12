@@ -18,7 +18,7 @@ import { frameUse } from "../use.ts";
 import { compile } from "./compile.ts";
 import { Components } from "./components.ts";
 import { FrameFonts } from "./frame-fonts.ts";
-import { load } from "./load.ts";
+import { loadComponent } from "./load.ts";
 import { temmlMath } from "../math.ts";
 import { narrowed, networkPolicy } from "./narrow.ts";
 import { withSource } from "./source.ts";
@@ -214,7 +214,7 @@ function fontsFrom(images: ImageSource): FontSource {
 }
 
 /** Runs the frame on `port`, its asks going to `asks` (the compile frame's parent gives no key: it never asks). */
-function start(port: MessagePort, asks: AskSink | undefined): void {
+function runFrame(port: MessagePort, asks: AskSink | undefined): void {
   let level: Level = "strict";
   let components: readonly ComponentCode[] = [];
   /** The host's stylesheets, which this frame's nested frames get too. */
@@ -258,7 +258,7 @@ function start(port: MessagePort, asks: AskSink | undefined): void {
     parent.error(reason, message, name, use);
   };
   const loaded = new Components({
-    load,
+    load: loadComponent,
     adopt,
     report,
     observer,
@@ -538,7 +538,7 @@ if (sandboxed) {
     removeEventListener("message", hello);
     if (event.data.version !== SANDBOX_VERSION) return;
     const { key } = event.data;
-    start(port, typeof key === "string" ? parentAsks(window.parent, key) : undefined);
+    runFrame(port, typeof key === "string" ? parentAsks(window.parent, key) : undefined);
   });
 } else {
   console.error(

@@ -5,9 +5,9 @@
  * `table[name]` when `name` is one of `table`'s own keys; `undefined` otherwise, and for a name every object inherits.
  *
  * @example
- * lookup({ mermaid: draw }, "mermaid"); // draw
- * lookup({ mermaid: draw }, "constructor"); // undefined
+ * lookupOwnEntry({ mermaid: draw }, "mermaid"); // draw
+ * lookupOwnEntry({ mermaid: draw }, "constructor"); // undefined
  */
-export function lookup<T>(table: Readonly<Record<string, T>> | undefined, name: string): T | undefined {
+export function lookupOwnEntry<T>(table: Readonly<Record<string, T>> | undefined, name: string): T | undefined {
   return table !== undefined && Object.hasOwn(table, name) ? table[name] : undefined;
 }

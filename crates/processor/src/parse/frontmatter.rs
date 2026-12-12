@@ -95,7 +95,7 @@ pub(crate) struct FrontmatterBlock<'t> {
 
 /// The frontmatter at the start of `text`: a `---` (or `+++`) line, its text, and a closing line of the same, as the
 /// fork of markdown-rs finds it.
-pub(crate) fn find(text: &str) -> Option<FrontmatterBlock<'_>> {
+pub(crate) fn find_frontmatter(text: &str) -> Option<FrontmatterBlock<'_>> {
     let mut lines = lines(text);
     let (_, opener) = lines.next()?;
     let format = [Format::Yaml, Format::Toml]
@@ -138,7 +138,7 @@ fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> + Clone {
 
 /// Reads the frontmatter, YAML or TOML, with where each key and value is; `None` when CompMD processing doesn't
 /// apply (F001, F033).
-pub(crate) fn read(
+pub(crate) fn read_frontmatter(
     found: FrontmatterBlock<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Option<yaml::Document> {
@@ -146,7 +146,7 @@ pub(crate) fn read(
         Format::Yaml => "YAML 1.2 core",
         Format::Toml => "TOML",
     };
-    match parse(found) {
+    match parse_frontmatter(found) {
         Ok(document) => checked(document, diagnostics),
         Err(YamlRefusal(mark, why)) => {
             diagnostics.push(Diagnostic::new(
@@ -162,10 +162,12 @@ pub(crate) fn read(
 }
 
 /// The frontmatter `found`, parsed in its format, with where each key and value is.
-pub(crate) fn parse(found: FrontmatterBlock<'_>) -> Result<yaml::Document, YamlRefusal> {
+pub(crate) fn parse_frontmatter(
+    found: FrontmatterBlock<'_>,
+) -> Result<yaml::Document, YamlRefusal> {
     match found.format {
-        Format::Yaml => yaml::parse(found.text),
-        Format::Toml => toml::parse(found.text),
+        Format::Yaml => yaml::parse_yaml(found.text),
+        Format::Toml => toml::parse_toml(found.text),
     }
 }
 
@@ -288,7 +290,7 @@ mod tests {
 
     fn read_as(format: Format, text: &str) -> (Option<Value>, Vec<(Code, Location)>) {
         let mut diagnostics = Vec::new();
-        let parsed = read(FrontmatterBlock { format, text }, &mut diagnostics)
+        let parsed = read_frontmatter(FrontmatterBlock { format, text }, &mut diagnostics)
             .map(|document| tree_value(&document));
         let found = diagnostics
             .iter()
@@ -305,13 +307,16 @@ mod tests {
                 text,
             })
         };
-        assert_eq!(find("---\na: 1\nb: 2\n---\ntext"), yaml("a: 1\nb: 2"));
-        assert_eq!(find("--- \t\r\na: 1\r\n---  "), yaml("a: 1"));
-        assert_eq!(find("---\n---\n"), yaml(""));
-        assert_eq!(find("---\na: 1"), None);
-        assert_eq!(find("----\n---"), None);
-        assert_eq!(find(" ---\n---"), None);
-        assert_eq!(find(""), None);
+        assert_eq!(
+            find_frontmatter("---\na: 1\nb: 2\n---\ntext"),
+            yaml("a: 1\nb: 2")
+        );
+        assert_eq!(find_frontmatter("--- \t\r\na: 1\r\n---  "), yaml("a: 1"));
+        assert_eq!(find_frontmatter("---\n---\n"), yaml(""));
+        assert_eq!(find_frontmatter("---\na: 1"), None);
+        assert_eq!(find_frontmatter("----\n---"), None);
+        assert_eq!(find_frontmatter(" ---\n---"), None);
+        assert_eq!(find_frontmatter(""), None);
     }
 
     #[test]
@@ -322,10 +327,10 @@ mod tests {
                 text,
             })
         };
-        assert_eq!(find("+++\na = 1\n+++\ntext"), toml("a = 1"));
-        assert_eq!(find("+++\na = 1\n---\n+++"), toml("a = 1\n---"));
-        assert_eq!(find("+++\na = 1"), None);
-        assert_eq!(find("---\na: 1\n+++"), None);
+        assert_eq!(find_frontmatter("+++\na = 1\n+++\ntext"), toml("a = 1"));
+        assert_eq!(find_frontmatter("+++\na = 1\n---\n+++"), toml("a = 1\n---"));
+        assert_eq!(find_frontmatter("+++\na = 1"), None);
+        assert_eq!(find_frontmatter("---\na: 1\n+++"), None);
     }
 
     #[test]

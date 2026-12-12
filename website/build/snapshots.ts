@@ -24,7 +24,7 @@ export const EXTENSION = ".comp.md";
 let loaded = false;
 
 /** Loads the processor's module, once. */
-function load(): void {
+function loadProcessor(): void {
   if (loaded) return;
   initSync({ module: readFileSync(new URL(import.meta.resolve("@compmd/processor/compmd_wasm_bg.wasm"))) });
   loaded = true;
@@ -43,7 +43,7 @@ export type RequestSettings = Pick<Request, "packs" | "ambient" | "policy">;
  * @throws Error when the document has a diagnostic: an example shows CompMD as it is meant to be written.
  */
 export function snapshot(path: string, files: Record<string, string>, now: string, prefix: string, given: RequestSettings = {}): Snapshot {
-  load();
+  loadProcessor();
   const text = files[path] ?? "";
   const { expanded, diagnostics } = process({ ...given, path, files, now });
   if (diagnostics.length > 0) throw new Error(`${path}: ${diagnostics.map(where).join("; ")}`);

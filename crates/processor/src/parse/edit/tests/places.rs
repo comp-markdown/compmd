@@ -17,10 +17,11 @@ fn an_edit_after_a_byte_order_mark_keeps_it() {
         end: start,
         text: " always".into(),
     };
-    let (new_text, incremental, _) = reparsed(parse(&text, &options), &text, &edit, &options);
+    let (new_text, incremental, _) =
+        reparsed(parse_document(&text, &options), &text, &edit, &options);
     assert!(new_text.starts_with("\u{feff}---"));
     assert!(new_text.contains("The ferry always leaves"));
-    assert_eq!(incremental.root, parse(&new_text, &options).root);
+    assert_eq!(incremental.root, parse_document(&new_text, &options).root);
 }
 
 /// An edit parses as the whole new text does, wherever it is: the tree, the diagnostics and the units; and what it
@@ -41,9 +42,9 @@ fn an_edit_parses_as_the_whole_new_text_does_wherever_it_is() {
             end: start,
             text: typed.into(),
         };
-        let parsed = parse(DOCUMENT, &options);
+        let parsed = parse_document(DOCUMENT, &options);
         let (new_text, incremental, change) = reparsed(parsed.clone(), DOCUMENT, &edit, &options);
-        let whole = parse(&new_text, &options);
+        let whole = parse_document(&new_text, &options);
         let context = || {
             format!(
                 "{place}: the new text {new_text:?}\n{}",

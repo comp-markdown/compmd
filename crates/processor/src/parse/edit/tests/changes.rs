@@ -12,7 +12,7 @@ fn an_edit_says_which_blocks_changed() {
             end: start,
             text: inserted.into(),
         };
-        reparsed(parse(text, &options), text, &edit, &options).2
+        reparsed(parse_document(text, &options), text, &edit, &options).2
     };
     let Change::Blocks(typed) = change(9, "!") else {
         panic!("a block changed");
@@ -46,7 +46,7 @@ fn an_edit_says_which_blocks_changed() {
 fn an_edit_changes_a_tree_nothing_else_shares_in_place() {
     let options = ParseOptions::default();
     let text = "One.\n\nTwo.\n\nThree.\n";
-    let parsed = parse(text, &options);
+    let parsed = parse_document(text, &options);
     let tree = Rc::as_ptr(&parsed.root);
     let edit = TextEdit {
         start: 9,

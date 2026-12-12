@@ -109,7 +109,7 @@ function codeModule(component: Extract<Runnable, { code: unknown }>): Promise<Mo
  *
  * @throws Error when it doesn't load, or its module has no default export to mount.
  */
-export async function load(component: Runnable): Promise<LoadedComponent> {
+export async function loadComponent(component: Runnable): Promise<LoadedComponent> {
   const module = "module" in component ? await checked(component.module) : await codeModule(component);
   const exported = module.default;
   if (typeof exported !== "function") throw new Error(`\`${component.name}\`'s module has no default export to mount`);

@@ -108,7 +108,7 @@ export function changedLine(before: string, after: string): number {
 }
 
 /** Writes the server event `type` with `data` to each page listening. */
-function send(listening: Set<ServerResponse>, type: string, data: unknown): void {
+function sendServerEvent(listening: Set<ServerResponse>, type: string, data: unknown): void {
   for (const response of listening) response.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
@@ -127,7 +127,7 @@ function pageRoutes(dir: string, text: () => string, listening: Set<ServerRespon
       response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
       listening.add(response);
       request.on("close", () => listening.delete(response));
-      send(new Set([response]), "change", { text: text(), line: 1 });
+      sendServerEvent(new Set([response]), "change", { text: text(), line: 1 });
       return;
     }
     if (path === FILES) {
@@ -173,10 +173,10 @@ export function testPage(pack: Pack, document: string): Plugin {
           void readFile(demo, "utf8").then((saved) => {
             const line = changedLine(text, saved);
             text = saved;
-            send(listening, "change", { text, line });
+            sendServerEvent(listening, "change", { text, line });
           });
         } else if (isRead(path)) {
-          send(listening, "reload", {});
+          sendServerEvent(listening, "reload", {});
         }
       });
       server.middlewares.use(pageRoutes(pack.dir, () => text, listening));

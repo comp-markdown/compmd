@@ -56,7 +56,7 @@ pub(crate) fn lines(attrs: &[Attribute]) -> Vec<String> {
 /// # Errors
 ///
 /// What is missing or can't be read, as a phrase about the function: "has no description".
-pub(crate) fn read(lines: &[String]) -> Result<Doc, String> {
+pub(crate) fn read_doc(lines: &[String]) -> Result<Doc, String> {
     let description = lines
         .iter()
         .map(|line| line.trim())

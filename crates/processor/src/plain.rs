@@ -1,7 +1,7 @@
 //! A document as plain text and plain HTML (spec §14): what a plain CommonMark and GFM renderer shows of it, for an
 //! editor that shows how a document degrades, and its text as a reader reads it, for a search index or a preview.
 
-use crate::parse::{ParseOptions, parse};
+use crate::parse::{ParseOptions, parse_document};
 use crate::tree::Node;
 
 /// The HTML a plain GFM renderer gives for `text`: the text through markdown-rs with GFM on and CompMD's syntax off.
@@ -36,7 +36,7 @@ pub fn html(text: &str) -> String {
 #[must_use]
 pub fn text(text: &str, options: &ParseOptions) -> String {
     let mut lines = Vec::new();
-    blocks(&parse(text, options).root.children, &mut lines);
+    blocks(&parse_document(text, options).root.children, &mut lines);
     lines.join("\n")
 }
 

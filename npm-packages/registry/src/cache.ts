@@ -92,7 +92,7 @@ async function openStorage(): Promise<Cache | undefined> {
 }
 
 /** The JSON kept under `url`, or `undefined` when there is none or it can't be read. */
-async function read<T>(storage: Cache | undefined, url: string): Promise<T | undefined> {
+async function readStoredJson<T>(storage: Cache | undefined, url: string): Promise<T | undefined> {
   try {
     const response = await storage?.match(url);
     return response ? ((await response.json()) as T) : undefined;
@@ -102,7 +102,7 @@ async function read<T>(storage: Cache | undefined, url: string): Promise<T | und
 }
 
 /** Keeps `value` under `url`; a full or refused storage keeps nothing, and memory still has it. */
-async function write(storage: Cache | undefined, url: string, value: unknown): Promise<void> {
+async function writeStoredJson(storage: Cache | undefined, url: string, value: unknown): Promise<void> {
   try {
     await storage?.put(url, new Response(JSON.stringify(value), { headers: { "content-type": "application/json" } }));
   } catch {
@@ -121,35 +121,35 @@ export function defaultCache(now: () => number = Date.now): PackCache {
   const storage = typeof caches === "undefined" ? Promise.resolve(undefined) : openStorage();
   return {
     files: async (release) => {
-      const found = (await memory.files(release)) ?? (await read<Record<string, string>>(await storage, keyOf("files", releaseKey(release))));
+      const found = (await memory.files(release)) ?? (await readStoredJson<Record<string, string>>(await storage, keyOf("files", releaseKey(release))));
       if (found) await memory.keep(release, found);
       return found;
     },
     keep: async (release, files) => {
       await memory.keep(release, files);
-      await write(await storage, keyOf("files", releaseKey(release)), files);
+      await writeStoredJson(await storage, keyOf("files", releaseKey(release)), files);
     },
     binaryFiles: async (release) => {
       const inMemory = await memory.binaryFiles?.(release);
       if (inMemory) return inMemory;
-      const stored = await read<Record<string, string>>(await storage, keyOf("binary", releaseKey(release)));
+      const stored = await readStoredJson<Record<string, string>>(await storage, keyOf("binary", releaseKey(release)));
       const found = stored && fromBase64(stored);
       if (found) await memory.keepBinary?.(release, found);
       return found;
     },
     keepBinary: async (release, files) => {
       await memory.keepBinary?.(release, files);
-      await write(await storage, keyOf("binary", releaseKey(release)), toBase64(files));
+      await writeStoredJson(await storage, keyOf("binary", releaseKey(release)), toBase64(files));
     },
     versions: async (key) => {
       const inMemory = await memory.versions(key);
       if (inMemory) return inMemory;
-      const stored = await read<CachedVersions>(await storage, keyOf("versions", key));
+      const stored = await readStoredJson<CachedVersions>(await storage, keyOf("versions", key));
       return stored && kept(stored, now());
     },
     keepVersions: async (key, versions, maxAge) => {
       await memory.keepVersions(key, versions, maxAge);
-      await write(await storage, keyOf("versions", key), { versions, until: now() + maxAge * 1000 });
+      await writeStoredJson(await storage, keyOf("versions", key), { versions, until: now() + maxAge * 1000 });
     },
   };
 }

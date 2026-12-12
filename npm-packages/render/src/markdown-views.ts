@@ -7,7 +7,7 @@ import { resolveDestination, type DestinationKind } from "./destination.ts";
 import type { FileChanges, FileReader } from "./file-readers.ts";
 import type { ImageSource } from "./images.ts";
 import { safeUrl } from "./html.ts";
-import { lookup } from "./lookup.ts";
+import { lookupOwnEntry } from "./lookup.ts";
 import { hostOf } from "./origin-host.ts";
 import { destroyAll, patch, pendingTag, shapeOf, type Pass, type Surface, type View } from "./render.ts";
 import { textOf, type ExpandedNode, type MarkdownNode } from "./tree.ts";
@@ -459,7 +459,7 @@ export class CallbackView implements View {
     this.#source = source;
     this.dom.replaceChildren();
     try {
-      if (node.type === "code") lookup(this.#surface.code, textOf(node.lang))?.(source, this.dom);
+      if (node.type === "code") lookupOwnEntry(this.#surface.code, textOf(node.lang))?.(source, this.dom);
       else this.#surface.math?.(source, { display: node.type === "math" }, this.dom);
     } catch {
       this.dom.replaceChildren(this.#surface.document.createTextNode(source));

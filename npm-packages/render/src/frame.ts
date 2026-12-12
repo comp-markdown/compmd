@@ -4,7 +4,7 @@
 import { applySplices } from "./apply-splices.ts";
 import type { Mount, RenderError } from "./contract.ts";
 import type { Line, Rect } from "./lines.ts";
-import { lookup } from "./lookup.ts";
+import { lookupOwnEntry } from "./lookup.ts";
 import { fallbackMessage } from "./fallback-message.ts";
 import { createPage, type Page, type PageOptions } from "./page.ts";
 import { reveal, type Source } from "./source.ts";
@@ -331,7 +331,7 @@ export function connectFrame(port: Port): FrameConnection {
   let lastAsked = 0;
   const notify = (message: FrameMessage) => {
     // The type is the frame's word: only one of the listeners' own keys finds any (`constructor` finds none).
-    const listening = lookup(listeners as Readonly<Record<string, ((message: FrameMessage) => void)[]>>, message.type);
+    const listening = lookupOwnEntry(listeners as Readonly<Record<string, ((message: FrameMessage) => void)[]>>, message.type);
     for (const listen of listening ?? []) listen(message);
   };
   const listener = ({ data }: { data: unknown }) => {

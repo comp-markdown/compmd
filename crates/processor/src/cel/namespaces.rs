@@ -62,7 +62,7 @@ impl Namespace {
     /// A type error at the argument.
     pub(crate) fn check_args(self, name: &str, args: &[Expr]) -> Result<(), Error> {
         match self {
-            Self::Regex => regexes::check(name, args),
+            Self::Regex => regexes::check_pattern(name, args),
             _ => Ok(()),
         }
     }

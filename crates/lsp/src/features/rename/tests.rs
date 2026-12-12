@@ -2,7 +2,7 @@
 
 use lsp_types::{Position, TextEdit, WorkspaceEdit};
 
-use super::{prepare_rename, rename};
+use super::{prepare_rename, rename_heading_or_label};
 use crate::features::testing::{asking_in_project, project_folder};
 
 /// The document: a heading two files link to, links to it and to another file's, and a label with its uses.
@@ -73,7 +73,7 @@ fn a_headings_text_is_renamed_with_every_link_to_its_anchor() {
     in_project("rename-heading", |asked| {
         let range = prepare_rename(at(0, 4), asked).expect("its text");
         assert_eq!((range.start.character, range.end.character), (2, 15));
-        let edit = rename(at(0, 4), "Harbour log", asked).expect("an edit");
+        let edit = rename_heading_or_label(at(0, 4), "Harbour log", asked).expect("an edit");
         assert_eq!(
             edits_of(&edit),
             [
@@ -105,7 +105,7 @@ fn a_reference_is_left_to_its_definition_and_a_file_gone_since_indexing_is_skipp
         ("harbour.md", text),
         |asked| {
             std::fs::remove_file(folder.join("tides.md")).expect("removed");
-            let edit = rename(at(0, 4), "Harbour log", asked).expect("an edit");
+            let edit = rename_heading_or_label(at(0, 4), "Harbour log", asked).expect("an edit");
             assert_eq!(
                 edits_of(&edit),
                 [(
@@ -124,7 +124,7 @@ fn a_reference_is_left_to_its_definition_and_a_file_gone_since_indexing_is_skipp
 #[test]
 fn a_heading_whose_anchor_stays_has_only_its_text_edited() {
     in_project("rename-same-anchor", |asked| {
-        let edit = rename(at(0, 4), "Harbour Notes", asked).expect("an edit");
+        let edit = rename_heading_or_label(at(0, 4), "Harbour Notes", asked).expect("an edit");
         assert_eq!(
             edits_of(&edit),
             [(
@@ -140,7 +140,7 @@ fn a_label_is_renamed_with_its_definition_and_every_reference() {
     in_project("rename-label", |asked| {
         let range = prepare_rename(at(4, 8), asked).expect("its label");
         assert_eq!((range.start.character, range.end.character), (14, 17));
-        let edit = rename(at(4, 8), "notes", asked).expect("an edit");
+        let edit = rename_heading_or_label(at(4, 8), "notes", asked).expect("an edit");
         assert_eq!(
             edits_of(&edit),
             [(
@@ -154,7 +154,7 @@ fn a_label_is_renamed_with_its_definition_and_every_reference() {
             )]
         );
         assert_eq!(
-            rename(at(4, 8), "no]tes", asked),
+            rename_heading_or_label(at(4, 8), "no]tes", asked),
             None,
             "a bracket can't be in a label"
         );
@@ -173,7 +173,7 @@ fn a_headings_text_is_without_its_closing_marks_and_a_setext_headings_is_its_lin
             assert_eq!((closed.start.character, closed.end.character), (3, 8));
             let setext = prepare_rename(at(2, 1), asked).expect("its text");
             assert_eq!((setext.start.character, setext.end.character), (0, 10));
-            let edit = rename(at(5, 4), "z", asked).expect("an edit");
+            let edit = rename_heading_or_label(at(5, 4), "z", asked).expect("an edit");
             assert_eq!(
                 edits_of(&edit)[0].1,
                 [(5, 4, 5, "z".into()), (7, 1, 2, "z".into())],
@@ -194,7 +194,7 @@ fn a_headings_wiki_links_are_given_its_new_text_or_its_new_anchor() {
         &[("log.md", &log)],
         ("harbour.md", "# Harbour notes\n"),
         |asked| {
-            let edit = rename(at(0, 4), "Harbour Notes", asked).expect("an edit");
+            let edit = rename_heading_or_label(at(0, 4), "Harbour Notes", asked).expect("an edit");
             assert_eq!(
                 edits_of(&edit),
                 [
@@ -206,7 +206,7 @@ fn a_headings_wiki_links_are_given_its_new_text_or_its_new_anchor() {
                 ],
                 "the anchor stays, the text written changes"
             );
-            let edit = rename(at(0, 4), "Harbour log", asked).expect("an edit");
+            let edit = rename_heading_or_label(at(0, 4), "Harbour log", asked).expect("an edit");
             assert_eq!(
                 edits_of(&edit)[1].1,
                 [
@@ -222,7 +222,7 @@ fn a_headings_wiki_links_are_given_its_new_text_or_its_new_anchor() {
 fn an_inline_link_has_no_label_to_rename() {
     in_project("rename-inline", |asked| {
         assert_eq!(prepare_rename(at(2, 12), asked), None);
-        assert_eq!(rename(at(2, 12), "x", asked), None);
+        assert_eq!(rename_heading_or_label(at(2, 12), "x", asked), None);
     });
 }
 
@@ -230,8 +230,8 @@ fn an_inline_link_has_no_label_to_rename() {
 fn prose_and_a_new_name_on_two_lines_rename_nothing() {
     in_project("rename-nothing", |asked| {
         assert_eq!(prepare_rename(at(2, 1), asked), None);
-        assert_eq!(rename(at(0, 4), "Two\nlines", asked), None);
-        assert_eq!(rename(at(0, 4), "  ", asked), None);
+        assert_eq!(rename_heading_or_label(at(0, 4), "Two\nlines", asked), None);
+        assert_eq!(rename_heading_or_label(at(0, 4), "  ", asked), None);
     });
 }
 
@@ -242,6 +242,6 @@ fn nothing_is_renamed_while_links_rename_is_off() {
         links.features.rename = false;
         let off = crate::features::RequestContext { links, ..*asked };
         assert_eq!(prepare_rename(at(0, 4), &off), None);
-        assert_eq!(rename(at(0, 4), "Tides", &off), None);
+        assert_eq!(rename_heading_or_label(at(0, 4), "Tides", &off), None);
     });
 }

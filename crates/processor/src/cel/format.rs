@@ -3,7 +3,7 @@
 //! zeros for `%d` and `%f`; and `%%`.
 
 use super::Functions;
-use super::library::{INT_HINT, text};
+use super::library::{INT_HINT, text_arg};
 use super::value::Value;
 use std::iter::Peekable;
 use std::str::Chars;
@@ -59,7 +59,7 @@ fn pieces(args: &[Value]) -> Result<Vec<(Piece, Option<&Value>)>, String> {
     let mut pieces = Vec::new();
     let mut given = values.iter();
     let mut text_so_far = String::new();
-    let mut chars = text(args, 0).chars().peekable();
+    let mut chars = text_arg(args, 0).chars().peekable();
     while let Some(c) = chars.next() {
         if c != '%' {
             text_so_far.push(c);

@@ -8,7 +8,7 @@
 
 use super::Md;
 use crate::cel::Value;
-use crate::cel::library::text;
+use crate::cel::library::text_arg;
 use std::fmt::Write;
 
 /// Whether `byte` is written as it is: `A`–`Z`, `a`–`z`, `0`–`9` and `- _ . ! ~ * ' ( )`.
@@ -18,7 +18,7 @@ fn is_unreserved(byte: u8) -> bool {
 
 pub(super) fn encode(_: &Md, args: &[Value]) -> Result<Value, String> {
     let mut encoded = String::new();
-    for byte in text(args, 0).bytes() {
+    for byte in text_arg(args, 0).bytes() {
         if is_unreserved(byte) {
             encoded.push(char::from(byte));
         } else {
@@ -31,7 +31,7 @@ pub(super) fn encode(_: &Md, args: &[Value]) -> Result<Value, String> {
 
 /// The characters `encode` gives: one for each byte written as it is, three for each other.
 pub(super) fn encoded_size(args: &[Value]) -> usize {
-    text(args, 0)
+    text_arg(args, 0)
         .bytes()
         .map(|byte| if is_unreserved(byte) { 1 } else { 3 })
         .fold(0, usize::saturating_add)

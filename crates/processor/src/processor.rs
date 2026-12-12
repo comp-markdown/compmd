@@ -268,7 +268,7 @@ impl Processor<New> {
     #[must_use]
     pub fn parse(self, options: &ParseOptions) -> Processor<Parsed> {
         self.stage("parse", |New { path, text }, diagnostics| {
-            let document = parse::parse(&text, options);
+            let document = parse::parse_document(&text, options);
             Parsed::new(path, text, document, options.clone(), diagnostics)
         })
     }
@@ -445,7 +445,7 @@ impl Processor<Parsed> {
                 policy: &policy,
             };
             let mut resolved = match documented {
-                None => resolve::resolve(
+                None => resolve::resolve_document(
                     &path,
                     text,
                     document.for_resolving(),
@@ -575,7 +575,7 @@ impl Processor<Validated> {
                 data: &*render.data,
                 report: validated.edit_context.ambient.report,
             };
-            let data = load::load(
+            let data = load::load_data(
                 &validated.resolved,
                 &validated.checks,
                 &render.context,
@@ -623,7 +623,7 @@ impl Processor<Loaded> {
                 let mut result = result;
                 if options.component_examples {
                     result.root.component_examples =
-                        component_examples::of(&validated, &render, options);
+                        component_examples::component_examples_of(&validated, &render, options);
                 }
                 let replaced = expand::ReplacedNodes {
                     nodes: 0..0,

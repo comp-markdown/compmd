@@ -18,9 +18,9 @@ const VIEWPORT = { width: 1280, height: 900 };
 /** The page's own background kept around the hero, so its pages' corners and shadows aren't cut. */
 const MARGIN = 24;
 
-const serve = serveFolder("/", DIST);
+const serveDist = serveFolder("/", DIST);
 const server = createServer((request, response) => {
-  serve(request, response, () => {
+  serveDist(request, response, () => {
     response.statusCode = 404;
     response.end();
   });

@@ -8,7 +8,7 @@
 
 use super::blocks::Marks;
 use super::source::START;
-use super::{Converter, Labels, ParseOptions, ParseResult, Source, frontmatter, parse};
+use super::{Converter, Labels, ParseOptions, ParseResult, Source, frontmatter, parse_document};
 use crate::diagnostic::Diagnostic;
 use crate::line_index::{LineIndex, Place};
 use crate::tree::{Move, Moved, Node, Point, Root, Shift};
@@ -173,7 +173,7 @@ pub(crate) fn reparse(
     edit: &TextEdit,
     options: &ParseOptions,
 ) -> (String, ParseResult, Change) {
-    let (new_text, bom, edit) = apply(text, lines, edit);
+    let (new_text, bom, edit) = apply_edit(text, lines, edit);
     let (old, new) = (&text[bom..], &new_text[bom..]);
     let slice = Slicer {
         previous: &previous,
@@ -193,7 +193,7 @@ pub(crate) fn reparse(
         let change = slice.change(&previous, &edit);
         return (new_text, slice.splice_into(previous), change);
     }
-    let parsed = parse(&new_text, options);
+    let parsed = parse_document(&new_text, options);
     let change = whole_change(&previous, &parsed, old, new, &edit);
     (new_text, parsed, change)
 }
@@ -317,7 +317,7 @@ fn change(
 
 /// `text` after `edit`, the length of its byte order mark, and the edit in the text after it; `lines` are the line
 /// starts of `text`.
-fn apply(text: &str, lines: &LineIndex, edit: &TextEdit) -> (String, usize, Edit) {
+fn apply_edit(text: &str, lines: &LineIndex, edit: &TextEdit) -> (String, usize, Edit) {
     let bom = if text.starts_with('\u{feff}') {
         "\u{feff}"
     } else {
@@ -389,7 +389,7 @@ impl Slicer<'_> {
             self.previous.root.children.first(),
             Some(Node::Yaml(_) | Node::Toml(_))
         );
-        if !frontmatter && frontmatter::find(self.new).is_some() {
+        if !frontmatter && frontmatter::find_frontmatter(self.new).is_some() {
             return None;
         }
         let (start, end) = (self.edit.start, self.edit.end);

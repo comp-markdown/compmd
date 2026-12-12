@@ -43,7 +43,7 @@ pub(super) fn under_the_use(mut fence: Vec<Out>, kind: Kind) -> Vec<Out> {
 /// `out` as the expanded tree writes it: `controls` as the list of the controls it gives (spec §12.3).
 pub(super) fn written(mut out: Out) -> Out {
     if out.key == Universal::Controls.name() {
-        out.value = controls::written(&controls::of(&out.value).unwrap_or_default());
+        out.value = controls::written(&controls::controls_of(&out.value).unwrap_or_default());
     }
     out
 }

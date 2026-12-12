@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, DEFAULT, keyed, load, MAX, MIN, save } from "./split.ts";
+import { clamp, DEFAULT, keyed, loadSplit, MAX, MIN, saveSplit } from "./split.ts";
 
 describe("the split", () => {
   it("keeps each open side at least a fifth of the width", () => {
@@ -27,18 +27,18 @@ describe("the split", () => {
         stored.set(key, value);
       },
     };
-    save(storage, { at: 0.3, folded: "views" });
-    expect(load(storage)).toEqual({ at: 0.3, folded: "views" });
-    expect(load(undefined)).toEqual(DEFAULT);
-    expect(load({ getItem: () => "{not json" })).toEqual(DEFAULT);
-    expect(load({ getItem: () => '{"at": 0.01, "folded": "odd"}' })).toEqual({ at: MIN, folded: undefined });
+    saveSplit(storage, { at: 0.3, folded: "views" });
+    expect(loadSplit(storage)).toEqual({ at: 0.3, folded: "views" });
+    expect(loadSplit(undefined)).toEqual(DEFAULT);
+    expect(loadSplit({ getItem: () => "{not json" })).toEqual(DEFAULT);
+    expect(loadSplit({ getItem: () => '{"at": 0.01, "folded": "odd"}' })).toEqual({ at: MIN, folded: undefined });
     const refusing = {
       setItem: () => {
         throw new Error("blocked");
       },
     };
     expect(() => {
-      save(refusing, DEFAULT);
+      saveSplit(refusing, DEFAULT);
     }).not.toThrow();
   });
 });

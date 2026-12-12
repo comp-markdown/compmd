@@ -42,10 +42,10 @@ struct Block<'a> {
 }
 
 /// The diagnostics of the layout checks on `nodes`, the top level of an expanded tree.
-pub(super) fn check(nodes: &[Node]) -> Vec<Diagnostic> {
+pub(super) fn check_layout(nodes: &[Node]) -> Vec<Diagnostic> {
     let mut found = Vec::new();
     let mut blocks = Vec::new();
-    collect(nodes, &mut blocks);
+    collect_blocks(nodes, &mut blocks);
     for block in &blocks {
         if (0..=BREAKPOINTS.len()).any(|at| positioned(block.params, at)) {
             report(
@@ -55,13 +55,13 @@ pub(super) fn check(nodes: &[Node]) -> Vec<Diagnostic> {
                 "a block placed by position at the top level needs an area with a height; it is placed against the page",
             );
         }
-        visit(block, Around::Top, &mut found);
+        check_block(block, Around::Top, &mut found);
     }
     found
 }
 
 /// The blocks whose nearest box is the one `nodes` are in: component nodes, found through any other nodes.
-fn collect<'a>(nodes: &'a [Node], blocks: &mut Vec<Block<'a>>) {
+fn collect_blocks<'a>(nodes: &'a [Node], blocks: &mut Vec<Block<'a>>) {
     for node in nodes {
         match &node.content {
             Content::ComponentContainer(container) => blocks.push(Block {
@@ -72,13 +72,13 @@ fn collect<'a>(nodes: &'a [Node], blocks: &mut Vec<Block<'a>>) {
                 node,
                 params: &leaf.params,
             }),
-            other => collect(other.children(), blocks),
+            other => collect_blocks(other.children(), blocks),
         }
     }
 }
 
 /// Checks a block in what it is laid out in, then what it holds.
-fn visit(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
+fn check_block(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
     if let Some(ratio) = low_contrast(block.params) {
         report(
             found,
@@ -95,7 +95,7 @@ fn visit(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
     };
     let mut inside = Vec::new();
     for list in block.node.content.lists() {
-        collect(list, &mut inside);
+        collect_blocks(list, &mut inside);
     }
     let held = if container.name == "box" {
         Around::Box(&container.params)
@@ -116,7 +116,7 @@ fn visit(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
             "its blocks use breakpoints, so it follows no width of its content; give it a `width`",
         );
     }
-    if value(block.params, "stretch-link", 0) == Some(&Value::Bool(true))
+    if param_value(block.params, "stretch-link", 0) == Some(&Value::Bool(true))
         && !holds_link(block.node.content.lists().into_iter().flatten())
     {
         report(
@@ -127,7 +127,9 @@ fn visit(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
         );
     }
     if container.name == "box"
-        && FITS.iter().any(|key| value(block.params, key, 0).is_some())
+        && FITS
+            .iter()
+            .any(|key| param_value(block.params, key, 0).is_some())
         && !is_image_box(&container.children)
     {
         report(
@@ -153,7 +155,7 @@ fn visit(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
         );
     }
     for inner in &inside {
-        visit(inner, held, found);
+        check_block(inner, held, found);
     }
 }
 
@@ -162,8 +164,8 @@ fn visit(block: &Block, around: Around, found: &mut Vec<Diagnostic>) {
 fn low_contrast(params: &[Param]) -> Option<f64> {
     (0..=BREAKPOINTS.len())
         .filter_map(|at| {
-            let color = value(params, "color", at)?.as_str()?;
-            let background = value(params, "background", at)?.as_str()?;
+            let color = param_value(params, "color", at)?.as_str()?;
+            let background = param_value(params, "background", at)?.as_str()?;
             contrast::ratio(color, background)
         })
         .filter(|ratio| *ratio < contrast::ENOUGH)
@@ -188,7 +190,7 @@ fn report(found: &mut Vec<Diagnostic>, code: Code, node: &Node, message: &str) {
 
 /// The value of `key` at the breakpoint `at` (0 below `sm`, then `sm`, `md`, `lg`): the one written for the widest
 /// breakpoint up to it.
-fn value<'a>(params: &'a [Param], key: &str, at: usize) -> Option<&'a Value> {
+fn param_value<'a>(params: &'a [Param], key: &str, at: usize) -> Option<&'a Value> {
     params
         .iter()
         .filter(|param| param.key == key && rank(param.breakpoint.as_deref()) <= at)
@@ -197,8 +199,8 @@ fn value<'a>(params: &'a [Param], key: &str, at: usize) -> Option<&'a Value> {
 }
 
 /// The text of `key` at `at`, or `default`.
-fn text<'a>(params: &'a [Param], key: &str, at: usize, default: &'a str) -> &'a str {
-    value(params, key, at)
+fn param_text<'a>(params: &'a [Param], key: &str, at: usize, default: &'a str) -> &'a str {
+    param_value(params, key, at)
         .and_then(Value::as_str)
         .unwrap_or(default)
 }
@@ -214,7 +216,7 @@ fn uses_breakpoints(params: &[Param]) -> bool {
 fn positioned(params: &[Param], at: usize) -> bool {
     INSETS
         .iter()
-        .any(|inset| value(params, inset, at).is_some_and(|value| value != "auto"))
+        .any(|inset| param_value(params, inset, at).is_some_and(|value| value != "auto"))
 }
 
 /// Whether a box holding `nodes` has a block in its flow at `at`, which gives it a height: any block but a component
@@ -229,35 +231,36 @@ fn flows(nodes: &[&Node], at: usize) -> bool {
 
 /// Whether a box has a height at `at`: from `height`, `aspect-ratio` or `fill`.
 fn sized(params: &[Param], at: usize) -> bool {
-    value(params, "height", at).is_some_and(|height| height != "auto")
-        || value(params, "aspect-ratio", at).is_some_and(|ratio| ratio != "none")
-        || value(params, "fill", 0).is_some()
+    param_value(params, "height", at).is_some_and(|height| height != "auto")
+        || param_value(params, "aspect-ratio", at).is_some_and(|ratio| ratio != "none")
+        || param_value(params, "fill", 0).is_some()
 }
 
 /// Whether a block in `around` needs a `width` at `at`, having none: its width would come from its content.
 fn needs_width(params: &[Param], around: Around, at: usize) -> bool {
-    if value(params, "width", at).is_some_and(|width| width != "auto") {
+    if param_value(params, "width", at).is_some_and(|width| width != "auto") {
         return false;
     }
     if positioned(params, at) {
-        let inset = |key| value(params, key, at).is_some_and(|value| value != "auto");
+        let inset = |key| param_value(params, key, at).is_some_and(|value| value != "auto");
         return !(inset("inset-inline-start") && inset("inset-inline-end"));
     }
     let Around::Box(parent) = around else {
         return false;
     };
-    match text(parent, "display", at, "block") {
-        "flex" if text(parent, "flex-direction", at, "row") == "row" => true,
+    match param_text(parent, "display", at, "block") {
+        "flex" if param_text(parent, "flex-direction", at, "row") == "row" => true,
         "flex" => {
-            let align = text(
+            let align = param_text(
                 params,
                 "align-self",
                 at,
-                text(parent, "align-items", at, "stretch"),
+                param_text(parent, "align-items", at, "stretch"),
             );
-            align != "stretch" || matches!(text(params, "justify-self", at, ""), "center" | "end")
+            align != "stretch"
+                || matches!(param_text(params, "justify-self", at, ""), "center" | "end")
         }
-        "grid" => value(params, "justify-self", at).is_some(),
+        "grid" => param_value(params, "justify-self", at).is_some(),
         _ => false,
     }
 }

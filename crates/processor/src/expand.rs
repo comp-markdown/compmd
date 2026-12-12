@@ -412,7 +412,7 @@ impl<'r> Expander<'r> {
                 ..link.clone()
             }),
         };
-        let made = self.made(content, origins::of(node, env));
+        let made = self.made(content, origins::origin_of(node, env));
         out.push(made);
     }
 
@@ -510,7 +510,7 @@ impl<'r> Expander<'r> {
                 params: Vec::new(),
                 document: Some(Box::new(root.clone())),
             });
-            let made = self.made(content, origins::of(node, env));
+            let made = self.made(content, origins::origin_of(node, env));
             out.push(made);
         }
     }

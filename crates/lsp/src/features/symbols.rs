@@ -40,12 +40,12 @@ impl Outline<'_> {
                 && let Some(position) = heading.position
             {
                 while let Some(closed) = open.pop_if(|last| last.depth >= heading.depth) {
-                    close(closed, &mut open, &mut done);
+                    close_heading(closed, &mut open, &mut done);
                 }
                 let range = self.range(&position);
                 open.push(OpenHeading {
                     depth: heading.depth,
-                    symbol: symbol(
+                    symbol: document_symbol(
                         heading_name(&heading.children, heading.depth),
                         None,
                         SymbolKind::STRING,
@@ -58,12 +58,12 @@ impl Outline<'_> {
             }
             let found = self.of(node);
             match open.last_mut() {
-                Some(last) => add(&mut last.symbol, found),
+                Some(last) => add_children(&mut last.symbol, found),
                 None => done.extend(found),
             }
         }
         while let Some(closed) = open.pop() {
-            close(closed, &mut open, &mut done);
+            close_heading(closed, &mut open, &mut done);
         }
         done
     }
@@ -82,7 +82,7 @@ impl Outline<'_> {
                     let range = self.range(&at);
                     let inside = self.level(&slot.children);
                     let end = inside.last().map_or(range.end, |last| last.range.end);
-                    children.push(symbol(
+                    children.push(document_symbol(
                         format!("#{}", slot.name),
                         None,
                         SymbolKind::FIELD,
@@ -98,7 +98,7 @@ impl Outline<'_> {
                     start: selection.start,
                     end,
                 };
-                vec![symbol(
+                vec![document_symbol(
                     container.name.clone(),
                     Some("container"),
                     SymbolKind::OBJECT,
@@ -108,7 +108,7 @@ impl Outline<'_> {
                 )]
             }
             Node::ComponentLeaf(leaf) => {
-                vec![symbol(
+                vec![document_symbol(
                     leaf.name.clone(),
                     Some("leaf"),
                     SymbolKind::OBJECT,
@@ -123,7 +123,7 @@ impl Outline<'_> {
                     DefinitionBody::Host { .. } => Vec::new(),
                 };
                 let detail = format!("definition, {}", definition.language);
-                vec![symbol(
+                vec![document_symbol(
                     definition.name.clone(),
                     Some(&detail),
                     SymbolKind::CLASS,
@@ -133,7 +133,7 @@ impl Outline<'_> {
                 )]
             }
             Node::ComponentSignature(signature) => {
-                vec![symbol(
+                vec![document_symbol(
                     signature.name.clone(),
                     Some("signature"),
                     SymbolKind::INTERFACE,
@@ -148,16 +148,16 @@ impl Outline<'_> {
 }
 
 /// Closes `closed`, the innermost heading: into the one around it among `open`, or among `done`.
-fn close(closed: OpenHeading, open: &mut [OpenHeading], done: &mut Vec<DocumentSymbol>) {
+fn close_heading(closed: OpenHeading, open: &mut [OpenHeading], done: &mut Vec<DocumentSymbol>) {
     let OpenHeading { symbol, .. } = closed;
     match open.last_mut() {
-        Some(parent) => add(&mut parent.symbol, vec![symbol]),
+        Some(parent) => add_children(&mut parent.symbol, vec![symbol]),
         None => done.push(symbol),
     }
 }
 
 /// `found` under `parent`, whose range then runs to the last of them.
-fn add(parent: &mut DocumentSymbol, found: Vec<DocumentSymbol>) {
+fn add_children(parent: &mut DocumentSymbol, found: Vec<DocumentSymbol>) {
     if let Some(last) = found.last() {
         parent.range.end = parent.range.end.max(last.range.end);
     }
@@ -168,7 +168,7 @@ fn add(parent: &mut DocumentSymbol, found: Vec<DocumentSymbol>) {
     deprecated,
     reason = "`deprecated` is a field LSP keeps, which `tags` replaces"
 )]
-fn symbol(
+fn document_symbol(
     name: String,
     detail: Option<&str>,
     kind: SymbolKind,

@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { run } from "./cli.ts";
+import { runBlogCommand } from "./cli.ts";
 import { RELOAD_PATH } from "./reload-events.ts";
 import { fileFor, isPagePath, serve } from "./serve.ts";
 import { writeBlog } from "./test-blog.ts";
@@ -22,29 +22,29 @@ afterEach(async () => {
 
 describe("cblo new", () => {
   it("writes a draft with its frontmatter filled in, and refuses a post that is there or a title with no slug", async () => {
-    expect(await run(["new", "Why CompMD?"], dir, "2026-11-25")).toBe(0);
+    expect(await runBlogCommand(["new", "Why CompMD?"], dir, "2026-11-25")).toBe(0);
     expect(await readFile(join(dir, "posts/why-compmd.comp.md"), "utf8")).toBe('---\ntitle: "Why CompMD?"\ndate: 2026-11-25\nauthor: "Ada"\nsummary: ""\ntags: []\ndraft: true\n---\n\n');
-    expect(await run(["new", "Why CompMD?"], dir, "2026-11-25")).toBe(1);
+    expect(await runBlogCommand(["new", "Why CompMD?"], dir, "2026-11-25")).toBe(1);
     expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/why-compmd\.comp\.md is there already/));
-    expect(await run(["new", "Other", "--slug", "my-other"], dir, "2026-11-25")).toBe(0);
+    expect(await runBlogCommand(["new", "Other", "--slug", "my-other"], dir, "2026-11-25")).toBe(0);
     expect((await readdir(join(dir, "posts"))).sort()).toContain("my-other.comp.md");
-    expect(await run(["new", "?!"], dir, "2026-11-25")).toBe(1);
-    expect(await run(["new", "X", "--slug", "Not A Slug"], dir, "2026-11-25")).toBe(1);
+    expect(await runBlogCommand(["new", "?!"], dir, "2026-11-25")).toBe(1);
+    expect(await runBlogCommand(["new", "X", "--slug", "Not A Slug"], dir, "2026-11-25")).toBe(1);
   });
 });
 
 describe("cblo build", () => {
   it("writes the blog into its folder, without drafts", async () => {
-    expect(await run(["build", "--out", join(dir, "out")], dir, "2026-11-25")).toBe(0);
+    expect(await runBlogCommand(["build", "--out", join(dir, "out")], dir, "2026-11-25")).toBe(0);
     expect((await readdir(join(dir, "out"))).sort()).toEqual(["feed.xml", "first", "index.html", "posts.json", "second", "sitemap.xml", "style.css", "tags"]);
   });
 
   it("refuses to write into the blog, a folder holding it, or its posts, which it would empty first", async () => {
     for (const out of [".", "..", "posts", "posts/out"]) {
-      expect(await run(["build", "--out", out], dir, "2026-11-25"), out).toBe(1);
+      expect(await runBlogCommand(["build", "--out", out], dir, "2026-11-25"), out).toBe(1);
     }
     expect((await readdir(join(dir, "posts"))).sort()).toContain("first.comp.md");
-    expect(await run(["build", "--out", "dist"], dir, "2026-11-25"), "read against the blog").toBe(0);
+    expect(await runBlogCommand(["build", "--out", "dist"], dir, "2026-11-25"), "read against the blog").toBe(0);
     expect(await readdir(join(dir, "dist"))).toContain("index.html");
   });
 
@@ -52,14 +52,14 @@ describe("cblo build", () => {
     await mkdir(join(dir, "posts/draft"), { recursive: true });
     await writeFile(join(dir, "posts/draft/plan.svg"), "<svg/>");
     await writeFile(join(dir, "posts/first/.DS_Store"), "x");
-    expect(await run(["build", "--out", "out"], dir, "2026-11-25")).toBe(0);
+    expect(await runBlogCommand(["build", "--out", "out"], dir, "2026-11-25")).toBe(0);
     expect(await readdir(join(dir, "out/first"))).toEqual(["index.html", "photo.svg"]);
     expect((await readdir(join(dir, "out"))).sort()).not.toContain("draft");
   });
 
   it("says how it is used when the command is wrong", async () => {
-    expect(await run([], dir, "2026-11-25")).toBe(2);
-    expect(await run(["publish"], dir, "2026-11-25")).toBe(2);
+    expect(await runBlogCommand([], dir, "2026-11-25")).toBe(2);
+    expect(await runBlogCommand(["publish"], dir, "2026-11-25")).toBe(2);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("cblo new <title>"));
   });
 });
@@ -67,7 +67,7 @@ describe("cblo build", () => {
 describe("cblo dev's arguments", () => {
   it("refuses a port that isn't a port number, saying so", async () => {
     for (const port of ["abc", "0", "65536", "80.5", ""]) {
-      expect(await run(["dev", "--port", port], dir, "2026-11-25"), port).toBe(1);
+      expect(await runBlogCommand(["dev", "--port", port], dir, "2026-11-25"), port).toBe(1);
       expect(console.error).toHaveBeenLastCalledWith(`--port is a port number, 1 to 65535: not ${port}`);
     }
   });

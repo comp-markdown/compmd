@@ -23,7 +23,7 @@ interface Run {
 }
 
 /** Loads the landing page and waits for the hero's live page. */
-async function run(page: Page, reload: boolean): Promise<Run> {
+async function loadLandingPage(page: Page, reload: boolean): Promise<Run> {
   if (reload) await page.reload();
   else await page.goto(ROOT);
   await page.locator(".hero-pair .proof.ready").waitFor({ timeout: 60_000 });
@@ -61,8 +61,8 @@ async function measure(browser: Browser, label: string): Promise<void> {
       await cdp.send("Network.enable");
       await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 40, downloadThroughput: (10 * 1024 * 1024) / 8, uploadThroughput: (5 * 1024 * 1024) / 8 });
     }
-    cold.push(await run(page, false));
-    warm.push(await run(page, true));
+    cold.push(await loadLandingPage(page, false));
+    warm.push(await loadLandingPage(page, true));
     await context.close();
   }
   console.log(`${label}: the hero's live page, median of ${String(RUNS)}: cold ${median(cold.map((r) => r.hero)).toFixed(0)} ms, warm ${median(warm.map((r) => r.hero)).toFixed(0)} ms`);
@@ -73,9 +73,9 @@ async function measure(browser: Browser, label: string): Promise<void> {
   }
 }
 
-const serve = serveFolder("/", DIST);
+const serveDist = serveFolder("/", DIST);
 const server = createServer((request, response) => {
-  serve(request, response, () => {
+  serveDist(request, response, () => {
     response.statusCode = 404;
     response.end();
   });

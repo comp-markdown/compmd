@@ -27,7 +27,7 @@ pub(super) fn engine_syntax(pattern: &str) -> Result<String, String> {
         .parse(&written)
         .map_err(|error| error.kind().to_string())?;
     let mut edits = Vec::new();
-    walk(&ast, &written, &mut edits)?;
+    check_ast(&ast, &written, &mut edits)?;
     Ok(edited(&written, edits))
 }
 
@@ -193,7 +193,7 @@ type Edit = (Range<usize>, String);
 
 /// Checks that `ast`, read from `written`, is RE2's, and gathers what to write otherwise for the engine to read it as
 /// RE2 does.
-fn walk(ast: &Ast, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
+fn check_ast(ast: &Ast, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
     match ast {
         Ast::Empty(_) | Ast::Dot(_) => Ok(()),
         Ast::Literal(literal) => literal_is_re2s(literal, written),
@@ -229,21 +229,22 @@ fn walk(ast: &Ast, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
                     ));
                 }
             }
-            walk(&repetition.ast, written, edits)
+            check_ast(&repetition.ast, written, edits)
         }
         Ast::Group(group) => {
             if let GroupKind::NonCapturing(group_flags) = &group.kind {
                 flags(group_flags, written)?;
             }
-            walk(&group.ast, written, edits)
+            check_ast(&group.ast, written, edits)
         }
-        Ast::Alternation(alternation) => all(&alternation.asts, written, edits),
-        Ast::Concat(concat) => all(&concat.asts, written, edits),
+        Ast::Alternation(alternation) => check_asts(&alternation.asts, written, edits),
+        Ast::Concat(concat) => check_asts(&concat.asts, written, edits),
     }
 }
 
-fn all(asts: &[Ast], written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
-    asts.iter().try_for_each(|ast| walk(ast, written, edits))
+fn check_asts(asts: &[Ast], written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {
+    asts.iter()
+        .try_for_each(|ast| check_ast(ast, written, edits))
 }
 
 fn class_set(set: &ClassSet, written: &str, edits: &mut Vec<Edit>) -> Result<(), String> {

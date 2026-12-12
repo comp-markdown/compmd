@@ -4,7 +4,7 @@
 
 use super::ast::Expr;
 use super::functions::Call;
-use super::library::text;
+use super::library::text_arg;
 use super::patterns;
 use super::value::Value;
 use super::{Error, Functions};
@@ -52,7 +52,7 @@ pub(crate) enum RegexFunction {
 ///
 /// A type error at the pattern when it isn't a string literal, isn't RE2's, or has more groups than the function
 /// takes.
-pub(super) fn check(name: &str, args: &[Expr]) -> Result<(), Error> {
+pub(super) fn check_pattern(name: &str, args: &[Expr]) -> Result<(), Error> {
     let written = format!("regex.{name}");
     let regex = patterns::checked(&written, args.get(1), false)?;
     if name != "replace" && regex.captures_len() > 2 {
@@ -66,7 +66,7 @@ pub(super) fn check(name: &str, args: &[Expr]) -> Result<(), Error> {
 
 /// The pattern argument, compiled: checked with the expression, so found among those kept.
 fn pattern(args: &[Value]) -> Result<std::rc::Rc<Regex>, String> {
-    patterns::compiled(text(args, 1), false)
+    patterns::compiled(text_arg(args, 1), false)
 }
 
 fn replace(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
@@ -82,7 +82,7 @@ fn replaced(args: &[Value]) -> Result<String, String> {
 /// Each piece of the replaced text, in order, to `write`: the text between the parts the pattern matches, and each
 /// replacement written for its part.
 fn each_replaced_piece(args: &[Value], mut write: impl FnMut(&str)) -> Result<(), String> {
-    let (target, replacement) = (text(args, 0), text(args, 2));
+    let (target, replacement) = (text_arg(args, 0), text_arg(args, 2));
     let regex = pattern(args)?;
     let mut last = 0;
     for found in regex.captures_iter(target) {
@@ -138,7 +138,7 @@ fn with_groups(
 fn extract(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     let regex = pattern(args)?;
     let found = regex
-        .captures(text(args, 0))
+        .captures(text_arg(args, 0))
         .and_then(|found| match found.get(1) {
             Some(group) if !group.as_str().is_empty() => Some(group.as_str().to_string()),
             Some(_) => None,
@@ -157,7 +157,7 @@ fn all_parts(args: &[Value]) -> Result<Vec<Value>, String> {
     let regex = pattern(args)?;
     let grouped = regex.captures_len() > 1;
     Ok(regex
-        .captures_iter(text(args, 0))
+        .captures_iter(text_arg(args, 0))
         .filter_map(|found| {
             let part = if grouped { found.get(1) } else { found.get(0) };
             part.map(|part| part.as_str())
@@ -169,7 +169,7 @@ fn all_parts(args: &[Value]) -> Result<Vec<Value>, String> {
 
 /// A step for each character of the text the pattern reads.
 fn extract_size(args: &[Value]) -> usize {
-    text(args, 0).chars().count()
+    text_arg(args, 0).chars().count()
 }
 
 /// A step for each character the pattern reads, and for each character of the text it gives, counted without

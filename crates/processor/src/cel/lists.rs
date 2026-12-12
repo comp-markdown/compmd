@@ -9,7 +9,7 @@
 
 use super::Functions;
 use super::functions::Call;
-use super::library::{int, list};
+use super::library::{int_arg, list_arg};
 use super::value::{Key, Value};
 use compmd_macros::library;
 use std::cmp::Ordering;
@@ -29,7 +29,7 @@ pub(crate) enum ListsFunction {
 }
 
 fn range(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let n = int(args, 0).unwrap_or_default();
+    let n = int_arg(args, 0).unwrap_or_default();
     if n < 0 {
         return Err(format!("lists.range() takes a size of 0 or more, not {n}"));
     }
@@ -38,19 +38,19 @@ fn range(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
 
 /// The ints `lists.range` gives, counted before they are made.
 fn range_size(args: &[Value]) -> usize {
-    int(args, 0).map_or(0, |n| usize::try_from(n).unwrap_or(0))
+    int_arg(args, 0).map_or(0, |n| usize::try_from(n).unwrap_or(0))
 }
 
 /// The list in ascending order, stably: numbers by value, strings by code point. Its elements are of one type that has
 /// an order; a `NaN` has none.
 pub(crate) fn sort(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let items = list(args, 0);
+    let items = list_arg(args, 0);
     sorted_by_keys(items, items).map(Value::list)
 }
 
 /// A step for each element `sort` sorts, which is also each element of the list it gives.
 pub(crate) fn sort_size(args: &[Value]) -> usize {
-    list(args, 0).len()
+    list_arg(args, 0).len()
 }
 
 /// `items` in the ascending order of `keys`, each item's key at its index, stably (spec §8.2): `sort()`, and the
@@ -115,7 +115,7 @@ fn same_type(a: &Value, b: &Value) -> bool {
 
 /// The first occurrence of each element, in order: equal as `==` says, so `1` and `1.0` are one.
 pub(crate) fn distinct(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let items = list(args, 0);
+    let items = list_arg(args, 0);
     let (firsts, _) = first_occurrences(items, usize::MAX);
     Ok(Value::list(
         firsts.into_iter().map(|i| items[i].clone()).collect(),
@@ -125,7 +125,7 @@ pub(crate) fn distinct(_: &dyn Functions, args: &[Value]) -> Result<Value, Strin
 /// A step for each element `distinct` compares, and for each pair of values it compares one by one (lists and maps,
 /// which aren't found by hashing); counted up to a little past the evaluation's bound, which it then goes past.
 pub(crate) fn distinct_size(args: &[Value]) -> usize {
-    let items = list(args, 0);
+    let items = list_arg(args, 0);
     let limit = usize::try_from(super::BUDGET).unwrap_or(usize::MAX);
     let (_, compared) = first_occurrences(items, limit);
     items.len().saturating_add(compared)
@@ -164,17 +164,17 @@ fn first_occurrences(items: &[Value], limit: usize) -> (Vec<usize>, usize) {
 pub(crate) fn flatten(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     let depth = depth(args)?;
     let mut flat = Vec::new();
-    flatten_into(list(args, 0), depth, &mut flat);
+    flatten_into(list_arg(args, 0), depth, &mut flat);
     Ok(Value::list(flat))
 }
 
 /// The elements `flatten` gives, counted without making them.
 pub(crate) fn flatten_size(args: &[Value]) -> usize {
-    depth(args).map_or(0, |depth| flattened_count(list(args, 0), depth))
+    depth(args).map_or(0, |depth| flattened_count(list_arg(args, 0), depth))
 }
 
 fn depth(args: &[Value]) -> Result<usize, String> {
-    let depth = int(args, 1).unwrap_or(1);
+    let depth = int_arg(args, 1).unwrap_or(1);
     usize::try_from(depth).map_err(|_| format!("flatten() takes a depth of 0 or more, not {depth}"))
 }
 
@@ -200,8 +200,8 @@ fn flattened_count(items: &[Value], depth: usize) -> usize {
 /// The elements from the start up to the end; an error when either is outside the list or the end is before the
 /// start.
 pub(crate) fn slice(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let items = list(args, 0);
-    let (start, end) = (int(args, 1).unwrap_or(0), int(args, 2).unwrap_or(0));
+    let items = list_arg(args, 0);
+    let (start, end) = (int_arg(args, 1).unwrap_or(0), int_arg(args, 2).unwrap_or(0));
     let outside = |i: i64| usize::try_from(i).map_or(true, |i| i > items.len());
     if outside(start) || outside(end) {
         return Err(format!(
@@ -220,17 +220,19 @@ pub(crate) fn slice(_: &dyn Functions, args: &[Value]) -> Result<Value, String> 
 
 /// The list reversed.
 pub(crate) fn reverse(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    Ok(Value::list(list(args, 0).iter().rev().cloned().collect()))
+    Ok(Value::list(
+        list_arg(args, 0).iter().rev().cloned().collect(),
+    ))
 }
 
 /// The first element, as an optional: none for an empty list.
 pub(crate) fn first(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    Ok(Value::optional(list(args, 0).first().cloned()))
+    Ok(Value::optional(list_arg(args, 0).first().cloned()))
 }
 
 /// The last element, as an optional: none for an empty list.
 pub(crate) fn last(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    Ok(Value::optional(list(args, 0).last().cloned()))
+    Ok(Value::optional(list_arg(args, 0).last().cloned()))
 }
 
 #[cfg(test)]

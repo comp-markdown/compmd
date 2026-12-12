@@ -5,7 +5,7 @@
 mod re2;
 
 use super::ast::{Expr, Literal};
-use super::library::text;
+use super::library::text_arg;
 use super::value::Value;
 use super::{Error, Functions};
 use regex::{Regex, RegexBuilder};
@@ -32,7 +32,7 @@ thread_local! {
 /// # Errors
 ///
 /// A type error at the pattern when it isn't a string literal, or isn't RE2's.
-pub(super) fn check(name: &str, args: &[Expr]) -> Result<(), Error> {
+pub(super) fn check_pattern(name: &str, args: &[Expr]) -> Result<(), Error> {
     let Some((_, whole)) = TAKING_A_PATTERN.iter().find(|(taking, _)| *taking == name) else {
         return Ok(());
     };
@@ -67,7 +67,7 @@ pub(super) fn checked(
 /// Whether a part of the text matches the pattern.
 pub(crate) fn matches(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
     Ok(Value::Bool(
-        compiled(text(args, 1), false)?.is_match(text(args, 0)),
+        compiled(text_arg(args, 1), false)?.is_match(text_arg(args, 0)),
     ))
 }
 
@@ -86,7 +86,7 @@ pub(crate) fn captures_size(args: &[Value]) -> usize {
 }
 
 fn groups(args: &[Value]) -> Result<Option<Vec<&str>>, String> {
-    let found = compiled(text(args, 1), true)?.captures(text(args, 0));
+    let found = compiled(text_arg(args, 1), true)?.captures(text_arg(args, 0));
     Ok(found.map(|found| {
         found
             .iter()

@@ -85,7 +85,7 @@ impl Converter<'_, '_> {
             problems: vec![Diagnostic::new(Code::F009, start.into(), message)],
             ..FunctionSignature::default()
         };
-        let Ok(document) = yaml::parse(header) else {
+        let Ok(document) = yaml::parse_yaml(header) else {
             return refused(
                 "a function's header is YAML, with `params`, `returns` and `doc`; it isn't defined",
             );

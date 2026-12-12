@@ -45,7 +45,7 @@ pub fn listed(text: &str) -> Option<Vec<Control>> {
 
 /// The controls a `controls` param's value gives: every one for the flag or `true`, none for `false`, those a list
 /// names; `None` for a value that is none of these, which validating has refused.
-pub(crate) fn of(value: &Value) -> Option<Vec<Control>> {
+pub(crate) fn controls_of(value: &Value) -> Option<Vec<Control>> {
     match value {
         Value::Bool(true) => Some(Control::ALL.to_vec()),
         Value::Bool(false) => Some(Vec::new()),
@@ -98,14 +98,24 @@ mod tests {
 
     #[test]
     fn a_flag_or_true_is_every_control_and_false_none() {
-        assert_eq!(of(&Value::Bool(true)), Some(Control::ALL.to_vec()));
-        assert_eq!(of(&Value::string("true")), Some(Control::ALL.to_vec()));
-        assert_eq!(of(&Value::string("false")), Some(Vec::new()));
-        assert_eq!(of(&Value::Bool(false)), Some(Vec::new()));
-        assert_eq!(of(&Value::string("expand")), Some(vec![Control::Expand]));
-        assert_eq!(of(&Value::string("")), None);
-        assert_eq!(of(&Value::string("zoom zoom")), None, "a control twice");
-        assert_eq!(of(&Value::Double(1.0)), None);
+        assert_eq!(controls_of(&Value::Bool(true)), Some(Control::ALL.to_vec()));
+        assert_eq!(
+            controls_of(&Value::string("true")),
+            Some(Control::ALL.to_vec())
+        );
+        assert_eq!(controls_of(&Value::string("false")), Some(Vec::new()));
+        assert_eq!(controls_of(&Value::Bool(false)), Some(Vec::new()));
+        assert_eq!(
+            controls_of(&Value::string("expand")),
+            Some(vec![Control::Expand])
+        );
+        assert_eq!(controls_of(&Value::string("")), None);
+        assert_eq!(
+            controls_of(&Value::string("zoom zoom")),
+            None,
+            "a control twice"
+        );
+        assert_eq!(controls_of(&Value::Double(1.0)), None);
     }
 
     #[test]

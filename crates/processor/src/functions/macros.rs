@@ -10,7 +10,7 @@ use serde_json::{Map, Value as Json};
 const BIND: &str = "cel.bind";
 
 /// Every macro: `has`, `cel.bind`, then the comprehensions, those on a list or a map first.
-pub(super) fn all() -> Vec<Function> {
+pub(super) fn all_macros() -> Vec<Function> {
     [has(), bind()]
         .into_iter()
         .chain(Macro::ALL.iter().copied().map(comprehension))

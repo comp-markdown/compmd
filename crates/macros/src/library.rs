@@ -72,7 +72,7 @@ impl Function {
             }
         }
         variant.attrs = kept;
-        let doc = doc::read(&doc::lines(&variant.attrs)).map_err(fail)?;
+        let doc = doc::read_doc(&doc::lines(&variant.attrs)).map_err(fail)?;
         if overloads.is_empty() {
             return Err(fail(
                 "has no overload: an #[overload(fn(…) -> … = …)] for each way to call it"

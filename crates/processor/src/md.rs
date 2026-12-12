@@ -287,7 +287,7 @@ impl<'a> Md<'a> {
 
     /// A date in the style the argument after it names, by the locale at the argument after that, or `md.lang`.
     fn formatted_date(&self, date: Date<Iso>, args: &[Value]) -> Result<Value, String> {
-        let style = library::text(args, 1);
+        let style = library::text_arg(args, 1);
         let style = DateStyle::from_name(style).ok_or_else(|| {
             format!(
                 "md.date() takes the style {}, not \"{style}\"",
@@ -302,7 +302,7 @@ impl<'a> Md<'a> {
     /// The locale a call is given as its argument at `i`, its last (spec §8.2); `md.lang` when it has none.
     fn language_at(&self, args: &[Value], i: usize) -> Result<Cow<'_, Language>, String> {
         if args.len() > i {
-            Language::given(library::text(args, i)).map(Cow::Owned)
+            Language::given(library::text_arg(args, i)).map(Cow::Owned)
         } else {
             Ok(Cow::Borrowed(&self.language))
         }
@@ -341,7 +341,7 @@ pub(crate) fn check_locale(name: &str, types: &[Type], args: &[Expr]) -> Result<
 }
 
 fn today(md: &Md, _: &[Value]) -> Result<Value, String> {
-    Ok(text(md.local_date(md.now)?))
+    Ok(date_value(md.local_date(md.now)?))
 }
 
 #[allow(
@@ -353,12 +353,12 @@ fn now(md: &Md, _: &[Value]) -> Result<Value, String> {
 }
 
 fn date_of(md: &Md, args: &[Value]) -> Result<Value, String> {
-    Ok(text(md.local_date(timestamp(args))?))
+    Ok(date_value(md.local_date(timestamp(args))?))
 }
 
 fn add_days(_: &Md, args: &[Value]) -> Result<Value, String> {
     let date = date_arg(args, 0)?;
-    Ok(text(time::date(time::days(date) + whole(&args[1])?)))
+    Ok(date_value(time::date(time::days(date) + whole(&args[1])?)))
 }
 
 fn days_between(_: &Md, args: &[Value]) -> Result<Value, String> {
@@ -370,7 +370,7 @@ fn days_between(_: &Md, args: &[Value]) -> Result<Value, String> {
 /// The first day of the week, month or year the date is in; a week starts on the locale's first day.
 fn start_of(md: &Md, args: &[Value]) -> Result<Value, String> {
     let date = date_arg(args, 0)?;
-    let unit = library::text(args, 1);
+    let unit = library::text_arg(args, 1);
     let (year, month) = (date.year().extended_year(), date.month().ordinal);
     let start = match Unit::from_name(unit) {
         Some(Unit::Week) => {
@@ -388,7 +388,7 @@ fn start_of(md: &Md, args: &[Value]) -> Result<Value, String> {
             ));
         }
     };
-    Ok(text(start))
+    Ok(date_value(start))
 }
 
 fn format_date(md: &Md, args: &[Value]) -> Result<Value, String> {
@@ -407,24 +407,26 @@ fn number(md: &Md, args: &[Value]) -> Result<Value, String> {
 }
 
 fn currency(md: &Md, args: &[Value]) -> Result<Value, String> {
-    Ok(Value::string(
-        &md.language_at(args, 2)?
-            .currency(number_arg(args, 0), library::text(args, 1))?,
-    ))
+    Ok(Value::string(&md.language_at(args, 2)?.currency(
+        number_arg(args, 0),
+        library::text_arg(args, 1),
+    )?))
 }
 
 /// The number the text writes as the locale given writes it.
 fn parse_number_in(md: &Md, args: &[Value]) -> Result<Value, String> {
     let number = md
         .language_at(args, 1)?
-        .read_number(library::text(args, 0))?;
+        .read_number(library::text_arg(args, 0))?;
     Ok(Value::optional(number.map(Value::Double)))
 }
 
 /// The date the text writes in the locale given's short style, or in ISO.
 fn parse_date(md: &Md, args: &[Value]) -> Result<Value, String> {
-    let date = md.language_at(args, 1)?.read_date(library::text(args, 0))?;
-    Ok(Value::optional(date.map(text)))
+    let date = md
+        .language_at(args, 1)?
+        .read_date(library::text_arg(args, 0))?;
+    Ok(Value::optional(date.map(date_value)))
 }
 
 /// The number the text writes, locale-free.
@@ -433,7 +435,7 @@ fn parse_date(md: &Md, args: &[Value]) -> Result<Value, String> {
     reason = "every implementation has an overload's signature, which can fail"
 )]
 fn parse_number(_: &Md, args: &[Value]) -> Result<Value, String> {
-    let text = library::text(args, 0).trim();
+    let text = library::text_arg(args, 0).trim();
     let number = is_decimal(text)
         .then(|| text.parse::<f64>().ok())
         .flatten()
@@ -478,7 +480,7 @@ fn plural(md: &Md, args: &[Value]) -> Result<Value, String> {
 /// locale after that, or `md.lang`.
 fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
     let kind = if args.len() > 1 {
-        let kind = library::text(args, 1);
+        let kind = library::text_arg(args, 1);
         ListKind::from_name(kind).ok_or_else(|| {
             format!(
                 "md.list() takes {}, not \"{kind}\"",
@@ -488,10 +490,10 @@ fn list(md: &Md, args: &[Value]) -> Result<Value, String> {
     } else {
         ListKind::And
     };
-    Ok(Value::string(
-        &md.language_at(args, 2)?
-            .list(&lists::written(library::list(args, 0))?, kind)?,
-    ))
+    Ok(Value::string(&md.language_at(args, 2)?.list(
+        &lists::written(library::list_arg(args, 0))?,
+        kind,
+    )?))
 }
 
 named! {
@@ -507,7 +509,7 @@ fn first_day(year: i32, month: u8) -> Date<Iso> {
     Date::try_new_iso(year, month, 1).unwrap_or_else(|_| time::date(0))
 }
 
-fn text(date: Date<Iso>) -> Value {
+fn date_value(date: Date<Iso>) -> Value {
     Value::string(&time::format_date(date))
 }
 
@@ -521,7 +523,7 @@ fn timestamp(args: &[Value]) -> i128 {
 
 /// The date argument at `i`, a `YYYY-MM-DD` string (spec §8.2).
 fn date_arg(args: &[Value], i: usize) -> Result<Date<Iso>, String> {
-    let s = library::text(args, i);
+    let s = library::text_arg(args, i);
     time::parse_date(s).ok_or_else(|| format!("'{s}' is not a date (YYYY-MM-DD)"))
 }
 

@@ -9,7 +9,7 @@ use crate::tree::{DeclaredType, TypeName};
 use serde_json::{Map, Number, Value};
 
 /// The data typed by `fields`, and the records dropped, with what was wrong.
-pub(super) fn apply(parsed: SourceRecords, fields: &[Field]) -> (Value, Vec<Violation>) {
+pub(super) fn apply_schema(parsed: SourceRecords, fields: &[Field]) -> (Value, Vec<Violation>) {
     let SourceRecords {
         value,
         records,
@@ -46,7 +46,7 @@ fn record(item: Value, fields: &[Field], text: bool) -> Result<Map<String, Value
     for field in fields {
         let declaration = &field.declaration;
         let raw = record.remove(&field.key).unwrap_or(Value::Null);
-        let value = read(raw, &declaration.declared, declaration.optional, text)
+        let value = read_value(raw, &declaration.declared, declaration.optional, text)
             .map_err(|why| format!("`{}` {why}", field.key))?;
         typed.insert(declaration.name.clone(), value);
     }
@@ -55,7 +55,7 @@ fn record(item: Value, fields: &[Field], text: bool) -> Result<Map<String, Value
 }
 
 /// A value read as `declared`: from text for a CSV cell, where an empty cell is no value.
-pub(super) fn read(
+pub(super) fn read_value(
     raw: Value,
     declared: &DeclaredType,
     optional: bool,
@@ -149,7 +149,7 @@ mod tests {
             { "count": "410", "Day": "2026-10-20", "note": "", "on": "true", "extra": "x" },
             { "count": "x", "Day": "2026-10-20", "on": "false" },
         ]);
-        let (value, dropped) = apply(csv(rows), &fields);
+        let (value, dropped) = apply_schema(csv(rows), &fields);
         assert_eq!(
             value,
             json!([{ "count": 410.0, "day": "2026-10-20", "note": null, "on": true, "extra": "x" }])
@@ -163,34 +163,34 @@ mod tests {
         let tone = DeclaredType::Enum {
             members: vec!["a".into()],
         };
-        assert_eq!(read(json!("a"), &tone, false, false), Ok(json!("a")));
-        assert!(read(json!("b"), &tone, false, false).is_err());
+        assert_eq!(read_value(json!("a"), &tone, false, false), Ok(json!("a")));
+        assert!(read_value(json!("b"), &tone, false, false).is_err());
         let name = DeclaredType::named;
         assert_eq!(
-            read(json!(""), &name("string"), false, false),
+            read_value(json!(""), &name("string"), false, false),
             Ok(json!(""))
         );
-        assert!(read(json!("3"), &name("number"), false, false).is_err());
-        assert!(read(json!(true), &name("boolean"), false, false).is_ok());
-        assert!(read(json!("maybe"), &name("boolean"), false, true).is_err());
-        assert!(read(json!([1]), &name("array"), false, false).is_ok());
-        assert!(read(json!({}), &name("object"), false, false).is_ok());
-        assert!(read(json!(1), &name("dyn"), false, false).is_ok());
-        assert!(read(json!(1), &name("color"), false, false).is_err());
-        assert!(read(json!("2026-02-30"), &name("date"), false, false).is_err());
-        assert!(read(Value::Null, &name("string"), false, false).is_err());
+        assert!(read_value(json!("3"), &name("number"), false, false).is_err());
+        assert!(read_value(json!(true), &name("boolean"), false, false).is_ok());
+        assert!(read_value(json!("maybe"), &name("boolean"), false, true).is_err());
+        assert!(read_value(json!([1]), &name("array"), false, false).is_ok());
+        assert!(read_value(json!({}), &name("object"), false, false).is_ok());
+        assert!(read_value(json!(1), &name("dyn"), false, false).is_ok());
+        assert!(read_value(json!(1), &name("color"), false, false).is_err());
+        assert!(read_value(json!("2026-02-30"), &name("date"), false, false).is_err());
+        assert!(read_value(Value::Null, &name("string"), false, false).is_err());
         let input = DeclaredType::Input {
             input: Box::new(name("date")),
         };
-        assert!(read(json!("x"), &input, false, false).is_err());
+        assert!(read_value(json!("x"), &input, false, false).is_err());
     }
 
     #[test]
     fn data_that_isnt_a_list_of_records_stays_as_it_is() {
         let fields = [field("a", &json!("string"))];
-        let (value, dropped) = apply(SourceRecords::value(json!({ "a": 1 })), &fields);
+        let (value, dropped) = apply_schema(SourceRecords::value(json!({ "a": 1 })), &fields);
         assert_eq!((value, dropped.len()), (json!({ "a": 1 }), 0));
-        let (value, dropped) = apply(SourceRecords::value(json!([1])), &fields);
+        let (value, dropped) = apply_schema(SourceRecords::value(json!([1])), &fields);
         assert_eq!((value, dropped[0].at.clone()), (json!([]), None));
     }
 }

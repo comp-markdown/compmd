@@ -31,7 +31,7 @@ pub fn lock_file_of(root: &Path, files: &impl ProjectFiles) -> Option<(PathBuf, 
 }
 
 /// `id` and `integrity` as an entry, when both are a scoped package's release and an integrity.
-fn entry(id: &str, integrity: Option<&str>) -> Option<(ReleaseId, Integrity)> {
+fn lock_entry(id: &str, integrity: Option<&str>) -> Option<(ReleaseId, Integrity)> {
     Some((id.parse().ok()?, integrity?.parse().ok()?))
 }
 
@@ -48,7 +48,7 @@ fn pnpm_integrities(text: &str) -> Integrities {
             let key = key.as_str()?;
             let id = key.strip_prefix('/').unwrap_or(key);
             let id = id.split_once('(').map_or(id, |(id, _)| id);
-            entry(id, package["resolution"]["integrity"].as_str())
+            lock_entry(id, package["resolution"]["integrity"].as_str())
         })
         .collect()
 }
@@ -67,7 +67,7 @@ fn npm_integrities(text: &str) -> Integrities {
                 .as_str()
                 .or_else(|| path.rsplit("node_modules/").next())?;
             let version = package["version"].as_str()?;
-            entry(&format!("{name}@{version}"), package["integrity"].as_str())
+            lock_entry(&format!("{name}@{version}"), package["integrity"].as_str())
         })
         .collect()
 }

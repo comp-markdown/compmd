@@ -29,7 +29,7 @@ use crate::project_index::processed_alone;
 pub(crate) type Refusal = String;
 
 /// The range of the component name at `position`, or why it can't be renamed; `None` where no component is named.
-pub(crate) fn prepare(
+pub(crate) fn prepare_component_rename(
     position: Position,
     asked: &RequestContext,
 ) -> Option<Result<Range, Refusal>> {
@@ -40,7 +40,7 @@ pub(crate) fn prepare(
 
 /// The edits that rename the component named at `position` to `new_name`, or why they can't; `None` where no
 /// component is named.
-pub(crate) fn rename(
+pub(crate) fn rename_component(
     position: Position,
     new_name: &str,
     asked: &RequestContext,

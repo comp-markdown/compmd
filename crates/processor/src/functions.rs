@@ -122,7 +122,7 @@ pub fn all() -> Vec<Function> {
         .flat_map(|namespace| of_namespace(*namespace));
     md.chain(cel)
         .chain(namespaced)
-        .chain(macros::all())
+        .chain(macros::all_macros())
         .collect()
 }
 

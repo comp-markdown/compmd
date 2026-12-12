@@ -7,7 +7,7 @@
     reason = "every implementation has an overload's signature, which can fail"
 )]
 
-use super::library::text;
+use super::library::text_arg;
 use super::value::Value;
 use super::{Functions, format, getters, lists, optionals, patterns, strings, time};
 use compmd_macros::library;
@@ -497,14 +497,14 @@ fn to_string(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
 }
 
 fn to_timestamp(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let s = text(args, 0);
+    let s = text_arg(args, 0);
     time::parse_timestamp(s)
         .map(Value::Timestamp)
         .ok_or_else(|| format!("'{s}' is not an RFC 3339 timestamp in CEL's range"))
 }
 
 fn to_duration(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let s = text(args, 0);
+    let s = text_arg(args, 0);
     time::parse_duration(s)
         .map(Value::Duration)
         .ok_or_else(|| format!("'{s}' is not a duration such as '1h30m'"))

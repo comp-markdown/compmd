@@ -17,10 +17,10 @@ const RTL_LANGUAGES: [&str; 18] = [
 /// The direction text in `lang` is written in: `rtl` for Arabic, Hebrew, Persian, Urdu, …, `ltr` otherwise.
 ///
 /// ```ignore
-/// assert_eq!(of("ar-EG"), "rtl");
-/// assert_eq!(of("sr-Latn"), "ltr");
+/// assert_eq!(direction_of("ar-EG"), "rtl");
+/// assert_eq!(direction_of("sr-Latn"), "ltr");
 /// ```
-pub(crate) fn of(lang: &str) -> &'static str {
+pub(crate) fn direction_of(lang: &str) -> &'static str {
     let lower = lang.to_ascii_lowercase();
     let mut subtags = lower.split(['-', '_']);
     let language = subtags.next().unwrap_or_default();
@@ -39,9 +39,12 @@ pub(crate) fn of_document(settings: &Settings) -> (Option<String>, Option<String
         .dir
         .as_deref()
         .filter(|dir| ["ltr", "rtl", "auto"].contains(dir));
-    let dir = written
-        .map(str::to_string)
-        .or_else(|| settings.lang.as_deref().map(|lang| of(lang).to_string()));
+    let dir = written.map(str::to_string).or_else(|| {
+        settings
+            .lang
+            .as_deref()
+            .map(|lang| direction_of(lang).to_string())
+    });
     (settings.lang.clone(), dir)
 }
 
@@ -52,19 +55,19 @@ mod tests {
     #[test]
     fn a_language_has_its_scripts_direction() {
         for lang in ["ar", "ar-EG", "he", "fa-IR", "ur", "yi", "ps", "dv"] {
-            assert_eq!(of(lang), "rtl", "{lang}");
+            assert_eq!(direction_of(lang), "rtl", "{lang}");
         }
         for lang in ["en", "de-CH", "ja", "zh-Hant", "tr", "sw"] {
-            assert_eq!(of(lang), "ltr", "{lang}");
+            assert_eq!(direction_of(lang), "ltr", "{lang}");
         }
     }
 
     #[test]
     fn a_script_subtag_decides_over_the_language() {
-        assert_eq!(of("pa-Arab"), "rtl");
-        assert_eq!(of("az-Arab-IR"), "rtl");
-        assert_eq!(of("uz-Latn"), "ltr");
-        assert_eq!(of("ar-Latn"), "ltr");
+        assert_eq!(direction_of("pa-Arab"), "rtl");
+        assert_eq!(direction_of("az-Arab-IR"), "rtl");
+        assert_eq!(direction_of("uz-Latn"), "ltr");
+        assert_eq!(direction_of("ar-Latn"), "ltr");
     }
 
     #[test]

@@ -29,7 +29,7 @@ pub struct RenderedBlock {
 /// The code blocks of `resolved`'s processed document that a code renderer renders, in written order: in containers,
 /// slots, lists and quotes, and in the bodies of the definitions it holds, which are its text too. A block whose
 /// language two renderers render renders neither (F023), and isn't one.
-pub(crate) fn of(resolved: &Resolution) -> Vec<RenderedBlock> {
+pub(crate) fn rendered_blocks_of(resolved: &Resolution) -> Vec<RenderedBlock> {
     let document = resolved.document(resolved.main);
     let lines = document.lines();
     let mut blocks = Vec::new();

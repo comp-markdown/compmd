@@ -56,7 +56,7 @@ function seenBy(value: unknown): { origin?: unknown; tauri?: unknown; ipc?: unkn
 }
 
 /** Checks what `drawn` shows, as `mode` expects it. */
-export async function check(mode: Exclude<Mode, "show">, drawn: Drawn): Promise<Report> {
+export async function checkDrawn(mode: Exclude<Mode, "show">, drawn: Drawn): Promise<Report> {
   const failed: string[] = [];
   const { observation, errors, sets, container } = drawn;
   if (mode === "check-broken") {

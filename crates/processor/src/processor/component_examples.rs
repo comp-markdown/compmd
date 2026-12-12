@@ -56,7 +56,7 @@ pub(super) fn any(validated: &Validated) -> bool {
 /// The examples of each component `validated`'s document reaches that another document defines, each processed with
 /// that document and expanded with `options`, under `render`'s context with its own inputs, by the name the processed
 /// document gives the component.
-pub(super) fn of(
+pub(super) fn component_examples_of(
     validated: &Validated,
     render: &RenderInputs,
     options: &expand::Options,

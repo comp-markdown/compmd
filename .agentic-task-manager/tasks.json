@@ -5472,7 +5472,7 @@
       "description": "The verifying part of audit S20 and A9, split from CMD-295, which writes a stored release whole.\n\nNothing in Rust checks an integrity: `FolderStore::keep`'s contract (\"its files already checked\") is a comment (`crates/host/src/folder_store.rs`), and `HostPacks` reports stored releases as intact.\n\nIt waits on H1 in [the hosting design](docs/hosting.md): a registry client in Rust, still a proposal. Settle H1 first, then write the decision into the design.\n\n## Change\n`keep` takes a `VerifiedRelease` that only the tarball checker builds (gunzip, the tar reader and the sha512 check in `compmd-host`). The hashing and gzip crates (`sha2`, `flate2`) are new dependencies, checked against `deny.toml`.\n\n## Tests\nA release whose files don't match its integrity isn't kept; one that matches is.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1f7b7-53d9-7730-bb1c-8cf1503ca5c4"
       ],
@@ -5481,7 +5481,7 @@
         "crates/host/src/packs.rs"
       ],
       "created_at": "2026-11-24T14:20:38Z",
-      "updated_at": "2026-12-12T11:17:50Z",
+      "updated_at": "2026-12-12T11:24:34Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:310896f7",
       "related": [
@@ -5496,7 +5496,24 @@
       ],
       "sprint": "Release 1.0.0",
       "started_at": "2026-12-12T11:17:50Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "f619472f181afed09967189b925d841875fdf470",
+      "code_reviews": [
+        {
+          "id": "01a269ff-6300-74ee-b5dc-c090bf415acc",
+          "ref": "CR-466"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:24:34Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-12T11:24:34Z",
+          "kind": "review",
+          "text": "CR-466: A host keeps only a release whose tarball matched its integrity: VerifiedRelease",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a20ef2-635a-746c-b513-73d8c2567029",
@@ -6286,7 +6303,7 @@
       "description": "Asked by the maintainer in CR-195 (2026-11-27): functions named only by a generic verb or word, such as `find`, `rename`, `of`, `read`, `check`, `walk`, `get` or `run`, read as nothing at their call (`path_references::find`, `tokens::of`). Find every such name in the Rust crates and the TypeScript packages and tools, and give each a concise descriptive one, a specific verb and the noun it acts on (`find_references`, `tokens_of`).\n\n## How\n\n- List the candidates first (functions, methods and modules' entry points), and fix them crate by crate, package by package, each a commit of its own if it is large.\n- Public API names are kept, or changed with a deprecation where the crate's or package's users would break: say which in the review.\n- No behaviour changes; `cargo make ci` green.\n\n## Not in it\n\nNames a trait or a framework fixes (`fmt`, `from`, `new`, `default`), and closures' and tests' local names.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/",
@@ -6294,7 +6311,7 @@
         "tools/"
       ],
       "created_at": "2026-11-27T19:42:21Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-12T11:24:38Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -6309,7 +6326,9 @@
         }
       ],
       "number": 461,
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-12T11:24:38Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a21f4b-c111-71f2-bab2-b041278275d1",

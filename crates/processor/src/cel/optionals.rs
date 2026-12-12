@@ -42,7 +42,7 @@ fn none(_: &dyn Functions, _: &[Value]) -> Result<Value, String> {
 }
 
 /// The value of the optional `args[0]`, if it has one.
-fn inner(args: &[Value]) -> Option<&Value> {
+fn optional_value(args: &[Value]) -> Option<&Value> {
     match args.first() {
         Some(Value::Optional(Some(value))) => Some(value),
         _ => None,
@@ -51,19 +51,19 @@ fn inner(args: &[Value]) -> Option<&Value> {
 
 /// Whether the optional has a value.
 pub(crate) fn has_value(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    Ok(Value::Bool(inner(args).is_some()))
+    Ok(Value::Bool(optional_value(args).is_some()))
 }
 
 /// The optional's value, an error without one.
 pub(crate) fn value(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    inner(args).cloned().ok_or_else(|| {
+    optional_value(args).cloned().ok_or_else(|| {
         "optional.none() has no value; use orValue() for one in its place".to_string()
     })
 }
 
 /// The optional's value, or the value given without one.
 pub(crate) fn or_value(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    Ok(inner(args)
+    Ok(optional_value(args)
         .or_else(|| args.get(1))
         .cloned()
         .unwrap_or(Value::Null))
@@ -71,7 +71,7 @@ pub(crate) fn or_value(_: &dyn Functions, args: &[Value]) -> Result<Value, Strin
 
 /// The optional when it has a value, the other one otherwise.
 pub(crate) fn or(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    let first = args.first().filter(|_| inner(args).is_some());
+    let first = args.first().filter(|_| optional_value(args).is_some());
     Ok(first
         .or_else(|| args.get(1))
         .cloned()

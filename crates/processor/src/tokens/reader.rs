@@ -23,7 +23,7 @@ pub(crate) struct ReaderOutput {
 }
 
 /// The tokens and the expressions of `document`, each in the order they start.
-pub(crate) fn read(document: &Document) -> ReaderOutput {
+pub(crate) fn read_syntax(document: &Document) -> ReaderOutput {
     let mut fences = BTreeSet::new();
     fence_lines(&document.root.children, &mut fences);
     let lines = document.lines();

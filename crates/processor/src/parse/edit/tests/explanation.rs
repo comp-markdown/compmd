@@ -6,7 +6,7 @@ use super::*;
 fn an_explanation_gives_the_units_and_the_slices_tried() {
     let options = ParseOptions::default();
     let text = "One.\n\nTwo.\n\n```\nThree.\n```\n\nFour.\n";
-    let parsed = parse(text, &options);
+    let parsed = parse_document(text, &options);
     let typed = |start, text: &str| TextEdit {
         start,
         end: start,

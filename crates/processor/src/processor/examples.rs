@@ -523,10 +523,10 @@ impl Examples {
                 &context,
                 &validated.allowed_origins,
             );
-            add(&mut needed.remote, theirs.remote);
-            add(&mut needed.host, theirs.host);
-            add(&mut needed.disallowed, theirs.disallowed);
-            add(&mut needed.packs, theirs.packs);
+            add_unique(&mut needed.remote, theirs.remote);
+            add_unique(&mut needed.host, theirs.host);
+            add_unique(&mut needed.disallowed, theirs.disallowed);
+            add_unique(&mut needed.packs, theirs.packs);
         }
     }
 
@@ -535,9 +535,9 @@ impl Examples {
         for example in &self.0 {
             if let Some(Stage::Expanded(processor)) = &example.stage {
                 let theirs = processor.pending();
-                add(&mut pending.packs, theirs.packs);
-                add(&mut pending.remote, theirs.remote);
-                add(&mut pending.host, theirs.host);
+                add_unique(&mut pending.packs, theirs.packs);
+                add_unique(&mut pending.remote, theirs.remote);
+                add_unique(&mut pending.host, theirs.host);
             }
         }
     }
@@ -566,7 +566,7 @@ impl Example {
 }
 
 /// `theirs` added to `ours`, each once, `ours` first, in order.
-fn add<T: Eq + Hash>(ours: &mut Vec<T>, theirs: Vec<T>) {
+fn add_unique<T: Eq + Hash>(ours: &mut Vec<T>, theirs: Vec<T>) {
     let mut each: IndexSet<T> = ours.drain(..).collect();
     each.extend(theirs);
     ours.extend(each);

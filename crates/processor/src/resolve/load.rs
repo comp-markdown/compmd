@@ -25,7 +25,7 @@ use crate::cel::FunctionScope;
 use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
 use crate::host::NeededPack;
 use crate::line_index::LineIndex;
-use crate::parse::{ParseOptions, ParseResult, parse};
+use crate::parse::{ParseOptions, ParseResult, parse_document};
 use crate::policy::Policy;
 use crate::reserved;
 use crate::settings::{self, Import};
@@ -390,7 +390,7 @@ impl<'h, 'p> Loader<'h, 'p> {
         let parsed = match self.parses.0.get(&origin) {
             Some((before, parsed)) if *before == text => parsed.clone(),
             _ => {
-                let parsed = parse(&text, &ParseOptions::default());
+                let parsed = parse_document(&text, &ParseOptions::default());
                 self.parses
                     .0
                     .insert(origin.clone(), (text.clone(), parsed.clone()));

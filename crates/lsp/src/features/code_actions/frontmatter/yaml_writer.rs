@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use super::comments::Comments;
 
 /// `mapping` as the text of a YAML frontmatter, with `comments` above their keys.
-pub(crate) fn write(mapping: &Map<String, Value>, comments: &Comments) -> String {
+pub(crate) fn write_yaml(mapping: &Map<String, Value>, comments: &Comments) -> String {
     let mut out = String::new();
     write_mapping(mapping, "", 0, comments, &mut out);
     comments.write_end(&mut out);

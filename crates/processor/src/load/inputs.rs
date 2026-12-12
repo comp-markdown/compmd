@@ -2,7 +2,7 @@
 //! input's type, otherwise its default. A default's expression sees `md.doc`, `md.version`, `md.lang`, `md.tz` and
 //! the `md.` functions, not data or other inputs.
 
-use super::schema::read;
+use super::schema::read_value;
 use crate::cel::{Program, Value, Values};
 use crate::context::RenderContext;
 use crate::diagnostic::{Code, Diagnostic, Stage};
@@ -13,7 +13,10 @@ use serde_json::Value as Json;
 use std::rc::Rc;
 
 /// The inputs of the processed document, and the errors of their defaults (F024).
-pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec<Diagnostic>) {
+pub(super) fn inputs_of(
+    resolved: &Resolution,
+    context: &RenderContext,
+) -> (Inputs, Vec<Diagnostic>) {
     let document = resolved.document(resolved.main);
     let settings = &document.settings;
     let mut diagnostics = Vec::new();
@@ -26,7 +29,7 @@ pub(super) fn of(resolved: &Resolution, context: &RenderContext) -> (Inputs, Vec
             let given = context
                 .inputs
                 .get(&declaration.name)
-                .filter(|value| read((*value).clone(), declared, false, false).is_ok())
+                .filter(|value| read_value((*value).clone(), declared, false, false).is_ok())
                 .cloned();
             let value = given.unwrap_or_else(|| {
                 let Some(default) = declaration.default.as_ref() else {

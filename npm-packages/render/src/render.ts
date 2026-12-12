@@ -4,7 +4,7 @@
 // The views themselves are in `markdown-views.ts` and `component-views.ts`.
 import type { Busy } from "./busy.ts";
 import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
-import { lookup } from "./lookup.ts";
+import { lookupOwnEntry } from "./lookup.ts";
 import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./contract.ts";
 import type { DestinationResolver } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
@@ -275,7 +275,7 @@ export function createView(surface: Surface, node: ExpandedNode, pass: Pass): Vi
   if (node.type === "code" && (node as ExpandedCode).document) return new ExampleView(surface, node, pass, key);
   const renderer = rendererOf(node);
   if (renderer) return new RenderedCodeView(surface, node, renderer, pass, key);
-  if ((node.type === "code" && typeof node.lang === "string" && lookup(surface.code, node.lang)) || ((node.type === "math" || node.type === "inlineMath") && surface.math)) {
+  if ((node.type === "code" && typeof node.lang === "string" && lookupOwnEntry(surface.code, node.lang)) || ((node.type === "math" || node.type === "inlineMath") && surface.math)) {
     return new CallbackView(surface, node, key);
   }
   if (node.type === "code") return new CodeBlockView(surface, node, key);

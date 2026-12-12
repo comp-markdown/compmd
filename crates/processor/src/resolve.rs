@@ -603,7 +603,7 @@ pub(crate) struct Parses(HashMap<Origin, (String, ParseResult)>);
 /// `path` is where the document is under its root folder, against which its relative imports resolve; `parsed` is
 /// its tree and settings, whose parse diagnostics the caller holds. The documents it loads are parsed once and kept in
 /// `known`.
-pub(crate) fn resolve(
+pub(crate) fn resolve_document(
     path: &str,
     text: String,
     parsed: ParseResult,
@@ -648,7 +648,7 @@ impl SignatureHolder {
     }
 }
 
-/// [`resolve`], for an example of a signature, at its place beside `documented`, whose components are named in it as
+/// [`resolve_document`], for an example of a signature, at its place beside `documented`, whose components are named in it as
 /// they are there.
 pub(crate) fn resolve_documenting(
     (text, parsed): (String, ParseResult),

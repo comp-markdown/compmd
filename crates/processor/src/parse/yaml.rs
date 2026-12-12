@@ -39,7 +39,7 @@ pub(crate) struct Document {
 /// # Errors
 ///
 /// Where the text isn't YAML, or holds a tag, an anchor, an alias or a repeated key.
-pub(crate) fn parse(text: &str) -> Result<Document, YamlRefusal> {
+pub(crate) fn parse_yaml(text: &str) -> Result<Document, YamlRefusal> {
     // The parser's events mark the value after a tag or an anchor, so they are found where their token starts.
     for Token(marker, token) in Scanner::new(text.chars()) {
         let why = match token {
@@ -243,11 +243,11 @@ mod tests {
     use serde_json::json;
 
     fn value(text: &str) -> Value {
-        parse(text).expect("valid YAML").value
+        parse_yaml(text).expect("valid YAML").value
     }
 
     fn refused(text: &str) -> Mark {
-        parse(text).expect_err("refused").0
+        parse_yaml(text).expect_err("refused").0
     }
 
     #[test]
@@ -275,7 +275,7 @@ mod tests {
 
     #[test]
     fn marks_keys_and_values() {
-        let document = parse("md:\n  version: 1.1\n  syntax: [a, b]").expect("valid YAML");
+        let document = parse_yaml("md:\n  version: 1.1\n  syntax: [a, b]").expect("valid YAML");
         assert_eq!(document.keys["/md"], Mark { line: 1, column: 0 });
         assert_eq!(document.keys["/md/syntax"], Mark { line: 3, column: 2 });
         assert_eq!(
@@ -301,7 +301,7 @@ mod tests {
         assert_eq!(refused("a: 1\nb: 2\na: 3"), Mark { line: 3, column: 0 });
         assert_eq!(refused("a: [1"), Mark { line: 2, column: 0 });
         assert_eq!(
-            parse("a: *x").unwrap_err(),
+            parse_yaml("a: *x").unwrap_err(),
             YamlRefusal(Mark { line: 1, column: 3 }, "an alias")
         );
     }

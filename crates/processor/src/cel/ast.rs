@@ -231,7 +231,7 @@ impl Expr {
 #[cfg(test)]
 mod tests {
     use super::Expr;
-    use crate::cel::parser::parse;
+    use crate::cel::parser::parse_expr;
 
     /// The nodes of `expr`: itself and those it is made of, all the way down.
     fn nodes(expr: &Expr) -> usize {
@@ -258,7 +258,7 @@ mod tests {
             ("l.map(x, x > 0, x)", 6),
             ("cel.bind(x, 1, x)", 3),
         ] {
-            let expr = parse(source).expect("an expression");
+            let expr = parse_expr(source).expect("an expression");
             assert_eq!(nodes(&expr), count, "{source}");
         }
     }

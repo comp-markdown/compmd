@@ -26,11 +26,11 @@ pub(crate) struct Heading {
 /// `origins` feature) is left out.
 pub(crate) fn headings(processor: &Processor<Expanded>) -> Vec<Heading> {
     let mut found = Vec::new();
-    walk(&processor.expanded().children, &mut found);
+    collect_headings(&processor.expanded().children, &mut found);
     found
 }
 
-fn walk(nodes: &[Node], found: &mut Vec<Heading>) {
+fn collect_headings(nodes: &[Node], found: &mut Vec<Heading>) {
     for node in nodes {
         if let (Content::Heading(heading), Some(origin)) = (&node.content, &node.origin) {
             found.push(Heading {
@@ -43,10 +43,10 @@ fn walk(nodes: &[Node], found: &mut Vec<Heading>) {
                 },
             });
         }
-        walk(node.content.children(), found);
+        collect_headings(node.content.children(), found);
         if let Content::ComponentContainer(container) = &node.content {
             for slot in &container.slots {
-                walk(&slot.children, found);
+                collect_headings(&slot.children, found);
             }
         }
     }

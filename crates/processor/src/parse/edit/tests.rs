@@ -45,7 +45,7 @@ fn reparsed(
 /// what came of it, and the units a parse of the whole new text gives.
 fn explain(previous: &ParseResult, text: &str, edit: &TextEdit, options: &ParseOptions) -> String {
     let lines = LineIndex::new(text);
-    let (new_text, bom, applied) = apply(text, &lines, edit);
+    let (new_text, bom, applied) = apply_edit(text, &lines, edit);
     let mut tried = Vec::new();
     let outcome = Slicer {
         previous,
@@ -71,7 +71,7 @@ fn explain(previous: &ParseResult, text: &str, edit: &TextEdit, options: &ParseO
         } else {
             ""
         },
-        units_of(&parse(&new_text, options), &new_text),
+        units_of(&parse_document(&new_text, options), &new_text),
     )
 }
 

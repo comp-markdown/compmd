@@ -98,8 +98,8 @@ impl Frontmatter {
         value: &Map<String, Value>,
     ) -> Result<TextEdit, UnwritableValue> {
         let (fence, text) = match syntax {
-            Syntax::Yaml => ("---", yaml_writer::write(value, &self.comments)),
-            Syntax::Toml => ("+++", toml_writer::write(value, &self.comments)?),
+            Syntax::Yaml => ("---", yaml_writer::write_yaml(value, &self.comments)),
+            Syntax::Toml => ("+++", toml_writer::write_toml(value, &self.comments)?),
         };
         Ok(TextEdit {
             range: self.range,
@@ -110,7 +110,7 @@ impl Frontmatter {
 
 /// `value` written in YAML as the organize actions write it, for a new frontmatter: no comments, no fences.
 pub(super) fn written_yaml(value: &Map<String, Value>) -> String {
-    yaml_writer::write(value, &Comments::default())
+    yaml_writer::write_yaml(value, &Comments::default())
 }
 
 #[cfg(test)]

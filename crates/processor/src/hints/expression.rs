@@ -42,12 +42,12 @@ pub(super) fn sees<'r>(place: &Place<'r>) -> PlaceScope<'r> {
         definition: None,
         bound: Vec::new(),
     };
-    walk(place, &place.document.root.children, &mut sees);
+    narrow_scope(place, &place.document.root.children, &mut sees);
     sees
 }
 
 /// Narrows what `sees` holds to the block of `nodes` the place is in, and the blocks in it.
-fn walk<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut PlaceScope<'r>) {
+fn narrow_scope<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut PlaceScope<'r>) {
     let offset = place.offset;
     let starts_before = nodes.partition_point(|node| {
         node.position()
@@ -66,7 +66,7 @@ fn walk<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut PlaceScope<'r>) {
             let signature = definition.signature.as_ref();
             sees.scope = Scope::definition(&place.document.settings, signature);
             sees.definition = signature.map(|signature| (definition.name.as_str(), signature));
-            walk(place, children, sees);
+            narrow_scope(place, children, sees);
         }
         Node::ComponentContainer(container) => {
             let past_opener = container
@@ -88,13 +88,13 @@ fn walk<'r>(place: &Place<'r>, nodes: &'r [Node], sees: &mut PlaceScope<'r>) {
                 slot.map_or("default", |slot| &slot.name),
                 sees,
             );
-            walk(
+            narrow_scope(
                 place,
                 slot.map_or(&container.children, |slot| &slot.children),
                 sees,
             );
         }
-        _ => walk(place, block.children(), sees),
+        _ => narrow_scope(place, block.children(), sees),
     }
 }
 
@@ -279,7 +279,7 @@ fn locals(sees: &PlaceScope, source: &[char], at: usize) -> Vec<(String, Type, S
         for (name, ty, _) in &found {
             scope = scope.with(name.clone(), Type::clone(ty));
         }
-        let iterated = resolve(&scope, &range.split('.').collect::<Vec<_>>());
+        let iterated = resolve_type(&scope, &range.split('.').collect::<Vec<_>>());
         found.push((
             source[var_start..var_end].iter().collect(),
             element(iterated),
@@ -308,7 +308,7 @@ fn matching(source: &[char], open: usize) -> Option<usize> {
 }
 
 /// The type `segments` name where `scope` is seen, past `md.` functions' names too; `None` past a name nothing has.
-fn resolve(scope: &cel::Scope, segments: &[&str]) -> Option<Type> {
+fn resolve_type(scope: &cel::Scope, segments: &[&str]) -> Option<Type> {
     let (first, rest) = segments.split_first()?;
     let mut ty = scope.get(first)?.clone();
     for segment in rest {
@@ -386,11 +386,11 @@ fn path(
         scope = scope.with(name.clone(), ty.clone());
     }
     let named = &segments[..=step];
-    let ty = resolve(&scope, named);
+    let ty = resolve_type(&scope, named);
     let parent = if step == 0 {
         None
     } else {
-        resolve(&scope, &segments[..step])
+        resolve_type(&scope, &segments[..step])
     };
     let about = match ty {
         None => sees.scope.missing_space(&named.join(".")),

@@ -16,7 +16,7 @@ use crate::compmd::REGISTRY;
     clippy::needless_pass_by_value,
     reason = "Tauri gives a scheme's handler its arguments by value"
 )]
-pub fn serve<R: Runtime>(
+pub fn serve_request<R: Runtime>(
     context: UriSchemeContext<'_, R>,
     request: Request<Vec<u8>>,
     responder: UriSchemeResponder,

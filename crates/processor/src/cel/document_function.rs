@@ -54,7 +54,7 @@ impl DocumentFunction {
             scope.with(param.clone(), ty.clone())
         });
         let signatures = BodySignatures { calls: &calls };
-        let given = check::check(&program.expr, &scope, &signatures, Profile::Function)?;
+        let given = check::check_expr(&program.expr, &scope, &signatures, Profile::Function)?;
         if !fits(&given, &returns) {
             return Err(Error::type_error(
                 0,

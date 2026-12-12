@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn a_space_before_an_inline_components_params_makes_them_text_with_w107() {
-        let parsed = crate::parse::parse(
+        let parsed = crate::parse::parse_document(
             "The tide :badge[high] {tone=info} today.\n",
             &crate::parse::ParseOptions::default(),
         );
@@ -401,7 +401,7 @@ mod tests {
 
     #[test]
     fn a_component_line_inside_a_paragraph_is_its_text() {
-        let parsed = crate::parse::parse(
+        let parsed = crate::parse::parse_document(
             "The tide turns.\n:: badge[high]\n",
             &crate::parse::ParseOptions::default(),
         );

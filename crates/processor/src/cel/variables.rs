@@ -6,11 +6,11 @@ use super::namespaces::Namespace;
 /// The variables `expr` reads, each once, in order: a comprehension's own variable is left out of its body.
 pub(super) fn variables(expr: &Expr) -> Vec<String> {
     let mut found = Vec::new();
-    read(expr, &mut Vec::new(), &mut found);
+    collect_variables(expr, &mut Vec::new(), &mut found);
     found
 }
 
-fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
+fn collect_variables(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
     match expr {
         Expr::Literal(..) => {}
         Expr::Ident(name, _) => {
@@ -22,19 +22,19 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
         | Expr::OptSelect(operand, ..)
         | Expr::Unary(_, operand, _)
         | Expr::Has(operand, ..) => {
-            read(operand, bound, found);
+            collect_variables(operand, bound, found);
         }
         Expr::Index(left, right, _)
         | Expr::OptIndex(left, right, _)
         | Expr::Binary(_, left, right, _)
         | Expr::And(left, right, _)
         | Expr::Or(left, right, _) => {
-            read(left, bound, found);
-            read(right, bound, found);
+            collect_variables(left, bound, found);
+            collect_variables(right, bound, found);
         }
         Expr::Conditional(condition, then, otherwise, _) => {
             for expr in [condition, then, otherwise] {
-                read(expr, bound, found);
+                collect_variables(expr, bound, found);
             }
         }
         Expr::Call { target, args, .. } => {
@@ -43,18 +43,18 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
                 .as_deref()
                 .filter(|target| Namespace::of(Some(target)).is_none());
             for expr in target.into_iter().chain(args) {
-                read(expr, bound, found);
+                collect_variables(expr, bound, found);
             }
         }
         Expr::List(items, _) => {
             for item in items {
-                read(&item.expr, bound, found);
+                collect_variables(&item.expr, bound, found);
             }
         }
         Expr::Map(entries, _) => {
             for entry in entries {
-                read(&entry.key, bound, found);
-                read(&entry.value, bound, found);
+                collect_variables(&entry.key, bound, found);
+                collect_variables(&entry.value, bound, found);
             }
         }
         Expr::Comprehension {
@@ -65,20 +65,20 @@ fn read(expr: &Expr, bound: &mut Vec<String>, found: &mut Vec<String>) {
             body,
             ..
         } => {
-            read(range, bound, found);
+            collect_variables(range, bound, found);
             let count = bound.len();
             bound.extend([var].into_iter().chain(second).cloned());
             for expr in filter.iter().map(AsRef::as_ref).chain([body.as_ref()]) {
-                read(expr, bound, found);
+                collect_variables(expr, bound, found);
             }
             bound.truncate(count);
         }
         Expr::Bind {
             name, value, body, ..
         } => {
-            read(value, bound, found);
+            collect_variables(value, bound, found);
             bound.push(name.clone());
-            read(body, bound, found);
+            collect_variables(body, bound, found);
             bound.pop();
         }
     }

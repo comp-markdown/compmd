@@ -28,7 +28,7 @@ fn an_exported_component_is_renamed_in_the_files_that_import_it() {
         ],
         ("kit.comp.md", &source),
         |asked| {
-            rename(position_of(&source, at), "panel", asked)
+            rename_component(position_of(&source, at), "panel", asked)
                 .expect("a name")
                 .expect("renamed")
         },

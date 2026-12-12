@@ -82,7 +82,7 @@ fn worker_processing(
             jobs: &received,
             sender,
         };
-        run(
+        run_worker(
             document,
             crate::client::Client::new(Encoding::Utf16, None),
             OpenTexts::default(),

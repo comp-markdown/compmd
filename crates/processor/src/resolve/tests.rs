@@ -1,6 +1,6 @@
 use super::*;
 use crate::host::LoadedRelease;
-use crate::parse::{ParseOptions, parse};
+use crate::parse::{ParseOptions, parse_document};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -30,7 +30,7 @@ fn resolved(files: &[(&str, &str)], packs: Value, ambient: &[&str]) -> Resolutio
             .collect(),
         report: false,
     };
-    let parsed = parse(text, &ParseOptions::default());
+    let parsed = parse_document(text, &ParseOptions::default());
     let store = Store {
         files: &files,
         packs: &packs,
@@ -40,7 +40,7 @@ fn resolved(files: &[(&str, &str)], packs: Value, ambient: &[&str]) -> Resolutio
         ambient: &ambient,
         policy: &Policy::default(),
     };
-    resolve(
+    resolve_document(
         "input.comp.md",
         text.clone(),
         parsed,

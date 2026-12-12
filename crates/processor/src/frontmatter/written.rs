@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-use crate::parse::frontmatter::{find, parse};
+use crate::parse::frontmatter::{find_frontmatter, parse_frontmatter};
 
 pub use crate::parse::frontmatter::Format as Syntax;
 
@@ -34,8 +34,8 @@ impl WrittenFrontmatter {
     /// The frontmatter at the start of the document `text`; `None` when it has none, or one that doesn't read (F033).
     #[must_use]
     pub fn of(text: &str) -> Option<Self> {
-        let found = find(text)?;
-        let document = parse(found).ok()?;
+        let found = find_frontmatter(text)?;
+        let document = parse_frontmatter(found).ok()?;
         // The frontmatter's text starts on the document's second line.
         let key_lines = document
             .keys

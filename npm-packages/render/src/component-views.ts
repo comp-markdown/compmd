@@ -12,7 +12,7 @@ import { PaperFallback } from "./paper.ts";
 import { createView, destroyAll, Matcher, patch, shapeOf, type Pass, type Surface, type View } from "./render.ts";
 import { fitImage, imageAlt, isImageBox } from "./image-box.ts";
 import { stretches, stretchFirstLink } from "./stretch-link.ts";
-import { lookup } from "./lookup.ts";
+import { lookupOwnEntry } from "./lookup.ts";
 import { BOX_PARAMS, blockCss, fills, LAYOUT, layoutOf, ownParams, usesBreakpoints, type ParentLayout } from "./styles.ts";
 import { controlsOf } from "./control-params.ts";
 import { UNNAMED } from "./control-toolbar.ts";
@@ -63,7 +63,7 @@ export class RenderedCodeView implements View {
       showBoth(this.#both, this.#code);
       applyBox(this.#both, renderer.params, pass.parent, surface.stylesheet);
     } else if (!both) fallback.appendChild(this.#code.dom);
-    const mount = lookup(surface.components, renderer.name);
+    const mount = lookupOwnEntry(surface.components, renderer.name);
     // The component layer appends the box to its target; the region places it, so it starts in a fragment.
     this.#handle = mountComponent(this.#both ?? surface.document.createDocumentFragment(), this.#drawn(renderer), {
       ...fromSurface(surface),
@@ -347,7 +347,7 @@ export class ComponentView implements View {
     this.#node = node;
     this.#inputs = pass.inputs;
     this.#pass = pass;
-    const mount = lookup(surface.components, node.name);
+    const mount = lookupOwnEntry(surface.components, node.name);
     this.#ownSlots = nodesMountOf(mount) !== undefined;
     const headingLevel = Math.min(6, pass.heading.level + 1);
     this.#fallbackElement = surface.document.createElement(node.fallback ? "span" : "div");

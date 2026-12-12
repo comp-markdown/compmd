@@ -103,7 +103,7 @@ export function writePack(root: string, pack: Pack): void {
  * `cargo make pack-versions`, which `ci` runs: fails when versions.json and the packs disagree, a pack is neither in
  * the pack index nor unreleased, or a library pack is in either.
  */
-export function check(root: string): number {
+export function checkPackVersions(root: string): number {
   const { versions, packs } = readPacks(root);
   const { listed, unreleased } = readListing(root);
   const found = [
@@ -120,4 +120,4 @@ export function check(root: string): number {
   return found.length === 0 ? 0 : 1;
 }
 
-if (import.meta.main) process.exitCode = check(join(import.meta.dirname, "../.."));
+if (import.meta.main) process.exitCode = checkPackVersions(join(import.meta.dirname, "../.."));

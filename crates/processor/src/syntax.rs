@@ -316,7 +316,7 @@ fn operator(
     types: &[&str],
     example: (&str, Json),
 ) -> Syntax {
-    entry(
+    syntax_entry(
         SyntaxKind::Operator,
         id,
         &[written],
@@ -335,7 +335,7 @@ fn literal(
     example: (&str, Json),
     inserted: &str,
 ) -> Syntax {
-    entry(
+    syntax_entry(
         SyntaxKind::Literal,
         id,
         written,
@@ -346,7 +346,7 @@ fn literal(
     )
 }
 
-fn entry(
+fn syntax_entry(
     kind: SyntaxKind,
     id: &str,
     written: &[&str],

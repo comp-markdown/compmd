@@ -100,8 +100,8 @@ pub struct SyntaxToken {
 }
 
 /// The tokens of `document`, in the order they start.
-pub(crate) fn of(document: &crate::resolve::Document) -> Vec<SyntaxToken> {
-    reader::read(document).tokens
+pub(crate) fn tokens_of(document: &crate::resolve::Document) -> Vec<SyntaxToken> {
+    reader::read_syntax(document).tokens
 }
 
 #[cfg(test)]

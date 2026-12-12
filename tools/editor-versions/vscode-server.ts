@@ -28,7 +28,7 @@ export function serverPinError(pinned: string | undefined, current: string | und
 }
 
 /** `cargo make editor-versions`, which `ci` runs: fails when the extension's pinned server isn't the current one. */
-export function check(root: string): number {
+export function checkServerPin(root: string): number {
   const manifest = JSON.parse(readFileSync(join(root, EXTENSION_MANIFEST), "utf8")) as { compmdLsp?: string };
   const current = CARGO_VERSION.exec(readFileSync(join(root, SERVER_MANIFEST), "utf8"))?.[1];
   const problem = serverPinError(manifest.compmdLsp, current);
@@ -36,4 +36,4 @@ export function check(root: string): number {
   return problem === undefined ? 0 : 1;
 }
 
-if (import.meta.main) process.exitCode = check(join(import.meta.dirname, "../.."));
+if (import.meta.main) process.exitCode = checkServerPin(join(import.meta.dirname, "../.."));

@@ -8,7 +8,7 @@
 
 use super::Functions;
 use super::functions::Call;
-use super::library::list;
+use super::library::list_arg;
 use super::value::Value;
 use compmd_macros::library;
 use std::cmp::Ordering;
@@ -180,16 +180,16 @@ fn itself(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
 }
 
 fn greatest(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    extreme(list(args, 0), Ordering::Greater, "greatest")
+    extreme(list_arg(args, 0), Ordering::Greater, "greatest")
 }
 
 fn least(_: &dyn Functions, args: &[Value]) -> Result<Value, String> {
-    extreme(list(args, 0), Ordering::Less, "least")
+    extreme(list_arg(args, 0), Ordering::Less, "least")
 }
 
 /// A step for each number `math.greatest` and `math.least` compare.
 fn compared(args: &[Value]) -> usize {
-    list(args, 0).len()
+    list_arg(args, 0).len()
 }
 
 /// The first of the numbers that none after it is further than in the direction `wanted`.

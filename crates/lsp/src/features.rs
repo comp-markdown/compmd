@@ -384,10 +384,12 @@ fn prepared_rename(
     position: Position,
     asked: &RequestContext,
 ) -> Result<serde_json::Result<Value>, String> {
-    Ok(match component_rename::prepare(position, asked) {
-        Some(prepared) => serde_json::to_value(prepared?),
-        None => serde_json::to_value(rename::prepare_rename(position, asked)),
-    })
+    Ok(
+        match component_rename::prepare_component_rename(position, asked) {
+            Some(prepared) => serde_json::to_value(prepared?),
+            None => serde_json::to_value(rename::prepare_rename(position, asked)),
+        },
+    )
 }
 
 /// The edits that rename what is at `position` to `new_name`: a component, or else a heading or a label; or why the
@@ -397,8 +399,12 @@ fn renamed(
     new_name: &str,
     asked: &RequestContext,
 ) -> Result<serde_json::Result<Value>, String> {
-    Ok(match component_rename::rename(position, new_name, asked) {
-        Some(renamed) => serde_json::to_value(renamed?),
-        None => serde_json::to_value(rename::rename(position, new_name, asked)),
-    })
+    Ok(
+        match component_rename::rename_component(position, new_name, asked) {
+            Some(renamed) => serde_json::to_value(renamed?),
+            None => {
+                serde_json::to_value(rename::rename_heading_or_label(position, new_name, asked))
+            }
+        },
+    )
 }

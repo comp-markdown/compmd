@@ -39,11 +39,11 @@ impl DocumentLink {
 /// The links among `nodes` and inside them, in the document's order.
 pub(crate) fn document_links(nodes: &[Node]) -> Vec<DocumentLink> {
     let mut found = Vec::new();
-    walk(nodes, &mut found);
+    collect_document_links(nodes, &mut found);
     found
 }
 
-fn walk(nodes: &[Node], found: &mut Vec<DocumentLink>) {
+fn collect_document_links(nodes: &[Node], found: &mut Vec<DocumentLink>) {
     for node in nodes {
         let kind = match node {
             Node::Link(link) => Some(LinkKind::Inline {
@@ -70,10 +70,10 @@ fn walk(nodes: &[Node], found: &mut Vec<DocumentLink>) {
         if let (Some(kind), Some(position)) = (kind, node.position()) {
             found.push(DocumentLink { kind, position });
         }
-        walk(node.children(), found);
+        collect_document_links(node.children(), found);
         if let Node::ComponentContainer(container) = node {
             for slot in &container.slots {
-                walk(&slot.children, found);
+                collect_document_links(&slot.children, found);
             }
         }
     }

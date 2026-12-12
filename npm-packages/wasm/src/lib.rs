@@ -66,7 +66,7 @@ pub fn process(
     reader: Option<ReadProps>,
     object_field: Option<ObjectFieldJson>,
 ) -> Result<String, JsError> {
-    Ok(request::process(
+    Ok(request::process_request(
         request,
         Rc::new(Intl),
         analysis(reader),

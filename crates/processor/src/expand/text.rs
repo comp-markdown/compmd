@@ -191,7 +191,7 @@ impl<'r> Expander<'r> {
                     pack,
                     position: None,
                 });
-                let made = self.made(content, origins::of(node, env));
+                let made = self.made(content, origins::origin_of(node, env));
                 out.push(made);
             }
             None => out.extend(children),
@@ -223,7 +223,7 @@ impl<'r> Expander<'r> {
             }
             None => Content::Text(super::literal(&alt)),
         };
-        let made = self.made(content, origins::of(node, env));
+        let made = self.made(content, origins::origin_of(node, env));
         out.push(made);
     }
 

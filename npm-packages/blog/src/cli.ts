@@ -66,7 +66,7 @@ const USAGE = `usage:\n${Object.values(COMMANDS)
   .join("\n")}`;
 
 /** Runs `cblo` with `args`, in the blog's folder `dir`, on `today` (`YYYY-MM-DD`): its exit code. */
-export async function run(args: string[], dir: string, today: string): Promise<number> {
+export async function runBlogCommand(args: string[], dir: string, today: string): Promise<number> {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
@@ -87,6 +87,6 @@ export async function run(args: string[], dir: string, today: string): Promise<n
 }
 
 if (import.meta.main) {
-  const code = await run(process.argv.slice(2), process.cwd(), localDay());
+  const code = await runBlogCommand(process.argv.slice(2), process.cwd(), localDay());
   if (code !== 0) process.exit(code);
 }

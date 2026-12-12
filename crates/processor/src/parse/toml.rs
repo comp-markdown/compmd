@@ -13,7 +13,7 @@ use serde_json::{Map, Number, Value};
 /// # Errors
 ///
 /// Where the text isn't TOML, a repeated key among the ways it can't be.
-pub(crate) fn parse(text: &str) -> Result<Document, YamlRefusal> {
+pub(crate) fn parse_toml(text: &str) -> Result<Document, YamlRefusal> {
     let table = DeTable::parse(text).map_err(|error| {
         let at = error.span().map_or(0, |span| span.start);
         let why = if error.message().contains("duplicate") {
@@ -99,11 +99,11 @@ mod tests {
     use serde_json::json;
 
     fn value(text: &str) -> Value {
-        parse(text).expect("valid TOML").value
+        parse_toml(text).expect("valid TOML").value
     }
 
     fn refused(text: &str) -> YamlRefusal {
-        parse(text).expect_err("refused")
+        parse_toml(text).expect_err("refused")
     }
 
     #[test]
@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn keys_and_values_keep_their_places() {
         let document =
-            parse("title = \"x\"\n[md]\n  version = 1\n  syntax = [\"wiki-links\"]").unwrap();
+            parse_toml("title = \"x\"\n[md]\n  version = 1\n  syntax = [\"wiki-links\"]").unwrap();
         assert_eq!(document.keys["/md/version"], Mark { line: 3, column: 2 });
         assert_eq!(
             document.values["/md/version"],

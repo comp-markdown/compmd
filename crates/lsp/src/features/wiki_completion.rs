@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use lsp_types::{CompletionItem, CompletionItemKind, Position, Range};
 
 use super::RequestContext;
-use super::link_completion::{item, written_range};
+use super::link_completion::{completion_item, written_range};
 use super::link_targets::{headings_of, root, wiki_file_of};
 use crate::links::wiki_target::page_name;
 
@@ -54,7 +54,12 @@ fn pages(range: Range, asked: &RequestContext) -> Vec<CompletionItem> {
             .unwrap_or(&file)
             .display()
             .to_string();
-        items.push(item(name, CompletionItemKind::FILE, Some(path), range));
+        items.push(completion_item(
+            name,
+            CompletionItemKind::FILE,
+            Some(path),
+            range,
+        ));
     }
     items
 }
@@ -71,7 +76,7 @@ fn headings(page: &str, range: Range, asked: &RequestContext) -> Vec<CompletionI
                 "#".repeat(usize::from(heading.depth)),
                 heading.text
             );
-            item(
+            completion_item(
                 heading.text,
                 CompletionItemKind::REFERENCE,
                 Some(detail),

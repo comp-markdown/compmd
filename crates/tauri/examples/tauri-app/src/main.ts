@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createSandbox, type Sandbox, type View, type ViewEvents } from "@compmd/sandbox";
 import { sandbox } from "virtual:compmd";
-import { check, type Mode } from "./check.ts";
+import { checkDrawn, type Mode } from "./check.ts";
 
 /** What the app's `document` command gives: the processed document, in the JSON the sandbox reads. */
 interface Processed {
@@ -33,7 +33,7 @@ view.render(processed.tree);
 
 if (mode !== "show") {
   const drawn = { view, container, hosting, observation, errors, sets, diagnostics: processed.diagnostics, components: processed.hostComponents };
-  const report = await check(mode, drawn);
+  const report = await checkDrawn(mode, drawn);
   const status = document.querySelector("#status");
   if (status) status.textContent = report.message;
   await invoke("report", { ok: report.ok, message: report.message });

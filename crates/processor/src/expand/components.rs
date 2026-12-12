@@ -263,14 +263,14 @@ impl<'r> Expander<'r> {
                     children,
                     position: None,
                 });
-                let made = self.made(paragraph, origins::of(invocation.node, env));
+                let made = self.made(paragraph, origins::origin_of(invocation.node, env));
                 out.push(made);
             }
             Kind::Inline(leaf) => out.extend(self.inline(&leaf.fallback, env)),
             Kind::Code(code) => {
                 let made = self.made(
                     Content::Code(super::plain_code(code)),
-                    origins::of(invocation.node, env),
+                    origins::origin_of(invocation.node, env),
                 );
                 out.push(made);
             }
@@ -292,7 +292,7 @@ impl<'r> Expander<'r> {
             pack: pack.clone(),
             children,
         });
-        let made = self.made(content, origins::of(invocation.node, env));
+        let made = self.made(content, origins::origin_of(invocation.node, env));
         out.push(made);
     }
 
@@ -388,7 +388,7 @@ impl<'r> Expander<'r> {
                 ..super::plain_code(code)
             }),
         };
-        let made = self.made(content, origins::of(invocation.node, env));
+        let made = self.made(content, origins::origin_of(invocation.node, env));
         out.push(made);
         self.after(invocation, signature, env, out);
     }

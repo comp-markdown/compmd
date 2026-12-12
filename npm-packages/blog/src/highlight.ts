@@ -42,12 +42,12 @@ let shared: Promise<Highlight> | undefined;
  * grammars once, and each other language when a post first needs it.
  */
 export function highlighter(): Promise<Highlight> {
-  shared ??= create();
+  shared ??= createHighlight();
   return shared;
 }
 
 /** A new highlighter. */
-async function create(): Promise<Highlight> {
+async function createHighlight(): Promise<Highlight> {
   const shiki: Highlighter = await createHighlighter({ themes: await githubThemes(), langs: ["markdown", "yaml", "toml", "json", COMPMD] });
   const loaded = new Set(shiki.getLoadedLanguages());
   const write = (target: HTMLElement, { style, lines }: { style: string; lines: string }) => {

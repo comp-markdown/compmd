@@ -17,7 +17,7 @@ pub const MAX_DEPTH: usize = 64;
 /// # Errors
 ///
 /// A lexical or syntax error, at its column.
-pub(crate) fn parse(source: &str) -> Result<Expr, Error> {
+pub(crate) fn parse_expr(source: &str) -> Result<Expr, Error> {
     let mut parser = Parser {
         tokens: tokens(source)?,
         at: 0,
@@ -406,14 +406,19 @@ fn macro_or_call(target: Expr, name: String, args: Vec<Expr>, at: usize) -> Resu
                     optional: false,
                 })
                 .collect();
-            return Ok(call(target, name, vec![Expr::List(elements, list_at)], at));
+            return Ok(call_expr(
+                target,
+                name,
+                vec![Expr::List(elements, list_at)],
+                at,
+            ));
         }
         _ => {}
     }
     // `md.sortBy(xs, "f")` was an `md.` function, which the checker tells how to write now.
     let removed = namespace == Some("md") && RemovedFunction::from_name(&name).is_some();
     let Some(kind) = Macro::from_name(&name).filter(|_| !removed) else {
-        return Ok(call(target, name, args, at));
+        return Ok(call_expr(target, name, args, at));
     };
     let two = match kind.variables() {
         MacroVariables::One => false,
@@ -452,7 +457,7 @@ fn macro_or_call(target: Expr, name: String, args: Vec<Expr>, at: usize) -> Resu
     })
 }
 
-fn call(target: Expr, name: String, args: Vec<Expr>, at: usize) -> Expr {
+fn call_expr(target: Expr, name: String, args: Vec<Expr>, at: usize) -> Expr {
     Expr::Call {
         target: Some(Box::new(target)),
         name,
@@ -587,7 +592,7 @@ mod tests {
                 } => format!("(bind {name} {} {})", walk(value), walk(body)),
             }
         }
-        parse(source).map_or_else(
+        parse_expr(source).map_or_else(
             |e| format!("error at {}: {}", e.at(), e.message()),
             |expr| walk(&expr),
         )
@@ -624,7 +629,7 @@ mod tests {
             shape("{'t': a, ?'r': b}"),
             "{String(\"t\"): a, ?String(\"r\"): b}"
         );
-        assert!(parse("f(?a)").is_err(), "an argument isn't an entry");
+        assert!(parse_expr("f(?a)").is_err(), "an argument isn't an entry");
     }
 
     #[test]
@@ -723,14 +728,14 @@ mod tests {
         assert_eq!(shape("a ? b : c"), "(? a b c)", "a conditional still");
         assert_eq!(shape("a.?1"), "error at 1: expected a field name after '.'");
         assert!(matches!(
-            parse("a.?b"),
+            parse_expr("a.?b"),
             Ok(Expr::OptSelect(_, field, 3)) if field == "b"
         ));
     }
 
     #[test]
     fn nodes_are_at_their_operator_or_name() {
-        let expr = parse("a.b * c[1]");
+        let expr = parse_expr("a.b * c[1]");
         assert!(matches!(
             &expr,
             Ok(Expr::Binary(BinaryOp::Multiply, a, b, 4))
@@ -742,18 +747,18 @@ mod tests {
     #[test]
     fn deep_nesting_is_refused() {
         let nested = |n: usize| format!("{}1{}", "(".repeat(n), ")".repeat(n));
-        assert!(parse(&nested(MAX_DEPTH - 1)).is_ok());
-        assert!(parse(&nested(200)).is_err());
-        assert!(parse(&vec!["1"; 200].join(" + ")).is_err());
-        assert!(parse(&vec!["1"; 60].join(" + ")).is_ok());
-        assert!(parse(&format!("{}true", "!".repeat(200))).is_err());
-        assert!(parse(&format!("{}1", "-".repeat(200))).is_err());
-        assert!(parse(&format!("a{}", ".b".repeat(200))).is_err());
-        assert!(parse(&format!("a{}", "[0]".repeat(200))).is_err());
+        assert!(parse_expr(&nested(MAX_DEPTH - 1)).is_ok());
+        assert!(parse_expr(&nested(200)).is_err());
+        assert!(parse_expr(&vec!["1"; 200].join(" + ")).is_err());
+        assert!(parse_expr(&vec!["1"; 60].join(" + ")).is_ok());
+        assert!(parse_expr(&format!("{}true", "!".repeat(200))).is_err());
+        assert!(parse_expr(&format!("{}1", "-".repeat(200))).is_err());
+        assert!(parse_expr(&format!("a{}", ".b".repeat(200))).is_err());
+        assert!(parse_expr(&format!("a{}", "[0]".repeat(200))).is_err());
         for chain in ["||", "&&", "==", "*"] {
             let source = vec!["a"; 200].join(chain);
             assert_eq!(
-                parse(&source).map_err(|e| e.message().to_string()),
+                parse_expr(&source).map_err(|e| e.message().to_string()),
                 Err("the expression is nested too deeply".into()),
                 "{chain}"
             );

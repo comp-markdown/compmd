@@ -117,14 +117,14 @@ impl ParseResult {
 ///
 /// Parsing never fails: a mistake is a diagnostic, and the recovery rules of spec §10.3 decide the tree. A document
 /// whose frontmatter makes CompMD processing not apply (F001, F033) is parsed as plain CommonMark and GFM.
-pub(crate) fn parse(text: &str, options: &ParseOptions) -> ParseResult {
+pub(crate) fn parse_document(text: &str, options: &ParseOptions) -> ParseResult {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut diagnostics = Vec::new();
     let mut metadata = options.metadata.clone();
     let mut parsed = None;
     let mut settings = Settings::default();
     let mut plain_markdown = false;
-    if let Some(found) = frontmatter::find(text) {
+    if let Some(found) = frontmatter::find_frontmatter(text) {
         if options.metadata.is_some() {
             diagnostics.push(Diagnostic::new(
                 Code::W115,
@@ -132,7 +132,7 @@ pub(crate) fn parse(text: &str, options: &ParseOptions) -> ParseResult {
                 "the document has its own frontmatter, so the host's metadata is ignored",
             ));
         }
-        let document = frontmatter::read(found, &mut diagnostics);
+        let document = frontmatter::read_frontmatter(found, &mut diagnostics);
         plain_markdown = document.is_none();
         parsed = document.as_ref().map(frontmatter::tree_value);
         metadata.clone_from(&parsed);
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn a_byte_order_mark_is_ignored() {
-        let parsed = parse("\u{feff}---\nmd: {}\n---\n", &ParseOptions::default());
+        let parsed = parse_document("\u{feff}---\nmd: {}\n---\n", &ParseOptions::default());
         assert!(matches!(parsed.root.children[..], [Node::Yaml(_)]));
     }
 
@@ -384,7 +384,7 @@ mod tests {
             metadata: Some(serde_json::json!({ "md": { "syntax": ["wiki-links"] } })),
             ..ParseOptions::default()
         };
-        let tree = serde_json::to_value(&*parse("[[Home]]", &options).root).unwrap();
+        let tree = serde_json::to_value(&*parse_document("[[Home]]", &options).root).unwrap();
         assert_eq!(tree["children"][0]["children"][0]["type"], "wikiLink");
     }
 
@@ -397,7 +397,7 @@ mod tests {
             })),
             ..ParseOptions::default()
         };
-        let parsed = parse("Text.\n", &options);
+        let parsed = parse_document("Text.\n", &options);
         assert_eq!(parsed.settings.doc["title"], "Notes");
         assert_eq!(parsed.settings.imports[0].from.value, "@acme/kit@1");
         assert_eq!(parsed.settings.imports[0].from.at, Location::new(1, 1));
@@ -413,7 +413,7 @@ mod tests {
             metadata: Some(serde_json::json!({ "md": { "version": 2 } })),
             ..ParseOptions::default()
         };
-        let parsed = parse("::: box\nText.\n::: /box\n", &options);
+        let parsed = parse_document("::: box\nText.\n::: /box\n", &options);
         assert_eq!(parsed.diagnostics[0].code, Code::F001);
         assert!(!matches!(
             parsed.root.children[0],
@@ -427,7 +427,7 @@ mod tests {
             metadata: Some(serde_json::json!({ "title": "From the host" })),
             ..ParseOptions::default()
         };
-        let parsed = parse("---\ntitle: Harbour notes\n---\n", &options);
+        let parsed = parse_document("---\ntitle: Harbour notes\n---\n", &options);
         assert_eq!(parsed.settings.doc["title"], "Harbour notes");
         assert_eq!(
             codes_and_starts(&parsed.diagnostics),
@@ -449,17 +449,17 @@ mod tests {
                 .iter()
                 .any(|node| matches!(node, Node::ComponentContainer(_)))
         };
-        let plain = parse(box_, &markdown);
+        let plain = parse_document(box_, &markdown);
         assert!(
             plain.plain_markdown() && !container(&plain),
             "no frontmatter"
         );
-        let math = parse("```math\nx\n```\n", &markdown);
+        let math = parse_document("```math\nx\n```\n", &markdown);
         assert!(
             matches!(math.root.children[0], Node::Code(_)),
             "a `math` block is a code block in Markdown"
         );
-        let authors = parse(&format!("---\ntitle: A\nmd2: x\n---\n{box_}"), &markdown);
+        let authors = parse_document(&format!("---\ntitle: A\nmd2: x\n---\n{box_}"), &markdown);
         assert!(
             authors.plain_markdown() && !container(&authors),
             "the author's keys only"
@@ -469,9 +469,9 @@ mod tests {
             matches!(authors.root.children[0], Node::Yaml(_)),
             "the frontmatter stays"
         );
-        let compmd = parse(&format!("---\nmd:\n  version: 1\n---\n{box_}"), &markdown);
+        let compmd = parse_document(&format!("---\nmd:\n  version: 1\n---\n{box_}"), &markdown);
         assert!(!compmd.plain_markdown() && container(&compmd));
-        let toml = parse(&format!("+++\n[md]\nversion = 1\n+++\n{box_}"), &markdown);
+        let toml = parse_document(&format!("+++\n[md]\nversion = 1\n+++\n{box_}"), &markdown);
         assert!(!toml.plain_markdown());
         let host = ParseOptions {
             metadata: Some(serde_json::json!({ "md": {} })),
@@ -479,7 +479,7 @@ mod tests {
             ..ParseOptions::default()
         };
         assert!(
-            !parse(box_, &host).plain_markdown(),
+            !parse_document(box_, &host).plain_markdown(),
             "the host's metadata has `md`"
         );
         let unknown = ParseOptions {
@@ -487,9 +487,9 @@ mod tests {
             plain_markdown: true,
             ..ParseOptions::default()
         };
-        assert!(parse(box_, &unknown).plain_markdown());
+        assert!(parse_document(box_, &unknown).plain_markdown());
         assert!(
-            !parse(box_, &ParseOptions::default()).plain_markdown(),
+            !parse_document(box_, &ParseOptions::default()).plain_markdown(),
             "a `.comp.md` file"
         );
     }
@@ -497,7 +497,7 @@ mod tests {
     #[test]
     fn the_host_turns_on_wiki_links_for_a_markdown_file_only() {
         let first = |text: &str, options: &ParseOptions| {
-            let parsed = parse(text, options);
+            let parsed = parse_document(text, options);
             let paragraph = parsed.root.children.last().expect("a paragraph");
             serde_json::to_value(paragraph).unwrap()["children"][0]["type"].clone()
         };

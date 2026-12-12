@@ -9,11 +9,11 @@ use lsp_types::FoldingRange;
 /// The folding ranges of the blocks `nodes`, by their lines.
 pub(crate) fn folding(nodes: &[Node]) -> Vec<FoldingRange> {
     let mut ranges = Vec::new();
-    walk(nodes, &mut ranges);
+    collect_folding_ranges(nodes, &mut ranges);
     ranges
 }
 
-fn walk(nodes: &[Node], ranges: &mut Vec<FoldingRange>) {
+fn collect_folding_ranges(nodes: &[Node], ranges: &mut Vec<FoldingRange>) {
     for node in nodes {
         let folded = match node {
             Node::ComponentContainer(container) => container.position.map(|opener| {
@@ -39,10 +39,10 @@ fn walk(nodes: &[Node], ranges: &mut Vec<FoldingRange>) {
             });
         }
         // The default slot, then the named ones, in source order.
-        walk(node.children(), ranges);
+        collect_folding_ranges(node.children(), ranges);
         if let Node::ComponentContainer(container) = node {
             for slot in &container.slots {
-                walk(&slot.children, ranges);
+                collect_folding_ranges(&slot.children, ranges);
             }
         }
     }

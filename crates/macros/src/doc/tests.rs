@@ -1,4 +1,4 @@
-use super::{VariableValue, lines, read};
+use super::{VariableValue, lines, read_doc};
 use syn::parse_quote;
 
 fn doc(text: &str) -> Vec<String> {
@@ -20,7 +20,7 @@ fn doc_attributes_give_their_lines() {
 
 #[test]
 fn the_first_paragraph_is_the_description_and_the_cel_block_the_examples() {
-    let read = read(&doc(
+    let read = read_doc(&doc(
         "The length of a string,\nin characters.\n\nMore.\n\n```cel\nsize(\"héllo\") // 5\n\nlet price = 12\nlet md.data = SALES\nmd.currency(price * 10, \"USD\") // \"$120.00\"\n```",
     ))
     .expect("a doc");
@@ -46,7 +46,7 @@ fn the_first_paragraph_is_the_description_and_the_cel_block_the_examples() {
 
 #[test]
 fn what_a_doc_lacks_is_said() {
-    let error = |text: &str| read(&doc(text)).err();
+    let error = |text: &str| read_doc(&doc(text)).err();
     assert_eq!(
         error("").as_deref(),
         Some("has no description: its doc's first paragraph")

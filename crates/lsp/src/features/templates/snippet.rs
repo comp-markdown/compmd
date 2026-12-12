@@ -19,7 +19,7 @@ impl Stops {
 }
 
 /// A param's value as a tab stop: the value its type takes first, or a choice of its members.
-fn value(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
+fn value_stop(declared: &DeclaredType, name: &str, stops: &mut Stops) -> String {
     let stop = stops.take();
     match declared {
         DeclaredType::Enum { members } => {
@@ -66,7 +66,7 @@ pub(super) fn params(signature: &Signature, stops: &mut Stops) -> String {
             format!(
                 "{}={}",
                 param.name,
-                value(&param.declared, &param.name, stops)
+                value_stop(&param.declared, &param.name, stops)
             )
         })
         .collect();
