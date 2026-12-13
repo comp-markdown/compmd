@@ -37,14 +37,29 @@ pub(crate) fn reason<'a>(reasons: &[(&str, &'a str)], key: &str) -> Option<&'a s
         .map(|(_, why)| *why)
 }
 
-/// What the set doesn't cover, each line a gap; and a code or section left out on purpose that cases cover after all,
-/// whose entry is stale.
+/// What the set doesn't cover, each line a gap; a case naming a section the spec doesn't have; and a code or section
+/// left out on purpose that cases cover after all, whose entry is stale.
 pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
     let mut gaps: Vec<String> = cases
         .iter()
         .filter(|case| case.sections.is_empty())
         .map(|case| format!("case {} names no section", case.id))
         .collect();
+    let numbers: BTreeSet<String> = sections_of(spec)
+        .into_iter()
+        .map(|section| section.number)
+        .collect();
+    gaps.extend(cases.iter().flat_map(|case| {
+        case.sections
+            .iter()
+            .filter(|named| !numbers.contains(*named))
+            .map(|named| {
+                format!(
+                    "case {} names section {named}, which the spec doesn't have",
+                    case.id
+                )
+            })
+    }));
     let codes: BTreeSet<&str> = cases
         .iter()
         .flat_map(|case| case.codes.iter().map(String::as_str))
@@ -101,4 +116,22 @@ pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
             }),
     );
     gaps
+}
+
+#[test]
+fn a_case_naming_a_section_the_spec_lacks_is_a_gap() {
+    let mut case = crate::case_index::cases().remove(0);
+    case.sections = vec!["2.1".to_owned(), "17".to_owned()];
+    let id = case.id.clone();
+    let gaps = gaps(&crate::spec(), &[case]);
+    let named: Vec<&String> = gaps
+        .iter()
+        .filter(|gap| gap.starts_with(&format!("case {id} ")))
+        .collect();
+    assert_eq!(
+        named,
+        [&format!(
+            "case {id} names section 17, which the spec doesn't have"
+        )]
+    );
 }
