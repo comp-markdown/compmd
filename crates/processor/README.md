@@ -4,7 +4,7 @@ The [CompMD](https://compmd.dev/) processor, in Rust: it parses, validates and e
 
 **Website:** [compmd.dev](https://compmd.dev/), with the spec and a playground to try CompMD in.
 
-**Status: in development.** The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
+The processor implements stages 1 to 4b of the spec (§11) and its CEL profile (§8.2), does no I/O of its own, and passes every case of the [conformance set](https://github.com/comp-markdown/compmd/tree/main/conformance) that needs no host language: it is a "compmd/1 processor with remote data and origins" (§13.1). Running host-language components is a renderer's job; the processor expands their invocations to nodes for it.
 
 **Versions:**
 - **0.20.0:** the spec's draft `1.0-draft.33` ([its changelog](https://github.com/comp-markdown/compmd/blob/main/spec/CHANGELOG.md), drafts 32 and 33), which `SPEC_VERSION` names: their changes are to the host contract (§15's tenet and a permissive pack's `network`, a file's details without a size), which a host and a renderer implement, so the expanded tree is unchanged. Nothing else changed.

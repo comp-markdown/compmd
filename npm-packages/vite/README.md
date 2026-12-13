@@ -13,7 +13,7 @@ A Vite plugin that gives a web app's [CompMD](https://compmd.dev/) documents the
 npm install @compmd/vite @compmd/processor @compmd/sandbox
 ```
 
-It implements the draft of the [CompMD specification](https://compmd.dev/spec/), version 1, and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
+It implements version 1 of the [CompMD specification](https://compmd.dev/spec/), and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
 
 **Versions:**
 - **0.20.0:** on the sandbox's 0.20.0, whose frames speak the protocol's version 8. In `compmd.config.json`, a permissive pack's `network` takes `https://*.example.com` and `https:` beside origins (spec §15), and the schema refuses a wildcard that isn't `https://`, as `readConfig` does.

@@ -4,7 +4,7 @@ A blog in [CompMD](https://compmd.dev/): a folder of CompMD documents made a sta
 an Atom feed and comments. Every post is rendered by CompMD when the blog is built, so it reads as a page before any
 script runs. The design is [docs/blog-tool.md](https://github.com/comp-markdown/compmd/blob/main/docs/blog-tool.md).
 
-**Status: in development.** A post's host-language components, its own or from the blog's packs (`compmd.config.json`,
+A post's host-language components, its own or from the blog's packs (`compmd.config.json`,
 as any app's, read by [`@compmd/vite`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/vite)), show their fallback in
 the page as it was built, and are drawn live once its script loads, through the sandbox; a post without them loads no
 script. Its tests open a live post in Chrome and WebKit.

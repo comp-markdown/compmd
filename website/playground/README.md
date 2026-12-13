@@ -4,7 +4,7 @@ A text area on the left, the rendered page on the right, updated as you type, wi
 
 **Website:** it is the playground at [compmd.dev/playground/](https://compmd.dev/playground/), on the [CompMD website](https://compmd.dev/) with the spec.
 
-**Status: in development,** as the processor is; not published yet.
+It is part of the website, not a package of its own: it isn't published to npm.
 
 ## How it works
 
