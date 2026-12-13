@@ -22,6 +22,9 @@
      so an empty cell reads as empty rather than as the scale's palest colour.
 3. **The traceability page uses that version**, with `scale=log`. `traceability.rs` writes the param, and
    `cargo make traceability` and the coverage test run as today.
+4. **charton's chart set comes to the pack on Plot and d3** (decided in CR-478), after 1.0, in CMD-712: the spike's
+   gallery of 49 charts, drawn with Plot's marks (a few with d3 and code of the pack's own: a 1D density, violins,
+   quasirandom jitter), as more `type` values and params, not a spec block, so the pack stays near its size.
 
 ## The gaps, up front
 

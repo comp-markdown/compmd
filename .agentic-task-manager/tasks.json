@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 712,
+    "next_number": 713,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22708,6 +22708,30 @@
       ],
       "review_requested_at": "2026-12-13T05:20:11Z",
       "review_state": "waiting"
+    },
+    {
+      "id": "01a26de6-cf8b-75f2-bf6f-82453dea0c5d",
+      "name": "chart: charton's chart set drawn with Plot and d3, as more types and params",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Decided by the maintainer in CR-478 (option 1): the `chart` pack gains the charts of the charton spike's gallery (`spikes/charton-chart/gallery/`, 49 charts), drawn with Observable Plot and d3 as today, as more `type` values and params rather than a spec block. The pack stays near its size.\n\n## Design first\nWhich types and params, settled with the maintainer and written into [the chart design](docs/chart-library.md): for example `violin`, `density`, `beeswarm`, `strip`, `errorbar`, `candlestick`, `rose`, `streamgraph`, `lollipop`, `dumbbell`, `slope`, `bump`, `contour`, and `facet` for small multiples. Each maps to Plot's marks (CR-478 has the table). Three need code of the pack's own: a 1D kernel density, violins on it, and quasirandom jitter.\n\n## Then\nThe types, in the demo as a gallery, unit tests and page tests in Chrome and WebKit, print, the README, and a new minor version of the pack with its release task (`RELEASING.md`, *The release task*).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/chart/",
+        "docs/chart-library.md"
+      ],
+      "created_at": "2026-12-13T05:36:12Z",
+      "updated_at": "2026-12-13T05:36:12Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 712
     }
   ]
 }
