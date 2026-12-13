@@ -1,7 +1,7 @@
 ---
 title: "CompMD for music: chords, tabs and sheet music in Markdown"
 date: 2026-12-11
-summary: Songs with chords, chord shapes for guitar and ukulele, guitar tabs and sheet music that plays, each written as text in a Markdown file. And a songbook of your own, built from them.
+summary: Songs with chords, chord shapes for guitar and ukulele, guitar tabs and sheet music that plays, each written as text in a Markdown file.
 tags: [packs, music]
 socialImage: { url: "compmd-for-music/social.png", alt: "CompMD for music: the score of Üsküdar'a Gider İken, a Turkish folk song, with its chords over the staff." }
 ---
@@ -224,88 +224,6 @@ BA^GA|.c2 z2 dcBc|.e2 z2 fe^de|ba^ga ba^ga|c'4 .a2.c'2|
 {ga}.b2.a2.g2.a2|{ga}.b2.a2.g2.a2|{ga}.b2.a2.g2.^f2|e4|]
 ```
 ````
-
-## Exercise: build your own songbook on CompMD
-
-As a fun and useful exercise, follow along and create a songbook with CompMD in this section. A nice bonus is, when you
-are done, you can even publish the songbook as an online blog. We won't go into the details of how to publish a
-website here, and instead we will focus on the first part: creating the songbook itself. (If you are interested in
-publishing on GitHub Pages for instance,
-[this](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site) should be
-helpful.)
-
-Let's set up a folder for our songbook using [`cblo`](https://www.npmjs.com/package/@compmd/blog), CompMD's
-lightweight blogging tool (fun fact: even this blog you are reading right now is created using `cblo`), and install
-the music packs in it:
-
-```sh
-npm create @compmd/blog songbook
-cd songbook
-npm install @comp-markdown/chord @comp-markdown/chord-sheet @comp-markdown/guitar-tab @comp-markdown/music-abc
-```
-
-Now that we have the initial setup for our songbook, let's create the first song page in our songbook:
-
-```sh
-npx cblo new "Silent Night"
-```
-
-It writes `posts/silent-night.comp.md`. Now open the file in your favorite text editor and paste the following over
-what it holds, to get started:
-
-````text
----
-title: Silent Night
-date: 2026-12-11
-summary: The carol, in B♭, with the chords for a capo.
-tags: [carols]
-md:
-  import:
-    - from: "@comp-markdown/chord@0"
-      names: [chord]
-    - from: "@comp-markdown/chord-sheet@0"
-      names: [chord-sheet]
----
-
-::: row {gap=m}
-:: chord[B flat: x13331] {name=Bb}
-:: chord[E flat: xx5343] {name=Eb}
-:: chord[F7: 131211] {name=F7}
-::: /row
-
-```chordpro {alt="Silent Night, in B flat, with its chords"}
-{title: Silent Night}
-{key: Bb}
-{time: 6/8}
-{tempo: 50}
-
-| [Bb]Silent night, | holy night, |
-| [F7]All is calm, | [Bb]all is bright |
-| [Eb]Round yon virgin | [Bb]mother and child, |
-| [Eb]Holy infant so | [Bb]tender and mild, |
-| [F7]Sleep in heavenly | [Bb]peace, |
-| [Bb]Sleep in [F7]heavenly | [Bb]peace. |
-```
-````
-
-Great! As you save that file, you just created the first song page in your songbook. Now let's check how this looks:
-
-```sh
-npm run build
-```
-
-It writes the songbook as a static website, in `dist/`, ready to publish. Or if you want to see the changes live as
-you are working on a new song, use
-
-```sh
-npm run dev
-```
-
-and open `http://localhost:4321/`: the page follows each save. The songbook lists the songs, and each tag has its page,
-so the carols are on one page and the folk songs on another.
-
-Hope you liked the exercise. Now repeat the song creation steps and add more songs. (A song's Guitar Pro files go in
-its own folder, `posts/silent-night/`, next to it.)
 
 ## Conclusion
 
