@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "xs.slice(int(start), int(end))",
   "variables": {
     "xs": "array",

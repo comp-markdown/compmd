@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "text.trim().lowerAscii().captures(r'^(\\d+)\\s*h\\s*(\\d+)\\s*m$').optMap(g, double(g[0]) * 60.0 + double(g[1])).or(text.trim().captures(r'^(\\d+):(\\d{2})$').optMap(g, double(g[0]) * 60.0 + double(g[1]))).or(text.trim().lowerAscii().captures(r'^(\\d+)\\s*min$').optMap(g, double(g[0])))",
   "variables": { "text": "string" },
   "evaluations": [

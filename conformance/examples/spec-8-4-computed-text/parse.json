@@ -1,0 +1,82 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "The annual plan is "
+        },
+        {
+          "type": "componentInline",
+          "name": "value",
+          "fallback": [
+            {
+              "type": "text",
+              "value": "$120/year"
+            }
+          ],
+          "params": [
+            {
+              "key": "of",
+              "breakpoint": null,
+              "kind": "expr",
+              "value": "md.currency(md.doc.price * 10, \"USD\") + \"/year\""
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": ",\nsaving "
+        },
+        {
+          "type": "componentInline",
+          "name": "value",
+          "fallback": [
+            {
+              "type": "text",
+              "value": "$24"
+            }
+          ],
+          "params": [
+            {
+              "key": "of",
+              "breakpoint": null,
+              "kind": "expr",
+              "value": "md.currency(md.doc.price * 2, \"USD\")"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "value": "."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "depth": 1,
+      "children": [
+        {
+          "type": "componentInline",
+          "name": "value",
+          "fallback": [
+            {
+              "type": "text",
+              "value": "Release notes"
+            }
+          ],
+          "params": [
+            {
+              "key": "of",
+              "breakpoint": null,
+              "kind": "expr",
+              "value": "md.doc.strings[md.lang].title"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

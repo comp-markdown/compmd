@@ -1,0 +1,56 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  data:\n    - from: https://api.example.com/sales?from={{md.input.from}}&region={{md.input.region}}\n      as: sales\n    - from: ./sales-{{md.input.year}}.csv\n      as: year",
+      "parsed": {
+        "md": {
+          "data": [
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "https://api.example.com/sales?from="
+                },
+                {
+                  "type": "interpolation",
+                  "path": "md.input.from",
+                  "block": false
+                },
+                {
+                  "type": "text",
+                  "value": "&region="
+                },
+                {
+                  "type": "interpolation",
+                  "path": "md.input.region",
+                  "block": false
+                }
+              ],
+              "as": "sales"
+            },
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "./sales-"
+                },
+                {
+                  "type": "interpolation",
+                  "path": "md.input.year",
+                  "block": false
+                },
+                {
+                  "type": "text",
+                  "value": ".csv"
+                }
+              ],
+              "as": "year"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

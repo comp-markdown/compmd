@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2", "8.6"],
   "expression": "row.autor",
   "variables": { "row": "Book" },
   "types": [

@@ -1,0 +1,24 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  data:\n    - from: \"host:current-book\"\n      as: book",
+      "parsed": {
+        "md": {
+          "data": [
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "host:current-book"
+                }
+              ],
+              "as": "book"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

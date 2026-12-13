@@ -1,0 +1,22 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  import:\n    - from: \"@acme/charts@1.4.2\"\n      integrity: sha512-9c1fQe…\n      names: [chart]",
+      "parsed": {
+        "md": {
+          "import": [
+            {
+              "from": "@acme/charts@1.4.2",
+              "integrity": "sha512-9c1fQe…",
+              "names": [
+                "chart"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

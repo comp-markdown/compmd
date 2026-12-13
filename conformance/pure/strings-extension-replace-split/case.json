@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[s.replace(\"a\", \"o\"), s.replace(\"a\", \"o\", int(n)), s.split(\",\"), s.split(\",\", int(n)), s.split(\"\"), t.trim(), [\"a\", \"b\"].join(), [\"a\", \"b\"].join(\"-\"), \"ÇA va\".lowerAscii()]",
   "variables": {
     "s": "string",

@@ -1,0 +1,56 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "board",
+      "params": [
+        {
+          "key": "rows",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.tasks"
+        },
+        {
+          "key": "by",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "status"
+        },
+        {
+          "key": "as",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "t"
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "interpolation",
+                  "path": "t.title",
+                  "block": false
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": ", due "
+            },
+            {
+              "type": "interpolation",
+              "path": "t.due",
+              "block": false
+            }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[math.greatest(xs.map(x, x / d)), math.least(xs.map(x, x / d)), math.greatest(1, 2.5, -1), math.least(7)]",
   "variables": {
     "xs": "array",

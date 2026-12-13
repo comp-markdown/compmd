@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[words.sort(), words.sortBy(w, w.size()), words.distinct()]",
   "variables": {
     "words": "array"

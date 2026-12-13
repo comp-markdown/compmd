@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "math.abs(int(x) - 9223372036854775807 - 1)",
   "variables": {
     "x": "number"

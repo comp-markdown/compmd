@@ -1,0 +1,50 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  import:\n    - from: \"@acme/diagrams@1\"\n      names: [mermaid]\nsteps: [Draft, Review, Published]",
+      "parsed": {
+        "md": {
+          "import": [
+            {
+              "from": "@acme/diagrams@1",
+              "names": [
+                "mermaid"
+              ]
+            }
+          ]
+        },
+        "steps": [
+          "Draft",
+          "Review",
+          "Published"
+        ]
+      }
+    },
+    {
+      "type": "code",
+      "lang": "mermaid",
+      "meta": "{theme=dark alt=\"Draft, then review, then published\"}",
+      "value": "graph LR; Draft --> Review --> Published"
+    },
+    {
+      "type": "componentLeaf",
+      "name": "mermaid",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Our process: draft, review, published"
+        }
+      ],
+      "params": [
+        {
+          "key": "code",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "\"graph LR; \" + md.doc.steps.join(\" --> \")"
+        }
+      ]
+    }
+  ]
+}

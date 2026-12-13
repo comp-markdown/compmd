@@ -1,0 +1,32 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  version: 1\n  import:\n    - from: \"@myorg/ui@1\"\n      names: [card, callout]\n    - from: ./chart.jsx\n      names: [chart]\n  lang: en\ntitle: Release notes\nversion: \"1.4\"",
+      "parsed": {
+        "md": {
+          "version": 1,
+          "import": [
+            {
+              "from": "@myorg/ui@1",
+              "names": [
+                "card",
+                "callout"
+              ]
+            },
+            {
+              "from": "./chart.jsx",
+              "names": [
+                "chart"
+              ]
+            }
+          ],
+          "lang": "en"
+        },
+        "title": "Release notes",
+        "version": "1.4"
+      }
+    }
+  ]
+}

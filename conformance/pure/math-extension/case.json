@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[math.round(x), math.ceil(x), math.floor(x), math.trunc(x), math.abs(x), math.sign(x), math.isNaN(x / x), math.isInf(1.0 / x), math.isFinite(x)]",
   "variables": {
     "x": "number"

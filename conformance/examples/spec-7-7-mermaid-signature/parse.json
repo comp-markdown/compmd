@@ -1,0 +1,43 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentSignature",
+      "name": "mermaid",
+      "signature": {
+        "params": [
+          {
+            "name": "code",
+            "type": "string",
+            "optional": false,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "theme",
+            "type": {
+              "enum": [
+                "default",
+                "dark",
+                "neutral"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "default"
+            },
+            "doc": null
+          }
+        ],
+        "slots": null,
+        "headings": "relative",
+        "renders": [
+          "mermaid",
+          "mmd"
+        ]
+      },
+      "params": []
+    }
+  ]
+}

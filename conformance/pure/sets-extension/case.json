@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[sets.contains(a, b), sets.equivalent(a, b), sets.intersects(a, b)]",
   "variables": {
     "a": "array",

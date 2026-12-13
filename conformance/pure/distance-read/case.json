@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "text.trim().lowerAscii().captures(r'^([0-9.]+)\\s*(mi|km)$').optFlatMap(g, md.parseNumber(g[0]).optMap(n, g[1] == 'km' ? n / 1.609344 : n))",
   "variables": { "text": "string" },
   "evaluations": [

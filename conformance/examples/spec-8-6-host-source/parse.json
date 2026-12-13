@@ -1,0 +1,34 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  data:\n    - from: host:tasks?status=open&project={{md.input.project}}\n      as: tasks\n      schema: {title: string, due: date, project: string}",
+      "parsed": {
+        "md": {
+          "data": [
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "host:tasks?status=open&project="
+                },
+                {
+                  "type": "interpolation",
+                  "path": "md.input.project",
+                  "block": false
+                }
+              ],
+              "as": "tasks",
+              "schema": {
+                "title": "string",
+                "due": "date",
+                "project": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

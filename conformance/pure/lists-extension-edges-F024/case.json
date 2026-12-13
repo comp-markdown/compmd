@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[[1, [2, [3]]].flatten(int(d)), [x / x, 1.0].sort()]",
   "variables": {
     "d": "number",

@@ -22685,14 +22685,14 @@
       "description": "Step 3 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n`cargo make spec-revision --release` today rewrites only the documents' header lines. It also changes, so a release is one command:\n- the \"(draft)\" titles of `spec/compmd-spec-v1.md` and `spec/compmd-registry-v1.md`;\n- \"This is a working draft\";\n- `spec/CHANGELOG.md`'s `## Version 1 (draft)` heading and its intro.\n\n## Tests\nThe tool's tests on a copy of the documents: each line changed, and nothing else. The cut itself runs in step 10, not here.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "tools/spec-revision/",
         "docs/releases.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:51:34Z",
+      "updated_at": "2026-12-13T00:51:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22713,15 +22713,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T10:51:34Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T10:51:34Z",
           "kind": "review",
           "text": "CR-460: The release cut takes the draft wording away",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:51:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-460 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:51:43Z",
+          "kind": "outcome",
+          "text": "Approved in CR-460.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T10:51:34Z",
+          "to": "2026-12-13T00:51:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:51:43Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ee5a103f1f",
@@ -22822,7 +22842,7 @@
       "description": "Step 6 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 9 and 13.\n\n## Change\n- `docs/compatibility.md`, a design: what 1.x keeps for documents (a 1.0 document processes the same in every 1.x), packs (a pack written for 1.0 keeps working; its `compmd.spec`) and hosts (a host on 1.0 loads any 1.x frame, or knows it can't); the stable surface; support: the latest release is the supported one, best effort, no backports and no support period; what a major version removes is deprecated in a minor first; the spec's released versions stay published. Listed in `docs/README.md`.\n- `docs/sandbox-protocol.md`: after 1.0, a new protocol version is a new major version of the packages, unless frames accept the version before it too.\n- `SECURITY.md` at the root: the supported version (the latest release only) and how to report a vulnerability privately (GitHub's private vulnerability reporting).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/compatibility.md",
@@ -22831,7 +22851,7 @@
         "SECURITY.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:52:34Z",
+      "updated_at": "2026-12-13T00:50:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22844,7 +22864,7 @@
       "number": 699,
       "started_at": "2026-12-12T10:51:35Z",
       "started_by": "claude:310896f7",
-      "commit": "3a90341573ee2d66efd5b433e1e04b5a0ea1df9c",
+      "commit": "8f1fb5457e284ba2c5fb502845f8ee5f59fa63a0",
       "code_reviews": [
         {
           "id": "01a269e2-1701-744d-aac8-f3e0558a439e",
@@ -22852,15 +22872,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T10:52:34Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T10:52:34Z",
           "kind": "review",
           "text": "CR-461: What 1.0 promises, the protocol's rule and SECURITY.md",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:50:22Z",
+          "kind": "note",
+          "text": "Approved: in CR-461 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:50:29Z",
+          "kind": "outcome",
+          "text": "Approved in CR-461, round 2: the Why section removed.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T10:52:34Z",
+          "to": "2026-12-13T00:50:22Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:50:29Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45f14ed5217f",

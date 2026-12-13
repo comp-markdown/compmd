@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "lists.range(int(n))",
   "variables": {
     "n": "number"

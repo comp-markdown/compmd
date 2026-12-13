@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[xs.sort(), xs.distinct(), xs.reverse(), xs.first(), xs.last(), xs.sortBy(x, -x), [[1, [2]], [3]].flatten(), [[1, [2]], [3]].flatten(2), lists.range(size(xs))]",
   "variables": {
     "xs": "array"

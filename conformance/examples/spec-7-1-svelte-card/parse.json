@@ -1,0 +1,14 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentDefinition",
+      "name": "card",
+      "language": "svelte",
+      "signature": null,
+      "params": [],
+      "source": "<script>\n  let { title, icon = \"info\", children, footer } = $props();\n</script>\n<section class=\"card\"><h3>{title}</h3>{@render children?.()}<footer>{@render footer?.()}</footer></section>",
+      "runtime": "svelte@5"
+    }
+  ]
+}

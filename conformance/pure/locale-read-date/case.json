@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "md.parseDate(text, lang)",
   "variables": { "text": "string", "lang": "string" },
   "evaluations": [

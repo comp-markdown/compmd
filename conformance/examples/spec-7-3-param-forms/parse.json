@@ -1,0 +1,64 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentSignature",
+      "name": "chart",
+      "signature": {
+        "params": [
+          {
+            "name": "tone",
+            "type": {
+              "enum": [
+                "info",
+                "warn"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "info"
+            },
+            "doc": null
+          },
+          {
+            "name": "icon",
+            "type": "string",
+            "optional": true,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "level",
+            "type": {
+              "enum": [
+                "L",
+                "M",
+                "H",
+                "Q"
+              ]
+            },
+            "optional": true,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "meta",
+            "type": "object",
+            "optional": false,
+            "default": {
+              "kind": "yaml",
+              "value": {
+                "a": 1
+              }
+            },
+            "doc": "Extra data passed to the chart"
+          }
+        ],
+        "slots": null,
+        "headings": "relative"
+      },
+      "params": []
+    }
+  ]
+}

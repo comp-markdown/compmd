@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2", "7.9"],
   "expression": "math.round(math.total) + lists.range(2).size()",
   "variables": {
     "math": "object",

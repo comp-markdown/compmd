@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[s.charAt(int(i)), s.indexOf(\"a\"), s.indexOf(\"a\", int(i)), s.lastIndexOf(\"a\"), s.lastIndexOf(\"a\", int(i)), s.substring(int(i)), s.indexOf(\"\")]",
   "variables": {
     "s": "string",

@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "int(value) >= 60 ? '%dh %dm'.format([int(value) / 60, int(value) % 60]) : '%d min'.format([int(value)])",
   "variables": { "value": "number" },
   "evaluations": [

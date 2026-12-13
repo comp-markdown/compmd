@@ -1,0 +1,66 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "each",
+      "params": [
+        {
+          "key": "in",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.team"
+        },
+        {
+          "key": "as",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "p"
+        }
+      ],
+      "children": [
+        {
+          "type": "componentContainer",
+          "name": "card",
+          "params": [
+            {
+              "key": "title",
+              "breakpoint": null,
+              "kind": "string",
+              "value": [
+                {
+                  "type": "interpolation",
+                  "path": "p.name",
+                  "block": false
+                }
+              ]
+            }
+          ],
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "interpolation",
+                  "path": "p.role",
+                  "block": false
+                },
+                {
+                  "type": "text",
+                  "value": ", since "
+                },
+                {
+                  "type": "interpolation",
+                  "path": "p.since",
+                  "block": false
+                }
+              ]
+            }
+          ],
+          "slots": []
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentSignature",
+      "name": "card",
+      "signature": {
+        "params": [
+          {
+            "name": "title",
+            "type": "string",
+            "optional": false,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "icon",
+            "type": {
+              "enum": [
+                "info",
+                "rocket",
+                "warning"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "info"
+            },
+            "doc": null
+          }
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "headings": "relative"
+      },
+      "params": []
+    }
+  ]
+}

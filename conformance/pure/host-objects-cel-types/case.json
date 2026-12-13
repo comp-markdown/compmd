@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2", "8.6"],
   "expression": "string(task.end.value() - task.start) + ' ' + string(task.start.getHours('UTC')) + ' ' + string(task.spent.orValue(duration('0s')) > duration('1h')) + ' ' + string(task.count + 1) + ' ' + string(task.copies + 1u)",
   "variables": { "task": "Task" },
   "types": [

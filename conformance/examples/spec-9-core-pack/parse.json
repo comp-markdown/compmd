@@ -1,0 +1,274 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  version: 1\n  export:\n    pack: \"@compmd/core\"\n    version: \"1.0.0\"\n    names: \"*\"",
+      "parsed": {
+        "md": {
+          "version": 1,
+          "export": {
+            "pack": "@compmd/core",
+            "version": "1.0.0",
+            "names": "*"
+          }
+        }
+      }
+    },
+    {
+      "type": "componentSignature",
+      "name": "box",
+      "signature": {
+        "params": [
+          {
+            "name": "display",
+            "type": {
+              "enum": [
+                "block",
+                "flex",
+                "grid",
+                "contents"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "block"
+            },
+            "doc": null
+          },
+          {
+            "name": "flex-direction",
+            "type": {
+              "enum": [
+                "row",
+                "column"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "row"
+            },
+            "doc": null
+          },
+          {
+            "name": "gap",
+            "type": "space",
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "none"
+            },
+            "doc": null
+          },
+          {
+            "name": "align-items",
+            "type": {
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "stretch"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "stretch"
+            },
+            "doc": null
+          },
+          {
+            "name": "justify-content",
+            "type": {
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "between",
+                "around",
+                "space-between",
+                "space-around"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "start"
+            },
+            "doc": null
+          },
+          {
+            "name": "flex-wrap",
+            "type": {
+              "enum": [
+                "wrap",
+                "nowrap"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "nowrap"
+            },
+            "doc": null
+          },
+          {
+            "name": "grid-template-columns",
+            "type": "tracks",
+            "optional": true,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "grid-template-rows",
+            "type": "tracks",
+            "optional": true,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "grid-auto-rows",
+            "type": "tracks",
+            "optional": true,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "grid-template-areas",
+            "type": "areas",
+            "optional": true,
+            "default": null,
+            "doc": null
+          }
+        ],
+        "slots": [
+          "default"
+        ],
+        "headings": "relative"
+      },
+      "params": []
+    },
+    {
+      "type": "componentDefinition",
+      "name": "row",
+      "language": "compmd",
+      "signature": {
+        "params": [
+          {
+            "name": "gap",
+            "type": "space",
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "none"
+            },
+            "doc": null
+          },
+          {
+            "name": "align-items",
+            "type": {
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "stretch"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "stretch"
+            },
+            "doc": null
+          },
+          {
+            "name": "justify-content",
+            "type": {
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "between",
+                "around",
+                "space-between",
+                "space-around"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "start"
+            },
+            "doc": null
+          },
+          {
+            "name": "flex-wrap",
+            "type": {
+              "enum": [
+                "wrap",
+                "nowrap"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "wrap"
+            },
+            "doc": null
+          }
+        ],
+        "slots": [
+          "default"
+        ],
+        "headings": "relative"
+      },
+      "params": [
+        {
+          "key": "display",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "flex"
+        },
+        {
+          "key": "flex-direction",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "row"
+        },
+        {
+          "key": "gap",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "gap"
+        },
+        {
+          "key": "align-items",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "align_items"
+        },
+        {
+          "key": "justify-content",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "justify_content"
+        },
+        {
+          "key": "flex-wrap",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "flex_wrap"
+        }
+      ],
+      "children": [
+        {
+          "type": "interpolation",
+          "path": "md.slot",
+          "block": true
+        }
+      ]
+    }
+  ]
+}

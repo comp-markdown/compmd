@@ -1,0 +1,96 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  version: 1\n  import:\n    - from: \"@myorg/charts@1\"\n      names: [chart]\n  inputs:\n    from: date = (md.today())\n    region: all | eu | us = all\n  data:\n    - from: ./sales.csv\n      as: sales\n      schema: {date: date, region: string, amount: number}",
+      "parsed": {
+        "md": {
+          "version": 1,
+          "import": [
+            {
+              "from": "@myorg/charts@1",
+              "names": [
+                "chart"
+              ]
+            }
+          ],
+          "inputs": {
+            "from": "date = (md.today())",
+            "region": "all | eu | us = all"
+          },
+          "data": [
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "./sales.csv"
+                }
+              ],
+              "as": "sales",
+              "schema": {
+                "date": "date",
+                "region": "string",
+                "amount": "number"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "componentLeaf",
+      "name": "date-input",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "From: today"
+        }
+      ],
+      "params": [
+        {
+          "key": "bind",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "from"
+        }
+      ]
+    },
+    {
+      "type": "componentLeaf",
+      "name": "select-input",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Region: all"
+        }
+      ],
+      "params": [
+        {
+          "key": "bind",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "region"
+        }
+      ]
+    },
+    {
+      "type": "componentLeaf",
+      "name": "chart",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Sales by day"
+        }
+      ],
+      "params": [
+        {
+          "key": "rows",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.sales.filter(s, s.date >= md.input.from && (md.input.region == \"all\" || s.region == md.input.region))"
+        }
+      ]
+    }
+  ]
+}

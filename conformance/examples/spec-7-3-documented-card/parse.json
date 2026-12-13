@@ -1,0 +1,28 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentSignature",
+      "name": "card",
+      "signature": {
+        "params": [],
+        "slots": [
+          {
+            "name": "default",
+            "doc": "The card's text, its title a heading at the level your document needs."
+          },
+          {
+            "name": "footer",
+            "doc": "A line under the text, such as a link to read on."
+          }
+        ],
+        "headings": "relative",
+        "doc": "A box with an image on top, then what you write in it, then a footer.",
+        "examples": [
+          "::: card\n### The harbour at dusk\n\nA walk along the old quay, an hour before the boats come in.\n\n:: #footer\n[Read the walk](harbour.comp.md)\n::: /card\n"
+        ]
+      },
+      "params": []
+    }
+  ]
+}

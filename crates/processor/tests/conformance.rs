@@ -405,6 +405,43 @@ fn every_parse_tree_matches() {
     );
 }
 
+/// Writes a new parse-only case's expected files from what this parser gives: `parse.json` without positions, and
+/// `diagnostics.json` when it reports any. Only for a spec example's case, `examples/spec-*`, that has no `parse.json`
+/// yet, as the spec's examples are added; read what it wrote before committing it. Run on its own:
+/// `cargo nextest run -p compmd --test conformance --run-ignored only`.
+#[test]
+#[ignore = "writes files: run on its own when adding the spec's examples"]
+fn write_new_example_cases() {
+    let mut dirs = Vec::new();
+    cases(&conformance().join("examples"), &mut dirs);
+    let is_new = |dir: &&std::path::PathBuf| {
+        let spec_example = dir
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with("spec-"));
+        spec_example && !dir.join("parse.json").exists()
+    };
+    for dir in dirs.iter().filter(is_new) {
+        let case = read_json(&dir.join("case.json")).expect("case.json");
+        assert_eq!(
+            case["requires"],
+            json!(["parser"]),
+            "{}: a parse-only case",
+            dir.display()
+        );
+        let parsed = parse_case(dir, &case);
+        let write = |name: &str, value: &Value| {
+            let text = serde_json::to_string_pretty(value).expect("JSON");
+            fs::write(dir.join(name), format!("{text}\n")).expect("written");
+        };
+        write("parse.json", &without_positions(&parsed.tree));
+        let diagnostics: Vec<Value> = parsed.diagnostics.iter().map(conformance_form).collect();
+        if !diagnostics.is_empty() {
+            write("diagnostics.json", &json!(sorted(diagnostics)));
+        }
+        println!("{}: written", dir.display());
+    }
+}
+
 #[test]
 fn parse_only_cases_pass() {
     let mut dirs = Vec::new();

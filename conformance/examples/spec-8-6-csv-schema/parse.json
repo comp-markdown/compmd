@@ -1,0 +1,38 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  data:\n    - from: ./sales.csv\n      as: sales\n      schema:\n        product: {from: \"Product\", type: string}\n        unit_price: {from: \"Unit price\", type: number}\n        units_sold: {from: \"units-sold\", type: number}",
+      "parsed": {
+        "md": {
+          "data": [
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "./sales.csv"
+                }
+              ],
+              "as": "sales",
+              "schema": {
+                "product": {
+                  "from": "Product",
+                  "type": "string"
+                },
+                "unit_price": {
+                  "from": "Unit price",
+                  "type": "number"
+                },
+                "units_sold": {
+                  "from": "units-sold",
+                  "type": "number"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

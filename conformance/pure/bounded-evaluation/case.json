@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "size(digits.map(a, digits.map(b, digits.map(c, digits.map(d, digits.map(e, a))))))",
   "variables": { "digits": "array" },
   "evaluations": [

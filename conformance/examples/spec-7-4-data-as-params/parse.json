@@ -1,0 +1,47 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentLeaf",
+      "name": "chart",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Sales by region"
+        }
+      ],
+      "params": [
+        {
+          "key": "rows",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.sales"
+        },
+        {
+          "key": "selected",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "region"
+        }
+      ]
+    },
+    {
+      "type": "componentLeaf",
+      "name": "table",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Sales"
+        }
+      ],
+      "params": [
+        {
+          "key": "rows",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.sales.filter(s, md.input.region == \"\" || s.region == md.input.region)"
+        }
+      ]
+    }
+  ]
+}

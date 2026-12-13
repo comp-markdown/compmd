@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[md.number(value, 1, lang), md.date('2026-10-21', 'long', lang), md.list(['tides', 'ferries'], 'and', lang), md.plural(value, 'mile', 'miles', lang)]",
   "variables": { "value": "number", "lang": "string" },
   "evaluations": [

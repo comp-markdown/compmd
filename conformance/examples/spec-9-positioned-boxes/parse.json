@@ -1,0 +1,95 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "height",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "12rem"
+        },
+        {
+          "key": "padding",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "m"
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "This week's notes, pinned where they matter."
+            }
+          ]
+        },
+        {
+          "type": "componentContainer",
+          "name": "box",
+          "params": [
+            {
+              "key": "inset-inline-start",
+              "breakpoint": null,
+              "kind": "bare",
+              "value": "60%"
+            },
+            {
+              "key": "inset-block-start",
+              "breakpoint": null,
+              "kind": "bare",
+              "value": "3rem"
+            },
+            {
+              "key": "width",
+              "breakpoint": null,
+              "kind": "bare",
+              "value": "30%"
+            }
+          ],
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Skipped Tuesday: travel."
+                }
+              ]
+            }
+          ],
+          "slots": []
+        },
+        {
+          "type": "componentLeaf",
+          "name": "badge",
+          "fallback": [
+            {
+              "type": "text",
+              "value": "3 new"
+            }
+          ],
+          "params": [
+            {
+              "key": "inset-inline-end",
+              "breakpoint": null,
+              "kind": "bare",
+              "value": "8px"
+            },
+            {
+              "key": "inset-block-start",
+              "breakpoint": null,
+              "kind": "bare",
+              "value": "8px"
+            }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

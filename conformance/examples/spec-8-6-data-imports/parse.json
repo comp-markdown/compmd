@@ -1,0 +1,134 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  version: 1\n  data:\n    - from: ./team.yaml\n      as: team\n    - from: ./plans.csv\n      as: plans\n      schema: {name: string, price: number, seats: number}\n    - from: \"@myorg/ui/icons.json\"\n      as: icons\n    - from: ./site.comp.md\n      as: site\n    - from: https://api.example.com/status.json\n      as: status\n      cache: 1h\n      fallback: ./status.json",
+      "parsed": {
+        "md": {
+          "version": 1,
+          "data": [
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "./team.yaml"
+                }
+              ],
+              "as": "team"
+            },
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "./plans.csv"
+                }
+              ],
+              "as": "plans",
+              "schema": {
+                "name": "string",
+                "price": "number",
+                "seats": "number"
+              }
+            },
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "@myorg/ui/icons.json"
+                }
+              ],
+              "as": "icons"
+            },
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "./site.comp.md"
+                }
+              ],
+              "as": "site"
+            },
+            {
+              "from": [
+                {
+                  "type": "text",
+                  "value": "https://api.example.com/status.json"
+                }
+              ],
+              "as": "status",
+              "cache": "1h",
+              "fallback": "./status.json"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "componentContainer",
+      "name": "each",
+      "params": [
+        {
+          "key": "in",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.team.filter(p, p.active)"
+        },
+        {
+          "key": "as",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "p"
+        },
+        {
+          "key": "join",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "list"
+        }
+      ],
+      "children": [
+        {
+          "type": "list",
+          "ordered": false,
+          "start": null,
+          "spread": false,
+          "children": [
+            {
+              "type": "listItem",
+              "spread": false,
+              "checked": null,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "strong",
+                      "children": [
+                        {
+                          "type": "interpolation",
+                          "path": "p.name",
+                          "block": false
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "value": ", "
+                    },
+                    {
+                      "type": "interpolation",
+                      "path": "p.role",
+                      "block": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

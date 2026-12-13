@@ -1,0 +1,123 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentDefinition",
+      "name": "card",
+      "language": "compmd",
+      "signature": {
+        "params": [
+          {
+            "name": "title",
+            "type": "string",
+            "optional": false,
+            "default": null,
+            "doc": null
+          },
+          {
+            "name": "icon",
+            "type": "string",
+            "optional": false,
+            "default": {
+              "kind": "string",
+              "value": [
+                {
+                  "type": "text",
+                  "value": "info"
+                }
+              ]
+            },
+            "doc": null
+          },
+          {
+            "name": "tone",
+            "type": {
+              "enum": [
+                "info",
+                "warn"
+              ]
+            },
+            "optional": false,
+            "default": {
+              "kind": "bare",
+              "value": "info"
+            },
+            "doc": null
+          }
+        ],
+        "slots": [
+          "default",
+          "footer"
+        ],
+        "headings": "relative"
+      },
+      "params": [
+        {
+          "key": "display",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "flex"
+        },
+        {
+          "key": "flex-direction",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "column"
+        },
+        {
+          "key": "gap",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "s"
+        },
+        {
+          "key": "padding",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "m"
+        },
+        {
+          "key": "border",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "subtle"
+        },
+        {
+          "key": "border-radius",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "m"
+        },
+        {
+          "key": "class",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "tone"
+        }
+      ],
+      "children": [
+        {
+          "type": "heading",
+          "depth": 1,
+          "children": [
+            {
+              "type": "interpolation",
+              "path": "title",
+              "block": false
+            }
+          ]
+        },
+        {
+          "type": "interpolation",
+          "path": "md.slot",
+          "block": true
+        },
+        {
+          "type": "interpolation",
+          "path": "md.slot.footer",
+          "block": true
+        }
+      ]
+    }
+  ]
+}

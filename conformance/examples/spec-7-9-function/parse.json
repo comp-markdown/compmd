@@ -1,0 +1,23 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "functionDefinition",
+      "name": "wifiEscape",
+      "signature": {
+        "params": [
+          {
+            "name": "text",
+            "type": "string",
+            "optional": false,
+            "default": null,
+            "doc": null
+          }
+        ],
+        "returns": "string",
+        "doc": "Escapes the characters a Wi-Fi QR code's fields escape."
+      },
+      "body": "text.replace(\"\\\\\", \"\\\\\\\\\").replace(\";\", \"\\\\;\").replace(\",\", \"\\\\,\").replace(\":\", \"\\\\:\").replace(\"\\\"\", \"\\\\\\\"\")"
+    }
+  ]
+}

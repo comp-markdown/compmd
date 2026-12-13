@@ -1,0 +1,38 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentLeaf",
+      "name": "badge",
+      "fallback": [
+        {
+          "type": "interpolation",
+          "path": "status",
+          "block": false
+        }
+      ],
+      "params": [
+        {
+          "key": "tone",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "status == \"done\" ? \"success\" : \"neutral\""
+        }
+      ]
+    },
+    {
+      "type": "componentContainer",
+      "name": "box",
+      "params": [
+        {
+          "key": "class",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "\"callout-\" + kind"
+        }
+      ],
+      "children": [],
+      "slots": []
+    }
+  ]
+}

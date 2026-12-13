@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[regex.replace(s, \"(a)\", r), regex.extract(s, \"a(x*)\"), regex.extractAll(s, \"(x*)a\")]",
   "variables": {
     "s": "string",

@@ -1,0 +1,11 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "code",
+      "lang": "compmd",
+      "meta": "{render=both}",
+      "value": "---\nrating: 4\n---\nRated :value[4 of 5]{of=(string(md.doc.rating) + \" of 5\")}."
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2", "7.9"],
   "expression": "size(md.sort(xs))",
   "variables": {
     "xs": "array"

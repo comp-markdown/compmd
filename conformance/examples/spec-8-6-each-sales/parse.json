@@ -1,0 +1,75 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentContainer",
+      "name": "each",
+      "params": [
+        {
+          "key": "in",
+          "breakpoint": null,
+          "kind": "expr",
+          "value": "md.data.sales"
+        },
+        {
+          "key": "as",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "s"
+        },
+        {
+          "key": "join",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "list"
+        }
+      ],
+      "children": [
+        {
+          "type": "list",
+          "ordered": false,
+          "start": null,
+          "spread": false,
+          "children": [
+            {
+              "type": "listItem",
+              "spread": false,
+              "checked": null,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "interpolation",
+                      "path": "s.product",
+                      "block": false
+                    },
+                    {
+                      "type": "text",
+                      "value": ": "
+                    },
+                    {
+                      "type": "interpolation",
+                      "path": "s.units_sold",
+                      "block": false
+                    },
+                    {
+                      "type": "text",
+                      "value": " sold at "
+                    },
+                    {
+                      "type": "interpolation",
+                      "path": "s.unit_price",
+                      "block": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "slots": []
+    }
+  ]
+}

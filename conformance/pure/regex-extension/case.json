@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[regex.replace(s, \"[0-9]+\", \"#\"), regex.replace(s, \"([a-z]+)([0-9]+)\", r\"\\2\\1\"), regex.extract(s, \"[0-9]+\"), regex.extract(s, \"[a-z]([0-9])\"), regex.extractAll(s, \"[0-9]+\")]",
   "variables": {
     "s": "string"

@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "cel.bind(total, n * n, [total, total + 1.0, cel.bind(n, total, n)])",
   "variables": {
     "n": "number"

@@ -1,5 +1,6 @@
 {
   "requires": ["processor"],
+  "sections": ["8.2"],
   "expression": "[xs.all(i, x, x > double(i)), xs.exists(i, x, x == double(i)), xs.exists_one(i, x, x > 1.0), xs.transformList(i, x, x * 2.0), xs.transformList(i, x, i > 0, x), m.transformMap(k, v, v + k), m.transformMapEntry(k, v, {v: k}), m.all(k, v, k != v)]",
   "variables": {
     "xs": "array",
