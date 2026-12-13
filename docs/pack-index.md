@@ -76,7 +76,8 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
    - from npm: `name`, `version`, `integrity` (the tarball's, as npm publishes it), `published` (its time), and the
      unpacked size;
    - from its `package.json`: `description`, `license`, `repository`, `homepage`, `keywords`, `category`
-     (`compmd.category`), `languages` (`compmd.languages`) and `peerDependencies`;
+     (`compmd.category`), `languages` (`compmd.languages`), `spec` (`compmd.spec`, `1.0` when it names none) and
+     `peerDependencies`;
    - from its document, processed: each exported component's `name`, `signature` (as the parse tree writes one, spec
      §12.3: `params`, `slots`, `doc`, `examples`, `renders`, `print`), and `kind`: `compmd` (no code), `code` (a
      host-language component, its language), or `host` (one the host implements); and the fonts it exports;

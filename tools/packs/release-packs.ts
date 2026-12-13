@@ -3,13 +3,14 @@
 // stops, for a commit), shows the releases, and on the author's yes tags each `<pack>-v<version>`, pushes the tags and
 // starts one run of `release-packs.yml`, which stages them all. Before that, it stops while CompMD has commits since its
 // last release, unless `--without-compmd` says the packs don't need them, and refuses a pack the latest CompMD on npm
-// can't process (`released-compmd.ts`). With `--dry-run` it says what it would do, and changes nothing.
+// can't process (`released-compmd.ts`) or whose `compmd.spec` it doesn't implement (`pack-spec.ts`). With `--dry-run` it says what it would do, and changes nothing.
 //
 //   node tools/packs/release-packs.ts [--dry-run] [--without-compmd]
 
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { specProblems } from "./pack-spec.ts";
 import { checkWithReleased, onlyReleasedProblems, type CompatibilityReport } from "./released-compmd.ts";
 import { versionsOf } from "./registry.ts";
 import { backlogOf, COMPMD, sinceOf, type ArtifactBacklog } from "./release-status.ts";
@@ -101,6 +102,14 @@ export async function releasePacks(options: { dryRun: boolean; withoutCompmd?: b
   if (waiting.size > 0) {
     for (const [pack, problems] of waiting) steps.log(`${pack} needs what CompMD ${report.version}, the latest on npm, doesn't have: ${problems.join("; ")}`);
     steps.log(`release CompMD first (RELEASING.md, The implementation), then run this again`);
+    return 1;
+  }
+  // A pack written for a spec version the latest CompMD doesn't implement waits for it too (spec §6.4).
+  const toRelease = packs.filter((pack) => releases.some((release) => release.pack === pack.name));
+  const unloadable = specProblems(toRelease, report.spec, report.version);
+  if (unloadable.length > 0) {
+    for (const problem of unloadable) steps.log(problem);
+    steps.log(`give the pack the spec version it needs, or release a CompMD that implements it first (RELEASING.md, The implementation), then run this again`);
     return 1;
   }
   if (options.dryRun) {

@@ -5,7 +5,7 @@ import { packAt } from "./testing.ts";
 import type { Pack, Versions } from "./versions.ts";
 
 /** Steps over `versions` and `packs`, npm having `published` (`name@version`), recording what they were asked. */
-function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string>; releasedProblems?: Record<string, string[]>; compmdCommits?: string[] } = {}) {
+function stubs(versions: Versions, packs: Pack[], published: readonly string[], options: { answer?: boolean; head?: string; main?: string; uncommitted?: boolean; tags?: Record<string, string>; releasedProblems?: Record<string, string[]>; compmdCommits?: string[]; releasedSpec?: string } = {}) {
   const done: string[] = [];
   const log: string[] = [];
   const tags = { ...options.tags };
@@ -19,7 +19,7 @@ function stubs(versions: Versions, packs: Pack[], published: readonly string[], 
     checkWithReleased: (checked) => {
       done.push(`check ${checked.join(" ")}`);
       const released = new Map(checked.map((pack) => [pack, options.releasedProblems?.[pack] ?? []]));
-      return Promise.resolve({ version: "0.17.0", released, current: new Map(checked.map((pack) => [pack, []])) });
+      return Promise.resolve({ version: "0.17.0", spec: options.releasedSpec ?? "1.0-draft.33", released, current: new Map(checked.map((pack) => [pack, []])) });
     },
     git: {
       commitOf: (revision) => (revision === "HEAD" ? (options.head ?? "abc") : (options.main ?? "abc")),
@@ -66,6 +66,20 @@ describe("cargo make release-packs", () => {
       assert.equal(await releasePacks({ dryRun }, steps), 1);
       assert.deepEqual(done, ["check card"]);
       assert.deepEqual(log.slice(-2), [`card needs what CompMD 0.17.0, the latest on npm, doesn't have: ${problem}`, "release CompMD first (RELEASING.md, The implementation), then run this again"]);
+    }
+  });
+
+  it("refuses a pack written for a spec version the latest CompMD on npm doesn't implement, before tagging anything, in a dry run too", async () => {
+    for (const dryRun of [false, true]) {
+      const card = packAt("card", "0.2.0");
+      const later = { ...card, manifest: card.manifest.replace('"keywords"', '"compmd": { "document": "./index.comp.md", "spec": "1.1" },\n  "keywords"') };
+      const { steps, done, log } = stubs(VERSIONS, [later, ...PACKS.slice(1)], PUBLISHED, { releasedSpec: "1.0" });
+      assert.equal(await releasePacks({ dryRun }, steps), 1);
+      assert.deepEqual(done, ["check card"]);
+      assert.deepEqual(log.slice(-2), [
+        "card is written for spec 1.1, later than 1.0, which CompMD 0.17.0, the latest on npm, implements",
+        "give the pack the spec version it needs, or release a CompMD that implements it first (RELEASING.md, The implementation), then run this again",
+      ]);
     }
   });
 

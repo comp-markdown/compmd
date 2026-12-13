@@ -36,7 +36,7 @@ Only what is the pack's own. The build, the checks before publishing and the tes
 
 ```
 mermaid/
-  package.json         "compmd": "./index.comp.md", the keyword compmd-pack, scripts that run compmd-pack; publishes dist/, index.comp.md and the README
+  package.json         "compmd": its document, its demo and the spec version it is written for, the keyword compmd-pack, scripts that run compmd-pack; publishes dist/, index.comp.md and the README
   index.comp.md        the export, the import of ./dist/mermaid.js, the signature
   src/mermaid.ts       export default component<Params>((target, { params, fallback, scheme }) => { … })
   src/mermaid.test.ts  the component through the host contract, with mountForTest
@@ -58,7 +58,7 @@ npm install
 npm run build
 ```
 
-writes a library pack ([CompMD packs on a registry](https://compmd.dev/spec/#registry), section 5): `src/index.ts` re-exports `three`, built as one module, `dist/index.js`, which `package.json` names in `"compmd": { "library": "dist/index.js" }`. It has no document, no component and no test page. Its version is the library's: the build writes the installed `three`'s version into `package.json`, and publishing checks it. Its README says when to add `"single": true`.
+writes a library pack ([CompMD packs on a registry](https://compmd.dev/spec/#registry), section 5): `src/index.ts` re-exports `three`, built as one module, `dist/index.js`, which `package.json` names in `"compmd": { "library": "dist/index.js", "spec": "1.0" }`. It has no document, no component and no test page. Its version is the library's: the build writes the installed `three`'s version into `package.json`, and publishing checks it. Its README says when to add `"single": true`.
 
 ## Packs of an npm package
 

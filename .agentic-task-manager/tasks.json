@@ -22739,7 +22739,7 @@
       "description": "Step 2 of [Release 1.0.0](docs/release-1.0.md#steps), decision 12, as CMD-694 wrote it in the spec (§6.4, the registry companion's section 2 and 6.4).\n\nThe processor already reads and checks `compmd.spec` (CMD-694, `crates/processor/src/spec_version.rs`, its conformance cases `resolve/pack-spec-*` and `resolve/library-pack-spec-W121`). What is left:\n\n## Change\n- `@compmd/registry` reads `compmd.spec` where it reads a pack's `compmd` field, if it acts on it (check what it does with a pack's manifest first).\n- `create-pack` writes `\"spec\": \"1.0\"` in a new pack's `compmd` object.\n- `release-packs` refuses a pack whose `compmd.spec` is a later version than the CompMD it releases with.\n- The index builder (`compmd-index/`, a submodule: push it before the commit here that points to it) writes each version's `spec` (`1.0` when the pack names none), as `spec/schemas/index-v1/entry.schema.json` now allows.\n\n## Tests\nUnit tests for each, and an integration test of `release-packs` refusing.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45eb4c97d648"
       ],
@@ -22750,7 +22750,7 @@
         "compmd-index/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:49:53Z",
+      "updated_at": "2026-12-13T04:25:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22760,7 +22760,9 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 695
+      "number": 695,
+      "started_at": "2026-12-13T04:25:32Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ed532b831d",
@@ -22844,14 +22846,14 @@
       "description": "Step 4 of [Release 1.0.0](docs/release-1.0.md#steps), decision 4, as spec §13.2 asks.\n\n## Change\n- The conformance runner reports the diagnostic codes, the spec's sections and the spec's examples that no case covers, and fails while any is missing (W133, the renderer's, tested there, is named as such, not missing).\n- Every example in the spec becomes a case (6 are today).\n\nThe largest step: it runs beside the others, and step 10 checks its report is clean.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "conformance/",
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T01:44:43Z",
+      "updated_at": "2026-12-13T04:25:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22888,19 +22890,60 @@
           "kind": "review",
           "text": "CR-472: Conformance covers every code, section and spec example, and says what is not",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T04:23:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-472 (round 9)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T04:25:29Z",
+          "kind": "review",
+          "text": "CR-474: Conformance coverage, as approved in CR-472",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T04:25:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-474 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T04:25:43Z",
+          "kind": "outcome",
+          "text": "Approved in CR-474 (the change CR-472 approved). The one gap left, spec 14, is CMD-711.",
+          "by": "claude:310896f7"
         }
       ],
-      "started_at": "2026-12-13T00:37:42Z",
+      "started_at": "2026-12-13T04:23:19Z",
       "started_by": "claude:310896f7",
-      "commit": "87ad4dea21f29ae4bcbc186e35ac55126587527c",
+      "commit": "f88981b990e22f5ff964c41d64464655dc5a609b",
       "code_reviews": [
         {
           "id": "01a26ce3-03a3-7076-9083-3933c5a96f1c",
           "ref": "CR-472"
+        },
+        {
+          "id": "01a26da6-123f-745a-8ce3-12a08d60e7b4",
+          "ref": "CR-474"
         }
       ],
-      "review_requested_at": "2026-12-13T00:52:26Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-13T00:52:26Z",
+          "to": "2026-12-13T04:23:11Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-13T04:25:29Z",
+          "to": "2026-12-13T04:25:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-12-13T04:25:29Z",
+      "completed_at": "2026-12-13T04:25:43Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ef6192bb1f",

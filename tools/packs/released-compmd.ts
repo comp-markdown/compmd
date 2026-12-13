@@ -13,9 +13,13 @@ import { PACKS } from "./versions.ts";
 /** Each pack's problems, by its folder's name in `compmd-packs/`; a pack without any has an empty list. */
 export type ProblemsByPack = ReadonlyMap<string, readonly string[]>;
 
-/** The packs checked by the pack tool on npm and by this repository's: `version` is the released tool's. */
+/**
+ * The packs checked by the pack tool on npm and by this repository's: `version` is the released tool's, and `spec` the
+ * spec version its processor implements, its `SPEC_VERSION`.
+ */
 export interface CompatibilityReport {
   version: string;
+  spec: string;
   released: ProblemsByPack;
   current: ProblemsByPack;
 }
@@ -59,7 +63,8 @@ async function problemsOf(tool: PackTool, root: string, packs: readonly string[]
 
 /**
  * Builds each of `packs` and checks it with the latest `@compmd/pack` on npm, installed in a folder of its own, and
- * with this repository's. The build comes first, since a pack not built is checked no further than its modules.
+ * with this repository's, and reads the spec version the processor installed with it implements. The build comes
+ * first, since a pack not built is checked no further than its modules.
  */
 export async function checkWithReleased(root: string, packs: readonly string[]): Promise<CompatibilityReport> {
   for (const pack of packs) execFileSync("pnpm", ["--dir", join(root, PACKS, pack), "build"], { stdio: ["ignore", "ignore", "inherit"] });
@@ -68,5 +73,7 @@ export async function checkWithReleased(root: string, packs: readonly string[]):
   const installed = join(folder, "node_modules", "@compmd", "pack");
   const { version } = JSON.parse(readFileSync(join(installed, "package.json"), "utf8")) as { version: string };
   const released = (await import(pathToFileURL(join(installed, "dist", "index.js")).href)) as PackTool;
-  return { version, released: await problemsOf(released, root, packs), current: await problemsOf(current, root, packs) };
+  const processor = join(folder, "node_modules", "@compmd", "processor", "dist", "index.js");
+  const { SPEC_VERSION: spec } = (await import(pathToFileURL(processor).href)) as { SPEC_VERSION: string };
+  return { version, spec, released: await problemsOf(released, root, packs), current: await problemsOf(current, root, packs) };
 }
