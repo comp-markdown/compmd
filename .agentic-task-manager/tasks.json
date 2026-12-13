@@ -23099,7 +23099,7 @@
       "description": "A reader who follows `website/blog/posts/compmd-for-music.comp.md` (`npm create @compmd/blog songbook`, `npm install` the four music packs, the Silent Night post) gets W121 on each music component: `@comp-markdown/chord@0.3.0` and `chord-sheet@0.2.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get\". npm installs both library packs, as the packs' `peerDependencies`, but the host offers only the libraries `compmd.config.json` lists in `libraries` (`withLibraries` in `npm-packages/vite/src/app.ts`, CMD-686), and a new blog has no such file. The editor's preview shows the same fallbacks.\n\n## Decision\n\nThe host offers an installed library pack that an installed pack names in its `peerDependencies`, without `compmd.config.json` listing it. `libraries` stays for what no pack names (a package an app's own components import, `{ name, imports }`).\n\n## To do\n\n1. Write the decision into `docs/sharing-library-packs.md`, and check it against the spec (§6.4, *What a pack needs from the processor*; the registry companion, section 5). A change the spec needs goes there first, with its changelog entry.\n2. In `@compmd/vite`, offer those library packs at their installed versions, in the frames' build and in the policy, so `@compmd/blog`, the plugin and every host reading the project through it get them.\n3. The language server and its preview, and the Tauri plugin (`compmd-project`), read the project the same way: they offer the same libraries.\n4. Update the configuration reference (`guides/developers/25-the-configurations-reference.md`, `libraries`) and the blog guide where they say a library must be listed.\n\n## Tests\n\n- Unit: an installed pack's `peerDependencies` that are installed library packs are in the policy and the frames, with no `libraries` in the configuration; one that isn't installed is still W121.\n- Integration: a blog made as the music post says, with no `compmd.config.json`, builds the Silent Night post without W121, and its chord diagrams draw.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/vite/src/app.ts",
@@ -23107,7 +23107,7 @@
         "guides/developers/25-the-configurations-reference.md"
       ],
       "created_at": "2026-12-12T23:53:37Z",
-      "updated_at": "2026-12-12T23:55:00Z",
+      "updated_at": "2026-12-13T00:07:04Z",
       "created_by": "claude:98b0a258",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23123,7 +23123,24 @@
       ],
       "number": 707,
       "started_at": "2026-12-12T23:55:00Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "ba30206486ab23b61765409dfe0f78086163b729",
+      "code_reviews": [
+        {
+          "id": "01a26cb9-78ea-71cc-9c6f-c163b0348503",
+          "ref": "CR-470"
+        }
+      ],
+      "review_requested_at": "2026-12-13T00:07:04Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-13T00:07:04Z",
+          "kind": "review",
+          "text": "CR-470: Installed library packs used with no configuration listing them",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a26cad-289d-7182-87c2-6ab431cf064c",
@@ -23136,15 +23153,15 @@
       "description": "`cblo --help` crashes with Node's `ERR_PARSE_ARGS_UNKNOWN_OPTION` stack trace (`npm-packages/blog/src/cli.ts`, `parseArgs`). An unknown option should get a one-line message, and `--help` (and `-h`) should print the commands and their options.\n\n## To do\n\n1. `cblo --help` and `cblo -h` print the usage: the commands (`new`, `dev`, `build`) and their options (`--slug`, `--port`, `--no-drafts`, `--out`).\n2. Any other unknown option prints a one-line error naming it, then the usage, and exits with code 2, with no stack trace.\n3. The README's commands section mentions `--help`.\n\n## Tests\n\nUnit tests for `runBlogCommand` with `--help`, `-h` and an unknown option: the output and the exit code.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/blog/src/cli.ts"
       ],
       "created_at": "2026-12-12T23:53:37Z",
-      "updated_at": "2026-12-12T23:53:37Z",
+      "updated_at": "2026-12-13T00:07:07Z",
       "created_by": "claude:98b0a258",
-      "updated_by": "claude:98b0a258",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -23153,7 +23170,9 @@
       ],
       "sprint": "Release 1.0.0",
       "release": "1.0.0",
-      "number": 708
+      "number": 708,
+      "started_at": "2026-12-13T00:07:07Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }

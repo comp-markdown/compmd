@@ -5,6 +5,7 @@
 //   cblo new <title> [--slug <slug>]        newPost, new.ts: a new post, a draft, its frontmatter filled in
 //   cblo dev [--port <port>] [--no-drafts]  serve, serve.ts: the blog served as its posts are saved, drafts included
 //   cblo build [--out <folder>]             writeSite, serve.ts (buildSite, build.ts): the blog as a static site
+//   cblo --help (-h)                        the usage above
 
 import { parseArgs } from "node:util";
 import { BlogError } from "./config.ts";
@@ -61,17 +62,39 @@ const COMMANDS: Record<string, Command> = {
   },
 };
 
-const USAGE = `usage:\n${Object.values(COMMANDS)
-  .map(({ usage }) => `  ${usage}`)
-  .join("\n")}`;
+const USAGE = `usage:\n${[...Object.values(COMMANDS).map(({ usage }) => usage), "cblo --help"].map((usage) => `  ${usage}`).join("\n")}`;
+
+const OPTIONS = {
+  slug: { type: "string" },
+  port: { type: "string", default: "4321" },
+  "no-drafts": { type: "boolean", default: false },
+  out: { type: "string", default: "dist" },
+  help: { type: "boolean", short: "h", default: false },
+} as const;
+
+/** Whether `error` is `parseArgs`'s for arguments it doesn't take: an unknown option, or one without its value. */
+function isArgumentError(error: unknown): error is Error {
+  const code = (error as { code?: unknown } | undefined)?.code;
+  return error instanceof Error && typeof code === "string" && code.startsWith("ERR_PARSE_ARGS_");
+}
 
 /** Runs `cblo` with `args`, in the blog's folder `dir`, on `today` (`YYYY-MM-DD`): its exit code. */
 export async function runBlogCommand(args: string[], dir: string, today: string): Promise<number> {
-  const { values, positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { slug: { type: "string" }, port: { type: "string", default: "4321" }, "no-drafts": { type: "boolean", default: false }, out: { type: "string", default: "dist" } },
-  });
+  let parsed;
+  try {
+    parsed = parseArgs({ args, allowPositionals: true, options: OPTIONS });
+  } catch (error) {
+    if (!isArgumentError(error)) throw error;
+    // Node's message goes on to say how to pass a positional argument that starts with `-`: its first sentence is enough.
+    console.error(`cblo: ${error.message.split(". ")[0] ?? error.message}`);
+    console.error(USAGE);
+    return 2;
+  }
+  const { values, positionals } = parsed;
+  if (values.help) {
+    console.log(USAGE);
+    return 0;
+  }
   const [name = "", ...rest] = positionals;
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   try {

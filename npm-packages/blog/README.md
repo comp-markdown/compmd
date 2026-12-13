@@ -111,6 +111,7 @@ Run in the blog's folder:
 cblo new "Why CompMD"        # posts/why-compmd.comp.md, a draft with its frontmatter filled in (--slug names it)
 cblo dev                     # the blog at http://localhost:4321/, drafts included, its pages following each save (--no-drafts, --port)
 cblo build                   # the blog as a static site, in dist/ (--out, read against the blog's folder, never the blog or its posts), without drafts, their files or dot files
+cblo --help                  # the commands and their options (-h); an option it doesn't take is named, with them
 ```
 
 `compmd-blog` is the same command.

@@ -64,6 +64,25 @@ describe("cblo build", () => {
   });
 });
 
+describe("cblo --help", () => {
+  it("prints the commands and their options, with -h too", async () => {
+    for (const help of ["--help", "-h"]) {
+      expect(await runBlogCommand([help], dir, "2026-11-25"), help).toBe(0);
+      expect(console.log).toHaveBeenLastCalledWith(
+        ["usage:", "  cblo new <title> [--slug <slug>]", "  cblo dev [--port <port>] [--no-drafts]", "  cblo build [--out <folder>]", "  cblo --help"].join("\n"),
+      );
+    }
+  });
+
+  it("names an option it doesn't take, or one without its value, on one line, then the usage", async () => {
+    expect(await runBlogCommand(["--version"], dir, "2026-11-25")).toBe(2);
+    expect(console.error).toHaveBeenCalledWith("cblo: Unknown option '--version'");
+    expect(console.error).toHaveBeenLastCalledWith(expect.stringContaining("cblo --help"));
+    expect(await runBlogCommand(["dev", "--port"], dir, "2026-11-25")).toBe(2);
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/^cblo: Option '--port <value>' argument missing$/));
+  });
+});
+
 describe("cblo dev's arguments", () => {
   it("refuses a port that isn't a port number, saying so", async () => {
     for (const port of ["abc", "0", "65536", "80.5", ""]) {
