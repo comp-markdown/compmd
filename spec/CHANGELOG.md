@@ -1,10 +1,10 @@
 # CompMD spec changelog
 
-Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*CompMD packs on a registry*](compmd-registry-v1.md), newest first. Every change to either adds an entry here, naming the sections it touches. Version 1 is a draft until it is published; until then, a change can break documents written against an earlier draft, and its entry says so. Each entry is a revision of both, `1.0-draft.N` with its date (spec §1), tagged `spec-v1.0-draft.N`. A change goes under `### Unreleased`, at the top, until the next revision is cut (`cargo make spec-revision`, [releases](../docs/releases.md), decision 1).
+Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*CompMD packs on a registry*](compmd-registry-v1.md), newest first. Every change to either adds an entry here, naming the sections it touches. Version 1 is published: a minor version only adds to it, and a breaking change is a new major version (spec §1). Each entry is a revision of both, `1.0-draft.N` with its date (spec §1), tagged `spec-v1.0-draft.N`. A change goes under `### Unreleased`, at the top, until the next revision is cut (`cargo make spec-revision`, [releases](../docs/releases.md), decision 1).
 
-## Version 1 (draft)
+## Version 1
 
-### Unreleased
+### 1.0, 2026-12-13
 
 - **§13.2 links the conformance set's traceability matrix.** `conformance/traceability.comp.md` shows the cases that cover each section, diagnostic code and example, which §13.2 now links. Not breaking: it adds a link, no rule. No conformance case: it states no rule.
 - **The conformance set is checked against the reference renderers (§13.2, §14).** Every document of the set is also rendered by cmark and cmark-gfm, the CommonMark and GFM reference renderers §14 names, and each renders it without failing, with raw HTML passed through, and shows its text, unless CommonMark shows nothing of it (a document of link reference definitions alone). §14 said test suites check its rules against them, and nothing did. Not breaking: the documents and the trees are unchanged. Conformance: `degradation/`, a case for each row of §14's table, naming 14.
