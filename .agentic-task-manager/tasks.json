@@ -22495,7 +22495,7 @@
       "description": "From the Packs 5 retrospective (CMD-684): every CI and release job warns that the install action doesn't know cargo-nextest 0.9.152 (`tools/versions.yml`) and falls back to `cargo-binstall`.\n\n## Change\n\nFind which nextest versions the pinned install action knows, and either pin a nextest version it knows, or update the action's pin to a release that knows 0.9.152 (`.github/actions/setup/action.yml`), keeping `tools/linux-ci/Dockerfile` on the same version. Say which and why in the commit.\n\n## Checks\n\nCI's jobs without the warning.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "tools/versions.yml",
@@ -22503,7 +22503,7 @@
         "tools/linux-ci/Dockerfile"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T11:51:11Z",
+      "updated_at": "2026-12-13T00:59:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22519,13 +22519,30 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 691,
-      "started_at": "2026-12-12T11:50:37Z",
-      "started_by": "claude:310896f7",
-      "waiting_on": "user",
-      "questions": [
-        "The pinned install-action (v2.90.0) knows cargo-nextest up to 0.9.151, and v2.91.0 (released 2026-12-11) knows 0.9.152. Which fix? (a, recommended) pin cargo-nextest 0.9.151 in tools/versions.yml, which the Dockerfile reads too: no change to the third-party action. (b) move install-action to the v2.91.0 commit SHA, a newer third-party release CI runs. Either is one line, and the loop changes CI only on your word."
+      "blocks": [
+        {
+          "from": "2026-12-12T11:51:11Z",
+          "to": "2026-12-13T00:59:39Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-12T11:51:11Z"
+      "attempts": [
+        {
+          "from": "2026-12-12T11:50:37Z",
+          "to": "2026-12-12T11:51:11Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T00:59:39Z",
+          "kind": "answer",
+          "text": "The pinned install-action (v2.90.0) knows cargo-nextest up to 0.9.151, and v2.91.0 (released 2026-12-11) knows 0.9.152. Which fix? (a, recommended) pin cargo-nextest 0.9.151 in tools/versions.yml, which the Dockerfile reads too: no change to the third-party action. (b) move install-action to the v2.91.0 commit SHA, a newer third-party release CI runs. Either is one line, and the loop changes CI only on your word. → Option (a): pin cargo-nextest 0.9.151 in tools/versions.yml, which loses nothing CI uses (0.9.152 changes archives, custom targets, run recording, build-std warnings and self update only).",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-13T00:59:42Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0d356b61bd",
@@ -22607,7 +22624,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:49:53Z",
+      "updated_at": "2026-12-13T00:53:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22620,7 +22637,7 @@
       "number": 694,
       "started_at": "2026-12-12T10:34:26Z",
       "started_by": "claude:310896f7",
-      "commit": "ed99bb3e550ade771083ecb9fb0657b1f1225b27",
+      "commit": "c653b4a14a0cdb4ba43613b262b9680b33832d3c",
       "code_reviews": [
         {
           "id": "01a269df-a16b-74f9-aa02-62f851e463f5",
