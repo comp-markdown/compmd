@@ -1,0 +1,136 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Harbour notes for the week."
+        }
+      ]
+    },
+    {
+      "type": "componentContainer",
+      "name": "card",
+      "params": [
+        {
+          "key": "title",
+          "breakpoint": null,
+          "kind": "string",
+          "value": [
+            {
+              "type": "text",
+              "value": "Setup"
+            }
+          ]
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Moor on the "
+            },
+            {
+              "type": "strong",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "east"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "value": " quay, and check the "
+            },
+            {
+              "type": "link",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "tide table"
+                }
+              ],
+              "url": "tides.comp.md",
+              "title": null
+            },
+            {
+              "type": "text",
+              "value": "."
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "start": null,
+          "spread": false,
+          "children": [
+            {
+              "type": "listItem",
+              "spread": false,
+              "checked": null,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Fuel opens at 7."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "spread": false,
+              "checked": null,
+              "children": [
+                {
+                  "type": "paragraph",
+                  "children": [
+                    {
+                      "type": "text",
+                      "value": "Water at the pontoon."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "slots": [
+        {
+          "type": "componentSlot",
+          "name": "footer",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "value": "Last checked on Monday."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "The rest of the notes follow."
+        }
+      ]
+    }
+  ]
+}

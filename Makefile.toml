@@ -93,9 +93,17 @@ cargo nextest run --locked --workspace --all-features --lib --bins
 cargo llvm-cov report --ignore-filename-regex 'markdown-rs/|wasm/src/(lib|reader|objects)\.rs|wasm/components/src/lib\.rs|host-js/src/js_project\.rs|macros/src/lib\.rs' --show-missing-lines --fail-under-lines 99
 '''
 
+[tasks.reference-renderers]
+description = "Build the CommonMark and GFM reference renderers, cmark and cmark-gfm, at the releases tools/reference-renderers/renderers.json pins, into target/reference-renderers/, for the check of spec §14 (docs/degradation-conformance.md); nothing for a renderer already built. A first build needs a network, CMake and a C compiler"
+clear = true
+command = "node"
+args = ["tools/reference-renderers/build.ts"]
+
 [tasks.integration]
 description = "Run the integration tests, the conformance set's among them, and the documentation examples, on coverage's build"
 clear = true
+# The check of spec §14 runs the reference renderers on the conformance set.
+dependencies = ["reference-renderers"]
 # On coverage's instrumented build, so they need no plain build of their own; what they run doesn't count in coverage.
 script = '''
 set -e
@@ -296,7 +304,7 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
 clear = true
 script = [
   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts",
+  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts tools/reference-renderers/*.test.ts",
 ]
 
 [tasks.editor-versions]

@@ -406,28 +406,25 @@ fn every_parse_tree_matches() {
 }
 
 /// Writes a new parse-only case's expected files from what this parser gives: `parse.json` without positions, and
-/// `diagnostics.json` when it reports any. Only for a spec example's case, `examples/spec-*`, that has no `parse.json`
-/// yet, as the spec's examples are added; read what it wrote before committing it. Run on its own:
+/// `diagnostics.json` when it reports any. Only for a parse-only case with no expected file yet, as cases are added (a
+/// spec example's, `examples/spec-*`, among them): a case that expects only diagnostics, such as a tree too deep to
+/// write, keeps its `diagnostics.json` alone. Read what it wrote before committing it. Run on its own:
 /// `cargo nextest run -p compmd --test conformance --run-ignored only`.
 #[test]
-#[ignore = "writes files: run on its own when adding the spec's examples"]
-fn write_new_example_cases() {
+#[ignore = "writes files: run on its own when adding parse-only cases"]
+fn write_new_parse_cases() {
     let mut dirs = Vec::new();
-    cases(&conformance().join("examples"), &mut dirs);
-    let is_new = |dir: &&std::path::PathBuf| {
-        let spec_example = dir
-            .file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with("spec-"));
-        spec_example && !dir.join("parse.json").exists()
+    cases(&conformance(), &mut dirs);
+    let expects_nothing = |dir: &std::path::PathBuf| {
+        ["parse.json", "expanded.json", "diagnostics.json"]
+            .iter()
+            .all(|file| !dir.join(file).exists())
     };
-    for dir in dirs.iter().filter(is_new) {
+    for dir in dirs.iter().filter(|dir| expects_nothing(dir)) {
         let case = read_json(&dir.join("case.json")).expect("case.json");
-        assert_eq!(
-            case["requires"],
-            json!(["parser"]),
-            "{}: a parse-only case",
-            dir.display()
-        );
+        if case["requires"] != json!(["parser"]) {
+            continue;
+        }
         let parsed = parse_case(dir, &case);
         let write = |name: &str, value: &Value| {
             let text = serde_json::to_string_pretty(value).expect("JSON");

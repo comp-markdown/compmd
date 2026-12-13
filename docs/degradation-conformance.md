@@ -1,10 +1,10 @@
 # The degradation contract's conformance check
 
-**Status: proposed (2026-12-13).** CMD-711: how the conformance set checks spec §14, the degradation contract, against
+**Status: approved (2026-12-13), built.** CMD-711: how the conformance set checks spec §14, the degradation contract, against
 the CommonMark and GFM reference renderers that §14 names. Until now no case names §14, and the coverage test fails on
 it.
 
-## Proposed decisions
+## Decisions
 
 1. **The references are the reference renderers, run as programs.** CommonMark's is
    [cmark](https://github.com/commonmark/cmark) 0.31.2, which implements CommonMark 0.31, the version the spec names.

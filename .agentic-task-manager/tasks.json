@@ -22591,7 +22591,7 @@
       "description": "Asked for by the maintainer in CR-472: the traceability page (`conformance/traceability.comp.md`) draws its tables with `data-table` from the CSVs `cargo make traceability` writes, and its case names should link to their folders, as the Markdown tables did. `data-table` writes every cell as text today (`compmd-packs/data-table/src/columns.ts`, `cellOf`). A frame already passes a reader's click on an `<a href>` to the host (`npm-packages/sandbox/src/frame/runtime.ts`), which shows the URL before it opens (spec §15).\n\n## First, settle with the maintainer\n- **How a cell says it is a link:** a param naming the link columns, with a list of links in a cell for several (a Cases cell holds many case names), or Markdown links in cells, parsed safely.\n- **Where a relative link points:** data values are never paths and resolve where they are used (spec §8.6, *Values in data are never paths*). A link drawn in a frame needs a rule that it resolves against the document. Check what the host does today; a change to the spec needs its changelog entry, its conformance cases and the maintainer's go.\n- Search and sort read a link cell by its text.\n\n## Then\n- The pack: link cells, in the demo, tests in Chrome and WebKit, print, its README and a new version of the pack, with its release task (`RELEASING.md`, *The release task*).\n- The traceability page: `crates/processor/tests/conformance_coverage/traceability.rs` writes the case columns as links, `cargo make traceability` and the coverage test as today.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -22601,7 +22601,7 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-13T01:28:31Z",
-      "updated_at": "2026-12-13T05:43:39Z",
+      "updated_at": "2026-12-13T05:53:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22632,10 +22632,25 @@
           "kind": "answer",
           "text": "How does a cell say it is a link? Recommended: Markdown links in the cell, [text](destination), several in one cell (a Cases cell holds many), parsed by the pack for that syntax alone: the destination checked as spec 15 checks a URL (relative, https, http, mailto), the label kept as text, anything else shown as written. Or a param naming the link columns, each cell a destination, with a separator for several (the text shown is the destination). → Markdown links in the cell, parsed by the pack for that syntax alone.; Where does a relative link drawn by a component point? Today the host resolves a link clicked in a frame against the document (sandbox.ts, resolve), but the spec says nothing. Recommended: one sentence in 8.6, a relative link a component draws resolves against the document that uses it, as a value in data does, with its changelog entry (a renderer rule, so no conformance case). May I make that spec change? → Yes: one sentence in 8.6, a relative link a component draws resolves against the document that uses it, with its changelog entry.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T05:53:08Z",
+          "kind": "review",
+          "text": "CR-480: data-table 0.3.0: links in cells, the traceability page linking its cases, and spec 8.6",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T05:43:39Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "6129de6369ca86e8599f89e39d314ddca347f714",
+      "code_reviews": [
+        {
+          "id": "01a26df6-4eaa-759b-9b5c-25e5b9f847b7",
+          "ref": "CR-480"
+        }
+      ],
+      "review_requested_at": "2026-12-13T05:53:08Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a26d08-ab20-75d1-9214-941b42e93291",
@@ -22683,7 +22698,7 @@
       "description": "Spec §14 says conformance test suites check its rules against the CommonMark and GFM reference renderers. Nothing does that today, so §14 is the one section no case names, and the coverage test (`crates/processor/tests/conformance_coverage/`) fails on it since CMD-697 made a section count only with its own cases.\n\n## Design first\nSettle with the maintainer, then write it into a design:\n- which renderers are the references (cmark and cmark-gfm, or markdown-rs in its plain CommonMark and GFM modes, which the processor's parser forks), and how a test runs them without a network;\n- what a case holds (an input and the plain rendering expected), and how a runner checks each numbered rule of §14: no author content hidden, one literal line per construct, no code block or HTML block opened by a component line, readable fallback text, definitions shown as code;\n- whether the spec's §13.2 needs a word on these cases.\n\n## Then\nThe cases, each naming `14` in `case.json`, the runner's check, and `cargo make traceability`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -22693,9 +22708,9 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-13T03:31:29Z",
-      "updated_at": "2026-12-13T05:45:50Z",
+      "updated_at": "2026-12-13T05:53:13Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -22738,7 +22753,7 @@
           "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-12-13T05:17:38Z",
+      "started_at": "2026-12-13T05:53:13Z",
       "started_by": "claude:310896f7",
       "commit": "72049ebb7132fcab9b1c2c14a579afadf027638e",
       "code_reviews": [
@@ -22747,9 +22762,13 @@
           "ref": "CR-479"
         }
       ],
-      "review_requested_at": "2026-12-13T05:20:11Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-13T05:45:50Z"
+      "reviews": [
+        {
+          "from": "2026-12-13T05:20:11Z",
+          "to": "2026-12-13T05:45:50Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a26de6-cf8b-75f2-bf6f-82453dea0c5d",

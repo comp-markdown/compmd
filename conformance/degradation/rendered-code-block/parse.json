@@ -1,0 +1,29 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "How a pull request moves:"
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "lang": "mermaid",
+      "meta": "{render=both}",
+      "value": "flowchart LR\n  Draft --> Review --> Merged"
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Each step is a label on the request."
+        }
+      ]
+    }
+  ]
+}

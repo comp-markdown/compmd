@@ -1,0 +1,43 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "yaml",
+      "value": "md:\n  version: 1\n  import:\n    - from: \"@comp-markdown/card@0\"\n      names: [card]\ntitle: Harbour notes\nauthor: Ana Ribeiro",
+      "parsed": {
+        "md": {
+          "version": 1,
+          "import": [
+            {
+              "from": "@comp-markdown/card@0",
+              "names": [
+                "card"
+              ]
+            }
+          ]
+        },
+        "title": "Harbour notes",
+        "author": "Ana Ribeiro"
+      }
+    },
+    {
+      "type": "heading",
+      "depth": 1,
+      "children": [
+        {
+          "type": "text",
+          "value": "Harbour notes"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "The quay is open all week."
+        }
+      ]
+    }
+  ]
+}

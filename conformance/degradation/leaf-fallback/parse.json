@@ -1,0 +1,47 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "Installs grew every week this month."
+        }
+      ]
+    },
+    {
+      "type": "componentLeaf",
+      "name": "chart",
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Weekly installs: 120, 180, 260, 310"
+        }
+      ],
+      "params": [
+        {
+          "key": "src",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "installs.csv"
+        },
+        {
+          "key": "type",
+          "breakpoint": null,
+          "kind": "bare",
+          "value": "bar"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "children": [
+        {
+          "type": "text",
+          "value": "The chart above shows the totals."
+        }
+      ]
+    }
+  ]
+}
