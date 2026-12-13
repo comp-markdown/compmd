@@ -1,4 +1,6 @@
-# Any npm package, as published (proposed)
+# Any npm package, as published
+
+**Status: later, after 1.0 (decided with the maintainer on 2026-12-13, CMD-700).** Proposed, not built: a library reaches a frame as a library pack until it is. The open points at the end stay open.
 
 A pack's component that draws a chart wants `import * as d3 from "d3"`: the library as its authors publish it. Today it
 can't. A frame loads one checked module file whose imports are names it knows (the runtimes, a library the host offers,

@@ -1,6 +1,6 @@
 # What `compmd` definitions need for the no-code components
 
-**Status: proposed (2026-11-20, CMD-359).** The no-code components of [the first list](first-components.md)
+**Status: approved and built, in the processor's 0.10.0 (spec draft 18); marked so on 2026-12-13 (CMD-700).** Proposed on 2026-11-20 (CMD-359). The no-code components of [the first list](first-components.md)
 (`link-card`, `gallery`, `figure`, `badge`, `columns`, `sticky-note`, `timeline`) are `compmd` definitions (spec §7.2), so
 every processor renders them and a plain Markdown reader reads them. `card` (CMD-313) went in as one. Each of the
 others stops at something the definition language can't say yet. This design lists those gaps and closes them with

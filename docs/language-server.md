@@ -1,6 +1,6 @@
 # The language server
 
-**Status: proposed (2026-11-25).** Builds decisions 5, 8 and 9 of [CompMD in editors](editor-support.md): what the language server is, what it is written in, where a document's root and packs come from, and what each of its features asks of the processor. It takes in the ideas noted for it in the inbox (IN-1). Its parts are built as tasks of their own, listed at the end.
+**Status: approved and built (`compmd-lsp`); Q6 and Q8 settled as proposed with the maintainer (2026-12-13, CMD-700), as they were built.** Proposed on 2026-11-25. Builds decisions 5, 8 and 9 of [CompMD in editors](editor-support.md): what the language server is, what it is written in, where a document's root and packs come from, and what each of its features asks of the processor. It takes in the ideas noted for it in the inbox (IN-1). Its parts are built as tasks of their own, listed at the end.
 
 ## Decisions
 
@@ -233,9 +233,9 @@ The server never installs a pack nor runs a package manager, which would run a p
 - `@compmd/vite`'s analysis (`analysis.ts`, on TypeScript's compiler and Svelte's) moves to the same reader, so W104 has one implementation. What the reader reads is what the source states, as today; a prop whose type it can't map is left unchecked, never guessed.
 - It is a task of its own, before the code actions that generate a signature, which use the same reader.
 
-**Q6. An unknown component's token.** How semantic tokens colour a name that stands for no component (F002), such as a typo, `:: catd[…]`. *Proposed:* `component-name` with a modifier `unknown`, which themes can colour (dimmed, or with a wavy underline), beside the diagnostic.
+**Q6. An unknown component's token.** How semantic tokens colour a name that stands for no component (F002), such as a typo, `:: catd[…]`. *Settled as proposed (CMD-700):* `component-name` with a modifier `unknown`, which themes can colour (dimmed, or with a wavy underline), beside the diagnostic.
 
-**Q8. The name a new component gets.** The refactorings that make a component (extract a selection, extract an inline component into a file) need a name before the writer chooses one. *Proposed:* `myComponent` (`myComponent2` when it is taken), and the server then starts a rename on it at once (it returns the edit with the command `editor.action.rename` where the client has it), so the writer types the real name straight away, and every use follows. A file extracted takes the name too: `myComponent.comp.md`, `MyComponent.jsx`.
+**Q8. The name a new component gets.** The refactorings that make a component (extract a selection, extract an inline component into a file) need a name before the writer chooses one. *Settled as proposed (CMD-700):* `myComponent` (`myComponent2` when it is taken), and the server then starts a rename on it at once (it returns the edit with the command `editor.action.rename` where the client has it), so the writer types the real name straight away, and every use follows. A file extracted takes the name too: `myComponent.comp.md`, `MyComponent.jsx`.
 
 **Q9. How much the project index reads** (decision 15). *Settled in the review (CR-184), as proposed.* The index reads every Markdown file under the root when a feature first needs it, in the background, and answers from what it has read so far. *Proposed:* it skips `node_modules`, hidden folders (`.git`, `.cache`) and what the root's `.gitignore` names (read with the `ignore` crate, ripgrep's), and stops at 10,000 files with a log line, so a root that is a home folder doesn't stall the editor. A file of more than 1 MB is skipped. Each file costs a parse and an expansion without packs, to be measured on the processor's benchmarks with the first task.
 

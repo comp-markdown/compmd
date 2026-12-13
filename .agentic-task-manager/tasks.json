@@ -22080,7 +22080,7 @@
       "description": "Step 5 of [Release 1.0.0](docs/release-1.0.md#steps), decision 8.\n\n## Change\n- `compmd-macros` `#[doc(hidden)]` where it is re-exported, and its README says it is for the processor's use only.\n- `#[non_exhaustive]` on the public enums and structs that a minor version may add to (diagnostics, errors, options, catalog entries); the code that builds them changed to match.\n- Each crate's crate docs and README, and each npm package's README, name its stable entry points: for a package the `exports` entry points and the types they export, for a crate its documented entry points.\n\nAfter CMD-461 and CMD-6, which rename and remove first.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466"
       ],
@@ -22089,7 +22089,7 @@
         "npm-packages/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T08:46:52Z",
+      "updated_at": "2026-12-13T09:14:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22103,6 +22103,47 @@
       "started_at": "2026-12-13T08:46:52Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "45d9c1f5e16a4305e6b7524200c3e02a02806cb6",
+      "code_reviews": [
+        {
+          "id": "01a26eab-c3c5-7644-a9e8-66d040dfe078",
+          "ref": "CR-484"
+        }
+      ],
+      "review_requested_at": "2026-12-13T09:11:20Z",
+      "notes": [
+        {
+          "at": "2026-12-13T09:11:20Z",
+          "kind": "review",
+          "text": "CR-484: The stable surface: #[non_exhaustive], constructors, entry points named",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T09:12:59Z",
+          "kind": "note",
+          "text": "Approved: in CR-484 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T09:14:30Z",
+          "kind": "outcome",
+          "text": "Approved in CR-484: #[non_exhaustive] by the rule in the review, constructors for host inputs, Stable surface sections in every crate and npm package. Release note on CMD-703.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T09:11:20Z",
+          "to": "2026-12-13T09:12:59Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T09:14:30Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -22189,13 +22230,13 @@
       "description": "Step 7 of [Release 1.0.0](docs/release-1.0.md#steps), decision 14.\n\nThe 15 designs still *proposed* in [the designs' list](docs/README.md): for each, its open points brought to the maintainer one by one (the language server's Q6 and Q8, music playback's, no-code components', npm packages', …), then the design settled or marked as later, its status line changed. Some are only stale (what they propose is built). Then `docs/README.md`'s labels brought up to date.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-13T09:12:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22206,7 +22247,13 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 700
+      "number": 700,
+      "started_at": "2026-12-13T09:12:04Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a269d0-260e-774d-989d-45f26486d13e",
@@ -22350,7 +22397,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T08:46:50Z",
+      "updated_at": "2026-12-13T09:11:20Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22373,6 +22420,12 @@
           "at": "2026-12-13T08:10:15Z",
           "kind": "note",
           "text": "CMD-713 for the notes: compmd-host and @compmd/host serve every frames build the manifest names (moreFrames), and @compmd/vite writes them. Breaking for a hand-written Bundle: frameFile(path, hash), and route takes the hashes.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T09:11:20Z",
+          "kind": "note",
+          "text": "Release notes, CMD-698 (breaking, Rust): option and output types that may grow are #[non_exhaustive]. Struct literals of them become constructors or default() then field sets (RenderContext::new, Release::new, LoadedRelease::new, RemoteResponse::new, Ambient::new, NeededPack::new, Props::new, Prop::new, Deny::new), and a match on a marked enum needs a _ arm. Each crate and npm package README now has a Stable surface section.",
           "by": "claude:310896f7"
         }
       ]

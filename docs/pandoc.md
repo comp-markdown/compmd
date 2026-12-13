@@ -1,4 +1,6 @@
-# Reading CompMD with pandoc (proposed)
+# Reading CompMD with pandoc
+
+**Status: later, after 1.0 (decided with the maintainer on 2026-12-13, CMD-700).** Proposed, not built; the open points at the end stay open.
 
 Pandoc turns Markdown into anything it writes: PDF through LaTeX or Typst, Word, EPUB, slides, other markups. A CompMD
 document is more than Markdown it can read: imports, definitions, `if` and `each`, interpolation and layout mean

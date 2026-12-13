@@ -1,6 +1,6 @@
 # Code and what it draws
 
-- **Status:** Accepted (2026-11-17).
+- **Status:** Accepted (2026-11-17), and built: `render=source|output|both` in the processor's 0.8.0 (spec draft 16).
 - **Decides:** what a code block that a code renderer draws (spec §7.7) shows: its code, what the renderer draws, or both together; and how a `compmd` block shows the CompMD it holds beside what that renders.
 - **Related:** spec §7.7 (code renderers), §12.3 (the expanded tree), §14 (degradation, printing, plain text), [code renderers](code-renderers.md), [printing a document](printing.md), [a blog in CompMD](blog-tool.md).
 

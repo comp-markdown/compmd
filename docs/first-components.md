@@ -1,10 +1,10 @@
 # The first components
 
-**Status: proposed (2026-11-19); the packs decided (2026-11-20, CMD-11, decisions 10 and 11); `columns` and `word-cloud` added (CR-28).** Which components CompMD should have first, so an author
+**Status: approved and built: the basics in `@compmd/basics`, the packs in `compmd-packs/`; marked so on 2026-12-13 (CMD-700). Proposed on 2026-11-19; the packs decided (2026-11-20, CMD-11, decisions 10 and 11); `columns` and `word-cloud` added (CR-28).** Which components CompMD should have first, so an author
 finds what they reach for: what documentation frameworks ship, which npm component packages are used most, the widgets
 pages have, and what CompMD covers already, with the list, each component's package, and how it runs.
 
-## Decisions (proposed)
+## Decisions
 
 1. **The ranking weighs what people write, not only documentation.** CompMD's documents are posts, newsletters and
    notes as well as docs, so the frameworks' counts (below) are one signal; a figure with a caption, a chart or a

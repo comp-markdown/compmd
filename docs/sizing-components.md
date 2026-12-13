@@ -1,6 +1,6 @@
 # Sizing a component in its box
 
-**Status: proposed (2026-11-20, CMD-8, CR-29).** How an author sizes and places what a host-language component draws,
+**Status: approved and built (a signature fence's box defaults, `object-fit` and `object-position` in the processor's 0.10.0, and the sandbox's frames); marked so on 2026-12-13 (CMD-700).** Proposed on 2026-11-20 (CMD-8, CR-29). How an author sizes and places what a host-language component draws,
 whatever library draws it, and what the spec, the renderer, the sandbox and `@compmd/pack` change for it. It comes
 from [the spike of wrapping an npm package](../spikes/wrap-npm-package/README.md), whose QR codes were the column's
 width with no way an author could see to make them smaller, and whose frames scrolled once a use had a `width` and a
