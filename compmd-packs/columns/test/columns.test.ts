@@ -33,7 +33,7 @@ function processed(text: string) {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/columns@0"\n      names: [columns]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/columns@1"\n      names: [columns]\n---\n\n`;
 
 const TWO = (params = "") => `${IMPORT}::: columns${params}\nThe first.\n\n:: #end\nThe last.\n::: /columns\n`;
 const THREE = (params = "") => `${IMPORT}::: columns${params}\nThe first.\n\n:: #middle\nThe middle.\n\n:: #end\nThe last.\n::: /columns\n`;

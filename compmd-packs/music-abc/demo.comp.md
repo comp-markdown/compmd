@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 
@@ -15,7 +15,7 @@ A `music-abc` code block draws its tune, written in ABC notation; `alt` is what 
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 
@@ -40,7 +40,7 @@ Grace notes in braces before a note, and staccato dots: the opening of Mozart's 
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 
@@ -65,7 +65,7 @@ As a leaf, its `code` computed: here a practice scale from the frontmatter.
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 practice:
   title: G major, up and down
@@ -83,7 +83,7 @@ practice:
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 
@@ -105,7 +105,7 @@ Its ABC shows instead, and the host reports what abcjs found.
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 

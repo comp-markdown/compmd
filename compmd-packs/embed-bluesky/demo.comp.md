@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-bluesky@0"
+    - from: "@comp-markdown/embed-bluesky@1"
       names: [embed-bluesky]
 ---
 
@@ -15,7 +15,7 @@ The post's link, which names its author's DID, with the link as the fallback: wh
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-bluesky@0"
+    - from: "@comp-markdown/embed-bluesky@1"
       names: [embed-bluesky]
 ---
 
@@ -30,7 +30,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-bluesky@0"
+    - from: "@comp-markdown/embed-bluesky@1"
       names: [embed-bluesky]
 ---
 

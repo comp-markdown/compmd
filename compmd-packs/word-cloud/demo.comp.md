@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/word-cloud@0"
+    - from: "@comp-markdown/word-cloud@1"
       names: [word-cloud]
 ---
 
@@ -15,7 +15,7 @@ A CSV file's rows, its fields named in the use. The text in `[…]` says what th
 ---
 md:
   import:
-    - from: "@comp-markdown/word-cloud@0"
+    - from: "@comp-markdown/word-cloud@1"
       names: [word-cloud]
   data:
     - from: ./data/questions.csv
@@ -33,7 +33,7 @@ Words written in the use, as `text` and `size`, the fields' own names; a box hal
 ---
 md:
   import:
-    - from: "@comp-markdown/word-cloud@0"
+    - from: "@comp-markdown/word-cloud@1"
       names: [word-cloud]
 ---
 
@@ -48,7 +48,7 @@ A cloud is drawn in its box's font: the host's, unless a use sets `font-family`.
 ---
 md:
   import:
-    - from: "@comp-markdown/word-cloud@0"
+    - from: "@comp-markdown/word-cloud@1"
       names: [word-cloud]
 ---
 

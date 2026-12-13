@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/card",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: card, a box with an image on top, then its text, then a footer. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "card"],
   "homepage": "https://compmd.dev/",
@@ -13,7 +13,7 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png" },
+  "compmd": { "document": "./index.comp.md", "category": "layout", "demo": "./demo.comp.md", "preview": "./preview.png", "spec": "1.0" },
   "files": ["index.comp.md", "README.md", "harbour.svg", "demo.comp.md", "preview.png"],
   "scripts": {
     "build": "compmd-pack build",

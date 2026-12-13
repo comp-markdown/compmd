@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-spotify@0"
+    - from: "@comp-markdown/embed-spotify@1"
       names: [embed-spotify]
 ---
 
@@ -15,7 +15,7 @@ A track's share link, as Spotify's **Share** copies it, with the link as the fal
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-spotify@0"
+    - from: "@comp-markdown/embed-spotify@1"
       names: [embed-spotify]
 ---
 
@@ -30,7 +30,7 @@ An album, a playlist or a show has its list, so its player is taller.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-spotify@0"
+    - from: "@comp-markdown/embed-spotify@1"
       names: [embed-spotify]
 ---
 

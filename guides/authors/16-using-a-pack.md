@@ -9,7 +9,7 @@ A *pack* is a set of components someone else wrote and published, for any docume
 md:
   version: 1
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 title: Elm Street Garden
 issue: November 2026
@@ -39,7 +39,7 @@ A document says which packs it uses in its frontmatter, under `md.import`, one e
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 ---
 ```
@@ -53,7 +53,7 @@ Two packs may each have a component of the same name. Give one another name with
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names:
         - name: mermaid
           as: diagram

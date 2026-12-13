@@ -62,7 +62,7 @@ The file holds 325 events, each a `feature` with its `properties` (the magnitude
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---
@@ -92,7 +92,7 @@ earthquakes. First, the day's first earthquake, a few of its `properties`:
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
   data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---
@@ -110,7 +110,7 @@ The five strongest earthquakes of the day, by their titles. `raw` writes text wi
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
   data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---
@@ -126,7 +126,7 @@ And those stronger than 4.5 as tab-separated values, with a header, ready to pas
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
   data: [{from: ./data-processing-with-compmd/earthquakes.json, as: quakes}]
 ---

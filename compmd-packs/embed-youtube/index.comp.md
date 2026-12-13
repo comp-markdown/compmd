@@ -5,7 +5,7 @@ md:
       names: [embed-youtube]
   export:
     pack: "@comp-markdown/embed-youtube"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [embed-youtube]
 ---
 

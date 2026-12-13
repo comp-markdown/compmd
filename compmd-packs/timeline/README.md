@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with two components, `timeline` and its `ev
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
 ---
 
@@ -49,6 +49,7 @@ Apache 2.0.
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/timeline@1`.
 - **0.3.1:** for lists that show a card per component: a picture of each, `timeline` and `event`, named in its `compmd` object's `previews`; and in their signatures, `event`'s `parent`, `timeline`, so a list names it on `timeline`'s card and an editor offers it only inside one, and `timeline`'s `keywords`. A use of `event` outside a `timeline` is W129. Nothing else changed.
 - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
 - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.

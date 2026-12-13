@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack that draws sheet music from [ABC notation](
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 
@@ -58,6 +58,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new abcjs is a new version of the pack. `cargo make release-packs` tags it `music-abc-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/music-abc@1`.
 - **0.2.0:** a cursor follows the tune while it plays, in the colours `cursor` and `highlight` give, and `play=false` leaves the play button out.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

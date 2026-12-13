@@ -22,6 +22,9 @@ let site: PreviewServer;
 let browser: Browser;
 const { version, description } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string; description: string };
 const tarball = mermaidTarball();
+/** The range the page tells a reader to import: the major, or `0.<minor>` below 1, as a caret range reads them. */
+const [major, minor] = version.split(".");
+const range = major === "0" ? `0.${minor ?? ""}` : (major ?? "");
 
 /** The sum of the sizes of the files in a gzipped tar: the unpacked size npm's metadata states. */
 function unpackedSize(gzipped: Buffer): number {
@@ -303,7 +306,7 @@ describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
     const page = await opened(`?pack=${NAME}`, { scheme });
     await expect.poll(() => page.locator("article > h1").textContent(), { timeout: 4_000 }).toBe(NAME);
     expect(await page.locator(".facts").textContent()).toContain(`Version ${version}`);
-    expect(await page.locator("pre.import").textContent()).toContain(`- from: "${NAME}@0.${version.split(".")[1] ?? ""}"`);
+    expect(await page.locator("pre.import").textContent()).toContain(`- from: "${NAME}@${range}"`);
     expect(await page.locator(".component table").textContent()).toContain("The diagram's Mermaid code.");
     expect(await page.locator(".component .doc").textContent()).toContain("Draws a Mermaid diagram.");
     expect(await page.locator(".readme h1").textContent()).toBe("The Mermaid pack");

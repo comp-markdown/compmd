@@ -2,7 +2,7 @@
 md:
   export:
     pack: "@comp-markdown/columns"
-    version: "0.3.0"
+    version: "1.0.0"
     names: [columns]
 ---
 

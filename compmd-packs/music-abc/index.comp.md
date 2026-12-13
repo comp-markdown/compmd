@@ -5,7 +5,7 @@ md:
       names: [music-abc]
   export:
     pack: "@comp-markdown/music-abc"
-    version: "0.2.0"
+    version: "1.0.0"
     names: [music-abc]
 ---
 

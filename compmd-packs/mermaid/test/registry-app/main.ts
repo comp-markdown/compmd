@@ -8,7 +8,7 @@ import { registry, request, sandbox } from "virtual:compmd";
 const DOCUMENT = `---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 ---
 

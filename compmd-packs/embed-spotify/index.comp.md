@@ -5,7 +5,7 @@ md:
       names: [embed-spotify]
   export:
     pack: "@comp-markdown/embed-spotify"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [embed-spotify]
 ---
 

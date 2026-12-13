@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/embed-mastodon",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: embed-mastodon, a Mastodon post from its link, on any server. The host opens the server's embed of the post in its box, as the page draws for the servers it lists, on the reader's confirmation otherwise. Its fallback is the link.",
   "keywords": ["compmd", "compmd-pack", "embed", "mastodon", "fediverse", "post", "social"],
   "homepage": "https://compmd.dev/",
@@ -17,7 +17,8 @@
     "document": "./index.comp.md",
     "category": "media",
     "demo": "./demo.comp.md",
-    "preview": "./preview.png"
+    "preview": "./preview.png",
+    "spec": "1.0"
   },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
   "scripts": {

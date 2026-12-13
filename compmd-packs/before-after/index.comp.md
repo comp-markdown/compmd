@@ -5,7 +5,7 @@ md:
       names: [before-after]
   export:
     pack: "@comp-markdown/before-after"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [before-after]
 ---
 

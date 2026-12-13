@@ -41,7 +41,7 @@ function processed(text: string, path = "walks.comp.md") {
   return processDocument(request);
 }
 
-const USE = `---\nmd:\n  import:\n    - from: "@comp-markdown/gallery@0"\n      names: [gallery]\n  data:\n    - from: ./walks.yaml\n      as: walks\n---\n\n## Walks\n\n:: gallery[Three walks around the harbour] {items=(md.data.walks)}\n`;
+const USE = `---\nmd:\n  import:\n    - from: "@comp-markdown/gallery@1"\n      names: [gallery]\n  data:\n    - from: ./walks.yaml\n      as: walks\n---\n\n## Walks\n\n:: gallery[Three walks around the harbour] {items=(md.data.walks)}\n`;
 
 /** The gallery's grid, from the document's expanded tree: the box the gallery is, then the grid's box in it. */
 function gridOf(children: Node[]): Node | undefined {

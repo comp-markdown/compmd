@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-x`, an X post from its link. The ho
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-x@0"
+    - from: "@comp-markdown/embed-x@1"
       names: [embed-x]
 ---
 
@@ -55,4 +55,5 @@ The page tests stand in for X: they record every request to X's addresses, check
 
 The pack has its own version. `cargo make release-packs` tags it `embed-x-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-x@1`.
 - **0.1.0:** the first version.

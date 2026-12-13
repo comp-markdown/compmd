@@ -5,7 +5,7 @@ A [CompMD](https://compmd.dev/) library pack: [chords-db](https://github.com/tom
 ## Use it in a pack
 
 1. `npm install -D @comp-markdown/chord-shapes`.
-2. Add it to the pack's `peerDependencies`: `"@comp-markdown/chord-shapes": "^0.5.1"`. The pack's build leaves it out of the bundle.
+2. Add it to the pack's `peerDependencies`: `"@comp-markdown/chord-shapes": "^1.0.0"`. The pack's build leaves it out of the bundle.
 3. Import it by that name. Its types come with it (`index.d.ts`).
    - `chordNamed(name, instrument, transpose)`: the chord `name` (`Am7`, `A-7`, `Amin7`, `C/E`), moved `transpose` semitones, on `"guitar"` or `"ukulele"`: its `title`, and chords-db's `voicings` of it, the most usual first. It throws on a name chord-symbol can't read, or a chord chords-db has no voicing of.
    - `guitar` and `ukulele`: chords-db's file for each instrument (`chords`, by key, each with its `positions`).

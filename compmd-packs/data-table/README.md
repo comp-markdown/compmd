@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with one component, `data-table`: a documen
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./books.csv
@@ -51,6 +51,6 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
-- **0.3.0:** a cell's Markdown links are links, searched and sorted by their labels.
+- **1.0.0:** a cell's Markdown links are links, searched and sorted by their labels. For CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/data-table@1`.
 - **0.2.0:** a long table shows its first ten rows (`visibleRows`) and a button for ten more at a time, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
 - **0.1.0:** the first version.

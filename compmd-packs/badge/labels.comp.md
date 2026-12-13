@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
   export:
     names: [bug, feature, chore, beta]

@@ -2,9 +2,9 @@
 md:
   version: 1
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./traceability.csv

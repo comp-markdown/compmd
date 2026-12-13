@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -15,7 +15,7 @@ A `dot` code block draws its code; `alt` is what a screen reader reads, and what
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -54,7 +54,7 @@ Each state a circle, the last one doubled, each change of state labelled with wh
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -81,7 +81,7 @@ A `record` node is a row of fields, and an edge can start or end at one of them.
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -104,7 +104,7 @@ digraph {
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -128,7 +128,7 @@ As a leaf, its `code` computed.
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 steps: [Draft, Review, Published]
 ---
@@ -144,7 +144,7 @@ A graph's own attributes win over the page's colours.
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -165,7 +165,7 @@ Its code shows instead, and the host reports what Graphviz found.
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 

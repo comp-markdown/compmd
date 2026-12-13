@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
 ---
 
@@ -16,7 +16,7 @@ The first event's month, its days marked, and the events listed under it. The li
 md:
   lang: en-US
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
   data:
     - from: ./data/season.csv
@@ -39,7 +39,7 @@ md:
 md:
   lang: en-GB
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
   data:
     - from: ./data/season.csv
@@ -63,7 +63,7 @@ Day and month names, and the day a week starts on, are the document's language's
 md:
   lang: fr
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
   data:
     - from: ./data/season.csv

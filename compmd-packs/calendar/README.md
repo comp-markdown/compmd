@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with one component, `calendar`: a month, or
 ---
 md:
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
   data:
     - from: ./season.csv
@@ -48,4 +48,5 @@ Apache 2.0.
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/calendar@1`.
 - **0.1.0:** the first version.

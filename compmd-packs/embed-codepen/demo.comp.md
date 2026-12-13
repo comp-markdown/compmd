@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-codepen@0"
+    - from: "@comp-markdown/embed-codepen@1"
       names: [embed-codepen]
 ---
 
@@ -15,7 +15,7 @@ The pen's link, with the link as the fallback: what a reader without the pack, a
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-codepen@0"
+    - from: "@comp-markdown/embed-codepen@1"
       names: [embed-codepen]
 ---
 
@@ -30,7 +30,7 @@ The address of a pen's full page, or of its details, names the same pen.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-codepen@0"
+    - from: "@comp-markdown/embed-codepen@1"
       names: [embed-codepen]
 ---
 

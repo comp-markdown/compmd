@@ -34,7 +34,7 @@ function processed(text: string) {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/timeline@0"\n      names: [timeline, event]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/timeline@1"\n      names: [timeline, event]\n---\n\n`;
 
 const EVENTS = `${IMPORT}::: timeline\n::: event {date=1897 title="The harbour wall"}\nBuilt in a summer.\n::: /event\n\n::: event {date=2024 tone=accent}\nThe lamps come back.\n::: /event\n::: /timeline\n`;
 

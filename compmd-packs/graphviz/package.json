@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/graphviz",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack that draws Graphviz graphs, ```dot blocks and graphs computed from data, with Graphviz compiled to WebAssembly and bundled in, in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "graphviz", "dot", "diagrams"],
   "homepage": "https://compmd.dev/",
@@ -26,7 +26,8 @@
         "aliases": ["gv", "graphviz"],
         "extensions": [".dot", ".gv"]
       }
-    ]
+    ],
+    "spec": "1.0"
   },
   "files": ["dist", "grammars", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md", "LICENSE-graphviz.txt", "LICENSE-expat.txt"],
   "scripts": {

@@ -1,11 +1,11 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
   export:
     pack: "@comp-markdown/gallery"
-    version: "0.4.0"
+    version: "1.0.0"
     names: [gallery]
 ---
 
@@ -17,7 +17,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./walks.yaml

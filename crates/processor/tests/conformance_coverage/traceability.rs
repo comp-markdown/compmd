@@ -132,7 +132,7 @@ pub(crate) fn tables(spec: &str, cases: &[Case], excluded: &[ExcludedSection]) -
 /// The matrix's document, which reads `tables` and the heatmap's cells from their files beside it.
 pub(crate) fn matrix(tables: &[MatrixTable]) -> String {
     let mut out = String::from(
-        "---\nmd:\n  version: 1\n  import:\n    - from: \"@comp-markdown/chart@0\"\n      names: [chart]\n    - from: \"@comp-markdown/data-table@0\"\n      names: [data-table]\n  data:\n    - from: ./traceability.csv\n      as: cells\n      schema: {section: string, area: string, cases: number}\n",
+        "---\nmd:\n  version: 1\n  import:\n    - from: \"@comp-markdown/chart@1\"\n      names: [chart]\n    - from: \"@comp-markdown/data-table@1\"\n      names: [data-table]\n  data:\n    - from: ./traceability.csv\n      as: cells\n      schema: {section: string, area: string, cases: number}\n",
     );
     for table in tables {
         out.push_str(&table.data_entry());

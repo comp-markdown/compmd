@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with one component, `weather`: the weather 
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: ./forecast.csv
@@ -71,4 +71,5 @@ Apache 2.0. The Meteocons icons are MIT, by Bas Milius; their licence is in `dis
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/weather@1`.
 - **0.1.0:** the first version.

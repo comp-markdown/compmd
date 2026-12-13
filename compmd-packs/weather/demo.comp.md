@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
 ---
 
@@ -15,7 +15,7 @@ Each example of `weather` shows its source, then what it draws. Those from CSV f
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: ./data/now.csv
@@ -33,7 +33,7 @@ The default view: a file of days, its fields named in the use.
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: ./data/forecast.csv
@@ -51,7 +51,7 @@ A trip's first day in the frontmatter, `trip`, which a date input lets the reade
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   inputs:
     from: date = (md.doc.trip)
@@ -74,7 +74,7 @@ trip: "2026-12-03"
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: ./data/hours.csv
@@ -93,7 +93,7 @@ md:
 md:
   lang: fr
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: https://api.open-meteo.com/v1/forecast?latitude=48.86&longitude=2.35&current=weather_code,temperature_2m,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1&temperature_unit=fahrenheit
@@ -114,7 +114,7 @@ A select input of places, each place's forecast imported once: changing the plac
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   inputs:
     place: paris | berlin | washington = paris
@@ -145,7 +145,7 @@ A gridpoint's hourly forecast, for a place in the United States: the next twelve
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: https://api.weather.gov/gridpoints/LWX/96,70/forecast/hourly
@@ -166,7 +166,7 @@ The German Weather Service's data through Bright Sky, an hour a record, gathered
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: https://api.brightsky.dev/weather?lat=52.52&lon=13.41&date=2026-12-01&last_date=2026-12-05&tz=Europe/Berlin

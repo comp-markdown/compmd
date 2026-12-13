@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with one component, `chart`: a chart of a d
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./sales.csv
@@ -66,4 +66,4 @@ Apache 2.0. Observable Plot and d3 are ISC; their licences are in `dist/LICENSES
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
 - **0.1.0:** the first version.
-- **0.3.0:** labels along the bottom too wide for their columns are turned 45° and kept whole, and a heatmap's `scale=log` tells a few apart from none (docs/chart-library.md).
+- **1.0.0:** labels along the bottom too wide for their columns are turned 45° and kept whole, and a heatmap's `scale=log` tells a few apart from none (docs/chart-library.md). For CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/chart@1`.

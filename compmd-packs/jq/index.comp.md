@@ -5,7 +5,7 @@ md:
       names: [jq]
   export:
     pack: "@comp-markdown/jq"
-    version: "0.1.1"
+    version: "1.0.0"
     names: [jq]
 ---
 

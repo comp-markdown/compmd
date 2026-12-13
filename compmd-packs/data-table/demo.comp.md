@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
 ---
 
@@ -15,7 +15,7 @@ Every field of the rows, sorted by a column's header, searched in the box above.
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./data/books.csv
@@ -39,7 +39,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./data/books.csv
@@ -62,7 +62,7 @@ A table of more than ten rows shows its first ten, with a button under it that s
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./data/earthquakes.csv
@@ -87,7 +87,7 @@ Numbers are written as the document's language writes them.
 md:
   lang: de
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./data/books.csv
@@ -111,7 +111,7 @@ a GeoJSON file as the US Geological Survey publishes them.
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data: [{from: ./data/quakes.json, as: quakes}]
 ---
@@ -132,7 +132,7 @@ from the document, and the host shows its address before it opens. The search an
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./data/harbour-guides.csv

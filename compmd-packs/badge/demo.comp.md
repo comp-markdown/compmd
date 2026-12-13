@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -15,7 +15,7 @@ Its text is the text in `[…]`, `subtle` by default.
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -30,7 +30,7 @@ Search is faster from version :badge[2.1].
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -45,7 +45,7 @@ As tall as its text.
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -60,7 +60,7 @@ As any box's: a border, square corners.
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -75,7 +75,7 @@ An expression.
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
   data:
     - from: ./stops.yaml

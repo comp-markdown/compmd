@@ -20,7 +20,7 @@ file as a card the reader can download:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-file@0"
+    - from: "@comp-markdown/embed-file@1"
       names: [embed-file]
 ---
 
@@ -33,7 +33,7 @@ And `embed-pdf` shows a PDF's pages right in the document, with buttons to expan
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-pdf@0"
+    - from: "@comp-markdown/embed-pdf@1"
       names: [embed-pdf]
 ---
 
@@ -49,7 +49,7 @@ playlist or a podcast:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-spotify@0"
+    - from: "@comp-markdown/embed-spotify@1"
       names: [embed-spotify]
 ---
 
@@ -64,7 +64,7 @@ And `embed-soundcloud` does the same for SoundCloud:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-soundcloud@0"
+    - from: "@comp-markdown/embed-soundcloud@1"
       names: [embed-soundcloud]
 ---
 
@@ -80,7 +80,7 @@ time starts the player there:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-youtube@0"
+    - from: "@comp-markdown/embed-youtube@1"
       names: [embed-youtube]
 ---
 
@@ -93,7 +93,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-vimeo@0"
+    - from: "@comp-markdown/embed-vimeo@1"
       names: [embed-vimeo]
 ---
 
@@ -109,9 +109,9 @@ draws it:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-bluesky@0"
+    - from: "@comp-markdown/embed-bluesky@1"
       names: [embed-bluesky]
-    - from: "@comp-markdown/embed-x@0"
+    - from: "@comp-markdown/embed-x@1"
       names: [embed-x]
 ---
 
@@ -124,7 +124,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-instagram@0"
+    - from: "@comp-markdown/embed-instagram@1"
       names: [embed-instagram]
 ---
 
@@ -137,7 +137,7 @@ Mastodon has many servers, and `embed-mastodon` takes a post's link on any of th
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-mastodon@0"
+    - from: "@comp-markdown/embed-mastodon@1"
       names: [embed-mastodon]
 ---
 
@@ -152,7 +152,7 @@ And finally, `embed-page` shows a whole web page in place, here one of my posts 
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-page@0"
+    - from: "@comp-markdown/embed-page@1"
       names: [embed-page]
 ---
 

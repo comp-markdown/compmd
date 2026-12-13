@@ -5,7 +5,7 @@ summary: Every component a CompMD document can name, the built-ins, our packs an
 tags: [packs, components, index]
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 socialImage: { url: "component-index-is-live/social.png", alt: "The Component Index is live: the Components page, each component a card with a picture of its demo." }
 ---

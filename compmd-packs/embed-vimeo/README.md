@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-vimeo`, a Vimeo video from its link
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-vimeo@0"
+    - from: "@comp-markdown/embed-vimeo@1"
       names: [embed-vimeo]
 ---
 
@@ -57,4 +57,5 @@ The page tests stand in for Vimeo: they record every request to Vimeo's addresse
 
 The pack has its own version. `cargo make release-packs` tags it `embed-vimeo-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-vimeo@1`.
 - **0.1.0:** the first version.

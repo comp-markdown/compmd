@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with one component, `link-card`: a card tha
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -41,6 +41,7 @@ Apache 2.0.
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/link-card@1`.
 - **0.3.0:** for sites, editors and the pack index that show packs: its `compmd` object names its category, its demo and its picture, and it publishes them, with the files its demo reads. Licensed under the Apache License 2.0 from this version (MIT before). Nothing else changed.
 - **0.2.0:** documented in its signature: a `doc` on each component, param and slot, and examples, which an editor's hover, completion and signature help show, and a pack's build checks.
 - **0.1.0:** the first version.

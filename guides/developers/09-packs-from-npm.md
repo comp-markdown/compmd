@@ -8,7 +8,7 @@ Your documents can use packs published on npm, in two ways: you install a pack w
 npm install @comp-markdown/mermaid
 ```
 
-That's all. `@compmd/vite` finds every installed scoped package that is a CompMD pack (its `package.json` names its document in a `compmd` field, or it has an `index.comp.md`) and gives it to the processor in `virtual:compmd`'s `request.packs`, with its integrity from your lock file, for documents that pin it. It serves the pack's built modules from your app, under `compmd/packs/`, and tells the sandbox where each one is, with its file's hash. A document that imports `@comp-markdown/mermaid@0` now gets it.
+That's all. `@compmd/vite` finds every installed scoped package that is a CompMD pack (its `package.json` names its document in a `compmd` field, or it has an `index.comp.md`) and gives it to the processor in `virtual:compmd`'s `request.packs`, with its integrity from your lock file, for documents that pin it. It serves the pack's built modules from your app, under `compmd/packs/`, and tells the sandbox where each one is, with its file's hash. A document that imports `@comp-markdown/mermaid@1` now gets it.
 
 Every installed pack is available to every document, in the strict sandbox, with nothing to configure. The configuration is for what goes beyond that.
 
@@ -71,7 +71,7 @@ A document that imports the Mermaid pack, which the app doesn't install, and use
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 ---
 

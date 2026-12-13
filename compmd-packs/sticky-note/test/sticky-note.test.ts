@@ -34,7 +34,7 @@ function processed(text: string) {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/sticky-note@0"\n      names: [sticky-note]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/sticky-note@1"\n      names: [sticky-note]\n---\n\n`;
 
 const NOTE = `::: sticky-note {sm:inset-inline-end=1rem sm:inset-block-start=4rem}\nBring the tide table: the quay floods at high water.\n::: /sticky-note\n`;
 

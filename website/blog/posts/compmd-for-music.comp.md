@@ -21,7 +21,7 @@ brackets before the word it is played on:
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -46,7 +46,7 @@ for the chords. Try the following two:
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -73,7 +73,7 @@ The verse and the chorus are set off, and `{chorus}` sings it again:
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -106,7 +106,7 @@ its diagram. The fallback in `[…]` gives its frets, from the lowest string, fo
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -125,7 +125,7 @@ And not just for guitars: `instrument=ukulele` draws a ukulele's. `voicing` pick
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -148,7 +148,7 @@ the first phrase of Greensleeves:
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [guitar-tab]
 ---
 
@@ -163,7 +163,7 @@ eighth, and a chord is its notes in brackets:
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [alphatex]
 ---
 
@@ -185,7 +185,7 @@ the play button plays the tune with its chords:
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 
@@ -208,7 +208,7 @@ A piano piece works too, with its grace notes and staccato dots: the opening of 
 ---
 md:
   import:
-    - from: "@comp-markdown/music-abc@0"
+    - from: "@comp-markdown/music-abc@1"
       names: [music-abc]
 ---
 

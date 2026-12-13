@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-youtube@0"
+    - from: "@comp-markdown/embed-youtube@1"
       names: [embed-youtube]
 ---
 
@@ -15,7 +15,7 @@ The share link, as YouTube's **Share** button copies it, with the link as the fa
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-youtube@0"
+    - from: "@comp-markdown/embed-youtube@1"
       names: [embed-youtube]
 ---
 
@@ -30,7 +30,7 @@ A share link with **Start at** checked has `?t=`, the second the player starts a
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-youtube@0"
+    - from: "@comp-markdown/embed-youtube@1"
       names: [embed-youtube]
 ---
 

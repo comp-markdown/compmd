@@ -5,7 +5,7 @@ md:
       names: [embed-vimeo]
   export:
     pack: "@comp-markdown/embed-vimeo"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [embed-vimeo]
 ---
 

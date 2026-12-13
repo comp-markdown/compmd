@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-soundcloud@0"
+    - from: "@comp-markdown/embed-soundcloud@1"
       names: [embed-soundcloud]
 ---
 
@@ -15,7 +15,7 @@ A track's link, as SoundCloud's **Share** copies it, with the link as the fallba
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-soundcloud@0"
+    - from: "@comp-markdown/embed-soundcloud@1"
       names: [embed-soundcloud]
 ---
 
@@ -30,7 +30,7 @@ A playlist has its list, so its player is taller.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-soundcloud@0"
+    - from: "@comp-markdown/embed-soundcloud@1"
       names: [embed-soundcloud]
 ---
 

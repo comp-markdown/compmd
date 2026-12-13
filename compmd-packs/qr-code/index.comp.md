@@ -5,7 +5,7 @@ md:
       names: [qr-code]
   export:
     pack: "@comp-markdown/qr-code"
-    version: "0.2.0"
+    version: "1.0.0"
     names: [qr-code, qr-wifi, qr-contact, qr-phone, qr-sms, qr-email, qr-event, qr-place]
 ---
 

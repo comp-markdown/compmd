@@ -5,7 +5,7 @@ md:
       names: [embed-x]
   export:
     pack: "@comp-markdown/embed-x"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [embed-x]
 ---
 

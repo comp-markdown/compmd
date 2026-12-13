@@ -6,7 +6,7 @@ tags: [editors, tools]
 socialImage: { url: "compmd-is-coming-to-your-editor/social.png", alt: "CompMD is coming to your editor: a CompMD document in Neovim, with its live preview beside it." }
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
 ---
 

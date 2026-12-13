@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-soundcloud`, a SoundCloud track or 
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-soundcloud@0"
+    - from: "@comp-markdown/embed-soundcloud@1"
       names: [embed-soundcloud]
 ---
 
@@ -56,4 +56,5 @@ The page tests stand in for SoundCloud: they record every request to SoundCloud'
 
 The pack has its own version. `cargo make release-packs` tags it `embed-soundcloud-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-soundcloud@1`.
 - **0.1.0:** the first version.

@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/embed-bluesky",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: embed-bluesky, a Bluesky post from its link. The host opens Bluesky's embed of the post in its box, as the page draws where it makes the pack permissive, on the reader's confirmation otherwise. Its fallback is the link.",
   "keywords": ["compmd", "compmd-pack", "embed", "bluesky", "post", "social"],
   "homepage": "https://compmd.dev/",
@@ -17,7 +17,8 @@
     "document": "./index.comp.md",
     "category": "media",
     "demo": "./demo.comp.md",
-    "preview": "./preview.png"
+    "preview": "./preview.png",
+    "spec": "1.0"
   },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
   "scripts": {

@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-page@0"
+    - from: "@comp-markdown/embed-page@1"
       names: [embed-page]
 ---
 
@@ -15,7 +15,7 @@ The page's address, with the link as the fallback: what a reader without the pac
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-page@0"
+    - from: "@comp-markdown/embed-page@1"
       names: [embed-page]
 ---
 
@@ -30,7 +30,7 @@ A page reads better taller: `aspect-ratio` sizes the box, here in a row with wha
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-page@0"
+    - from: "@comp-markdown/embed-page@1"
       names: [embed-page]
 ---
 

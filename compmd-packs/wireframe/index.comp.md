@@ -5,7 +5,7 @@ md:
       names: [wireframe]
   export:
     pack: "@comp-markdown/wireframe"
-    version: "0.4.1"
+    version: "1.0.0"
     names: [wireframe]
 ---
 

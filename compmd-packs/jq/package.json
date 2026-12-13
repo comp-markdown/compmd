@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/jq",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "A CompMD pack: jq, a query over JSON. Each ```jq block runs over the document's data with jq 1.8 (jq-wasm, bundled in, nothing fetched), in the host's strict sandbox, and shows what it outputs.",
   "keywords": ["compmd", "compmd-pack", "jq", "json", "query"],
   "homepage": "https://compmd.dev/",
@@ -18,7 +18,8 @@
     "category": "data",
     "demo": "./demo.comp.md",
     "preview": "./preview.png",
-    "languages": [{ "id": "jq", "extensions": [".jq"] }]
+    "languages": [{ "id": "jq", "extensions": [".jq"] }],
+    "spec": "1.0"
   },
   "files": ["dist", "data", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
   "scripts": {

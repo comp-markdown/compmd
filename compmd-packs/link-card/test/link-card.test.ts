@@ -39,7 +39,7 @@ function processed(text: string, path = "walks.comp.md") {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/link-card@0"\n      names: [link-card]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/link-card@1"\n      names: [link-card]\n---\n\n`;
 
 const USE = `${IMPORT}## Read next\n\n:: link-card[The harbour at dusk] {href="harbour.comp.md" description="A walk along the old quay." width=20rem}\n`;
 

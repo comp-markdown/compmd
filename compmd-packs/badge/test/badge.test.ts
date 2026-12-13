@@ -34,7 +34,7 @@ function processed(text: string) {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/badge@0"\n      names: [badge]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/badge@1"\n      names: [badge]\n---\n\n`;
 
 /** The text of `nodes`, their descendants' values joined. */
 const textOf = (nodes: Node[] = []): string => nodes.map((node) => node.value ?? textOf(node.children)).join("");

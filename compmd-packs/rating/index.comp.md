@@ -5,7 +5,7 @@ md:
       names: [rating]
   export:
     pack: "@comp-markdown/rating"
-    version: "0.3.0"
+    version: "1.0.0"
     names: [rating]
 ---
 

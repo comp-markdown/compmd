@@ -1,11 +1,11 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
   export:
     pack: "@comp-markdown/link-card"
-    version: "0.3.0"
+    version: "1.0.0"
     names: [link-card]
 ---
 

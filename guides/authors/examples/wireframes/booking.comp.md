@@ -2,7 +2,7 @@
 md:
   version: 1
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 title: Elm Street Garden
 ---

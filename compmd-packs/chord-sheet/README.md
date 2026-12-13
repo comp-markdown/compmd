@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack that draws chord sheets from ```` ```chordp
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -59,6 +59,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version. `cargo make release-packs` tags it `chord-sheet-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/chord-sheet@1`.
 - **0.2.0:** a play button plays the chords, each a bar strummed as the pattern says, the line and chord marked: `play`, `sound`, `cursor` and `highlight` params, `{time}` read, and `|` in the lyrics for bar lines.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

@@ -5,7 +5,7 @@ md:
       names: [weather]
   export:
     pack: "@comp-markdown/weather"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [weather]
 ---
 

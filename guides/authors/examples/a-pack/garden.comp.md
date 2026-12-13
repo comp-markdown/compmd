@@ -2,7 +2,7 @@
 md:
   version: 1
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 title: Elm Street Garden
 issue: November 2026

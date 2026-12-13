@@ -6,7 +6,7 @@ tags: [editors, tools]
 socialImage: { url: "compmd-in-vs-code/social.png", alt: "CompMD in VS Code: a CompMD document drawn in place in VS Code, with its live preview beside it." }
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
 ---
 

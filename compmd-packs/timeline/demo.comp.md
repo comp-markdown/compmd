@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
 ---
 
@@ -15,7 +15,7 @@ Each `event` has a dot on the line, its date, a title, and what you write in it.
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
 ---
 
@@ -42,7 +42,7 @@ All forty of them, restored, one post at a time from the chapel end.
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
 ---
 
@@ -69,7 +69,7 @@ An event holds paragraphs, links and lists; one with no title is its date and it
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
 ---
 
@@ -101,7 +101,7 @@ The events written from a data file, `milestones.yaml`, with `each`.
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
   data:
     - from: ./milestones.yaml
@@ -125,7 +125,7 @@ A list, with no events: the list's markers on the line.
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline]
 ---
 

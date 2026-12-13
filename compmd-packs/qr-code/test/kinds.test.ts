@@ -23,7 +23,7 @@ beforeAll(() => {
 /** The `qr-code` use that `use`, of one of the pack's components, expands to: its params by name. */
 function codeOf(use: string, names = use.slice(3, use.indexOf("["))): Record<string, unknown> {
   const manifest = JSON.parse(read("package.json")) as { version: string };
-  const text = `---\nmd:\n  import:\n    - from: "@comp-markdown/qr-code@0"\n      names: [${names}]\n---\n\n${use}\n`;
+  const text = `---\nmd:\n  import:\n    - from: "@comp-markdown/qr-code@1"\n      names: [${names}]\n---\n\n${use}\n`;
   const request: Request = {
     path: "poster.comp.md",
     files: { "poster.comp.md": text },

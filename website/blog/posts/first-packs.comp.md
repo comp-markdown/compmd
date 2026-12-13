@@ -58,7 +58,7 @@ so its path and its alt text are yours, and the title is your own heading, at th
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 
@@ -82,7 +82,7 @@ reader still names the link by its title. Put a few in a `grid` and they wrap, e
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -105,7 +105,7 @@ sit in an even grid, two to a row here, and one under another on a phone:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./first-packs/photos.yaml
@@ -131,9 +131,9 @@ reader shows it. Together, a photo sits beside the paragraph about it:
 ---
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -155,7 +155,7 @@ Wonderland_:
 ---
 md:
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -186,7 +186,7 @@ right in a light theme and a dark one.
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -202,7 +202,7 @@ that should shout:
 ---
 md:
   import:
-    - from: "@comp-markdown/badge@0"
+    - from: "@comp-markdown/badge@1"
       names: [badge]
 ---
 
@@ -243,7 +243,7 @@ the classic ones, so it reads the same in a dark theme, and a use can change the
 ---
 md:
   import:
-    - from: "@comp-markdown/sticky-note@0"
+    - from: "@comp-markdown/sticky-note@1"
       names: [sticky-note]
 ---
 
@@ -269,7 +269,7 @@ Bring the tide table: the quay floods at high water.
 ---
 md:
   import:
-    - from: "@comp-markdown/timeline@0"
+    - from: "@comp-markdown/timeline@1"
       names: [timeline, event]
 ---
 
@@ -299,7 +299,7 @@ half. Written inline, it sits in a sentence like a word:
 ---
 md:
   import:
-    - from: "@comp-markdown/rating@0"
+    - from: "@comp-markdown/rating@1"
       names: [rating]
 ---
 

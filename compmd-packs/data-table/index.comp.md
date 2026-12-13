@@ -5,7 +5,7 @@ md:
       names: [data-table]
   export:
     pack: "@comp-markdown/data-table"
-    version: "0.3.0"
+    version: "1.0.0"
     names: [data-table]
 ---
 

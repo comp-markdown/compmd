@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 ---
 
@@ -15,7 +15,7 @@ jq's paths: `.key` steps into an object, `[]` into every item of a list. Here th
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 response:
   data:
@@ -44,7 +44,7 @@ The newsletter's issues are its frontmatter's; the query lists the ones already 
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 issues:
   - { number: 41, title: "Spring tides", sent: true }
@@ -65,7 +65,7 @@ map(select(.sent)) | map({number, title})
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 crew: [Ana, Bo, Chidi]
 ---
@@ -83,7 +83,7 @@ Records from a CSV file, counted by harbour.
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
   data:
     - from: ./data/sailings.csv
@@ -103,7 +103,7 @@ As a leaf, its `code` computed: here, the field to sum is the document's.
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 field: passengers
 ---
@@ -119,7 +119,7 @@ What jq says goes to the host's diagnostics, as jq wrote it; the reader sees the
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 ---
 

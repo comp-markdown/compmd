@@ -118,7 +118,7 @@ describe("a listed pack's demo, `?pack=`", () => {
     const { version } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string };
     // The index, from the test: the Mermaid pack's entry, with a demo of two diagrams, the second's code in a file the
     // demo reads. Nothing reaches the network.
-    const demo = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@0"\n      names: [mermaid]\n  data:\n    - from: ./data/talk.yaml\n      as: talk\n---\n\n```mermaid {alt="Draft, then review, then published"}\ngraph LR\n  Draft --> Review --> Published\n```\n\n:: mermaid[The reader asks the host for a page, and the host answers] {code=(md.data.talk.code)}\n';
+    const demo = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@1"\n      names: [mermaid]\n  data:\n    - from: ./data/talk.yaml\n      as: talk\n---\n\n```mermaid {alt="Draft, then review, then published"}\ngraph LR\n  Draft --> Review --> Published\n```\n\n:: mermaid[The reader asks the host for a page, and the host answers] {code=(md.data.talk.code)}\n';
     const files: Record<string, string> = {
       "packs.json": JSON.stringify({ format: 1, packs: [{ name: NAME, versions: [version] }] }),
       [`packs/${NAME}/${version}.json`]: JSON.stringify({ format: 1, name: NAME, version, demo: { path: "demo.comp.md", files: ["demo.comp.md", "data/talk.yaml"] } }),

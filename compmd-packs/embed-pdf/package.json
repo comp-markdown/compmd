@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/embed-pdf",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: embed-pdf, a PDF the document links drawn in place, a page at a time, with pdf.js, in the host's strict sandbox; its fallback is a link to the PDF.",
   "keywords": [
     "compmd",
@@ -24,7 +24,8 @@
     "document": "./index.comp.md",
     "category": "media",
     "demo": "./demo.comp.md",
-    "preview": "./preview.png"
+    "preview": "./preview.png",
+    "spec": "1.0"
   },
   "files": [
     "dist",

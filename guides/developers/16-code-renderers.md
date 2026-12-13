@@ -237,7 +237,7 @@ A document draws a block and a diagram made from its data with one import:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 steps: [Draft, Review, Published]
 ---

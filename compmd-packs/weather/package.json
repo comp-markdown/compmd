@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/weather",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: weather, a forecast from data rows of any source, its days in the document's language with Meteocons icons, drawn in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "weather", "forecast"],
   "homepage": "https://compmd.dev/",
@@ -13,7 +13,7 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
+  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png", "spec": "1.0" },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
   "scripts": {
     "build": "compmd-pack build",

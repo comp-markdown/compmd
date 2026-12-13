@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/guitar-player",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "A CompMD library pack: alphaTab's core and the Sonivox SoundFont, with its synth made on the frame's thread, as one module the guitar packs share.",
   "keywords": ["compmd", "compmd-pack", "alphatab", "guitar", "synth", "soundfont", "music"],
   "homepage": "https://compmd.dev/",
@@ -13,7 +13,7 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "library": "dist/index.js" },
+  "compmd": { "library": "dist/index.js", "spec": "1.0" },
   "exports": { ".": { "types": "./index.d.ts", "default": "./dist/index.js" } },
   "files": ["dist", "index.d.ts", "README.md", "THIRD-PARTY-NOTICES.md"],
   "scripts": {

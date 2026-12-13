@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-codepen`, a CodePen pen from its li
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-codepen@0"
+    - from: "@comp-markdown/embed-codepen@1"
       names: [embed-codepen]
 ---
 
@@ -55,4 +55,5 @@ The page tests stand in for CodePen: they record every request to CodePen's addr
 
 The pack has its own version. `cargo make release-packs` tags it `embed-codepen-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-codepen@1`.
 - **0.1.0:** the first version.

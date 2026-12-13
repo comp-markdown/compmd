@@ -9,7 +9,7 @@ Everything CompMD reads is under one key, `md`. Every other key is yours, read a
 | Key under `md` | Holds | Example |
 | --- | --- | --- |
 | `version` | CompMD's version; `1` when left out | `version: 1` |
-| `import` | the components and functions the document uses from packs and files (below) | `- from: "@comp-markdown/mermaid@0"` |
+| `import` | the components and functions the document uses from packs and files (below) | `- from: "@comp-markdown/mermaid@1"` |
 | `export` | the components and functions the document offers others (below) | `names: [notice]` |
 | `data` | data from files and addresses, read as `md.data.<as>` (chapter 6) | `- from: ./plots.csv` |
 | `inputs` | values the reader changes, read as `md.input.<name>` (chapter 7) | `size: small \| large = small` |
@@ -185,7 +185,7 @@ A component in code (chapter 18) is a fence in its language, `jsx`, `tsx`, `svel
 ````text
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
     - from: ./notices.comp.md
       names:

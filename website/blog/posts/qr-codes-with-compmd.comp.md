@@ -21,7 +21,7 @@ The address goes in `value`, and the link in `[…]` is the fallback, which a Ma
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 ---
 
@@ -37,7 +37,7 @@ A code is sized like any other part of a document. On a poster it sits beside wh
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 ---
 
@@ -56,7 +56,7 @@ keep it for the codes that need it:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 ---
 
@@ -75,7 +75,7 @@ name and password for anyone who'd rather type them:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-wifi]
 ---
 
@@ -89,7 +89,7 @@ card a phone offers to save, `qr-phone` calls the number, and `qr-email` starts 
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-contact, qr-phone, qr-email]
 ---
 
@@ -109,7 +109,7 @@ presses send:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-sms]
 ---
 
@@ -122,7 +122,7 @@ And where to find the start of the race. `qr-place` opens a place in the phone's
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-place]
 ---
 
@@ -142,7 +142,7 @@ the flyer has one more code:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-event]
 events:
   - { title: "Winter regatta", when: "16 Jan, 10:00", start: "2027-01-16T10:00", end: "2027-01-16T15:00", place: "North quay" }

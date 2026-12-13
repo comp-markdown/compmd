@@ -35,7 +35,12 @@ every package and crate, checked by the release workflow (decision 2); each pack
 10. **The breaking changes go in before 1.0:** the frame protocol's version 9 (CMD-682), a verified release for the
     host's store (CMD-397), descriptive names (CMD-461), unused exports removed (CMD-6).
 11. **Each pack keeps its own version** (decision 8 of [releases](releases.md)), and **every pack is released again,
-    built and tested on 1.0.0**, in one release task after CompMD's.
+    built and tested on 1.0.0**, in one release task after CompMD's. **That release is each pack's 1.0.0** (decided
+    2026-12-13, CMD-704): every 0.x pack goes to 1.0.0, chart and data-table straight from 0.2 (their 0.3.0 was never
+    released); the library pack chord-shapes too, and guitar-player, at 1.9.0 already, to 1.10.0, once a library
+    pack's version is its author's rather than its library's (CMD-718). Every import of a pack in the repository moves from
+    `@0` to `@1`; a reader's document importing `@0` keeps the 0.x versions until its import changes. From then on each
+    pack's version follows its own changes, a breaking one a new major.
 12. **A pack names the spec version it is written for:** `"compmd": { "spec": "1.0" }`, `MAJOR.MINOR`, in its
     `package.json`, a library pack's too; read as `1.0` when it has none, so every pack published before stays valid.
     A host loads a pack of its major and a minor it implements; one of a later minor with a warning naming the version

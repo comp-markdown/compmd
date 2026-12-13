@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-instagram`, an Instagram post or re
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-instagram@0"
+    - from: "@comp-markdown/embed-instagram@1"
       names: [embed-instagram]
 ---
 
@@ -59,4 +59,5 @@ The page tests stand in for Instagram: they record every request to Instagram's 
 
 The pack has its own version. `cargo make release-packs` tags it `embed-instagram-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-instagram@1`.
 - **0.1.0:** the first version.

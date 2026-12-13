@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
 ---
 
@@ -16,7 +16,7 @@ side.
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -35,7 +35,7 @@ One series: a bar for each row, in the palette's first colour, with a shine and 
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -54,7 +54,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -73,7 +73,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -92,7 +92,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -109,7 +109,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -126,7 +126,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -145,7 +145,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/cities.csv
@@ -166,7 +166,7 @@ How often each value comes, in bins along `x`.
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/commutes.csv
@@ -185,7 +185,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/visits.csv
@@ -205,7 +205,7 @@ The names along the bottom are kept whole, turned when the chart is too narrow f
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
 ---
 
@@ -220,7 +220,7 @@ The spread of `y` for each `x`.
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/commutes.csv
@@ -239,7 +239,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -260,7 +260,7 @@ Rows can be written in the use, as JSON.
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
 ---
 
@@ -275,7 +275,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv
@@ -299,7 +299,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./data/sales.csv

@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -15,7 +15,7 @@ A chord's name, as you'd write it over the lyrics, draws its most usual voicing.
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -35,7 +35,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -52,7 +52,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -71,7 +71,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -89,7 +89,7 @@ Each diagram's play button strums its chord once, offline, a quarter note at 80 
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -108,7 +108,7 @@ Its fallback shows instead, and the host reports why.
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 

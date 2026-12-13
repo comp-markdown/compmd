@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/before-after",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: before-after, two images of one scene compared with a divider the reader drags, in the host's strict sandbox; side by side on paper.",
   "keywords": ["compmd", "compmd-pack", "before-after", "compare", "image", "slider"],
   "homepage": "https://compmd.dev/",
@@ -17,7 +17,8 @@
     "document": "./index.comp.md",
     "category": "media",
     "demo": "./demo.comp.md",
-    "preview": "./preview.png"
+    "preview": "./preview.png",
+    "spec": "1.0"
   },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "images"],
   "scripts": {

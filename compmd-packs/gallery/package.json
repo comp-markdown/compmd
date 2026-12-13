@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/gallery",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: gallery, a grid of cards, one for each item of a list, each with its image, title and description. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "gallery"],
   "homepage": "https://compmd.dev/",
@@ -13,7 +13,7 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png" },
+  "compmd": { "document": "./index.comp.md", "category": "media", "demo": "./demo.comp.md", "preview": "./preview.png", "spec": "1.0" },
   "files": ["index.comp.md", "README.md", "images", "demo.comp.md", "walks.yaml", "photos.yaml", "shapes.yaml", "preview.png"],
   "scripts": {
     "build": "compmd-pack build",

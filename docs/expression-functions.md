@@ -77,7 +77,7 @@ libraries, which cel-cpp and cel-java share in part. A **defined function** is a
      ```yaml
      md:
        import:
-         - from: "@comp-markdown/qr-code@0"
+         - from: "@comp-markdown/qr-code@1"
            functions: [wifiEscape]
      ```
 

@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack with one component, `word-cloud`: words siz
 ---
 md:
   import:
-    - from: "@comp-markdown/word-cloud@0"
+    - from: "@comp-markdown/word-cloud@1"
       names: [word-cloud]
   data:
     - from: ./questions.csv
@@ -46,4 +46,5 @@ Apache 2.0. d3-cloud is BSD-3-Clause, by Jason Davies; its licence is in `dist/L
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/word-cloud@1`.
 - **0.1.0:** the first version.

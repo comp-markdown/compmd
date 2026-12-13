@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-vimeo@0"
+    - from: "@comp-markdown/embed-vimeo@1"
       names: [embed-vimeo]
 ---
 
@@ -15,7 +15,7 @@ The video's link, with the link as the fallback: what a reader without the pack,
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-vimeo@0"
+    - from: "@comp-markdown/embed-vimeo@1"
       names: [embed-vimeo]
 ---
 
@@ -30,7 +30,7 @@ Narrower, in a row with what it goes with.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-vimeo@0"
+    - from: "@comp-markdown/embed-vimeo@1"
       names: [embed-vimeo]
 ---
 

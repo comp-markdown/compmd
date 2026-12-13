@@ -37,7 +37,7 @@ function processed(text: string, path = "walk.comp.md") {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/figure@0"\n      names: [figure]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/figure@1"\n      names: [figure]\n---\n\n`;
 const USE = `${IMPORT}:: figure[Boats at the quay, the lamps just lit.] {src="images/harbour.jpg" width=20rem}\n`;
 
 /** Every node of `nodes`, depth first. */

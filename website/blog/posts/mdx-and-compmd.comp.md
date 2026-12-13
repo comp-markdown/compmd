@@ -80,9 +80,9 @@ In CompMD:
 md:
   version: 1
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
   data:
     - from: ./mdx-and-compmd/games.json

@@ -10,7 +10,7 @@ A host offers the libraries to the frames: it installs `@comp-markdown/chord-sha
 ---
 md:
   import:
-    - from: "@comp-markdown/chord@0"
+    - from: "@comp-markdown/chord@1"
       names: [chord]
 ---
 
@@ -54,6 +54,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version. `cargo make release-packs` tags it `chord-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/chord@1`.
 - **0.3.0:** the chord plays, strummed on the library pack `@comp-markdown/guitar-player`, its strings lit as they sound: `play`, `sound`, `duration` and `highlight` params. A chord's name is looked up by the library pack `@comp-markdown/chord-shapes`, which `chord-sheet` shares, and the module is 175 KB.
 - **0.2.0:** chords-db's voicings come from the library pack `@comp-markdown/chord-shapes`, which a host offers, and the module is less than half its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.

@@ -5,7 +5,7 @@ md:
       names: [embed-bluesky]
   export:
     pack: "@comp-markdown/embed-bluesky"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [embed-bluesky]
 ---
 

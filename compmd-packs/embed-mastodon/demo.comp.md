@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-mastodon@0"
+    - from: "@comp-markdown/embed-mastodon@1"
       names: [embed-mastodon]
 ---
 
@@ -15,7 +15,7 @@ The post's link on its author's server, with the link as the fallback: what a re
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-mastodon@0"
+    - from: "@comp-markdown/embed-mastodon@1"
       names: [embed-mastodon]
 ---
 
@@ -30,7 +30,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-mastodon@0"
+    - from: "@comp-markdown/embed-mastodon@1"
       names: [embed-mastodon]
 ---
 

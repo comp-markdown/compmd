@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack that runs [jq](https://jqlang.org/) queries
 ---
 md:
   import:
-    - from: "@comp-markdown/jq@0"
+    - from: "@comp-markdown/jq@1"
       names: [jq]
 issues:
   - { number: 41, title: "Spring tides", sent: true }
@@ -48,5 +48,6 @@ pnpm --dir compmd-packs/jq lint    # the type check
 
 The pack has its own version, for its component's params; a new jq is a new version of the pack.
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/jq@1`.
 - **0.1.1:** a picture for the pack index, `preview.png`.
 - **0.1.0:** the first version.

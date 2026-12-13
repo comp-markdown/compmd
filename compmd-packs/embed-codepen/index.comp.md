@@ -5,7 +5,7 @@ md:
       names: [embed-codepen]
   export:
     pack: "@comp-markdown/embed-codepen"
-    version: "0.1.0"
+    version: "1.0.0"
     names: [embed-codepen]
 ---
 

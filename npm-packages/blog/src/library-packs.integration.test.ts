@@ -14,7 +14,7 @@ const OUT = fileURLToPath(new URL("../test/.out/", import.meta.url));
 
 /** The music post's Silent Night, as a reader pastes it. */
 const SILENT_NIGHT = post(
-  { title: "Silent Night", date: "2026-12-11", summary: "The carol, in B♭.", tags: ["carols"], md: { import: [{ from: "@comp-markdown/chord@0", names: ["chord"] }, { from: "@comp-markdown/chord-sheet@0", names: ["chord-sheet"] }] } },
+  { title: "Silent Night", date: "2026-12-11", summary: "The carol, in B♭.", tags: ["carols"], md: { import: [{ from: "@comp-markdown/chord@1", names: ["chord"] }, { from: "@comp-markdown/chord-sheet@1", names: ["chord-sheet"] }] } },
   "::: row {gap=m}\n:: chord[B flat: x13331] {name=Bb}\n:: chord[F7: 131211] {name=F7}\n::: /row\n\n```chordpro {alt=\"Silent Night, in B flat\"}\n{title: Silent Night}\n| [Bb]Silent night, | holy night, |\n```\n",
 );
 

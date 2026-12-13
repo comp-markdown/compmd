@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -15,7 +15,7 @@ Its title is the text in `[…]`, `href` where it goes and `description` the lin
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -30,7 +30,7 @@ The card is its title.
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -45,7 +45,7 @@ As any box's: a tinted background, a width.
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -60,7 +60,7 @@ A "read next" row, as many side by side as fit at 14rem, each as tall as the tal
 ---
 md:
   import:
-    - from: "@comp-markdown/link-card@0"
+    - from: "@comp-markdown/link-card@1"
       names: [link-card]
 ---
 
@@ -81,7 +81,7 @@ A `card` with `stretch-link`, which any box takes. Its first link, the title, ta
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 

@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 
@@ -13,7 +13,7 @@ Each example of `card` shows its source, then what it draws.
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 
@@ -38,7 +38,7 @@ The card leaves them out.
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 
@@ -57,7 +57,7 @@ As any box's: a tinted background, no border, more padding, a width.
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 
@@ -79,7 +79,7 @@ As many side by side as fit at 14rem, each as tall as the tallest in its row.
 ---
 md:
   import:
-    - from: "@comp-markdown/card@0"
+    - from: "@comp-markdown/card@1"
       names: [card]
 ---
 

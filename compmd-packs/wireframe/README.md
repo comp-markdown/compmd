@@ -11,7 +11,7 @@ pack; the design is [docs/wireframe-pack.md](https://github.com/comp-markdown/co
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -90,6 +90,7 @@ as for any pack.
 
 The pack has its own version, for its language and its component's params.
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/wireframe@1`.
 - **0.1.0:** the first version, published by `release-wireframe.yml`. (`0.0.0` is a placeholder with no code.)
 - **0.1.1:** a part or an attribute named after what every object inherits (`constructor`, `toString`, …) is a
   mistake, as any unknown name is; the first version staged by `release-packs.yml`.

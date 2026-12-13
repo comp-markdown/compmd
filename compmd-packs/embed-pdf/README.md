@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-pdf`, a PDF the document links, as 
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-pdf@0"
+    - from: "@comp-markdown/embed-pdf@1"
       names: [embed-pdf]
 ---
 
@@ -50,4 +50,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params. `cargo make release-packs` tags it `embed-pdf-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-pdf@1`.
 - **0.1.0:** the first version.

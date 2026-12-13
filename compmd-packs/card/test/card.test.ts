@@ -35,7 +35,7 @@ function processed(text: string) {
   return processDocument(request);
 }
 
-const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/card@0"\n      names: [card]\n---\n\n`;
+const IMPORT = `---\nmd:\n  import:\n    - from: "@comp-markdown/card@1"\n      names: [card]\n---\n\n`;
 
 const CARD = `::: card {background=subtle border=none}
 ### The harbour at dusk

@@ -9,7 +9,7 @@ Some packs draw code blocks: a document that imports `@comp-markdown/mermaid` ge
 md:
   version: 1
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 title: Elm Street Garden
 issue: November 2026
@@ -173,7 +173,7 @@ Another pack, `@comp-markdown/wireframe`, draws sketches of screens: the newslet
 md:
   version: 1
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 title: Elm Street Garden
 ---

@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/sticky-note@0"
+    - from: "@comp-markdown/sticky-note@1"
       names: [sticky-note]
 ---
 
@@ -15,7 +15,7 @@ Where it is written.
 ---
 md:
   import:
-    - from: "@comp-markdown/sticky-note@0"
+    - from: "@comp-markdown/sticky-note@1"
       names: [sticky-note]
 ---
 
@@ -32,7 +32,7 @@ Over the box's end, and in the flow on a phone. The box is as tall as its text; 
 ---
 md:
   import:
-    - from: "@comp-markdown/sticky-note@0"
+    - from: "@comp-markdown/sticky-note@1"
       names: [sticky-note]
 ---
 
@@ -59,7 +59,7 @@ As any box's: tilted the other way, a quieter tint with the page's accent for it
 ---
 md:
   import:
-    - from: "@comp-markdown/sticky-note@0"
+    - from: "@comp-markdown/sticky-note@1"
       names: [sticky-note]
 ---
 

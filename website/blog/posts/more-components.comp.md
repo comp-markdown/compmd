@@ -87,7 +87,7 @@ three files, in a `grid` that puts as many side by side as the column holds:
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ./more-components/sales.csv
@@ -124,7 +124,7 @@ it, Caveat, for a noticeboard by the harbour.
 ---
 md:
   import:
-    - from: "@comp-markdown/calendar@0"
+    - from: "@comp-markdown/calendar@1"
       names: [calendar]
   fonts:
     caveat:
@@ -158,7 +158,7 @@ same table as Markdown, for a reader without the component.
 ---
 md:
   import:
-    - from: "@comp-markdown/data-table@0"
+    - from: "@comp-markdown/data-table@1"
       names: [data-table]
   data:
     - from: ./more-components/books.csv
@@ -183,7 +183,7 @@ a weather service a document imports, Open-Meteo among them, with no key; the co
 ---
 md:
   import:
-    - from: "@comp-markdown/weather@0"
+    - from: "@comp-markdown/weather@1"
       names: [weather]
   data:
     - from: ./more-components/forecast.csv
@@ -202,7 +202,7 @@ most:
 ---
 md:
   import:
-    - from: "@comp-markdown/word-cloud@0"
+    - from: "@comp-markdown/word-cloud@1"
       names: [word-cloud]
   data:
     - from: ./more-components/questions.csv

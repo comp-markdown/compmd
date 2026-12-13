@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-file@0"
+    - from: "@comp-markdown/embed-file@1"
       names: [embed-file]
 ---
 
@@ -15,7 +15,7 @@ An `embed-file` leaf shows the file its `src` names: the fallback's text says wh
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-file@0"
+    - from: "@comp-markdown/embed-file@1"
       names: [embed-file]
 ---
 
@@ -30,7 +30,7 @@ One leaf a file, as a list of attachments under the post.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-file@0"
+    - from: "@comp-markdown/embed-file@1"
       names: [embed-file]
 ---
 
@@ -47,7 +47,7 @@ The fallback, the link, shows instead, and the host reports the missing file.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-file@0"
+    - from: "@comp-markdown/embed-file@1"
       names: [embed-file]
 ---
 

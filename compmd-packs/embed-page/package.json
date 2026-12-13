@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/embed-page",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: embed-page, a web page shown in place from its https address. The host opens it as the page draws where it makes the pack permissive for the page's site, and on the reader's confirmation of the full address otherwise. Its fallback is the link.",
   "keywords": ["compmd", "compmd-pack", "embed", "web page", "iframe"],
   "homepage": "https://compmd.dev/",
@@ -17,7 +17,8 @@
     "document": "./index.comp.md",
     "category": "media",
     "demo": "./demo.comp.md",
-    "preview": "./preview.png"
+    "preview": "./preview.png",
+    "spec": "1.0"
   },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
   "scripts": {

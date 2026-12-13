@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/chart@0"
+    - from: "@comp-markdown/chart@1"
       names: [chart]
   data:
     - from: ../data/sales.csv

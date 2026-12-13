@@ -5,7 +5,7 @@ md:
       names: [chord]
   export:
     pack: "@comp-markdown/chord"
-    version: "0.3.0"
+    version: "1.0.0"
     names: [chord]
 ---
 

@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
 ---
 
@@ -15,7 +15,7 @@ Each card at least 14rem wide, as many side by side as fit.
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./walks.yaml
@@ -33,7 +33,7 @@ With an item that has no description.
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
 ---
 
@@ -48,7 +48,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./photos.yaml
@@ -66,7 +66,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./walks.yaml
@@ -84,7 +84,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./walks.yaml
@@ -102,7 +102,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./shapes.yaml
@@ -120,7 +120,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/gallery@0"
+    - from: "@comp-markdown/gallery@1"
       names: [gallery]
   data:
     - from: ./shapes.yaml

@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/calendar",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: calendar, a month or several with the days of events marked and the events listed, from data rows, in the document's language, in the host's strict sandbox; its fallback is the author's list of the events.",
   "keywords": ["compmd", "compmd-pack", "calendar", "events"],
   "homepage": "https://compmd.dev/",
@@ -13,7 +13,7 @@
   "author": "Hakan Serce",
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png" },
+  "compmd": { "document": "./index.comp.md", "category": "data", "demo": "./demo.comp.md", "preview": "./preview.png", "spec": "1.0" },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "data", "preview.png"],
   "scripts": {
     "build": "compmd-pack build",

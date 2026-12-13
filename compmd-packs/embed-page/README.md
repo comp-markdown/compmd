@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-page`, a web page shown in place fr
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-page@0"
+    - from: "@comp-markdown/embed-page@1"
       names: [embed-page]
 ---
 
@@ -66,4 +66,5 @@ The page tests stand in for compmd.dev: they record every request to it, check o
 
 The pack has its own version. `cargo make release-packs` tags it `embed-page-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-page@1`.
 - **0.1.0:** the first version.

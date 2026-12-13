@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/before-after@0"
+    - from: "@comp-markdown/before-after@1"
       names: [before-after]
 ---
 
@@ -15,7 +15,7 @@ A `before-after` leaf lays its `after` image over its `before` image, the divide
 ---
 md:
   import:
-    - from: "@comp-markdown/before-after@0"
+    - from: "@comp-markdown/before-after@1"
       names: [before-after]
 ---
 
@@ -30,7 +30,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/before-after@0"
+    - from: "@comp-markdown/before-after@1"
       names: [before-after]
 ---
 
@@ -45,7 +45,7 @@ The fallback shows instead, and the host reports the missing file.
 ---
 md:
   import:
-    - from: "@comp-markdown/before-after@0"
+    - from: "@comp-markdown/before-after@1"
       names: [before-after]
 ---
 

@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack that draws [Graphviz](https://graphviz.org/
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 steps: [Draft, Review, Published]
 ---
@@ -56,4 +56,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params and forms; a new Graphviz is a new version of the pack. `cargo make release-packs` tags it `graphviz-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/graphviz@1`.
 - **0.1.0:** the first version, with DOT's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`.

@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/timeline",
-  "version": "0.3.1",
+  "version": "1.0.0",
   "description": "A CompMD pack: timeline, dates and what happened along a line, written as a list. A compmd definition, with no code.",
   "keywords": ["compmd", "compmd-pack", "timeline"],
   "homepage": "https://compmd.dev/",
@@ -18,7 +18,8 @@
     "category": "layout",
     "demo": "./demo.comp.md",
     "preview": "./preview.png",
-    "previews": { "timeline": "./previews/timeline.png", "event": "./previews/event.png" }
+    "previews": { "timeline": "./previews/timeline.png", "event": "./previews/event.png" },
+    "spec": "1.0"
   },
   "files": ["index.comp.md", "README.md", "demo.comp.md", "milestones.yaml", "preview.png", "previews"],
   "scripts": {

@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `before-after`, two images of one scene co
 ---
 md:
   import:
-    - from: "@comp-markdown/before-after@0"
+    - from: "@comp-markdown/before-after@1"
       names: [before-after]
 ---
 
@@ -45,4 +45,5 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params. `cargo make release-packs` tags it `before-after-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/before-after@1`.
 - **0.1.0:** the first version.

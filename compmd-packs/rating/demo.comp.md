@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/rating@0"
+    - from: "@comp-markdown/rating@1"
       names: [rating]
 ---
 
@@ -13,7 +13,7 @@ Each example of `rating` shows its source, then what it draws.
 ---
 md:
   import:
-    - from: "@comp-markdown/rating@0"
+    - from: "@comp-markdown/rating@1"
       names: [rating]
 ---
 
@@ -28,7 +28,7 @@ To the nearest half.
 ---
 md:
   import:
-    - from: "@comp-markdown/rating@0"
+    - from: "@comp-markdown/rating@1"
       names: [rating]
 ---
 
@@ -43,7 +43,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/rating@0"
+    - from: "@comp-markdown/rating@1"
       names: [rating]
 ---
 
@@ -58,7 +58,7 @@ As an inline component, sized to the text.
 ---
 md:
   import:
-    - from: "@comp-markdown/rating@0"
+    - from: "@comp-markdown/rating@1"
       names: [rating]
 ---
 

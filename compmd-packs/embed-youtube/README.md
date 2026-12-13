@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-youtube`, a YouTube video from its 
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-youtube@0"
+    - from: "@comp-markdown/embed-youtube@1"
       names: [embed-youtube]
 ---
 
@@ -56,4 +56,5 @@ The page tests stand in for YouTube: they record every request to Google's addre
 
 The pack has its own version. `cargo make release-packs` tags it `embed-youtube-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-youtube@1`.
 - **0.1.0:** the first version.

@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `embed-mastodon`, a Mastodon post from its
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-mastodon@0"
+    - from: "@comp-markdown/embed-mastodon@1"
       names: [embed-mastodon]
 ---
 
@@ -63,4 +63,5 @@ The page tests stand in for mastodon.social: they record every request to it, ch
 
 The pack has its own version. `cargo make release-packs` tags it `embed-mastodon-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/embed-mastodon@1`.
 - **0.1.0:** the first version.

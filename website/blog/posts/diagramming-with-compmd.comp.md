@@ -27,7 +27,7 @@ might explain it:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 ---
 
@@ -49,7 +49,7 @@ an e-mail to another, as SMTP has done since 1982:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 ---
 
@@ -85,7 +85,7 @@ branches, a quadrant chart that sorts ideas by effort and value:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 ---
 
@@ -144,7 +144,7 @@ line. Here is the booking screen the club would like on a phone:
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -169,7 +169,7 @@ tools down one side, the image in the middle, and its layers on the other side:
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -225,7 +225,7 @@ diagrams alike. Import `graphviz`, and every ` ```dot ` block is drawn. A simple
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -250,7 +250,7 @@ its keys, with a pointer between each two of them to the child whose keys lie be
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -280,7 +280,7 @@ each part is, and Graphviz still lays it all out. Here is how the club's booking
 ---
 md:
   import:
-    - from: "@comp-markdown/graphviz@0"
+    - from: "@comp-markdown/graphviz@1"
       names: [graphviz]
 ---
 
@@ -332,7 +332,7 @@ the frontmatter, so the diagram changes when the list does; beyond that, you are
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@0"
+    - from: "@comp-markdown/mermaid@1"
       names: [mermaid]
 steps: ["Carry the boat down", "Fit the oars", "Push off", "Row out of the harbour"]
 ---

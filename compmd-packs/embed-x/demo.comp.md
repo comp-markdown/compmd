@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-x@0"
+    - from: "@comp-markdown/embed-x@1"
       names: [embed-x]
 ---
 
@@ -15,7 +15,7 @@ The post's link, with the link as the fallback: what a reader without the pack, 
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-x@0"
+    - from: "@comp-markdown/embed-x@1"
       names: [embed-x]
 ---
 
@@ -30,7 +30,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-x@0"
+    - from: "@comp-markdown/embed-x@1"
       names: [embed-x]
 ---
 

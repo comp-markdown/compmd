@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [guitar-tab, alphatex]
 ---
 
@@ -15,7 +15,7 @@ An `alphatex` code block draws its tab; `alt` is what a screen reader reads, and
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [alphatex]
 ---
 
@@ -34,7 +34,7 @@ A `guitar-tab` leaf draws a file next to the document, its `src`: here the first
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [guitar-tab]
 ---
 
@@ -49,7 +49,7 @@ The same leaf draws MusicXML, as a score: the A minor pentatonic scale, up and b
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [guitar-tab]
 ---
 
@@ -64,7 +64,7 @@ Each score's play button plays it, offline: a line follows the beat and the note
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [alphatex]
 ---
 
@@ -84,7 +84,7 @@ Its text alternative shows instead, and the host reports what alphaTab found.
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [alphatex]
 ---
 

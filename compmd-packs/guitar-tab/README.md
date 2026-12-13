@@ -10,7 +10,7 @@ A host offers the library to the frames: it installs `@comp-markdown/guitar-play
 ---
 md:
   import:
-    - from: "@comp-markdown/guitar-tab@0"
+    - from: "@comp-markdown/guitar-tab@1"
       names: [guitar-tab, alphatex]
 ---
 
@@ -64,6 +64,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version; a new alphaTab is a new version of the library. `cargo make release-packs` tags it `guitar-tab-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/guitar-tab@1`.
 - **0.3.0:** the scores play, with alphaTab's player and cursor: `play`, `sound`, `cursor` and `highlight` params, and 100 beats a minute for a score without a tempo.
 - **0.2.0:** alphaTab comes from the library pack `@comp-markdown/guitar-player`, which a host offers, and the module is a quarter of its size.
 - **0.1.1:** a picture for the pack index, `preview.png`.

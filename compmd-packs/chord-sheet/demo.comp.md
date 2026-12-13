@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -15,7 +15,7 @@ A `chord-sheet` code block draws a song written in ChordPro; `alt` is what a scr
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -41,7 +41,7 @@ Was [Em]blind, but [D]now I [G]see.
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -76,7 +76,7 @@ For I [C]come from Alabama with my [G7]banjo on my [C]knee.
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -101,7 +101,7 @@ A song in a key whose chords are hard on a guitar: B♭ needs barre chords. Choo
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -128,7 +128,7 @@ The play button plays the chords offline at `{tempo}`, strummed on the piano or,
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 
@@ -152,7 +152,7 @@ As a leaf, its `code` computed: here a round from the frontmatter.
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 round:
   title: Row, Row, Row Your Boat
@@ -171,7 +171,7 @@ A chord's `[` not closed: its ChordPro shows instead, and the host reports the l
 ---
 md:
   import:
-    - from: "@comp-markdown/chord-sheet@0"
+    - from: "@comp-markdown/chord-sheet@1"
       names: [chord-sheet]
 ---
 

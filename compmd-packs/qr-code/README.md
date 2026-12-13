@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack: `qr-code`, a link on paper. A QR code of a
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 ---
 
@@ -69,5 +69,6 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params and forms. `cargo make release-packs` tags it `qr-code-v<version>` and publishes it from CI (`RELEASING.md`).
 
+- **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/qr-code@1`.
 - **0.2.0:** `qr-email`, a code that starts an e-mail, its subject and text percent-encoded with `md.encodeUriComponent`. Lists of components show the kinds on `qr-code`'s card (`compmd.cards`), not each on a card of its own.
 - **0.1.0:** the first version.

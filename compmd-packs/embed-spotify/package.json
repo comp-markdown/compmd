@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/embed-spotify",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A CompMD pack: embed-spotify, a Spotify track, album, playlist, episode or show from its share link. A facade the reader clicks opens Spotify's player; nothing reaches Spotify before. A permissive pack; its fallback is the link.",
   "keywords": ["compmd", "compmd-pack", "embed", "spotify", "music", "podcast"],
   "homepage": "https://compmd.dev/",
@@ -17,7 +17,8 @@
     "document": "./index.comp.md",
     "category": "media",
     "demo": "./demo.comp.md",
-    "preview": "./preview.png"
+    "preview": "./preview.png",
+    "spec": "1.0"
   },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
   "scripts": {

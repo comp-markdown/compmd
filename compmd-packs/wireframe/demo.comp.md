@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -15,7 +15,7 @@ A `wireframe` code block sketches a screen; `device=phone` frames it as one, and
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -40,7 +40,7 @@ Tabs, sections, toggles, radio buttons, and a footer whose buttons sit at its en
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -72,7 +72,7 @@ As a leaf, its `code` computed: the step tabs come from the document's list, so 
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 tabs: [Basket, Address, Payment]
 ---
@@ -88,7 +88,7 @@ A sketch is laid out in its box as a page is, so a narrower box gives a narrower
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -103,7 +103,7 @@ What the pack draws: menus, a tree, a grid, fields, an image, an icon, a chip an
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 
@@ -159,7 +159,7 @@ Its code shows instead, and the host reports where the mistake is.
 ---
 md:
   import:
-    - from: "@comp-markdown/wireframe@0"
+    - from: "@comp-markdown/wireframe@1"
       names: [wireframe]
 ---
 

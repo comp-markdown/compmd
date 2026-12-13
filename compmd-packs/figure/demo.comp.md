@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
 ---
 
@@ -15,7 +15,7 @@ The caption is the image's alt too.
 ---
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
 ---
 
@@ -30,7 +30,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
 ---
 
@@ -49,7 +49,7 @@ As any box's: a border and padding around the image and its caption.
 ---
 md:
   import:
-    - from: "@comp-markdown/figure@0"
+    - from: "@comp-markdown/figure@1"
       names: [figure]
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/music-abc",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "A CompMD pack that draws sheet music in ABC notation from ```music-abc blocks with abcjs, and plays it offline on a piano it ships, in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "music", "abc", "sheet-music"],
   "homepage": "https://compmd.dev/",
@@ -18,7 +18,8 @@
     "category": "music",
     "demo": "./demo.comp.md",
     "preview": "./preview.png",
-    "languages": [{ "id": "music-abc", "extensions": [".abc"] }]
+    "languages": [{ "id": "music-abc", "extensions": [".abc"] }],
+    "spec": "1.0"
   },
   "files": ["dist", "index.comp.md", "README.md", "demo.comp.md", "preview.png", "THIRD-PARTY-NOTICES.md"],
   "scripts": {

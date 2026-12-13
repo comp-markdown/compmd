@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code, qr-wifi, qr-contact, qr-email, qr-event]
 ---
 
@@ -15,7 +15,7 @@ The code a phone's camera follows, with the link itself as its fallback: what a 
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 ---
 
@@ -30,7 +30,7 @@ Beside what it is for, smaller, in a row, the address printed under it for a rea
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 ---
 
@@ -49,7 +49,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-contact]
 club: Harbour Rowing Club
 phone: "+44 1632 960123"
@@ -66,7 +66,7 @@ phone: "+44 1632 960123"
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-wifi]
 ---
 
@@ -81,7 +81,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-email]
 ---
 
@@ -96,7 +96,7 @@ md:
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-event]
 ---
 
@@ -111,7 +111,7 @@ Its fallback shows instead, and the host reports why.
 ---
 md:
   import:
-    - from: "@comp-markdown/qr-code@0"
+    - from: "@comp-markdown/qr-code@1"
       names: [qr-code]
 long: "Every word of the club's rules, far more than a QR code holds. Every word of the club's rules, far more than a QR code holds."
 ---

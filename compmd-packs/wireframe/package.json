@@ -1,6 +1,6 @@
 {
   "name": "@comp-markdown/wireframe",
-  "version": "0.4.1",
+  "version": "1.0.0",
   "description": "A CompMD pack that draws wireframes from ```wireframe blocks, as HTML and CSS, in the host's strict sandbox.",
   "keywords": ["compmd", "compmd-pack", "wireframe", "mockup"],
   "homepage": "https://compmd.dev/",
@@ -18,7 +18,8 @@
     "category": "diagrams",
     "demo": "./demo.comp.md",
     "preview": "./preview.png",
-    "languages": [{ "id": "wireframe", "textmate": "grammars/wireframe.tmLanguage.json", "treeSitter": "grammars/tree-sitter-wireframe.wasm", "extensions": [".wireframe"] }]
+    "languages": [{ "id": "wireframe", "textmate": "grammars/wireframe.tmLanguage.json", "treeSitter": "grammars/tree-sitter-wireframe.wasm", "extensions": [".wireframe"] }],
+    "spec": "1.0"
   },
   "files": [
     "dist",

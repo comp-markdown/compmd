@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -15,7 +15,7 @@ The first column is what you write first; `:: #end` starts the second.
 ---
 md:
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -43,7 +43,7 @@ The way down is steeper than the way up: take the lane, not the field.
 ---
 md:
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -72,7 +72,7 @@ The last bus back leaves the lock at half past eight.
 ---
 md:
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -104,7 +104,7 @@ Scatter it over the apples without pressing down, and bake at 180 °C for 40 min
 ---
 md:
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 
@@ -136,7 +136,7 @@ Start and end follow the text's direction: in an Arabic document, `md.lang: ar`,
 md:
   lang: ar
   import:
-    - from: "@comp-markdown/columns@0"
+    - from: "@comp-markdown/columns@1"
       names: [columns]
 ---
 

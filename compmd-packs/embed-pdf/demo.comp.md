@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-pdf@0"
+    - from: "@comp-markdown/embed-pdf@1"
       names: [embed-pdf]
 ---
 
@@ -15,7 +15,7 @@ An `embed-pdf` leaf shows the PDF its `src` names as a card: the fallback's text
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-pdf@0"
+    - from: "@comp-markdown/embed-pdf@1"
       names: [embed-pdf]
 ---
 
@@ -30,7 +30,7 @@ The fallback, the link, shows instead, and the host reports the missing file.
 ---
 md:
   import:
-    - from: "@comp-markdown/embed-pdf@0"
+    - from: "@comp-markdown/embed-pdf@1"
       names: [embed-pdf]
 ---
 
