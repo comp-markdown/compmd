@@ -18,6 +18,7 @@ What this package keeps from one minor version to the next ([compatibility](http
 Released with CompMD's packages at the same version.
 
 **Versions:**
+- **1.0.0:** `compmd-lsp` 1.0.0: the spec's version 1.0, and a preview on the sandbox's 1.0.0 ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)). From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** `compmd-lsp` 0.20.0: the spec's draft `1.0-draft.33`, and a preview on the sandbox's 0.20.0 ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.19.0:** `compmd-lsp` 0.19.0: the spec's draft `1.0-draft.31`, and a preview that shows embeds ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.18.0:** `compmd-lsp` 0.18.0: completion of a `file` param's paths, W134, and the preview reading a saved file again; the spec's draft `1.0-draft.30` ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).

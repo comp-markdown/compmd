@@ -16,6 +16,7 @@ npm install @compmd/registry @compmd/processor
 It implements version **1.0-draft.33** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
+- **1.0.0:** on the processor's 1.0.0 and the spec's version 1.0; nothing else changed. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0; nothing else changed.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.
 - **0.18.0:** a pack's kinds of one component on one card (the registry companion's `compmd.cards`): `cardsOf` and `cardsOfListed` give a card's `also`, the components the pack's `cards` puts on it, which get no card of their own, their keywords among the card's.

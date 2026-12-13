@@ -25,6 +25,7 @@ const answer = await respond(request, bundle);   // a Response
 It shares its version with the other `@compmd` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
+- **1.0.0:** on the processor's 1.0.0. `respond` serves every frames' build a bundle's manifest names (`moreFrames`), and `folderBundle` reads them. `libraryPacks(root, files)` gives the library packs a project's installed packs need, installed where Node finds them. Breaking, for a `Bundle` written by hand: `frameFile(path, hash)` takes the build's hash, and `moreHashes` names the other builds. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0. `readConfig`: a permissive pack's `network` takes `https://*.example.com`, every subdomain of a host, and `https:`, every HTTPS origin, beside origins (spec §15); a wildcard is a whole first label, after `https://` only.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.
 - **0.18.0:** on the processor's 0.18.0; nothing else changed.

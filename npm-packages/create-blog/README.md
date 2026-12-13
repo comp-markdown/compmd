@@ -17,6 +17,7 @@ Options, after `--`: `--title "My notes"` (the folder's name by default), `--aut
 this package's version, as the two are released together.
 
 **Versions:**
+- **1.0.0:** writing a blog on `@compmd/blog` 1.0.0; nothing else changed. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** writing a blog on `@compmd/blog` 0.20.0; nothing else changed.
 - **0.19.0:** writing a blog on `@compmd/blog` 0.19.0; nothing else changed.
 - **0.18.0:** writing a blog on `@compmd/blog` 0.18.0, whose posts' components read the files next to them; nothing else changed.

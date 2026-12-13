@@ -164,6 +164,7 @@ What the crate keeps from one minor version to the next ([compatibility](https:/
 Released with CompMD's packages at the same version, and published on crates.io as `compmd-lsp`.
 
 **Versions:**
+- **1.0.0:** on the processor's 1.0.0, the spec's version 1.0, and `compmd-project`'s 1.0.0, so a document gets the library packs its installed packs need without a configuration listing them; its preview on the sandbox's 1.0.0, whose frames speak the protocol's version 9. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0, the spec's draft `1.0-draft.33`, and `compmd-project`'s 0.20.0, whose `network` takes patterns; its preview on the sandbox's 0.20.0, whose frames speak the protocol's version 8. Nothing else changed.
 - **0.19.0:** on the processor's 0.19.0, the spec's draft `1.0-draft.31`; its preview on the sandbox's 0.19.0, which shows a provider's page in a use's box (embeds). Nothing else changed.
 - **0.18.0:** on the processor's 0.18.0, the spec's draft `1.0-draft.30`. A component's files: completion offers the document's files after a `file` param's `=`, those its `accept` takes; W134 for a relative `file` naming no file. The preview's server watches the files it served and tells the page when one is saved (its `files` event), so the images and uses that read it load it again.

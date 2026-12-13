@@ -16,6 +16,7 @@ npm install @compmd/vite @compmd/processor @compmd/sandbox
 It implements version 1 of the [CompMD specification](https://compmd.dev/spec/), and shares its version with `@compmd/render`, `@compmd/processor` and `@compmd/sandbox` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)). It needs Vite 8 or later.
 
 **Versions:**
+- **1.0.0:** on the sandbox's 1.0.0, whose frames speak the protocol's version 9. An installed library pack that an installed pack names in its `peerDependencies` is offered without `libraries` listing it, in the frames and the policy, so a new blog's music packs draw. The manifest names every frames' build the pages' configurations make (`moreFrames`), and the dev server serves each, so a page whose configuration lists other libraries gets its frames. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the sandbox's 0.20.0, whose frames speak the protocol's version 8. In `compmd.config.json`, a permissive pack's `network` takes `https://*.example.com` and `https:` beside origins (spec §15), and the schema refuses a wildcard that isn't `https://`, as `readConfig` does.
 - **0.19.0:** on the sandbox's 0.19.0, which shows a provider's page in a use's box; nothing else changed.
 - **0.18.0:** on the sandbox's 0.18.0, whose frames speak its protocol's version 7 (a use's files); nothing else changed.
