@@ -2155,9 +2155,15 @@ importers:
 
   website:
     dependencies:
+      '@comp-markdown/chart':
+        specifier: workspace:*
+        version: link:../compmd-packs/chart
       '@comp-markdown/chord-shapes':
         specifier: workspace:*
         version: link:../compmd-packs/chord-shapes
+      '@comp-markdown/data-table':
+        specifier: workspace:*
+        version: link:../compmd-packs/data-table
       '@comp-markdown/embed-bluesky':
         specifier: workspace:*
         version: link:../compmd-packs/embed-bluesky

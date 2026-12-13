@@ -1,0 +1,9 @@
+{
+  "$schema": "../../npm-packages/vite/compmd.config.schema.json",
+  "imports": "listed",
+  "packs": {
+    "@comp-markdown/chart": {},
+    "@comp-markdown/data-table": {}
+  },
+  "libraries": ["d3", "@comp-markdown/chord-shapes", "@comp-markdown/guitar-player"]
+}

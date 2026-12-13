@@ -17,7 +17,9 @@
     "measure": "node scripts/measure.ts"
   },
   "dependencies": {
+    "@comp-markdown/chart": "workspace:*",
     "@comp-markdown/chord-shapes": "workspace:*",
+    "@comp-markdown/data-table": "workspace:*",
     "@comp-markdown/embed-bluesky": "workspace:*",
     "@comp-markdown/embed-codepen": "workspace:*",
     "@comp-markdown/embed-file": "workspace:*",

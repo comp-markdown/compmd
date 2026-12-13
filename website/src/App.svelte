@@ -84,7 +84,7 @@
     { href: "spec/", title: "The spec", text: "Version 1: the syntax, the components, expressions, data and security." },
     { href: "guides/", title: "The guides", text: "The Author's Guide, for writing documents, and the Developer's Guide, for building CompMD into your app." },
     { href: "playground/", title: "The playground", text: "Write CompMD and watch the page, with a tour, examples and the diagnostics." },
-    { href: "https://github.com/comp-markdown/compmd/tree/main/conformance", title: "The conformance set", text: `${String(facts.cases)} cases any implementation can run, with their expected trees.` },
+    { href: "conformance/", title: "The conformance set", text: `${String(facts.cases)} cases any implementation can run, with their expected trees, and the spec they cover.` },
     { href: REPOSITORY, title: "GitHub", text: "The spec, the processor in Rust, the packages and this site." },
     { href: "https://www.npmjs.com/org/compmd", title: "The npm packages", text: "The processor, the renderer, the sandbox, the registry client, the Vite plugin, the Developer Tools, the pack tools, the blog tool and what a host serves." },
     { href: "https://crates.io/search?q=compmd", title: "The Rust crates", text: "The processor, compmd; the names of packs and their files, compmd-pack; what a host serves, compmd-host; and the Tauri plugin, tauri-plugin-compmd." },
@@ -251,7 +251,7 @@
         </div>
         <div>
           <dt>A conformance set</dt>
-          <dd>{facts.cases} cases, with every diagnostic code, that any implementation can run against its own processor. <a href="https://github.com/comp-markdown/compmd/tree/main/conformance">The cases</a></dd>
+          <dd>{facts.cases} cases, with every diagnostic code, that any implementation can run against its own processor. <a href="conformance/">The cases</a></dd>
         </div>
       </dl>
     </div>

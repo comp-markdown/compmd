@@ -3,7 +3,7 @@
      bring each change, which the Developer Tools' worker processes and the page splices, as the editor's do. -->
 <script lang="ts">
   import type { Request } from "@compmd/processor";
-  import { createSandbox, type SandboxOptions, type View } from "@compmd/sandbox";
+  import { createSandbox, type DocumentFolderOptions, type SandboxOptions, type View } from "@compmd/sandbox";
   import { untrack } from "svelte";
   import type { DevtoolsDocument } from "./document.ts";
   import { Editor } from "./editor.ts";
@@ -16,15 +16,17 @@
 
   interface Props {
     sandbox: SandboxOptions;
-    events: string;
+    events?: string;
     files?: string;
     request: () => Promise<Request>;
     registries?: Registries;
     stylesheets?: readonly string[];
     hostStyles?: string;
+    inspector?: boolean;
+    resolve?: DocumentFolderOptions["resolve"];
   }
 
-  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles }: Props = $props();
+  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles, inspector: withInspector = true, resolve }: Props = $props();
 
   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
   const hostMode = untrack(() => sandboxOptions.page === "host");
@@ -63,7 +65,7 @@
     });
     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
-    const view = sandbox.open(container, { components: [] });
+    const view = sandbox.open(container, { components: [], resolve });
     page = view;
     applyStylesheets();
     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
@@ -81,6 +83,19 @@
       },
       fetchedModules,
     );
+    if (events === undefined) {
+      // A document of its own, not a writer's: opened once, as its request gives it.
+      request().then(
+        (document) => {
+          editor.open({ request: document });
+        },
+        (error: unknown) => (failure = `the document couldn't be had: ${error instanceof Error ? error.message : String(error)}`),
+      );
+      return () => {
+        view.destroy();
+        worker.terminate();
+      };
+    }
     const follower = new Follower(editor, view, request, (message) => (failure = message));
     const source = new EventSource(events);
     source.addEventListener("change", ({ data }: MessageEvent<string>) => {
@@ -148,6 +163,7 @@
 </script>
 
 <div class="devtools preview">
+  {#if withInspector}
   <div class="tab-bar">
     <div class="tabs" role="tablist" aria-label="The preview">
       <button type="button" role="tab" aria-selected={tab === "page"} onclick={() => (tab = "page")}>Page</button>
@@ -177,13 +193,14 @@
       >
     </div>
   </div>
+  {/if}
   {#if failure}
     <p class="preview-failure" role="alert">{failure}</p>
   {/if}
   <div class="preview-page" class:host-body={hostMode} hidden={tab !== "page"} bind:this={pagePane}>
     <div class="page-frame" class:host-page={hostMode} class:show-boxes={boxes} {@attach (container) => untrack(() => start(container))}></div>
   </div>
-  {#if page && inspected}
+  {#if withInspector && page && inspected}
     <div class="preview-inspector" hidden={tab !== "inspector"}>
       <Inspector bind:this={inspector} view={page} document={inspected} />
     </div>

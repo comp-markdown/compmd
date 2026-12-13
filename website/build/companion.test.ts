@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betweenThem, draftOf, renderSpecPage } from "./companion.ts";
+import { betweenThem, draftOf, renderSpecPage, siteLink } from "./companion.ts";
 
 const BLOB = "https://github.com/comp-markdown/compmd/blob/main/";
 
@@ -41,6 +41,15 @@ describe("betweenThem", () => {
     expect(betweenThem("compmd-spec-v1.md#64-packages-and-the-registry")).toBe("#64-packages-and-the-registry");
     expect(betweenThem("CHANGELOG.md")).toBeUndefined();
     expect(betweenThem("https://www.npmjs.com/")).toBeUndefined();
+  });
+});
+
+describe("siteLink", () => {
+  it("points the traceability matrix to the site's conformance page from any spec page, and leaves the rest", () => {
+    expect(siteLink("../")("../conformance/traceability.comp.md")).toBe("../conformance/");
+    expect(siteLink("../../")("../conformance/traceability.comp.md")).toBe("../../conformance/");
+    expect(siteLink("../")("compmd-registry-v1.md")).toBe("#registry");
+    expect(siteLink("../")("../conformance/README.md")).toBeUndefined();
   });
 });
 

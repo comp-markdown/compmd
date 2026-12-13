@@ -11,7 +11,7 @@ export default defineProject({
   test: {
     name: "site",
     environment: "happy-dom",
-    include: ["src/**/*.test.ts", "build/**/*.test.ts", "snippets/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "build/**/*.test.ts", "snippets/**/*.test.ts", "conformance/src/**/*.test.ts"],
     exclude: ["**/*.integration.test.ts", "build/dev.test.ts"],
     // Vite reads the sandbox's import of CompMD's grammar, a JSON module, which Node's loader would refuse here.
     server: { deps: { inline: ["@compmd/sandbox", "@compmd/textmate"] } },

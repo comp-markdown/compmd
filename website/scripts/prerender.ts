@@ -57,7 +57,7 @@ for (const page of pages) {
   const root = rootOf(page.folder);
   const blob = `${REPOSITORY}/blob/${page.ref ?? "main"}/`;
   // The spec and its companion, at the page's version; one released before the companion has the spec alone.
-  const { html, toc, draft } = await renderSpecPage((path) => fileAt(page.ref, path), blob);
+  const { html, toc, draft } = await renderSpecPage((path) => fileAt(page.ref, path), blob, root);
   if (page.folder === "spec/") specAtSpec = html;
   const rendered = server.renderSpecPage({
     html,
@@ -100,7 +100,7 @@ for (const page of books) {
 // The page a wrong address gets, at any depth: the guides' page, with its links and stylesheets from the site's root.
 writeFileSync(join(DIST, "404.html"), prerendered(relocated(guideTemplate, "/"), server.renderNotFoundPage(), stylesheet("")));
 // What the site tells search engines: every page made above, the Components page and the playground.
-writeFileSync(join(DIST, "sitemap.xml"), sitemapOf(["", ...versions.map((page) => page.folder), ...guide.map((page) => page.folder), ...blog.folders, "components/", "playground/"]));
+writeFileSync(join(DIST, "sitemap.xml"), sitemapOf(["", ...versions.map((page) => page.folder), ...guide.map((page) => page.folder), ...blog.folders, "components/", "conformance/", "playground/"]));
 writeFileSync(join(DIST, "robots.txt"), ROBOTS);
 console.log(
   `Prerendered the landing page, ${String(pages.length)} page(s) of the spec (${pages.map((page) => page.folder).join(", ")}), ${String(guide.length)} of the guides, ${String(blog.folders.length)} of the blog and ${String(books.length)} books to print`,

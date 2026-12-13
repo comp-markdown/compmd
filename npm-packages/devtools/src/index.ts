@@ -5,7 +5,7 @@
 // language server's page of the document a writer edits elsewhere (docs/editor-support.md, decision 8).
 
 import type { Request } from "@compmd/processor";
-import type { SandboxOptions, View } from "@compmd/sandbox";
+import type { DocumentFolderOptions, SandboxOptions, View } from "@compmd/sandbox";
 import { mount, unmount } from "svelte";
 import Devtools from "./Devtools.svelte";
 import css from "./devtools.css?inline";
@@ -92,8 +92,9 @@ export interface PreviewOptions {
    * document's text and the line being edited (from 1), for each change in the writer's editor; `reload`, when what
    * the document reads changed; and `files`, whose data is the JSON `{ "paths" }`, the project's files the page was
    * served that changed on disk, by their path in the project (`/` between folders), which the page asks for again.
+   * Without it, the preview shows a document of its own: `request` gives it whole, its text among its files, once.
    */
-  events: string;
+  events?: string;
   /**
    * The URL of the folder the server serves the project's files at (`files/`, ending in `/`), which a `files` event's
    * paths are read against ({@link projectFileUrl}); without it, `files` events are ignored.
@@ -101,7 +102,8 @@ export interface PreviewOptions {
   files?: string;
   /**
    * The document's request but its text, from the server: its path, the files it reads, its policy and allowed
-   * origins. Asked when the first change comes, and again at each `reload`.
+   * origins. Asked when the first change comes, and again at each `reload`. Without `events`, the whole request, the
+   * document's text among its files, asked once.
    */
   request: () => Promise<Request>;
   /** Where to fetch the packs a document imports that its request doesn't hold; without it, those are F026. */
@@ -115,6 +117,17 @@ export interface PreviewOptions {
    * page's host, whatever its port. A host that gives the page its own look leaves it out.
    */
   hostStyles?: string;
+  /**
+   * Whether the CompMD Inspector is behind a tab (`true`, the default). `false` shows the page alone, with no tab bar:
+   * a site's page drawn in the reader's browser.
+   */
+  inspector?: boolean;
+  /**
+   * The address each relative destination of the document stands for, its links' and images' (`@compmd/sandbox`'s
+   * `resolve`); without it, they resolve against the page's own URL. A link the reader follows to an `https:`,
+   * `http:` or `mailto:` address opens in a new tab.
+   */
+  resolve?: DocumentFolderOptions["resolve"];
 }
 
 /** The preview, mounted. */
@@ -138,6 +151,15 @@ export interface PreviewHandle {
  *   hostStyles: new URL("host-styles/", base).href,
  * });
  * preview.destroy();
+ *
+ * @example
+ * // A site's page: a document of its own, drawn without the Inspector, its relative links to the repository.
+ * mountPreview(element, {
+ *   sandbox,
+ *   request: async () => request,
+ *   inspector: false,
+ *   resolve: (to) => new URL(to, "https://github.com/acme/notes/blob/main/notes.comp.md").href,
+ * });
  */
 export function mountPreview(target: HTMLElement, options: PreviewOptions): PreviewHandle {
   const root = target.shadowRoot ?? target.attachShadow({ mode: "open" });

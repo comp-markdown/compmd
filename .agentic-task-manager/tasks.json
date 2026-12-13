@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 713,
+    "next_number": 714,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22314,7 +22314,8 @@
         "01a1ebb5-4120-7007-85a3-68e3a6c54ad2",
         "01a2695a-913c-72f3-be8f-560a42516a98",
         "01a26cad-27fa-708e-b290-1477387bebd1",
-        "01a26cad-289d-7182-87c2-6ab431cf064c"
+        "01a26cad-289d-7182-87c2-6ab431cf064c",
+        "01a26d08-ab20-75d1-9214-941b42e93291"
       ],
       "files": [
         "Cargo.toml",
@@ -22323,9 +22324,9 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T23:53:41Z",
+      "updated_at": "2026-12-13T07:55:33Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:98b0a258",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -22334,7 +22335,15 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 703
+      "number": 703,
+      "notes": [
+        {
+          "at": "2026-12-13T07:55:33Z",
+          "kind": "note",
+          "text": "CMD-710 changes what @compmd/devtools ships: mountPreview’s events is optional (a document of its own, opened once from request), inspector: false shows the page alone, and resolve gives its relative destinations’ addresses. Its README’s version entry says so at the release.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a269d0-260e-774d-989d-45f5bf30dc88",
@@ -22591,7 +22600,7 @@
       "description": "Asked for by the maintainer in CR-472: the traceability page (`conformance/traceability.comp.md`) draws its tables with `data-table` from the CSVs `cargo make traceability` writes, and its case names should link to their folders, as the Markdown tables did. `data-table` writes every cell as text today (`compmd-packs/data-table/src/columns.ts`, `cellOf`). A frame already passes a reader's click on an `<a href>` to the host (`npm-packages/sandbox/src/frame/runtime.ts`), which shows the URL before it opens (spec §15).\n\n## First, settle with the maintainer\n- **How a cell says it is a link:** a param naming the link columns, with a list of links in a cell for several (a Cases cell holds many case names), or Markdown links in cells, parsed safely.\n- **Where a relative link points:** data values are never paths and resolve where they are used (spec §8.6, *Values in data are never paths*). A link drawn in a frame needs a rule that it resolves against the document. Check what the host does today; a change to the spec needs its changelog entry, its conformance cases and the maintainer's go.\n- Search and sort read a link cell by its text.\n\n## Then\n- The pack: link cells, in the demo, tests in Chrome and WebKit, print, its README and a new version of the pack, with its release task (`RELEASING.md`, *The release task*).\n- The traceability page: `crates/processor/tests/conformance_coverage/traceability.rs` writes the case columns as links, `cargo make traceability` and the coverage test as today.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -22601,7 +22610,7 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-13T01:28:31Z",
-      "updated_at": "2026-12-13T05:53:08Z",
+      "updated_at": "2026-12-13T06:19:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22638,6 +22647,18 @@
           "kind": "review",
           "text": "CR-480: data-table 0.3.0: links in cells, the traceability page linking its cases, and spec 8.6",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T06:19:20Z",
+          "kind": "note",
+          "text": "Approved: in CR-480 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T06:19:28Z",
+          "kind": "outcome",
+          "text": "data-table 0.3.0: a cell’s Markdown links are links, searched and sorted by their labels. The traceability page links each case to its folder, and spec 8.6 says a relative link a component draws is the document’s. Released with CMD-704.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T05:43:39Z",
@@ -22650,7 +22671,15 @@
         }
       ],
       "review_requested_at": "2026-12-13T05:53:08Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-13T05:53:08Z",
+          "to": "2026-12-13T06:19:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T06:19:28Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26d08-ab20-75d1-9214-941b42e93291",
@@ -22663,7 +22692,7 @@
       "description": "Asked for by the maintainer in the CR-472 conversation: the conformance set's traceability matrix (`conformance/traceability.comp.md` and the CSVs beside it, written by `cargo make traceability`) shown on the website as a conformance page of its own.\n\n## First\nCheck how the site renders its own pages (`website/src/`, `ReadingPage.svelte`, `Spec.svelte`) and whether it can render a page that imports packs (`@comp-markdown/chart`, `@comp-markdown/data-table`) and loads CSV data. If it can't, say what is missing before building around it.\n\n## Then\n- **The page:** the site renders `conformance/traceability.comp.md` itself, from the files `cargo make traceability` writes, never a copy kept by hand. Its relative links (the cases, the README, the spec) point where they work on the site.\n- **The front page:** the two links to the conformance folder on GitHub (`website/src/App.svelte`, the resources list and *A conformance set*) point to the page.\n- **The spec:** §13.2 links to the matrix with a relative link, which the site's spec page turns into a link to the page. The maintainer gave the go for this spec change (2026-12-13); it gets its changelog entry under `### Unreleased`.\n- `cargo make site` passes, and the page is checked in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f",
         "01a26d04-0a75-77d0-9823-5320a854af6a",
@@ -22675,7 +22704,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-13T01:33:34Z",
-      "updated_at": "2026-12-13T01:33:34Z",
+      "updated_at": "2026-12-13T06:22:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22685,7 +22714,31 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 710
+      "number": 710,
+      "blocks": [
+        {
+          "from": "2026-12-13T06:20:18Z",
+          "to": "2026-12-13T06:22:52Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-13T06:19:28Z",
+          "to": "2026-12-13T06:20:18Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T06:22:52Z",
+          "kind": "answer",
+          "text": "The site renders CompMD with packs and CSV data only as blog posts (@compmd/blog): no standalone page. How should it render the conformance page? Recommended: @compmd/blog gains pages, a document outside posts/ built in the layout with no date, feed or tags. The site builds conformance/traceability.comp.md as /conformance/, the CSVs shared as hello-world shares its files, its links to cases and the README going to GitHub. Or: a page drawn in the reader’s browser, as /components/ is. → Use the devtools preview with the Inspector tab disabled: the page drawn in the reader’s browser, its packs the workspace’s own (as the playground and the blog take them), its files from conformance/ at build time.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-13T06:22:53Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a26d74-a18e-754a-ae82-a7681c20adbf",
@@ -22698,7 +22751,7 @@
       "description": "Spec §14 says conformance test suites check its rules against the CommonMark and GFM reference renderers. Nothing does that today, so §14 is the one section no case names, and the coverage test (`crates/processor/tests/conformance_coverage/`) fails on it since CMD-697 made a section count only with its own cases.\n\n## Design first\nSettle with the maintainer, then write it into a design:\n- which renderers are the references (cmark and cmark-gfm, or markdown-rs in its plain CommonMark and GFM modes, which the processor's parser forks), and how a test runs them without a network;\n- what a case holds (an input and the plain rendering expected), and how a runner checks each numbered rule of §14: no author content hidden, one literal line per construct, no code block or HTML block opened by a component line, readable fallback text, definitions shown as code;\n- whether the spec's §13.2 needs a word on these cases.\n\n## Then\nThe cases, each naming `14` in `case.json`, the runner's check, and `cargo make traceability`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -22708,7 +22761,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-13T03:31:29Z",
-      "updated_at": "2026-12-13T05:53:13Z",
+      "updated_at": "2026-12-13T06:16:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22751,15 +22804,37 @@
           "kind": "note",
           "text": "Approved: in CR-479 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T06:10:39Z",
+          "kind": "review",
+          "text": "CR-481: The degradation contract checked with cmark and cmark-gfm (built)",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T06:16:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-481 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T06:16:52Z",
+          "kind": "outcome",
+          "text": "cmark 0.31.2 and cmark-gfm 0.29.0.gfm.14 built by cargo make reference-renderers, before integration, and run on all 405 conformance documents. conformance/degradation/ names 14, and spec 13.2 has its rule. The renderings have not run yet: no CMake on the dev machine, so CI runs them first.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T05:53:13Z",
       "started_by": "claude:310896f7",
-      "commit": "72049ebb7132fcab9b1c2c14a579afadf027638e",
+      "commit": "3e52b057f6616357452b97ece9d6cb08f4fe2dff",
       "code_reviews": [
         {
           "id": "01a26dd8-234e-70b0-8aa2-fd26f6f256b1",
           "ref": "CR-479"
+        },
+        {
+          "id": "01a26e06-5a3c-73dd-9c71-8fa2875e4359",
+          "ref": "CR-481"
         }
       ],
       "reviews": [
@@ -22767,8 +22842,16 @@
           "from": "2026-12-13T05:20:11Z",
           "to": "2026-12-13T05:45:50Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-13T06:10:39Z",
+          "to": "2026-12-13T06:16:43Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-13T06:10:39Z",
+      "completed_at": "2026-12-13T06:16:52Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26de6-cf8b-75f2-bf6f-82453dea0c5d",
@@ -22793,6 +22876,36 @@
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 712
+    },
+    {
+      "id": "01a26e59-455c-709e-ab6c-8f9165d5d966",
+      "name": "@compmd/vite: the dev server serves only one frames build, so a page whose configuration lists other libraries gets 404 frames",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "vite"
+      ],
+      "description": "Found while building the conformance page (CMD-710).\n\n## What happens\nWith pages of their own configurations ([the design](docs/vite-per-page-config.md)), the plugin builds the frames once for each distinct `libraries` (`npm-packages/vite/src/bundle.ts`, `writeFrames`), into `frames/<hash>/` side by side, and each page's `virtual:compmd` names its own hash. In development the plugin serves the bundle through the serving contract's `respond` (`npm-packages/vite/src/plugin.ts`, `configureServer`), which answers only the manifest's one `frames.hash` (`crates/host/src/respond.rs`). A page whose configuration lists other libraries than the one the manifest was written for asks for its frames' hash and gets 404: its components never draw.\n\n## Reproduced\nIn `website/`, a page configuration with no `libraries` while the root's lists three: `frames/285222f21364c110/` and `frames/9d27cd8da09d7099/` are both in `node_modules/.vite/compmd-bundle/`, the manifest names the second, and `GET /compmd/frames/285222f21364c110/strict.html` is 404 every time. The built site isn't affected: its static host serves every folder.\n\n## Then\nThe dev server serves every frames build the configurations made (and the preview server likewise, if it is affected), with a test of two configurations with different libraries in the plugin's tests, and in the example app's browser tests if they can show it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/vite/src/plugin.ts",
+        "npm-packages/vite/src/plugin.test.ts"
+      ],
+      "created_at": "2026-12-13T07:41:13Z",
+      "updated_at": "2026-12-13T07:41:13Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T07:41:13Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 713
     }
   ]
 }

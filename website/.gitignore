@@ -1,6 +1,7 @@
 # The server build of the landing page, which the prerender reads.
 dist-server/
-# What the playground's, the Components page's and the dev server's tests build.
+# What the playground's, the Components page's, the conformance page's and the dev server's tests build.
 playground/test/.out/
 components/test/.out/
+conformance/test/.out/
 build/.out/

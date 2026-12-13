@@ -26,6 +26,8 @@ export default defineConfig({
       { test: { name: "playground-page", environment: "node", include: ["playground/test/**/*.test.ts"], globalSetup: ["playground/test/playground.setup.ts"] } },
       // The Components page, built once beforehand, opened in the installed Chrome, with the pack index and npm the test's.
       { test: { name: "components-page", environment: "node", include: ["components/test/**/*.test.ts"], globalSetup: ["components/test/components.setup.ts"] } },
+      // The conformance page, built once beforehand, opened in the installed Chrome and in WebKit.
+      { test: { name: "conformance-page", environment: "node", include: ["conformance/test/**/*.test.ts"], globalSetup: ["conformance/test/conformance.setup.ts"] } },
     ],
   },
 });

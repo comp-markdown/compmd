@@ -29,6 +29,23 @@ export function betweenThem(href: string): string | undefined {
   return undefined;
 }
 
+/** The site's page of each file the spec links to that has one, by the link as the spec writes it, from the site's root. */
+const SITE_PAGES: Readonly<Record<string, string>> = { "../conformance/traceability.comp.md": "conformance/" };
+
+/**
+ * Where a link written in the spec or its companion goes on a spec page whose path to the site's root is `root`: within
+ * the page (`betweenThem`), or to the site's own page of the file; `undefined` for any other link.
+ *
+ * @example
+ * siteLink("../../")("../conformance/traceability.comp.md"); // "../../conformance/"
+ */
+export const siteLink =
+  (root: string) =>
+  (href: string): string | undefined => {
+    const page = SITE_PAGES[href];
+    return betweenThem(href) ?? (page === undefined ? undefined : `${root}${page}`);
+  };
+
 /**
  * The draft a version of the spec is, from its header (`**Version 1.0-draft.13.`, spec §1); `undefined` for a release,
  * and for a version from before drafts were numbered.
@@ -46,15 +63,17 @@ export interface SpecPage extends RenderedSpec {
 /**
  * The spec's page: the spec, then its companion as a section of it, each from `read` (a file of the repository by its
  * path, at one version: `undefined` when that version has none), with their contents together. `blob` is the
- * repository's file URL at that version, ending in `/`, which each heading's source link starts with.
+ * repository's file URL at that version, ending in `/`, which each heading's source link starts with; `root` the path
+ * from the page to the site's root (`siteLink`).
  */
-export async function renderSpecPage(read: (path: string) => string | undefined, blob: string): Promise<SpecPage> {
+export async function renderSpecPage(read: (path: string) => string | undefined, blob: string, root = "../"): Promise<SpecPage> {
+  const link = siteLink(root);
   const text = read(`${SPEC_FOLDER}${SPEC}`) ?? "";
-  const spec = await renderMarkdown(text, { blob, path: `${SPEC_FOLDER}${SPEC}` }, { rules: true, link: betweenThem });
+  const spec = await renderMarkdown(text, { blob, path: `${SPEC_FOLDER}${SPEC}` }, { rules: true, link });
   const draft = draftOf(text);
   const written = read(`${SPEC_FOLDER}${COMPANION}`);
   if (written === undefined) return { ...spec, draft };
-  const companion = await renderMarkdown(written, { blob, path: `${SPEC_FOLDER}${COMPANION}` }, { rules: true, link: betweenThem, section: COMPANION_SECTION });
+  const companion = await renderMarkdown(written, { blob, path: `${SPEC_FOLDER}${COMPANION}` }, { rules: true, link, section: COMPANION_SECTION });
   return {
     html: `${spec.html}<section class="companion" aria-labelledby="${COMPANION_SECTION}">${companion.html}</section>`,
     toc: [...spec.toc, ...companion.toc],
