@@ -158,7 +158,7 @@ export interface PreviewHandle {
  *   sandbox,
  *   request: async () => request,
  *   inspector: false,
- *   resolve: (to) => new URL(to, "https://github.com/acme/notes/blob/main/notes.comp.md").href,
+ *   resolve: (to) => new URL(to, "https://github.com/comp-markdown/compmd/blob/main/conformance/traceability.comp.md").href,
  * });
  */
 export function mountPreview(target: HTMLElement, options: PreviewOptions): PreviewHandle {

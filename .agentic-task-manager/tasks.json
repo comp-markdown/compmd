@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 715,
+    "next_number": 718,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -5672,7 +5672,7 @@
       "description": "The rest of audit B25 ([the audit](docs/codebase-audit.md)), left out of CMD-301: `.github/scripts/publish-crates.sh --dry-run` packages with `--list`, so it checks the files a package holds and builds nothing, and `tauri-plugin-compmd` is published with `--no-verify`, never built from its package.\n\n## The catch\nCargo verifies a package against dependency versions on crates.io, or packaged in the same call from the same workspace. Before a release, the new `compmd` and `compmd-host` aren't published, and `tauri-plugin-compmd` and the `markdown-rs` fork are workspaces of their own: packaging them alone fails on every version bump.\n\n## To decide with the maintainer\nOne way: package each crate with `--no-verify`, unpack the `.crate`, and build it with `[patch.crates-io]` pointing at the local crates, the plugin's in the Tauri check, where WebKitGTK is. Another: package the root workspace's crates in one call and keep the others listed.\n\n## Tests\nThe dry run in `cargo make linux`, on a version not yet published.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         ".github/scripts/publish-crates.sh",
@@ -5680,7 +5680,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-11-25T00:11:48Z",
-      "updated_at": "2026-12-13T19:56:27Z",
+      "updated_at": "2026-12-13T20:14:19Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -5695,6 +5695,47 @@
       "started_at": "2026-12-13T19:56:27Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "59030222d5e9c05d7c7ed7fae0ef48f97495bde3",
+      "code_reviews": [
+        {
+          "id": "01a270ff-fb5a-7543-8720-92be6544642f",
+          "ref": "CR-488"
+        }
+      ],
+      "review_requested_at": "2026-12-13T20:02:33Z",
+      "notes": [
+        {
+          "at": "2026-12-13T20:02:33Z",
+          "kind": "review",
+          "text": "CR-488: The crates dry run builds what it would publish",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T20:14:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-488 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T20:14:19Z",
+          "kind": "outcome",
+          "text": "The crates dry run builds what it would publish: the fork alone, the root crates in one cargo package call against the local fork, and the Tauri plugin in the Tauri check (cargo make tauri-package). Approved in CR-488.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T20:02:33Z",
+          "to": "2026-12-13T20:14:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T20:14:19Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -23277,6 +23318,108 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a27114-ef03-7524-a1dd-02db0974e144",
+      "name": "Pages: the deploy of 7ae20c07 failed with GitHub's “Deployment failed, try again later”",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "ci",
+        "website"
+      ],
+      "description": "The Pages run [49158425446](https://github.com/comp-markdown/compmd/actions/runs/49158425446), on the push of `main` at 7ae20c07 (the spec’s 1.0 and CompMD 1.0.0’s version commit), built the site, then failed in `deploy`: `actions/deploy-pages` created the deployment and, 5 seconds later, its status was `Deployment failed, try again later.` The build job passed, and nothing in the log says why GitHub failed it.\n\n## To do\n- Read the deployment’s status from GitHub’s API (`gh api repos/comp-markdown/compmd/pages/deployments/<id>` or the deployments list) for the reason it gives.\n- Re-run the failed job once, to tell a failure of GitHub’s from one of the artifact (its size, its files).\n- If it is the artifact, fix it; if it is GitHub’s, record it here with what the API said. Either way, say what the workflow does about it (nothing, or a step that reports the status’s reason), decided with the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        ".github/workflows/pages.yml"
+      ],
+      "created_at": "2026-12-13T20:25:27Z",
+      "updated_at": "2026-12-13T20:25:30Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T20:25:27Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 715,
+      "started_at": "2026-12-13T20:25:30Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a27124-6b7b-7439-9064-4fa91d3f28c1",
+      "name": "Links: mountPreview’s resolve example links a repository that doesn’t exist",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "ci",
+        "devtools"
+      ],
+      "description": "CI’s `links` job on 7ae20c07 ([run 49158425642](https://github.com/comp-markdown/compmd/actions/runs/49158425642)) failed: lychee got 404 for `https://github.com/acme/notes/blob/main/notes.comp.md`, the example of `resolve` in `mountPreview`’s TSDoc (`npm-packages/devtools/src/index.ts`, from CMD-710).\n\n## Fix\nThe example resolves against a file that is there, the repository’s own `conformance/traceability.comp.md`, as the website’s conformance page does; lychee’s remap checks it against the checkout.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/devtools/src/index.ts"
+      ],
+      "created_at": "2026-12-13T20:42:21Z",
+      "updated_at": "2026-12-13T20:42:25Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T20:42:21Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 716,
+      "started_at": "2026-12-13T20:42:25Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a27124-6b7b-7439-9064-4faad88b1a9e",
+      "name": "Conformance page test: its waits are longer than its test’s timeout, so a slow runner times it out with no reason",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "ci",
+        "website"
+      ],
+      "description": "CI’s `ci` job on 7ae20c07 ([run 49158425642](https://github.com/comp-markdown/compmd/actions/runs/49158425642)) failed in `website/conformance/test/page.test.ts`, *in Chrome › links a table's case to its folder in the repository, in a tab of its own*: `Test timed out in 5000ms`. It passed in the same run’s other tests, and in `cargo make ci` here twice.\n\n## Cause\nThe test’s waits (`frameWith` and the first polls, 8 s each) are longer than vitest’s 5 s per test, which the project doesn’t change. So a slow runner ends the test while a wait is still running, and the failure doesn’t say which wait, or whether the frame’s link would have come. The Components page’s tests keep each wait at 4 s, inside the 5 s.\n\n## To do\nDecided with the maintainer: the test’s waits and its timeout made consistent, so a failure names the wait that failed; and what the test waits on, read from the run’s timings.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/conformance/test/page.test.ts"
+      ],
+      "created_at": "2026-12-13T20:42:21Z",
+      "updated_at": "2026-12-13T20:42:21Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T20:42:21Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 717
     }
   ]
 }
