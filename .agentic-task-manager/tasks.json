@@ -20697,7 +20697,7 @@
         "docs/"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-11T00:33:24Z",
+      "updated_at": "2026-12-13T01:18:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -20710,6 +20710,14 @@
       "number": 664,
       "from": [
         "IN-21"
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T01:18:30Z",
+          "kind": "note",
+          "text": "From the heatmap in CR-472, for the design to settle. 1: a tall heatmap’s x labels are drawn under the SVG’s edge and cut off (see conformance/traceability.comp.md). charton’s docs say it rotates or thins crowded labels and sizes margins to them. 2: a log or symlog colour scale and a colour for 0, which charton’s docs don’t mention. Plot has both (symlog colour, tickRotate, marginBottom), so compare with fixing the current pack.",
+          "by": "claude:310896f7"
+        }
       ]
     },
     {
@@ -22834,7 +22842,7 @@
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T01:04:35Z",
+      "updated_at": "2026-12-13T01:15:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22875,7 +22883,7 @@
       ],
       "started_at": "2026-12-13T00:37:42Z",
       "started_by": "claude:310896f7",
-      "commit": "eb8a0fa49ab09212c93112a1b14980b5ccc29ba8",
+      "commit": "04a116b00b3467bbaf27c87beecb5cfe26ce8b28",
       "code_reviews": [
         {
           "id": "01a26ce3-03a3-7076-9083-3933c5a96f1c",

@@ -1,6 +1,6 @@
 //! The traceability matrix: for each section, diagnostic code and example of the spec, the cases that cover it, as a
 //! CompMD document, `conformance/traceability.comp.md`, which draws the sections by area as a heatmap from
-//! `conformance/traceability.json` (the heatmap module) and lists the cases in Markdown tables below it.
+//! `conformance/traceability.csv` (the heatmap module) and lists the cases in Markdown tables below it.
 
 use std::fmt::Write as _;
 
@@ -9,7 +9,7 @@ use crate::coverage::{CODES_ELSEWHERE, SECTIONS_WITHOUT_CASES, reason};
 use crate::spec_text::{catalog_codes, examples_of, sections_of};
 
 /// The document's frontmatter: the chart pack, and the heatmap's cells as data.
-const FRONTMATTER: &str = "---\nmd:\n  version: 1\n  import:\n    - from: \"@comp-markdown/chart@0\"\n      names: [chart]\n  data:\n    - from: ./traceability.json\n      as: cells\n      schema: {section: string, area: string, cases: number}\n---\n";
+const FRONTMATTER: &str = "---\nmd:\n  version: 1\n  import:\n    - from: \"@comp-markdown/chart@0\"\n      names: [chart]\n  data:\n    - from: ./traceability.csv\n      as: cells\n      schema: {section: string, area: string, cases: number}\n---\n";
 
 /// The matrix for `spec` and `cases`, a CompMD document beside the cases, its links relative to `conformance/`.
 pub(crate) fn matrix(spec: &str, cases: &[Case]) -> String {
@@ -19,7 +19,7 @@ pub(crate) fn matrix(spec: &str, cases: &[Case]) -> String {
         "Which cases of the [conformance set](README.md) cover each section, diagnostic code and example of \
          [the spec](../spec/compmd-spec-v1.md): a case names its sections in `case.json`'s `sections`, expects its \
          codes in its diagnostics, and holds an example's text in its files (spec §13.2). Written, with \
-         `traceability.json`, by `cargo make traceability`; the coverage test fails while either is out of date, \
+         `traceability.csv`, by `cargo make traceability`; the coverage test fails while either is out of date, \
          and on any **none** below.\n"
     );
     let sections = section_rows(spec, cases);

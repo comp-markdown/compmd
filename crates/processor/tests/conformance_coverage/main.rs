@@ -27,7 +27,7 @@ fn traceability_files() -> [(&'static str, String); 2] {
     let (spec, cases) = (spec(), case_index::cases());
     [
         ("traceability.comp.md", traceability::matrix(&spec, &cases)),
-        ("traceability.json", heatmap::cells(&spec, &cases)),
+        ("traceability.csv", heatmap::cells(&spec, &cases)),
     ]
 }
 
@@ -59,7 +59,7 @@ fn every_code_section_and_example_has_a_case() {
     );
 }
 
-/// Writes the traceability matrix, `conformance/traceability.comp.md` and `conformance/traceability.json`. Run by
+/// Writes the traceability matrix, `conformance/traceability.comp.md` and `conformance/traceability.csv`. Run by
 /// `cargo make traceability`.
 #[test]
 #[ignore = "writes files: cargo make traceability runs it"]

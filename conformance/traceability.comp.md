@@ -5,14 +5,14 @@ md:
     - from: "@comp-markdown/chart@0"
       names: [chart]
   data:
-    - from: ./traceability.json
+    - from: ./traceability.csv
       as: cells
       schema: {section: string, area: string, cases: number}
 ---
 
 # Conformance traceability
 
-Which cases of the [conformance set](README.md) cover each section, diagnostic code and example of [the spec](../spec/compmd-spec-v1.md): a case names its sections in `case.json`'s `sections`, expects its codes in its diagnostics, and holds an example's text in its files (spec §13.2). Written, with `traceability.json`, by `cargo make traceability`; the coverage test fails while either is out of date, and on any **none** below.
+Which cases of the [conformance set](README.md) cover each section, diagnostic code and example of [the spec](../spec/compmd-spec-v1.md): a case names its sections in `case.json`'s `sections`, expects its codes in its diagnostics, and holds an example's text in its files (spec §13.2). Written, with `traceability.csv`, by `cargo make traceability`; the coverage test fails while either is out of date, and on any **none** below.
 
 371 cases. Sections: 59 of 67 with cases, 8 left out on purpose. Codes: 72 of 73 with cases, 1 left out on purpose. Examples: 35 of 35 with cases.
 
