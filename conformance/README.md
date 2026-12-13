@@ -1,6 +1,6 @@
 # CompMD conformance set
 
-Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md). The format is in the spec's §13.2: one folder per case, with `case.json` (what the case needs, `requires`, and the spec sections it covers, `sections`), `input.comp.md`, and the expected tree and diagnostics. The processor's runner reports a diagnostic code, a section or an example of the spec that no case covers, and fails while there is one (`crates/processor/tests/conformance_coverage/`). `cargo make traceability` writes the traceability matrix, `target/conformance-traceability.md`: for each section, diagnostic code and example, the cases that cover it.
+Test cases for implementations of the [CompMD spec](../spec/compmd-spec-v1.md). The format is in the spec's §13.2: one folder per case, with `case.json` (what the case needs, `requires`, and the spec sections it covers, `sections`), `input.comp.md`, and the expected tree and diagnostics. The processor's runner reports a diagnostic code, a section or an example of the spec that no case covers, and fails while there is one (`crates/processor/tests/conformance_coverage/`). `cargo make traceability` writes the traceability matrix, [`traceability.comp.md`](traceability.comp.md), with its heatmap's data, `traceability.json`: the sections by area as a heatmap (with `@comp-markdown/chart`), and for each section, diagnostic code and example, the cases that cover it. The test fails while either file is out of date.
 
 | Area | What it covers |
 |---|---|

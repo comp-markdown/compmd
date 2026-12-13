@@ -1,5 +1,6 @@
 //! The traceability matrix: for each section, diagnostic code and example of the spec, the cases that cover it, as a
-//! Markdown document. `cargo make traceability` writes it to `target/conformance-traceability.md`.
+//! CompMD document, `conformance/traceability.comp.md`, which draws the sections by area as a heatmap from
+//! `conformance/traceability.json` (the heatmap module) and lists the cases in Markdown tables below it.
 
 use std::fmt::Write as _;
 
@@ -7,29 +8,37 @@ use crate::case_index::Case;
 use crate::coverage::{CODES_ELSEWHERE, SECTIONS_WITHOUT_CASES, reason};
 use crate::spec_text::{catalog_codes, examples_of, sections_of};
 
-/// Where the document sits, under the workspace's `target/`: its links go up one folder to the repository's files.
-const UP: &str = "..";
+/// The document's frontmatter: the chart pack, and the heatmap's cells as data.
+const FRONTMATTER: &str = "---\nmd:\n  version: 1\n  import:\n    - from: \"@comp-markdown/chart@0\"\n      names: [chart]\n  data:\n    - from: ./traceability.json\n      as: cells\n      schema: {section: string, area: string, cases: number}\n---\n";
 
-/// The matrix for `spec` and `cases`, a Markdown document.
+/// The matrix for `spec` and `cases`, a CompMD document beside the cases, its links relative to `conformance/`.
 pub(crate) fn matrix(spec: &str, cases: &[Case]) -> String {
-    let mut out = String::from("# Conformance traceability\n\n");
+    let mut out = format!("{FRONTMATTER}\n# Conformance traceability\n\n");
     let _ = writeln!(
         out,
-        "Which cases of the [conformance set]({UP}/conformance/README.md) cover each section, diagnostic code and \
-         example of [the spec]({UP}/spec/compmd-spec-v1.md): a case names its sections in `case.json`'s `sections`, \
-         expects its codes in its diagnostics, and holds an example's text in its files (spec §13.2). Written by \
-         `cargo make traceability`; the coverage test fails on any **none** below.\n"
+        "Which cases of the [conformance set](README.md) cover each section, diagnostic code and example of \
+         [the spec](../spec/compmd-spec-v1.md): a case names its sections in `case.json`'s `sections`, expects its \
+         codes in its diagnostics, and holds an example's text in its files (spec §13.2). Written, with \
+         `traceability.json`, by `cargo make traceability`; the coverage test fails while either is out of date, \
+         and on any **none** below.\n"
     );
     let sections = section_rows(spec, cases);
     let codes = code_rows(spec, cases);
     let examples = example_rows(spec, cases);
-    let _ = writeln!(
-        out,
-        "{} cases. Sections: {}. Codes: {}. Examples: {}.\n",
+    let summary = format!(
+        "{} cases. Sections: {}. Codes: {}. Examples: {}.",
         cases.len(),
         sections.summary,
         codes.summary,
         examples.summary
+    );
+    let _ = writeln!(out, "{summary}\n");
+    let _ = writeln!(
+        out,
+        "## Sections by area\n\nEach cell is the number of cases of an area (a folder of the set) that name the \
+         section, not counting its subsections.\n\n:: chart[{}] {{type=heatmap rows=(md.data.cells) x=area \
+         y=section value=cases xlabel=Area ylabel=Section height=90rem}}\n",
+        summary.replace(['[', ']'], "")
     );
     for table in [sections, codes, examples] {
         out.push_str(&table.text);
@@ -156,7 +165,7 @@ fn example_rows(spec: &str, cases: &[Case]) -> MatrixTable {
 fn links(cases: &[&Case]) -> String {
     let links: Vec<String> = cases
         .iter()
-        .map(|case| format!("[{}]({UP}/conformance/{}/)", case.id, case.id))
+        .map(|case| format!("[{}]({}/)", case.id, case.id))
         .collect();
     links.join(", ")
 }

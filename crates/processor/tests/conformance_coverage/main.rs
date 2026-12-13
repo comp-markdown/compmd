@@ -8,6 +8,7 @@ mod common;
 
 mod case_index;
 mod coverage;
+mod heatmap;
 mod spec_text;
 mod traceability;
 
@@ -19,6 +20,26 @@ use coverage::{CODES_ELSEWHERE, SECTIONS_WITHOUT_CASES, gaps};
 /// The spec's text.
 fn spec() -> String {
     fs::read_to_string(conformance().join("../spec/compmd-spec-v1.md")).expect("the spec")
+}
+
+/// The traceability matrix's files, by their names in `conformance/`, as the spec and the cases make them now.
+fn traceability_files() -> [(&'static str, String); 2] {
+    let (spec, cases) = (spec(), case_index::cases());
+    [
+        ("traceability.comp.md", traceability::matrix(&spec, &cases)),
+        ("traceability.json", heatmap::cells(&spec, &cases)),
+    ]
+}
+
+#[test]
+fn the_traceability_matrix_is_up_to_date() {
+    for (name, text) in traceability_files() {
+        let written = fs::read_to_string(conformance().join(name)).unwrap_or_default();
+        assert!(
+            written == text,
+            "conformance/{name} is out of date: run cargo make traceability"
+        );
+    }
 }
 
 #[test]
@@ -38,12 +59,13 @@ fn every_code_section_and_example_has_a_case() {
     );
 }
 
-/// Writes the traceability matrix to the workspace's `target/conformance-traceability.md`. Run by
+/// Writes the traceability matrix, `conformance/traceability.comp.md` and `conformance/traceability.json`. Run by
 /// `cargo make traceability`.
 #[test]
-#[ignore = "writes a file: cargo make traceability runs it"]
+#[ignore = "writes files: cargo make traceability runs it"]
 fn write_traceability_matrix() {
-    let path = conformance().join("../target/conformance-traceability.md");
-    fs::write(&path, traceability::matrix(&spec(), &case_index::cases())).expect("written");
-    println!("{}", path.canonicalize().unwrap_or(path).display());
+    for (name, text) in traceability_files() {
+        fs::write(conformance().join(name), text).expect("written");
+        println!("conformance/{name}: written");
+    }
 }

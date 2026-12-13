@@ -22650,7 +22650,7 @@
       "description": "Step 1 of [Release 1.0.0](docs/release-1.0.md#steps), decisions 1, 2, 3 and 12.\n\n## Change\n- §17: record keys may come in a minor version (their item no longer open).\n- §8.2: the clause \"behaves exactly as cel-go's does, at the release a revision of this spec names\" goes; cel-go stays only as where the extensions' names come from. Every edge the clause leaves to cel-go today (an empty list, a `NaN`, a negative range, a pattern that matches nothing, …) gets a sentence in §8.2 or a conformance case.\n- §17: formatted dates and numbers follow a recent CLDR and may change in a minor version; a document must not depend on an exact formatted string.\n- A pack's `\"compmd\": { \"spec\": \"MAJOR.MINOR\" }` in the registry companion (`spec/compmd-registry-v1.md`, its JSON Schemas in `spec/schemas/index-v1/` if the index shows it) and in the spec's loading of packs: read as `1.0` when absent; a later minor of the same major loads with a warning naming the version needed; another major doesn't load, with an error. New diagnostic codes as the spec's numbering gives them.\n- §13.1's table: the \"remote data\" and \"interactive inputs\" rows on lines of their own.\n\nEach change with its entry under `### Unreleased` in `spec/CHANGELOG.md` and its conformance cases. Spec changes need the maintainer's go: the review of this task is that go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22659,7 +22659,7 @@
         "conformance/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T01:00:48Z",
+      "updated_at": "2026-12-13T01:11:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22680,15 +22680,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T10:49:53Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T10:49:53Z",
           "kind": "review",
           "text": "CR-459: The spec for 1.0: CEL extensions, CLDR, a pack's spec version, record keys",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T01:11:27Z",
+          "kind": "note",
+          "text": "Approved: in CR-459 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T01:11:48Z",
+          "kind": "outcome",
+          "text": "Approved in CR-459, round 3: cel-go unnamed, §17 removed, record keys in §8.3.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T10:49:53Z",
+          "to": "2026-12-13T01:11:27Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T01:11:48Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ece7b7096e",
@@ -22814,7 +22834,7 @@
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T00:52:26Z",
+      "updated_at": "2026-12-13T01:04:35Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22855,7 +22875,7 @@
       ],
       "started_at": "2026-12-13T00:37:42Z",
       "started_by": "claude:310896f7",
-      "commit": "d592a31f9e46505b4f1f478a3148a61cc4f664a8",
+      "commit": "eb8a0fa49ab09212c93112a1b14980b5ccc29ba8",
       "code_reviews": [
         {
           "id": "01a26ce3-03a3-7076-9083-3933c5a96f1c",
