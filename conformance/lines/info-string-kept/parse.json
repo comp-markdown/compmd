@@ -1,0 +1,11 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "code",
+      "lang": "js",
+      "meta": "{.numbered title=\"app.js\"}",
+      "value": "const tide = \"high\";"
+    }
+  ]
+}

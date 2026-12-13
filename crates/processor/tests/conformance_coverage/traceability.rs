@@ -180,22 +180,8 @@ fn section_table(spec: &str, cases: &[Case]) -> MatrixTable {
                 .iter()
                 .filter(|case| case.sections.contains(&section.number))
                 .collect();
-            let prefix = format!("{}.", section.number);
-            let below = cases
-                .iter()
-                .filter(|case| case.sections.iter().any(|named| named.starts_with(&prefix)))
-                .count();
-            let (coverage, cell) = if own.is_empty() && below > 0 {
-                (
-                    Coverage::Cases,
-                    format!(
-                        "through its subsections, {below} {}",
-                        if below == 1 { "case" } else { "cases" }
-                    ),
-                )
-            } else {
-                covered_by(&own, reason(&SECTIONS_WITHOUT_CASES, &section.number))
-            };
+            let (coverage, cell) =
+                covered_by(&own, reason(&SECTIONS_WITHOUT_CASES, &section.number));
             MatrixRow {
                 coverage,
                 fields: vec![

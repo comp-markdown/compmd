@@ -25,7 +25,7 @@ md:
 
 Which cases of the [conformance set](README.md) cover each section, diagnostic code and example of [the spec](../spec/compmd-spec-v1.md): a case names its sections in `case.json`'s `sections`, expects its codes in its diagnostics, and holds an example's text in its files (spec §13.2). Its data, `traceability.csv` and the `traceability-*.csv` files beside it, and this page are written by `cargo make traceability`; the coverage test fails while any is out of date, and on any subject without cases.
 
-Sections: :value[67]{of=(string(size(md.data.sections)))}, :value[59]{of=(string(size(md.data.sections.filter(r, r.status == "cases"))))} with cases, :value[8]{of=(string(size(md.data.sections.filter(r, r.status == "left out"))))} left out on purpose, :value[0]{of=(string(size(md.data.sections.filter(r, r.status == "none"))))} without.
+Sections: :value[67]{of=(string(size(md.data.sections)))}, :value[56]{of=(string(size(md.data.sections.filter(r, r.status == "cases"))))} with cases, :value[11]{of=(string(size(md.data.sections.filter(r, r.status == "left out"))))} left out on purpose, :value[0]{of=(string(size(md.data.sections.filter(r, r.status == "none"))))} without.
 
 Diagnostic codes: :value[73]{of=(string(size(md.data.codes)))}, :value[72]{of=(string(size(md.data.codes.filter(r, r.status == "cases"))))} with cases, :value[1]{of=(string(size(md.data.codes.filter(r, r.status == "left out"))))} left out on purpose, :value[0]{of=(string(size(md.data.codes.filter(r, r.status == "none"))))} without.
 

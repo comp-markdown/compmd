@@ -83,15 +83,6 @@ pub(crate) fn examples_of(spec: &str) -> Vec<Example> {
     examples
 }
 
-/// A section and the section that holds it: `8.6` is in `8`.
-pub(crate) fn with_parent(section: &str) -> Vec<String> {
-    let mut all = vec![section.to_owned()];
-    if let Some((parent, _)) = section.split_once('.') {
-        all.push(parent.to_owned());
-    }
-    all
-}
-
 #[test]
 fn the_spec_is_read_for_its_sections_codes_and_examples() {
     let spec = "## 4. Containers\n\n### 4.1 Nesting\n\n```md\n::: card\n::: /card\n```\n\n| F003 | x |\n| Code | y |\n\n```json\n{}\n```\n";
@@ -106,5 +97,4 @@ fn the_spec_is_read_for_its_sections_codes_and_examples() {
     assert_eq!(examples.len(), 1);
     assert_eq!((examples[0].section.as_str(), examples[0].line), ("4.1", 5));
     assert_eq!(examples[0].text, "::: card\n::: /card");
-    assert_eq!(with_parent("8.6"), ["8.6", "8"]);
 }

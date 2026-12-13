@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::case_index::Case;
-use crate::spec_text::{catalog_codes, examples_of, sections_of, with_parent};
+use crate::spec_text::{catalog_codes, examples_of, sections_of};
 
 /// The codes no case of this set expects, each with why: the renderer reports them.
 pub(crate) const CODES_ELSEWHERE: [(&str, &str); 1] = [(
@@ -11,17 +11,21 @@ pub(crate) const CODES_ELSEWHERE: [(&str, &str); 1] = [(
     "the renderer's, tested by @compmd/render's own tests",
 )];
 
-/// The sections no case covers, each with why: none of them states what a processor does with a document.
-pub(crate) const SECTIONS_WITHOUT_CASES: [(&str, &str); 8] = [
+/// The sections no case names, each with why: none of them states what a processor does with a document. Every other
+/// section needs a case of its own; its subsections' cases don't cover it.
+pub(crate) const SECTIONS_WITHOUT_CASES: [(&str, &str); 11] = [
     ("1", "the conventions and the terms"),
     ("1.1", "the terms"),
     ("3.3", "informative"),
+    ("4", "a heading only: its text is in its subsections"),
+    ("8", "a heading only: its text is in its subsections"),
     ("9.5", "informative"),
     ("10.2", "the catalog, each code covered by its own case"),
     (
         "12.4",
         "every expected tree, checked against the schema by the runner",
     ),
+    ("13", "a heading only: its text is in its subsections"),
     ("13.2", "the case format every case follows"),
     (
         "14",
@@ -78,19 +82,16 @@ pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
             .filter(|(code, _)| codes.contains(code))
             .map(|(code, _)| format!("code {code} has cases: drop it from CODES_ELSEWHERE")),
     );
-    let sections: BTreeSet<String> = cases
+    // A section is covered by the cases that name it, not by its subsections' cases.
+    let sections: BTreeSet<&str> = cases
         .iter()
-        .flat_map(|case| {
-            case.sections
-                .iter()
-                .flat_map(|section| with_parent(section))
-        })
+        .flat_map(|case| case.sections.iter().map(String::as_str))
         .collect();
     gaps.extend(
         sections_of(spec)
             .into_iter()
             .filter(|section| {
-                !sections.contains(&section.number)
+                !sections.contains(section.number.as_str())
                     && reason(&SECTIONS_WITHOUT_CASES, &section.number).is_none()
             })
             .map(|section| format!("section {} has no case", section.number)),
@@ -134,4 +135,12 @@ fn a_case_naming_a_section_the_spec_lacks_is_a_gap() {
             "case {id} names section 17, which the spec doesn't have"
         )]
     );
+}
+
+#[test]
+fn a_section_whose_subsections_alone_have_cases_is_a_gap() {
+    let mut case = crate::case_index::cases().remove(0);
+    case.sections = vec!["2.1".to_owned()];
+    let spec = "## 2. Documents\n\nA rule of its own.\n\n### 2.1 Frontmatter\n";
+    assert_eq!(gaps(spec, &[case]), ["section 2 has no case"]);
 }
