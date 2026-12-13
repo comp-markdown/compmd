@@ -20690,7 +20690,7 @@
       "description": "Asked for by the maintainer (CMD-IN-21): see whether the `chart` pack can draw with [charton](https://github.com/wangjiawen2013/charton), a new Rust chart library with many chart types, in place of Observable Plot, and offer all its chart types. Brought into Release 1.0.0 by the maintainer, with CMD-709, for the conformance traceability page.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from charton itself and tried in a page:\n- what charton draws (its chart types against `chart`'s today), how it is written (its grammar), and what it outputs (SVG, a canvas);\n- how a pack runs it: a WebAssembly build, its size against Plot's, and whether it draws offline in a strict frame;\n- its licence, its maturity (a new library: releases, maintainers) and what a change of library does to the documents written for `chart` today (the same params, or a new version of the pack);\n- the heatmap of `conformance/traceability.comp.md` (the notes below): its x labels cut off under the SVG's edge, and a log or symlog colour scale with a colour of its own for 0. Compare with fixing them in the pack as it is, with Plot;\n- the gaps, listed up front, and whether the switch is worth it.\n\n## Then\nOnly once the design is approved:\n- the pack drawn with charton (or fixed with Plot, as the design decides), each chart type in the demo, tests in Chrome and WebKit, print, and a new version of the pack, with its release task (`RELEASING.md`, *The release task*);\n- the traceability page's heatmap with that version: its area names whole, and its few cases told apart from none. `crates/processor/tests/conformance_coverage/traceability.rs` writes the chart's params; `cargo make traceability` and the coverage test as today.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -20701,7 +20701,7 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-13T04:50:38Z",
+      "updated_at": "2026-12-13T05:10:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -20738,15 +20738,25 @@
           "kind": "note",
           "text": "Approved: in CR-476 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T05:10:25Z",
+          "kind": "review",
+          "text": "CR-478: chart 0.3.0: labels whole, a log heatmap, and the charton gallery spike",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T04:50:22Z",
       "started_by": "claude:310896f7",
-      "commit": "75cac06ec7feb66ea7aa7b6b734314af705f6b4d",
+      "commit": "378aedf2e04e9a81027dcea14a505cc0be801d61",
       "code_reviews": [
         {
           "id": "01a26db1-6719-73c4-94e7-06356ea43c9b",
           "ref": "CR-476"
+        },
+        {
+          "id": "01a26dcf-3499-7790-94bb-a6fb06d86a57",
+          "ref": "CR-478"
         }
       ],
       "reviews": [
@@ -20755,7 +20765,9 @@
           "to": "2026-12-13T04:47:41Z",
           "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-13T05:10:25Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a26284-de6a-75cf-8d59-66e5e26501ee",
@@ -23353,13 +23365,14 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a269d0-260e-774d-989d-45f40415da77"
+        "01a269d0-260e-774d-989d-45f40415da77",
+        "01a26284-de6a-75cf-8d59-66e45e726026"
       ],
       "files": [
         "compmd-packs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-13T05:10:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23660,7 +23673,7 @@
       "description": "Spec §14 says conformance test suites check its rules against the CommonMark and GFM reference renderers. Nothing does that today, so §14 is the one section no case names, and the coverage test (`crates/processor/tests/conformance_coverage/`) fails on it since CMD-697 made a section count only with its own cases.\n\n## Design first\nSettle with the maintainer, then write it into a design:\n- which renderers are the references (cmark and cmark-gfm, or markdown-rs in its plain CommonMark and GFM modes, which the processor's parser forks), and how a test runs them without a network;\n- what a case holds (an input and the plain rendering expected), and how a runner checks each numbered rule of §14: no author content hidden, one literal line per construct, no code block or HTML block opened by a component line, readable fallback text, definitions shown as code;\n- whether the spec's §13.2 needs a word on these cases.\n\n## Then\nThe cases, each naming `14` in `case.json`, the runner's check, and `cargo make traceability`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -23670,7 +23683,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-13T03:31:29Z",
-      "updated_at": "2026-12-13T04:47:00Z",
+      "updated_at": "2026-12-13T05:17:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23702,7 +23715,9 @@
           "text": "Which plain renderer? Recommended: the processor fork in plain mode (compmd::plain::html, GFM on, CompMD off), which exists, needs no download and runs the CommonMark and GFM spec tests. Or comrak, a Rust port of cmark-gfm, as a new dev-dependency: independent of our parser, closer to the reference renderers 14 names. Or both. → Not limited to Rust: use the industry standard for each, run as programs, not integrated.; What do the cases check? Recommended: every conformance input checked against rules 1 to 3 and 5 (each component line one literal line in a paragraph, never code, HTML or a table, and definitions shown as code), plus a degradation area with an expected plain.html per row of the 14 table, naming 14. Or the degradation area alone. → Check that the parser does not fail and creates plain text.; Spec 14 says the CommonMark and GFM reference renderers. If the renderer is not cmark or cmark-gfm, may 14 say a renderer that passes the CommonMark and GFM spec tests instead (a spec change with a changelog entry)? → No: use the reference renderers (cmark for CommonMark, cmark-gfm for GFM), run as programs.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-13T05:17:38Z",
+      "started_by": "claude:310896f7"
     }
   ]
 }
