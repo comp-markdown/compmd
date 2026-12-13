@@ -23337,7 +23337,7 @@
         ".github/workflows/pages.yml"
       ],
       "created_at": "2026-12-13T20:25:27Z",
-      "updated_at": "2026-12-13T20:25:30Z",
+      "updated_at": "2026-12-13T21:14:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23348,7 +23348,29 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 715,
-      "started_at": "2026-12-13T20:25:30Z",
+      "blocks": [
+        {
+          "from": "2026-12-13T21:08:39Z",
+          "to": "2026-12-13T21:13:59Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-13T20:25:30Z",
+          "to": "2026-12-13T21:08:39Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T21:13:59Z",
+          "kind": "answer",
+          "text": "Found GitHub’s: the deploy of 7ae20c07 failed twice on one artifact with no reason in any API, no Pages incident was posted, the punycode warning is in successful runs too, and the next push (3a607ec, Pages run 49162839246) deployed. No change made. Close it as done, with nothing for the workflow to do? → Yes: close it as done, nothing for the workflow to do (the maintainer, 2026-12-13).",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-13T21:14:01Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
@@ -23450,7 +23472,7 @@
         "website/conformance/test/page.test.ts"
       ],
       "created_at": "2026-12-13T20:42:21Z",
-      "updated_at": "2026-12-13T20:49:19Z",
+      "updated_at": "2026-12-13T20:50:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23466,7 +23488,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "3a607eca907b425e5d89adf69d306c358d4bed12"
     }
   ]
 }
