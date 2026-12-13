@@ -28,6 +28,7 @@ md:
 | `stack` | `grouped`, `stacked` or `normalized`, for bars and areas of several series; `stacked` unless set |
 | `size` | a field for each dot's size |
 | `value` | a field for a heatmap's cells, or a pie's slices |
+| `scale` | a heatmap's colour scale: `linear` (the default), or `log`, which tells a few apart from none: a log-like scale that takes 0 (Plot's symlog), and the cells of 0 left empty |
 | `horizontal` | bars and boxes across instead of up |
 | `xlabel`, `ylabel` | the axes' titles; the fields' names otherwise |
 | `legend` | `auto` (the default) or `none` |
@@ -38,6 +39,7 @@ md:
 - **In colour, unless `plain`:** a chart without `series` is in the palette's first colour, as a first series is; bars are slimmer than Plot's, with a shine from the top, and bars, lines, dots and slices have a soft shadow.
 - **The text in `[…]`** is the chart's title for a screen reader, and what a reader without the component sees.
 - **Categories keep the data's order:** months come Jan, Feb, Mar, as the rows give them.
+- **Every label is whole:** the left margin is as wide as the longest category down the side, and categories along the bottom too wide for their columns are turned 45°, the bottom margin as tall as they are.
 - **Its box** is the column's width and 20rem tall unless a use says otherwise (`height`, `aspect-ratio`); the chart fills it, and draws again when it changes size.
 - **On paper** it prints as drawn, and its text follows the page's colours.
 - **A use that leaves out a field its kind needs** (a bar chart's `y`) shows its text, and the host reports what is missing.
@@ -64,3 +66,4 @@ Apache 2.0. Observable Plot and d3 are ISC; their licences are in `dist/LICENSES
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
 - **0.1.0:** the first version.
+- **0.3.0:** labels along the bottom too wide for their columns are turned 45° and kept whole, and a heatmap's `scale=log` tells a few apart from none (docs/chart-library.md).

@@ -30,6 +30,7 @@ const CHARTS = [
   "Population by area, sized by parks",
   "How long commutes take",
   "Visits by day and time",
+  "Bugs fixed by team and week",
   "Commute times by mode",
   "Sales by region",
   "Each month's share of sales",
@@ -113,6 +114,33 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect((await sizeOf(page, "Books read by month")).height).toBe(192);
     const svg = await (await frameWith(page, "Sales by month")).locator(`${chart("Sales by month")} svg`).boundingBox();
     expect(Math.round(svg?.width ?? 0)).toBe(plain.width);
+  });
+
+  it("keeps every chart in its box, with its legend, every axis's text whole", async () => {
+    for (const label of CHARTS) {
+      const frame = await frameWith(page, label);
+      const outside = () =>
+        frame.locator(chart(label)).evaluate((box) => {
+          const { top, bottom, left, right } = box.getBoundingClientRect();
+          const within = (element: Element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.top >= top - 0.5 && rect.bottom <= bottom + 0.5 && rect.left >= left - 0.5 && rect.right <= right + 0.5;
+          };
+          return [box.firstElementChild, ...box.querySelectorAll("text")].filter((element) => element !== null && !within(element)).map((element) => element?.textContent ?? element?.tagName);
+        });
+      // In view, as a reader sees it: Chrome sizes no frame off screen. Until it has its size and the chart is drawn at
+      // it, as the host lays the frame out.
+      await (await frame.frameElement()).evaluate((element: Element) => {
+        element.scrollIntoView({ block: "center" });
+      });
+      await expect.poll(outside, { timeout: 4_000, message: label }).toEqual([]);
+    }
+  }, 20_000);
+
+  it("leaves a log heatmap's cells of 0 empty, the rest coloured on a log scale", async () => {
+    const frame = await frameWith(page, "Bugs fixed by team and week");
+    // Eight rows, three of them 0.
+    expect(await frame.locator(`${chart("Bugs fixed by team and week")} g[aria-label="cell"] rect`).count()).toBe(5);
   });
 
   it("draws a bar per row, and a legend naming the series in the data's order", async () => {

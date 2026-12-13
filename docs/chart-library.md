@@ -10,7 +10,10 @@
 1. **The pack keeps Observable Plot for now.** charton was tried (below): it draws a heatmap well, but today it would
    make the pack larger, show fewer labels, and move under the pack faster than a pack's version can follow. Switching
    is looked at again once charton reaches 1.0.
-2. **The heatmap is fixed with Plot**, in a new minor version of the pack, with no param removed or changed:
+2. **The heatmap is fixed with Plot**, in a new minor version of the pack (0.3.0), with no param removed or changed.
+   Its x labels were cut because a chart with a legend is a figure, the legend above an SVG as tall as the box, and
+   the figure's default margins pushed it further down: the figure now has no margin, and a chart that reaches out of
+   its box is drawn again to fit it, shorter by the legend, its left margin as wide as its y labels. Then:
    - **Its x labels are whole.** The bottom margin grows with the longest x category, as the left margin already does
      for y (`src/margins.ts`). Labels too wide for their column are turned 45°, with the margin sized to the turned
      text (Plot's `tickRotate` and `marginBottom`).

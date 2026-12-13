@@ -20701,7 +20701,7 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-13T04:50:22Z",
+      "updated_at": "2026-12-13T04:50:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -20742,7 +20742,7 @@
       ],
       "started_at": "2026-12-13T04:50:22Z",
       "started_by": "claude:310896f7",
-      "commit": "7af7f2e8bec35dc1660085e4e310cb80ca69feb9",
+      "commit": "75cac06ec7feb66ea7aa7b6b734314af705f6b4d",
       "code_reviews": [
         {
           "id": "01a26db1-6719-73c4-94e7-06356ea43c9b",
@@ -22767,7 +22767,7 @@
       "description": "Step 2 of [Release 1.0.0](docs/release-1.0.md#steps), decision 12, as CMD-694 wrote it in the spec (§6.4, the registry companion's section 2 and 6.4).\n\nThe processor already reads and checks `compmd.spec` (CMD-694, `crates/processor/src/spec_version.rs`, its conformance cases `resolve/pack-spec-*` and `resolve/library-pack-spec-W121`). What is left:\n\n## Change\n- `@compmd/registry` reads `compmd.spec` where it reads a pack's `compmd` field, if it acts on it (check what it does with a pack's manifest first).\n- `create-pack` writes `\"spec\": \"1.0\"` in a new pack's `compmd` object.\n- `release-packs` refuses a pack whose `compmd.spec` is a later version than the CompMD it releases with.\n- The index builder (`compmd-index/`, a submodule: push it before the commit here that points to it) writes each version's `spec` (`1.0` when the pack names none), as `spec/schemas/index-v1/entry.schema.json` now allows.\n\n## Tests\nUnit tests for each, and an integration test of `release-packs` refusing.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45eb4c97d648"
       ],
@@ -22778,7 +22778,7 @@
         "compmd-index/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T04:49:24Z",
+      "updated_at": "2026-12-13T04:51:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22824,12 +22824,29 @@
           "kind": "review",
           "text": "CR-477: compmd-index pointer at 8fb05ca (spec version in entries)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T04:51:30Z",
+          "kind": "note",
+          "text": "Approved: in CR-477 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T04:51:36Z",
+          "kind": "outcome",
+          "text": "Approved in CR-475 and CR-477. compmd-index 8fb05ca pushed, pointer in fc65e073.",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-13T04:31:16Z",
           "to": "2026-12-13T04:31:51Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-13T04:49:24Z",
+          "to": "2026-12-13T04:51:30Z",
           "outcome": "approved"
         }
       ],
@@ -22850,7 +22867,8 @@
       "started_at": "2026-12-13T04:49:12Z",
       "started_by": "claude:310896f7",
       "review_requested_at": "2026-12-13T04:49:24Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-13T04:51:36Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ed532b831d",

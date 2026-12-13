@@ -16,6 +16,8 @@ export interface Params {
   stack?: "grouped" | "stacked" | "normalized";
   size?: string;
   value?: string;
+  /** A heatmap's colour scale: `log` is Plot's symlog, which takes 0, and leaves the cells of 0 empty. */
+  scale: "linear" | "log";
   horizontal: boolean;
   xlabel?: string;
   ylabel?: string;

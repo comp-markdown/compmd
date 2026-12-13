@@ -121,11 +121,16 @@ function heatmap(params: Params): Drawn {
   const value = needed(params.value, "value", "heatmap");
   const { rows } = params;
   const title = titles(params, x, y);
+  const log = params.scale === "log";
+  // On a log scale a few cases stand out from none: a cell of 0 is left out, the background showing through it. The
+  // axes keep every category, from all the rows.
+  const cells = log ? rows.filter((row) => row[value] !== 0) : rows;
   return {
-    marks: [Plot.cell(rows, { x, y, fill: value, inset: 0.5 })],
+    marks: [Plot.cell(cells, { x, y, fill: value, inset: 0.5 })],
     x: categories(rows, x, title.x),
     y: categories(rows, y, title.y),
-    color: { legend: params.legend === "auto", label: value, scheme: "ylgnbu" },
+    // The legend's ramp inset, so the label of a tick at either end is whole.
+    color: { legend: params.legend === "auto", label: value, scheme: "ylgnbu", marginLeft: 12, marginRight: 12, ...(log ? { type: "symlog" } : {}) },
   };
 }
 

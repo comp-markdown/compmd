@@ -5,7 +5,7 @@ md:
       names: [chart]
   export:
     pack: "@comp-markdown/chart"
-    version: "0.2.0"
+    version: "0.3.0"
     names: [chart]
 ---
 
@@ -54,6 +54,12 @@ params:
   value:
     type: string?
     doc: A field for a heatmap's cells, or a pie's slices.
+  scale:
+    type: linear | log
+    default: linear
+    doc: >-
+      A heatmap's colour scale. `log` tells a few apart from none where most cells are small: a log-like scale that
+      takes 0 (Plot's symlog), and the cells of 0 left empty.
   horizontal:
     type: boolean
     default: false

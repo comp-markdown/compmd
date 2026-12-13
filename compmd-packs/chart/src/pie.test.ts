@@ -9,7 +9,7 @@ const ROWS = [
   { region: "West", amount: "none" },
 ];
 
-const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, horizontal: false, legend: "auto", plain: false, ...params });
+const use = (params: Partial<Params>): Params => ({ type: "pie", rows: ROWS, scale: "linear", horizontal: false, legend: "auto", plain: false, ...params });
 
 describe("slicesOf", () => {
   it("sums each category's values, in the order the categories first come, and counts what isn't a number as nothing", () => {

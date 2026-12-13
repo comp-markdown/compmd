@@ -10,7 +10,7 @@ const SALES = [
 ];
 
 /** A use's params, with the signature's defaults for what it leaves out, as the host contract gives them. */
-const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, horizontal: false, legend: "auto", plain: false, ...params });
+const use = (params: Partial<Params>): Record<string, unknown> => ({ type: "bar", rows: SALES, scale: "linear", horizontal: false, legend: "auto", plain: false, ...params });
 
 /** The chart's box: its role and label, as a screen reader finds them. */
 const boxOf = (target: Element) => target.querySelector('[role="img"]');
@@ -51,6 +51,18 @@ describe("chart", () => {
     expect(shown.failures).toEqual([]);
     expect(shown.target.querySelector("svg")).not.toBeNull();
     shown.destroy();
+  });
+
+  it("turns categories along the bottom too wide for their columns, and leaves short ones level", () => {
+    const rows = Array.from({ length: 15 }, (_, i) => ({ area: `conformance-area-${String(i)}`, section: "1", cases: i }));
+    const turned = (params: Partial<Params>) => {
+      const shown = mountForTest(mount, { params: use({ type: "heatmap", y: "section", value: "cases", legend: "none", ...params }) });
+      const labels = Array.from(shown.target.querySelectorAll("svg g[aria-label='x-axis tick label'] text"));
+      shown.destroy();
+      return labels.length > 0 && labels.every((label) => label.closest("[transform*='rotate(-45']") !== null);
+    };
+    expect(turned({ rows, x: "area" })).toBe(true);
+    expect(turned({ rows: SALES, x: "month", y: "region", value: "amount" })).toBe(false);
   });
 
   it("fails with the field a kind needs, shows its fallback, and draws again once given it", () => {

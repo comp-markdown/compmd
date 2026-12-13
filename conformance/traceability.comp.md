@@ -35,7 +35,7 @@ Examples: :value[35]{of=(string(size(md.data.examples)))}, :value[35]{of=(string
 
 Each cell is the number of cases of an area (a folder of the set) that name the section, not counting its subsections.
 
-:: chart[The cases of each area that name each section, in traceability.csv] {type=heatmap rows=(md.data.cells) x=area y=section value=cases xlabel=Area ylabel=Section height=90rem}
+:: chart[The cases of each area that name each section, in traceability.csv] {type=heatmap rows=(md.data.cells) x=area y=section value=cases scale=log xlabel=Area ylabel=Section height=90rem}
 
 ## Sections
 

@@ -196,6 +196,22 @@ md:
 :: chart[Visits by day and time] {type=heatmap rows=(md.data.visits) x=day y=time value=visits}
 ````
 
+# A few from none
+
+`scale=log` on a heatmap where most cells are small: a few stand out from none, and the cells of 0 are left empty.
+The names along the bottom are kept whole, turned when the chart is too narrow for them.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/chart@0"
+      names: [chart]
+---
+
+:: chart[Bugs fixed by team and week] {type=heatmap x=team y=week value=bugs scale=log height=16rem rows=[{"team": "documentation-and-guides", "week": "W1", "bugs": 0}, {"team": "documentation-and-guides", "week": "W2", "bugs": 2}, {"team": "processor-and-parser", "week": "W1", "bugs": 41}, {"team": "processor-and-parser", "week": "W2", "bugs": 1}, {"team": "renderer-and-sandbox", "week": "W1", "bugs": 0}, {"team": "renderer-and-sandbox", "week": "W2", "bugs": 7}, {"team": "editors-and-language-server", "week": "W1", "bugs": 3}, {"team": "editors-and-language-server", "week": "W2", "bugs": 0}]}
+````
+
 # Boxes
 
 The spread of `y` for each `x`.

@@ -29,13 +29,16 @@ const styleOf = (type: TypeStyle | undefined) =>
   type === undefined ? { background: "transparent" } : { background: "transparent", color: type.color, fontFamily: type.family, fontSize: `${String(textOf(type))}px` };
 
 /**
- * The chart `params` asks for, `width` by `height` pixels: an SVG, or an HTML figure with its legend. Throws a
- * `ChartError` when the use doesn't give a field its kind needs.
+ * The chart `params` asks for, `width` by `height` pixels: an SVG, or an HTML figure with its legend, its left margin
+ * `wider` pixels wider than estimated. Throws a `ChartError` when the use doesn't give a field its kind needs.
  */
-export function drawChart(params: Params, width: number, height: number, type?: TypeStyle): Element {
+export function drawChart(params: Params, width: number, height: number, type?: TypeStyle, wider = 0): Element {
   if (params.type === "pie" || params.type === "donut") return drawPie(params, width, height);
   const drawn = drawnBy(params);
-  return Plot.plot({ ...drawn, ...marginsOf(textOf(type), drawn.y), width, height, style: styleOf(type), ...(params.description === undefined ? {} : { ariaDescription: params.description }) });
+  const { xTickRotate, ...estimated } = marginsOf(textOf(type), drawn.y, drawn.x, width);
+  const margins = { ...estimated, marginLeft: estimated.marginLeft + wider };
+  const x = xTickRotate === undefined ? drawn.x : { ...drawn.x, tickRotate: xTickRotate };
+  return Plot.plot({ ...drawn, x, ...margins, width, height, style: styleOf(type), ...(params.description === undefined ? {} : { ariaDescription: params.description }) });
 }
 
 /** Takes the `<style>` elements out of `drawing`, whose CSS a strict frame would refuse there, and gives their text. */
@@ -56,7 +59,26 @@ export default component<Params>((target, context) => {
   const draw = () => {
     drawnAt = `${String(box.clientWidth)}x${String(box.clientHeight)}`;
     try {
-      const drawing = drawChart(params, sideOf(box.clientWidth, UNSIZED.width), sideOf(box.clientHeight, UNSIZED.height), context.type);
+      const width = sideOf(box.clientWidth, UNSIZED.width);
+      const height = sideOf(box.clientHeight, UNSIZED.height);
+      const place = (drawn: Element): Element => {
+        // A chart with a legend is a figure, whose margins (the browser's 1em and 40px) would push it down and
+        // narrow its SVG, which then shrinks. Set through the CSSOM, which a strict frame allows.
+        if (drawn instanceof HTMLElement) drawn.style.margin = "0";
+        box.replaceChildren(drawn);
+        return drawn;
+      };
+      let drawing = place(drawChart(params, width, height, context.type));
+      // Drawn again once if it reaches out of the box, as the margins are estimated before the text is laid out:
+      // shorter by a legend's height, which is above the SVG Plot makes as tall as asked (against the height asked
+      // for: the box may grow with what it holds while the frame finds its size); and with a left margin wide enough
+      // for labels wider than estimated, such as large numbers up the side.
+      const edge = box.getBoundingClientRect();
+      const over = Math.ceil(drawing.getBoundingClientRect().bottom - edge.top) - height;
+      const lefts = Array.from(drawing.querySelectorAll('[aria-label^="y-axis"] text'), (text) => text.getBoundingClientRect().left);
+      const wider = Math.max(0, Math.ceil(edge.left - Math.min(edge.left, ...lefts)));
+      const shorter = over > 0 && height - over >= 60 ? over : 0;
+      if (shorter > 0 || wider > 0) drawing = place(drawChart(params, width, height - shorter, context.type, wider === 0 ? 0 : wider + 2));
       const css = takeStyles(drawing);
       box.setAttribute("aria-label", context.fallback.text);
       if (params.description === undefined) box.removeAttribute("aria-description");

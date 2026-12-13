@@ -8,7 +8,15 @@ const ROWS = [
   { month: "Mar", region: "South", amount: 3 },
 ];
 
-const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, horizontal: false, legend: "auto", plain: false, ...params });
+const use = (params: Partial<Params>): Params => ({ type: "bar", rows: ROWS, scale: "linear", horizontal: false, legend: "auto", plain: false, ...params });
+
+/** Cases of each area by section, most of them none. */
+const CELLS = [
+  { area: "lines", section: "1", cases: 0 },
+  { area: "lines", section: "2", cases: 3 },
+  { area: "slots", section: "1", cases: 40 },
+  { area: "slots", section: "2", cases: 0 },
+];
 
 describe("inOrder", () => {
   it("gives a field's values once each, in the order the rows first give them", () => {
@@ -51,6 +59,20 @@ describe("drawnBy", () => {
   it("keeps Plot's own bar widths when plain, and colours the series from the palette's scheme", () => {
     expect(drawnBy(use({ x: "month", y: "amount", plain: true })).x).toEqual({ label: "month", domain: ["Mar", "Jan"] });
     expect(drawnBy(use({ x: "month", y: "amount", series: "region", palette: "set2" })).color).toMatchObject({ scheme: "set2" });
+  });
+
+  it("colours a heatmap on a linear scale, every cell drawn, unless the use says log", () => {
+    const drawn = drawnBy(use({ type: "heatmap", rows: CELLS, x: "area", y: "section", value: "cases" }));
+    expect(drawn.color).toEqual({ legend: true, label: "cases", scheme: "ylgnbu", marginLeft: 12, marginRight: 12 });
+    expect(drawn.marks?.[0]).toMatchObject({ data: CELLS });
+  });
+
+  it("on a log scale, tells a few cases from none: symlog colours, and the cells of 0 left empty, every category kept", () => {
+    const drawn = drawnBy(use({ type: "heatmap", rows: CELLS, x: "area", y: "section", value: "cases", scale: "log" }));
+    expect(drawn.color).toMatchObject({ type: "symlog" });
+    expect(drawn.marks?.[0]).toMatchObject({ data: [CELLS[1], CELLS[2]] });
+    expect(drawn.x).toMatchObject({ domain: ["lines", "slots"] });
+    expect(drawn.y).toMatchObject({ domain: ["1", "2"] });
   });
 
   it.each<[Partial<Params>, string]>([

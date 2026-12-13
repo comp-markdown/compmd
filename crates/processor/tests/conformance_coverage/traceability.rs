@@ -152,8 +152,8 @@ pub(crate) fn matrix(tables: &[MatrixTable]) -> String {
     out.push_str(
         "## Sections by area\n\nEach cell is the number of cases of an area (a folder of the set) that name the \
          section, not counting its subsections.\n\n:: chart[The cases of each area that name each section, in \
-         traceability.csv] {type=heatmap rows=(md.data.cells) x=area y=section value=cases xlabel=Area \
-         ylabel=Section height=90rem}\n\n",
+         traceability.csv] {type=heatmap rows=(md.data.cells) x=area y=section value=cases scale=log \
+         xlabel=Area ylabel=Section height=90rem}\n\n",
     );
     for table in tables {
         out.push_str(&table.section());
