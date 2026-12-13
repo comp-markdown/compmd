@@ -1,0 +1,91 @@
+//! What the set leaves uncovered (spec §13.2), and the codes and sections it leaves out on purpose.
+
+use std::collections::BTreeSet;
+
+use crate::case_index::Case;
+use crate::spec_text::{catalog_codes, examples_of, sections_of, with_parent};
+
+/// The codes no case of this set expects, each with why: the renderer reports them.
+pub(crate) const CODES_ELSEWHERE: [(&str, &str); 1] = [(
+    "W133",
+    "the renderer's, tested by @compmd/render's own tests",
+)];
+
+/// The sections no case covers, each with why: none of them states what a processor does with a document.
+pub(crate) const SECTIONS_WITHOUT_CASES: [(&str, &str); 10] = [
+    ("1", "the conventions and the terms"),
+    ("1.1", "the terms"),
+    ("3.3", "informative"),
+    ("9.5", "informative"),
+    ("10.2", "the catalog, each code covered by its own case"),
+    (
+        "12.4",
+        "every expected tree, checked against the schema by the runner",
+    ),
+    ("13", "the conformance set itself"),
+    ("13.1", "the classes and features that cases require"),
+    ("13.2", "the case format every case follows"),
+    (
+        "14",
+        "what a plain Markdown renderer shows, not a processor",
+    ),
+];
+
+/// Why `key` is left out, when one of `reasons` names it.
+pub(crate) fn reason<'a>(reasons: &[(&str, &'a str)], key: &str) -> Option<&'a str> {
+    reasons
+        .iter()
+        .find(|(known, _)| *known == key)
+        .map(|(_, why)| *why)
+}
+
+/// What the set doesn't cover, each line a gap.
+pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
+    let mut gaps: Vec<String> = cases
+        .iter()
+        .filter(|case| case.sections.is_empty())
+        .map(|case| format!("case {} names no section", case.id))
+        .collect();
+    let codes: BTreeSet<&str> = cases
+        .iter()
+        .flat_map(|case| case.codes.iter().map(String::as_str))
+        .collect();
+    gaps.extend(
+        catalog_codes(spec)
+            .into_iter()
+            .filter(|code| {
+                !codes.contains(code.as_str()) && reason(&CODES_ELSEWHERE, code).is_none()
+            })
+            .map(|code| format!("code {code} has no case")),
+    );
+    let sections: BTreeSet<String> = cases
+        .iter()
+        .flat_map(|case| {
+            case.sections
+                .iter()
+                .flat_map(|section| with_parent(section))
+        })
+        .collect();
+    gaps.extend(
+        sections_of(spec)
+            .into_iter()
+            .filter(|section| {
+                !sections.contains(&section.number)
+                    && reason(&SECTIONS_WITHOUT_CASES, &section.number).is_none()
+            })
+            .map(|section| format!("section {} has no case", section.number)),
+    );
+    gaps.extend(
+        examples_of(spec)
+            .into_iter()
+            .filter(|example| !cases.iter().any(|case| case.holds(example)))
+            .map(|example| {
+                let first = example.text.lines().next().unwrap_or_default();
+                format!(
+                    "example of section {} at line {} has no case holding its text: {first}",
+                    example.section, example.line
+                )
+            }),
+    );
+    gaps
+}

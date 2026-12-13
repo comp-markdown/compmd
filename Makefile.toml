@@ -377,6 +377,12 @@ clear = true
 command = "node"
 args = ["tools/spec-revision/spec-revision.ts", "check"]
 
+[tasks.traceability]
+description = "Write the conformance set's traceability matrix to `target/conformance-traceability.md` (spec §13.2): for each section, diagnostic code and example of the spec, the cases that cover it, from each case's `sections`, expected diagnostics and files"
+clear = true
+command = "cargo"
+args = ["nextest", "run", "--locked", "-p", "compmd", "--test", "conformance_coverage", "--run-ignored", "only", "--no-capture"]
+
 [tasks.ci]
 description = "Every check CI runs; coverage runs the unit tests and `integration` the rest, the conformance set's among them, and the documentation examples, on the same build, so neither `test` nor `doctest` runs again"
 clear = true
