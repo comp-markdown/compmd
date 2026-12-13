@@ -16,6 +16,20 @@ const PAGE = `${ORIGIN}/conformance/`;
 const GITHUB = "https://github.com/";
 const ICON = readFileSync(join(import.meta.dirname, "../../../branding/icon.svg"));
 
+/**
+ * `step`, with how long it took printed under `label`, so a run that times out shows which step it was in
+ * (CMD-717: the test timed out on CI, and nothing said where).
+ */
+async function timed<T>(label: string, step: () => Promise<T>): Promise<T> {
+  const start = performance.now();
+  try {
+    return await step();
+  } finally {
+    // On stderr itself: Vitest keeps a passing test's console to itself.
+    process.stderr.write(`${label}: ${String(Math.round(performance.now() - start))} ms\n`);
+  }
+}
+
 /** The rows of a CSV of the conformance folder, its header left out. */
 const rowsOf = (file: string): number => readFileSync(join(CONFORMANCE, file), "utf8").trimEnd().split("\n").length - 1;
 
@@ -49,7 +63,7 @@ const BROWSERS: [string, () => Promise<Browser>][] = [
   ["WebKit", () => webkit.launch({ headless: true })],
 ];
 
-describe.each(BROWSERS)("in %s", (_name, launch) => {
+describe.each(BROWSERS)("in %s", (name, launch) => {
   let browser: Browser;
 
   beforeAll(async () => {
@@ -108,15 +122,16 @@ describe.each(BROWSERS)("in %s", (_name, launch) => {
   });
 
   it("links a table's case to its folder in the repository, in a tab of its own", async () => {
-    const page = await opened();
-    const frame = await frameWith(page, ".gridjs-table a");
+    const step = (label: string) => `in ${name}, a table's case: ${label}`;
+    const page = await timed(step("the page opened"), () => opened());
+    const frame = await timed(step("a frame with a table's link"), () => frameWith(page, ".gridjs-table a"));
     const link = frame.locator(".gridjs-table a").first();
-    const name = (await link.textContent()) ?? "";
-    expect(name).toMatch(/^[a-z-]+\/[a-z0-9-]+/);
+    const caseName = (await link.textContent()) ?? "";
+    expect(caseName).toMatch(/^[a-z-]+\/[a-z0-9-]+/);
     // From the page: a browser doesn't paint a frame out of view, so nothing in it would settle to be clicked.
-    await (await frame.frameElement()).scrollIntoViewIfNeeded();
-    const [tab] = await Promise.all([page.context().waitForEvent("page"), link.click()]);
-    await tab.waitForURL(`${GITHUB}comp-markdown/compmd/blob/main/conformance/${name}`);
+    await timed(step("the frame scrolled into view"), async () => (await frame.frameElement()).scrollIntoViewIfNeeded());
+    const [tab] = await timed(step("the link clicked and its tab opened"), () => Promise.all([page.context().waitForEvent("page"), link.click()]));
+    await timed(step("the tab at the case's folder"), () => tab.waitForURL(`${GITHUB}comp-markdown/compmd/blob/main/conformance/${caseName}`));
     await page.context().close();
   });
 });

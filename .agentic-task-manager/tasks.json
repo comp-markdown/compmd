@@ -23367,13 +23367,13 @@
       "description": "CI’s `links` job on 7ae20c07 ([run 49158425642](https://github.com/comp-markdown/compmd/actions/runs/49158425642)) failed: lychee got 404 for `https://github.com/acme/notes/blob/main/notes.comp.md`, the example of `resolve` in `mountPreview`’s TSDoc (`npm-packages/devtools/src/index.ts`, from CMD-710).\n\n## Fix\nThe example resolves against a file that is there, the repository’s own `conformance/traceability.comp.md`, as the website’s conformance page does; lychee’s remap checks it against the checkout.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/devtools/src/index.ts"
       ],
       "created_at": "2026-12-13T20:42:21Z",
-      "updated_at": "2026-12-13T20:42:25Z",
+      "updated_at": "2026-12-13T20:48:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23387,6 +23387,47 @@
       "started_at": "2026-12-13T20:42:25Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "539a6fca7f4a3d7df8cd28609a73d3a7b47a0b62",
+      "code_reviews": [
+        {
+          "id": "01a27124-cd21-75bb-9f18-af4c10ca5e6c",
+          "ref": "CR-489"
+        }
+      ],
+      "review_requested_at": "2026-12-13T20:42:46Z",
+      "notes": [
+        {
+          "at": "2026-12-13T20:42:46Z",
+          "kind": "review",
+          "text": "CR-489: mountPreview’s resolve example links a file that is there",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T20:44:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-489 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T20:48:59Z",
+          "kind": "outcome",
+          "text": "mountPreview’s resolve example resolves against the repository’s conformance/traceability.comp.md, which lychee’s remap checks. Approved in CR-489.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T20:42:46Z",
+          "to": "2026-12-13T20:44:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T20:48:59Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -23403,13 +23444,13 @@
       "description": "CI’s `ci` job on 7ae20c07 ([run 49158425642](https://github.com/comp-markdown/compmd/actions/runs/49158425642)) failed in `website/conformance/test/page.test.ts`, *in Chrome › links a table's case to its folder in the repository, in a tab of its own*: `Test timed out in 5000ms`. It passed in the same run’s other tests, and in `cargo make ci` here twice.\n\n## Cause\nThe test’s waits (`frameWith` and the first polls, 8 s each) are longer than vitest’s 5 s per test, which the project doesn’t change. So a slow runner ends the test while a wait is still running, and the failure doesn’t say which wait, or whether the frame’s link would have come. The Components page’s tests keep each wait at 4 s, inside the 5 s.\n\n## To do\nDecided with the maintainer: the test’s waits and its timeout made consistent, so a failure names the wait that failed; and what the test waits on, read from the run’s timings.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/conformance/test/page.test.ts"
       ],
       "created_at": "2026-12-13T20:42:21Z",
-      "updated_at": "2026-12-13T20:42:21Z",
+      "updated_at": "2026-12-13T20:49:19Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23419,7 +23460,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 717
+      "number": 717,
+      "started_at": "2026-12-13T20:49:19Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
