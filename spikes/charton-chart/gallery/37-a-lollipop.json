@@ -1,0 +1,65 @@
+{
+  "data": {
+    "values": [
+      {
+        "month": "Jan",
+        "amount": 63,
+        "zero": 0
+      },
+      {
+        "month": "Feb",
+        "amount": 76,
+        "zero": 0
+      },
+      {
+        "month": "Mar",
+        "amount": 89,
+        "zero": 0
+      },
+      {
+        "month": "Apr",
+        "amount": 106,
+        "zero": 0
+      },
+      {
+        "month": "May",
+        "amount": 112,
+        "zero": 0
+      },
+      {
+        "month": "Jun",
+        "amount": 109,
+        "zero": 0
+      }
+    ]
+  },
+  "encoding": {
+    "x": {
+      "field": "month"
+    }
+  },
+  "layer": [
+    {
+      "mark": "rule",
+      "encoding": {
+        "y": {
+          "field": "zero"
+        },
+        "y2": {
+          "field": "amount"
+        }
+      }
+    },
+    {
+      "mark": {
+        "type": "point",
+        "size": 6
+      },
+      "encoding": {
+        "y": {
+          "field": "amount"
+        }
+      }
+    }
+  ]
+}

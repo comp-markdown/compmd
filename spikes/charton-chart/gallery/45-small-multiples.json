@@ -1,0 +1,108 @@
+{
+  "data": {
+    "values": [
+      {
+        "month": "Jan",
+        "region": "North",
+        "amount": 54
+      },
+      {
+        "month": "Jan",
+        "region": "South",
+        "amount": 59
+      },
+      {
+        "month": "Jan",
+        "region": "East",
+        "amount": 84
+      },
+      {
+        "month": "Feb",
+        "region": "North",
+        "amount": 58
+      },
+      {
+        "month": "Feb",
+        "region": "South",
+        "amount": 77
+      },
+      {
+        "month": "Feb",
+        "region": "East",
+        "amount": 97
+      },
+      {
+        "month": "Mar",
+        "region": "North",
+        "amount": 66
+      },
+      {
+        "month": "Mar",
+        "region": "South",
+        "amount": 87
+      },
+      {
+        "month": "Mar",
+        "region": "East",
+        "amount": 108
+      },
+      {
+        "month": "Apr",
+        "region": "North",
+        "amount": 91
+      },
+      {
+        "month": "Apr",
+        "region": "South",
+        "amount": 106
+      },
+      {
+        "month": "Apr",
+        "region": "East",
+        "amount": 115
+      },
+      {
+        "month": "May",
+        "region": "North",
+        "amount": 103
+      },
+      {
+        "month": "May",
+        "region": "South",
+        "amount": 118
+      },
+      {
+        "month": "May",
+        "region": "East",
+        "amount": 131
+      },
+      {
+        "month": "Jun",
+        "region": "North",
+        "amount": 114
+      },
+      {
+        "month": "Jun",
+        "region": "South",
+        "amount": 125
+      },
+      {
+        "month": "Jun",
+        "region": "East",
+        "amount": 146
+      }
+    ]
+  },
+  "facet": {
+    "field": "region"
+  },
+  "mark": "bar",
+  "encoding": {
+    "x": {
+      "field": "month"
+    },
+    "y": {
+      "field": "amount"
+    }
+  }
+}

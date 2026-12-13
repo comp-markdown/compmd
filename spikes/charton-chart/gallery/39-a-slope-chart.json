@@ -1,0 +1,75 @@
+{
+  "data": {
+    "values": [
+      {
+        "item": "Rent",
+        "year": "2024",
+        "spend": 22
+      },
+      {
+        "item": "Rent",
+        "year": "2025",
+        "spend": 34
+      },
+      {
+        "item": "Food",
+        "year": "2024",
+        "spend": 37
+      },
+      {
+        "item": "Food",
+        "year": "2025",
+        "spend": 26
+      },
+      {
+        "item": "Travel",
+        "year": "2024",
+        "spend": 31
+      },
+      {
+        "item": "Travel",
+        "year": "2025",
+        "spend": 41
+      },
+      {
+        "item": "Books",
+        "year": "2024",
+        "spend": 34
+      },
+      {
+        "item": "Books",
+        "year": "2025",
+        "spend": 44
+      },
+      {
+        "item": "Games",
+        "year": "2024",
+        "spend": 39
+      },
+      {
+        "item": "Games",
+        "year": "2025",
+        "spend": 28
+      }
+    ]
+  },
+  "encoding": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "spend"
+    },
+    "color": {
+      "field": "item"
+    }
+  },
+  "layer": [
+    {
+      "mark": "line"
+    },
+    {
+      "mark": "point"
+    }
+  ]
+}

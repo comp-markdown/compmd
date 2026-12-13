@@ -1,0 +1,497 @@
+{
+  "data": {
+    "values": [
+      {
+        "mode": "walk",
+        "minutes": 19
+      },
+      {
+        "mode": "walk",
+        "minutes": 16
+      },
+      {
+        "mode": "walk",
+        "minutes": 20
+      },
+      {
+        "mode": "walk",
+        "minutes": 15
+      },
+      {
+        "mode": "walk",
+        "minutes": 23
+      },
+      {
+        "mode": "walk",
+        "minutes": 19
+      },
+      {
+        "mode": "walk",
+        "minutes": 9
+      },
+      {
+        "mode": "walk",
+        "minutes": 13
+      },
+      {
+        "mode": "walk",
+        "minutes": 14
+      },
+      {
+        "mode": "walk",
+        "minutes": 20
+      },
+      {
+        "mode": "walk",
+        "minutes": 17
+      },
+      {
+        "mode": "walk",
+        "minutes": 18
+      },
+      {
+        "mode": "walk",
+        "minutes": 18
+      },
+      {
+        "mode": "walk",
+        "minutes": 17
+      },
+      {
+        "mode": "walk",
+        "minutes": 11
+      },
+      {
+        "mode": "walk",
+        "minutes": 25
+      },
+      {
+        "mode": "walk",
+        "minutes": 13
+      },
+      {
+        "mode": "walk",
+        "minutes": 18
+      },
+      {
+        "mode": "walk",
+        "minutes": 13
+      },
+      {
+        "mode": "walk",
+        "minutes": 20
+      },
+      {
+        "mode": "walk",
+        "minutes": 19
+      },
+      {
+        "mode": "walk",
+        "minutes": 16
+      },
+      {
+        "mode": "walk",
+        "minutes": 10
+      },
+      {
+        "mode": "walk",
+        "minutes": 9
+      },
+      {
+        "mode": "bike",
+        "minutes": 21
+      },
+      {
+        "mode": "bike",
+        "minutes": 10
+      },
+      {
+        "mode": "bike",
+        "minutes": 20
+      },
+      {
+        "mode": "bike",
+        "minutes": 22
+      },
+      {
+        "mode": "bike",
+        "minutes": 33
+      },
+      {
+        "mode": "bike",
+        "minutes": 26
+      },
+      {
+        "mode": "bike",
+        "minutes": 23
+      },
+      {
+        "mode": "bike",
+        "minutes": 22
+      },
+      {
+        "mode": "bike",
+        "minutes": 26
+      },
+      {
+        "mode": "bike",
+        "minutes": 24
+      },
+      {
+        "mode": "bike",
+        "minutes": 25
+      },
+      {
+        "mode": "bike",
+        "minutes": 10
+      },
+      {
+        "mode": "bike",
+        "minutes": 16
+      },
+      {
+        "mode": "bike",
+        "minutes": 17
+      },
+      {
+        "mode": "bike",
+        "minutes": 21
+      },
+      {
+        "mode": "bike",
+        "minutes": 25
+      },
+      {
+        "mode": "bike",
+        "minutes": 31
+      },
+      {
+        "mode": "bike",
+        "minutes": 21
+      },
+      {
+        "mode": "bike",
+        "minutes": 31
+      },
+      {
+        "mode": "bike",
+        "minutes": 12
+      },
+      {
+        "mode": "bike",
+        "minutes": 29
+      },
+      {
+        "mode": "bike",
+        "minutes": 34
+      },
+      {
+        "mode": "bike",
+        "minutes": 21
+      },
+      {
+        "mode": "bike",
+        "minutes": 15
+      },
+      {
+        "mode": "bus",
+        "minutes": 31
+      },
+      {
+        "mode": "bus",
+        "minutes": 40
+      },
+      {
+        "mode": "bus",
+        "minutes": 30
+      },
+      {
+        "mode": "bus",
+        "minutes": 50
+      },
+      {
+        "mode": "bus",
+        "minutes": 46
+      },
+      {
+        "mode": "bus",
+        "minutes": 40
+      },
+      {
+        "mode": "bus",
+        "minutes": 41
+      },
+      {
+        "mode": "bus",
+        "minutes": 40
+      },
+      {
+        "mode": "bus",
+        "minutes": 35
+      },
+      {
+        "mode": "bus",
+        "minutes": 36
+      },
+      {
+        "mode": "bus",
+        "minutes": 27
+      },
+      {
+        "mode": "bus",
+        "minutes": 44
+      },
+      {
+        "mode": "bus",
+        "minutes": 49
+      },
+      {
+        "mode": "bus",
+        "minutes": 45
+      },
+      {
+        "mode": "bus",
+        "minutes": 34
+      },
+      {
+        "mode": "bus",
+        "minutes": 38
+      },
+      {
+        "mode": "bus",
+        "minutes": 29
+      },
+      {
+        "mode": "bus",
+        "minutes": 45
+      },
+      {
+        "mode": "bus",
+        "minutes": 38
+      },
+      {
+        "mode": "bus",
+        "minutes": 38
+      },
+      {
+        "mode": "bus",
+        "minutes": 34
+      },
+      {
+        "mode": "bus",
+        "minutes": 36
+      },
+      {
+        "mode": "bus",
+        "minutes": 38
+      },
+      {
+        "mode": "bus",
+        "minutes": 38
+      },
+      {
+        "mode": "car",
+        "minutes": 26
+      },
+      {
+        "mode": "car",
+        "minutes": 39
+      },
+      {
+        "mode": "car",
+        "minutes": 28
+      },
+      {
+        "mode": "car",
+        "minutes": 29
+      },
+      {
+        "mode": "car",
+        "minutes": 32
+      },
+      {
+        "mode": "car",
+        "minutes": 32
+      },
+      {
+        "mode": "car",
+        "minutes": 31
+      },
+      {
+        "mode": "car",
+        "minutes": 29
+      },
+      {
+        "mode": "car",
+        "minutes": 34
+      },
+      {
+        "mode": "car",
+        "minutes": 28
+      },
+      {
+        "mode": "car",
+        "minutes": 37
+      },
+      {
+        "mode": "car",
+        "minutes": 29
+      },
+      {
+        "mode": "car",
+        "minutes": 23
+      },
+      {
+        "mode": "car",
+        "minutes": 36
+      },
+      {
+        "mode": "car",
+        "minutes": 31
+      },
+      {
+        "mode": "car",
+        "minutes": 24
+      },
+      {
+        "mode": "car",
+        "minutes": 20
+      },
+      {
+        "mode": "car",
+        "minutes": 41
+      },
+      {
+        "mode": "car",
+        "minutes": 40
+      },
+      {
+        "mode": "car",
+        "minutes": 41
+      },
+      {
+        "mode": "car",
+        "minutes": 34
+      },
+      {
+        "mode": "car",
+        "minutes": 40
+      },
+      {
+        "mode": "car",
+        "minutes": 29
+      },
+      {
+        "mode": "car",
+        "minutes": 29
+      },
+      {
+        "mode": "train",
+        "minutes": 49
+      },
+      {
+        "mode": "train",
+        "minutes": 50
+      },
+      {
+        "mode": "train",
+        "minutes": 49
+      },
+      {
+        "mode": "train",
+        "minutes": 47
+      },
+      {
+        "mode": "train",
+        "minutes": 46
+      },
+      {
+        "mode": "train",
+        "minutes": 35
+      },
+      {
+        "mode": "train",
+        "minutes": 50
+      },
+      {
+        "mode": "train",
+        "minutes": 49
+      },
+      {
+        "mode": "train",
+        "minutes": 39
+      },
+      {
+        "mode": "train",
+        "minutes": 40
+      },
+      {
+        "mode": "train",
+        "minutes": 47
+      },
+      {
+        "mode": "train",
+        "minutes": 48
+      },
+      {
+        "mode": "train",
+        "minutes": 52
+      },
+      {
+        "mode": "train",
+        "minutes": 48
+      },
+      {
+        "mode": "train",
+        "minutes": 44
+      },
+      {
+        "mode": "train",
+        "minutes": 56
+      },
+      {
+        "mode": "train",
+        "minutes": 42
+      },
+      {
+        "mode": "train",
+        "minutes": 44
+      },
+      {
+        "mode": "train",
+        "minutes": 49
+      },
+      {
+        "mode": "train",
+        "minutes": 46
+      },
+      {
+        "mode": "train",
+        "minutes": 48
+      },
+      {
+        "mode": "train",
+        "minutes": 48
+      },
+      {
+        "mode": "train",
+        "minutes": 52
+      },
+      {
+        "mode": "train",
+        "minutes": 38
+      }
+    ]
+  },
+  "charton": {
+    "mark": "density",
+    "params": {
+      "cumulative": true
+    }
+  },
+  "encoding": {
+    "x": {
+      "field": "minutes"
+    }
+  }
+}

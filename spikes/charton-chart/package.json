@@ -1,0 +1,21 @@
+{
+  "name": "@spike/charton-chart",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CMD-664's spike: a pack that draws charton's JSON spec with charton compiled to WebAssembly, and a gallery of every chart it draws. Not part of the packages: no build, lint or test script, so the workspace's runs leave it out.",
+  "keywords": ["compmd", "compmd-pack"],
+  "license": "Apache-2.0",
+  "type": "module",
+  "compmd": { "document": "./index.comp.md", "demo": "./demo.comp.md" },
+  "files": ["dist", "index.comp.md", "demo.comp.md"],
+  "scripts": {
+    "gallery": "node gallery.mjs",
+    "embed": "node embed-wasm.mjs",
+    "pack-build": "compmd-pack build",
+    "pack-dev": "compmd-pack dev"
+  },
+  "devDependencies": {
+    "@compmd/pack": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}

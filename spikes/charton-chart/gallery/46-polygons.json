@@ -1,0 +1,88 @@
+{
+  "data": {
+    "values": [
+      {
+        "x": 0,
+        "y": 0,
+        "shape": "triangle"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "shape": "triangle"
+      },
+      {
+        "x": 1,
+        "y": 1.7,
+        "shape": "triangle"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "shape": "square"
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "shape": "square"
+      },
+      {
+        "x": 5,
+        "y": 2,
+        "shape": "square"
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "shape": "square"
+      },
+      {
+        "x": 8,
+        "y": 1,
+        "shape": "hexagon"
+      },
+      {
+        "x": 7.5,
+        "y": 1.87,
+        "shape": "hexagon"
+      },
+      {
+        "x": 6.5,
+        "y": 1.87,
+        "shape": "hexagon"
+      },
+      {
+        "x": 6,
+        "y": 1,
+        "shape": "hexagon"
+      },
+      {
+        "x": 6.5,
+        "y": 0.13,
+        "shape": "hexagon"
+      },
+      {
+        "x": 7.5,
+        "y": 0.13,
+        "shape": "hexagon"
+      }
+    ]
+  },
+  "charton": {
+    "mark": "polygon"
+  },
+  "encoding": {
+    "x": {
+      "field": "x"
+    },
+    "y": {
+      "field": "y"
+    },
+    "pathGroup": {
+      "field": "shape"
+    },
+    "color": {
+      "field": "shape"
+    }
+  }
+}

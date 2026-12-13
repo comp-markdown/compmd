@@ -1,0 +1,62 @@
+{
+  "data": {
+    "values": [
+      {
+        "team": "A",
+        "mean": 54.5,
+        "low": 48.3,
+        "high": 59.8
+      },
+      {
+        "team": "B",
+        "mean": 64.3,
+        "low": 56.4,
+        "high": 71.3
+      },
+      {
+        "team": "C",
+        "mean": 67.7,
+        "low": 60.4,
+        "high": 73.9
+      },
+      {
+        "team": "D",
+        "mean": 77.3,
+        "low": 72.6,
+        "high": 83.9
+      },
+      {
+        "team": "E",
+        "mean": 87.4,
+        "low": 79.4,
+        "high": 93.1
+      }
+    ]
+  },
+  "encoding": {
+    "x": {
+      "field": "team"
+    }
+  },
+  "layer": [
+    {
+      "mark": "errorbar",
+      "encoding": {
+        "y": {
+          "field": "low"
+        },
+        "y2": {
+          "field": "high"
+        }
+      }
+    },
+    {
+      "mark": "point",
+      "encoding": {
+        "y": {
+          "field": "mean"
+        }
+      }
+    }
+  ]
+}

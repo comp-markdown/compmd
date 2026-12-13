@@ -1,0 +1,63 @@
+{
+  "data": {
+    "values": [
+      {
+        "month": "Jan",
+        "temperature": 2.6
+      },
+      {
+        "month": "Feb",
+        "temperature": 2.5
+      },
+      {
+        "month": "Mar",
+        "temperature": 6.6
+      },
+      {
+        "month": "Apr",
+        "temperature": 11.5
+      },
+      {
+        "month": "May",
+        "temperature": 16.1
+      },
+      {
+        "month": "Jun",
+        "temperature": 19.3
+      },
+      {
+        "month": "Jul",
+        "temperature": 20.9
+      },
+      {
+        "month": "Aug",
+        "temperature": 18.1
+      },
+      {
+        "month": "Sep",
+        "temperature": 14.6
+      },
+      {
+        "month": "Oct",
+        "temperature": 11
+      },
+      {
+        "month": "Nov",
+        "temperature": 6
+      },
+      {
+        "month": "Dec",
+        "temperature": 4.1
+      }
+    ]
+  },
+  "mark": "area",
+  "encoding": {
+    "x": {
+      "field": "month"
+    },
+    "y": {
+      "field": "temperature"
+    }
+  }
+}

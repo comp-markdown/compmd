@@ -1,0 +1,237 @@
+{
+  "data": {
+    "values": [
+      {
+        "city": "City 1",
+        "area": 789,
+        "population": 2088,
+        "parks": 5,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 2",
+        "area": 211,
+        "population": 374,
+        "parks": 34,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 3",
+        "area": 946,
+        "population": 1926,
+        "parks": 3,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 4",
+        "area": 784,
+        "population": 1255,
+        "parks": 6,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 5",
+        "area": 448,
+        "population": 1054,
+        "parks": 5,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 6",
+        "area": 884,
+        "population": 2796,
+        "parks": 26,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 7",
+        "area": 441,
+        "population": 1341,
+        "parks": 12,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 8",
+        "area": 630,
+        "population": 1349,
+        "parks": 18,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 9",
+        "area": 340,
+        "population": 930,
+        "parks": 15,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 10",
+        "area": 734,
+        "population": 1757,
+        "parks": 17,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 11",
+        "area": 550,
+        "population": 1688,
+        "parks": 22,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 12",
+        "area": 645,
+        "population": 1358,
+        "parks": 9,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 13",
+        "area": 427,
+        "population": 696,
+        "parks": 3,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 14",
+        "area": 172,
+        "population": 445,
+        "parks": 10,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 15",
+        "area": 347,
+        "population": 969,
+        "parks": 26,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 16",
+        "area": 496,
+        "population": 876,
+        "parks": 8,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 17",
+        "area": 50,
+        "population": 111,
+        "parks": 30,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 18",
+        "area": 196,
+        "population": 291,
+        "parks": 9,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 19",
+        "area": 428,
+        "population": 612,
+        "parks": 4,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 20",
+        "area": 937,
+        "population": 1691,
+        "parks": 31,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 21",
+        "area": 701,
+        "population": 1004,
+        "parks": 19,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 22",
+        "area": 307,
+        "population": 867,
+        "parks": 6,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 23",
+        "area": 426,
+        "population": 983,
+        "parks": 13,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 24",
+        "area": 231,
+        "population": 464,
+        "parks": 6,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 25",
+        "area": 568,
+        "population": 1673,
+        "parks": 17,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 26",
+        "area": 933,
+        "population": 2005,
+        "parks": 21,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 27",
+        "area": 879,
+        "population": 1450,
+        "parks": 16,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 28",
+        "area": 473,
+        "population": 860,
+        "parks": 20,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 29",
+        "area": 741,
+        "population": 1148,
+        "parks": 39,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 30",
+        "area": 587,
+        "population": 904,
+        "parks": 35,
+        "continent": "Americas"
+      }
+    ]
+  },
+  "encoding": {
+    "x": {
+      "field": "area"
+    },
+    "y": {
+      "field": "population"
+    }
+  },
+  "layer": [
+    {
+      "mark": "point"
+    },
+    {
+      "mark": "line",
+      "charton": {
+        "params": {
+          "loess": true
+        }
+      }
+    }
+  ]
+}

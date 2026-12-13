@@ -1,0 +1,193 @@
+{
+  "data": {
+    "values": [
+      {
+        "day": "Mon",
+        "time": "Morning",
+        "visits": 53
+      },
+      {
+        "day": "Mon",
+        "time": "Noon",
+        "visits": 42
+      },
+      {
+        "day": "Mon",
+        "time": "Afternoon",
+        "visits": 47
+      },
+      {
+        "day": "Mon",
+        "time": "Evening",
+        "visits": 58
+      },
+      {
+        "day": "Mon",
+        "time": "Night",
+        "visits": 30
+      },
+      {
+        "day": "Tue",
+        "time": "Morning",
+        "visits": 40
+      },
+      {
+        "day": "Tue",
+        "time": "Noon",
+        "visits": 52
+      },
+      {
+        "day": "Tue",
+        "time": "Afternoon",
+        "visits": 78
+      },
+      {
+        "day": "Tue",
+        "time": "Evening",
+        "visits": 69
+      },
+      {
+        "day": "Tue",
+        "time": "Night",
+        "visits": 31
+      },
+      {
+        "day": "Wed",
+        "time": "Morning",
+        "visits": 80
+      },
+      {
+        "day": "Wed",
+        "time": "Noon",
+        "visits": 69
+      },
+      {
+        "day": "Wed",
+        "time": "Afternoon",
+        "visits": 47
+      },
+      {
+        "day": "Wed",
+        "time": "Evening",
+        "visits": 76
+      },
+      {
+        "day": "Wed",
+        "time": "Night",
+        "visits": 46
+      },
+      {
+        "day": "Thu",
+        "time": "Morning",
+        "visits": 59
+      },
+      {
+        "day": "Thu",
+        "time": "Noon",
+        "visits": 39
+      },
+      {
+        "day": "Thu",
+        "time": "Afternoon",
+        "visits": 66
+      },
+      {
+        "day": "Thu",
+        "time": "Evening",
+        "visits": 53
+      },
+      {
+        "day": "Thu",
+        "time": "Night",
+        "visits": 60
+      },
+      {
+        "day": "Fri",
+        "time": "Morning",
+        "visits": 45
+      },
+      {
+        "day": "Fri",
+        "time": "Noon",
+        "visits": 28
+      },
+      {
+        "day": "Fri",
+        "time": "Afternoon",
+        "visits": 40
+      },
+      {
+        "day": "Fri",
+        "time": "Evening",
+        "visits": 50
+      },
+      {
+        "day": "Fri",
+        "time": "Night",
+        "visits": 20
+      },
+      {
+        "day": "Sat",
+        "time": "Morning",
+        "visits": 60
+      },
+      {
+        "day": "Sat",
+        "time": "Noon",
+        "visits": 75
+      },
+      {
+        "day": "Sat",
+        "time": "Afternoon",
+        "visits": 109
+      },
+      {
+        "day": "Sat",
+        "time": "Evening",
+        "visits": 93
+      },
+      {
+        "day": "Sat",
+        "time": "Night",
+        "visits": 67
+      },
+      {
+        "day": "Sun",
+        "time": "Morning",
+        "visits": 75
+      },
+      {
+        "day": "Sun",
+        "time": "Noon",
+        "visits": 62
+      },
+      {
+        "day": "Sun",
+        "time": "Afternoon",
+        "visits": 85
+      },
+      {
+        "day": "Sun",
+        "time": "Evening",
+        "visits": 109
+      },
+      {
+        "day": "Sun",
+        "time": "Night",
+        "visits": 105
+      }
+    ]
+  },
+  "mark": "rect",
+  "encoding": {
+    "x": {
+      "field": "day"
+    },
+    "y": {
+      "field": "time"
+    },
+    "color": {
+      "field": "visits"
+    }
+  }
+}

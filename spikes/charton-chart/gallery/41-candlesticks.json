@@ -1,0 +1,137 @@
+{
+  "data": {
+    "values": [
+      {
+        "day": "D01",
+        "open": 104.6,
+        "close": 105,
+        "low": 101.8,
+        "high": 105.2,
+        "move": "up"
+      },
+      {
+        "day": "D02",
+        "open": 105.1,
+        "close": 106.4,
+        "low": 103.7,
+        "high": 108.8,
+        "move": "up"
+      },
+      {
+        "day": "D03",
+        "open": 111.2,
+        "close": 110.6,
+        "low": 110,
+        "high": 111.3,
+        "move": "down"
+      },
+      {
+        "day": "D04",
+        "open": 111.8,
+        "close": 108.9,
+        "low": 106.8,
+        "high": 112.1,
+        "move": "down"
+      },
+      {
+        "day": "D05",
+        "open": 111.4,
+        "close": 110,
+        "low": 107.6,
+        "high": 111.6,
+        "move": "down"
+      },
+      {
+        "day": "D06",
+        "open": 109.1,
+        "close": 109.1,
+        "low": 108.3,
+        "high": 110.9,
+        "move": "up"
+      },
+      {
+        "day": "D07",
+        "open": 102.2,
+        "close": 98.2,
+        "low": 96.7,
+        "high": 102.9,
+        "move": "down"
+      },
+      {
+        "day": "D08",
+        "open": 98.1,
+        "close": 95.4,
+        "low": 95,
+        "high": 99.3,
+        "move": "down"
+      },
+      {
+        "day": "D09",
+        "open": 95.1,
+        "close": 94.5,
+        "low": 94.2,
+        "high": 96.1,
+        "move": "down"
+      },
+      {
+        "day": "D10",
+        "open": 95.1,
+        "close": 99,
+        "low": 94.2,
+        "high": 100.1,
+        "move": "up"
+      },
+      {
+        "day": "D11",
+        "open": 94.5,
+        "close": 96.3,
+        "low": 94.2,
+        "high": 97.8,
+        "move": "up"
+      },
+      {
+        "day": "D12",
+        "open": 93.8,
+        "close": 92.1,
+        "low": 89.7,
+        "high": 94.3,
+        "move": "down"
+      }
+    ]
+  },
+  "encoding": {
+    "x": {
+      "field": "day"
+    },
+    "color": {
+      "field": "move"
+    }
+  },
+  "layer": [
+    {
+      "mark": "rule",
+      "encoding": {
+        "y": {
+          "field": "low"
+        },
+        "y2": {
+          "field": "high"
+        }
+      }
+    },
+    {
+      "mark": {
+        "type": "rule",
+        "size": 8
+      },
+      "encoding": {
+        "y": {
+          "field": "open"
+        },
+        "y2": {
+          "field": "close"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "data": {
+    "values": [
+      {
+        "item": "Rent",
+        "y2024": 22,
+        "y2025": 34
+      },
+      {
+        "item": "Food",
+        "y2024": 37,
+        "y2025": 26
+      },
+      {
+        "item": "Travel",
+        "y2024": 31,
+        "y2025": 41
+      },
+      {
+        "item": "Books",
+        "y2024": 34,
+        "y2025": 44
+      },
+      {
+        "item": "Games",
+        "y2024": 39,
+        "y2025": 28
+      }
+    ]
+  },
+  "encoding": {
+    "x": {
+      "field": "item"
+    }
+  },
+  "layer": [
+    {
+      "mark": {
+        "type": "rule",
+        "color": "#999"
+      },
+      "encoding": {
+        "y": {
+          "field": "y2024"
+        },
+        "y2": {
+          "field": "y2025"
+        }
+      }
+    },
+    {
+      "mark": {
+        "type": "point",
+        "color": "#4c78a8"
+      },
+      "encoding": {
+        "y": {
+          "field": "y2024"
+        }
+      }
+    },
+    {
+      "mark": {
+        "type": "point",
+        "color": "#f58518"
+      },
+      "encoding": {
+        "y": {
+          "field": "y2025"
+        }
+      }
+    }
+  ],
+  "charton": {
+    "flip": true
+  }
+}

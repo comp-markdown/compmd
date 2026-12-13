@@ -20690,7 +20690,7 @@
       "description": "Asked for by the maintainer (CMD-IN-21): see whether the `chart` pack can draw with [charton](https://github.com/wangjiawen2013/charton), a new Rust chart library with many chart types, in place of Observable Plot, and offer all its chart types. Brought into Release 1.0.0 by the maintainer, with CMD-709, for the conformance traceability page.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from charton itself and tried in a page:\n- what charton draws (its chart types against `chart`'s today), how it is written (its grammar), and what it outputs (SVG, a canvas);\n- how a pack runs it: a WebAssembly build, its size against Plot's, and whether it draws offline in a strict frame;\n- its licence, its maturity (a new library: releases, maintainers) and what a change of library does to the documents written for `chart` today (the same params, or a new version of the pack);\n- the heatmap of `conformance/traceability.comp.md` (the notes below): its x labels cut off under the SVG's edge, and a log or symlog colour scale with a colour of its own for 0. Compare with fixing them in the pack as it is, with Plot;\n- the gaps, listed up front, and whether the switch is worth it.\n\n## Then\nOnly once the design is approved:\n- the pack drawn with charton (or fixed with Plot, as the design decides), each chart type in the demo, tests in Chrome and WebKit, print, and a new version of the pack, with its release task (`RELEASING.md`, *The release task*);\n- the traceability page's heatmap with that version: its area names whole, and its few cases told apart from none. `crates/processor/tests/conformance_coverage/traceability.rs` writes the chart's params; `cargo make traceability` and the coverage test as today.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -20701,9 +20701,9 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-13T04:47:41Z",
+      "updated_at": "2026-12-13T04:50:22Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
@@ -20740,7 +20740,7 @@
           "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-12-13T04:32:16Z",
+      "started_at": "2026-12-13T04:50:22Z",
       "started_by": "claude:310896f7",
       "commit": "7af7f2e8bec35dc1660085e4e310cb80ca69feb9",
       "code_reviews": [
@@ -20749,9 +20749,13 @@
           "ref": "CR-476"
         }
       ],
-      "review_requested_at": "2026-12-13T04:37:52Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-13T04:47:41Z"
+      "reviews": [
+        {
+          "from": "2026-12-13T04:37:52Z",
+          "to": "2026-12-13T04:47:41Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a26284-de6a-75cf-8d59-66e5e26501ee",
@@ -22763,7 +22767,7 @@
       "description": "Step 2 of [Release 1.0.0](docs/release-1.0.md#steps), decision 12, as CMD-694 wrote it in the spec (§6.4, the registry companion's section 2 and 6.4).\n\nThe processor already reads and checks `compmd.spec` (CMD-694, `crates/processor/src/spec_version.rs`, its conformance cases `resolve/pack-spec-*` and `resolve/library-pack-spec-W121`). What is left:\n\n## Change\n- `@compmd/registry` reads `compmd.spec` where it reads a pack's `compmd` field, if it acts on it (check what it does with a pack's manifest first).\n- `create-pack` writes `\"spec\": \"1.0\"` in a new pack's `compmd` object.\n- `release-packs` refuses a pack whose `compmd.spec` is a later version than the CompMD it releases with.\n- The index builder (`compmd-index/`, a submodule: push it before the commit here that points to it) writes each version's `spec` (`1.0` when the pack names none), as `spec/schemas/index-v1/entry.schema.json` now allows.\n\n## Tests\nUnit tests for each, and an integration test of `release-packs` refusing.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a269d0-260e-774d-989d-45eb4c97d648"
       ],
@@ -22774,7 +22778,7 @@
         "compmd-index/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T04:49:12Z",
+      "updated_at": "2026-12-13T04:49:24Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22790,6 +22794,10 @@
         {
           "id": "01a26dab-5a40-7557-95dc-554866b28c6d",
           "ref": "CR-475"
+        },
+        {
+          "id": "01a26dbb-f4aa-75c9-85b9-e38808707d17",
+          "ref": "CR-477"
         }
       ],
       "notes": [
@@ -22809,6 +22817,12 @@
           "at": "2026-12-13T04:49:12Z",
           "kind": "answer",
           "text": "Approved in CR-475. Left: the compmd-index pointer here, which needs its commit 8fb05ca pushed to comp-markdown/index first (AGENTS.md). May I push compmd-index main, then commit the pointer on CMD-695? → Yes: push compmd-index main, then commit the pointer.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T04:49:24Z",
+          "kind": "review",
+          "text": "CR-477: compmd-index pointer at 8fb05ca (spec version in entries)",
           "by": "claude:310896f7"
         }
       ],
@@ -22834,7 +22848,9 @@
         }
       ],
       "started_at": "2026-12-13T04:49:12Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "review_requested_at": "2026-12-13T04:49:24Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ed532b831d",

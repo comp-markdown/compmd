@@ -1,0 +1,145 @@
+{
+  "data": {
+    "values": [
+      {
+        "name": "Ada",
+        "year": "2021",
+        "score": 78
+      },
+      {
+        "name": "Ada",
+        "year": "2022",
+        "score": 52
+      },
+      {
+        "name": "Ada",
+        "year": "2023",
+        "score": 67
+      },
+      {
+        "name": "Ada",
+        "year": "2024",
+        "score": 61
+      },
+      {
+        "name": "Ada",
+        "year": "2025",
+        "score": 64
+      },
+      {
+        "name": "Ben",
+        "year": "2021",
+        "score": 75
+      },
+      {
+        "name": "Ben",
+        "year": "2022",
+        "score": 55
+      },
+      {
+        "name": "Ben",
+        "year": "2023",
+        "score": 80
+      },
+      {
+        "name": "Ben",
+        "year": "2024",
+        "score": 74
+      },
+      {
+        "name": "Ben",
+        "year": "2025",
+        "score": 63
+      },
+      {
+        "name": "Cy",
+        "year": "2021",
+        "score": 67
+      },
+      {
+        "name": "Cy",
+        "year": "2022",
+        "score": 70
+      },
+      {
+        "name": "Cy",
+        "year": "2023",
+        "score": 63
+      },
+      {
+        "name": "Cy",
+        "year": "2024",
+        "score": 54
+      },
+      {
+        "name": "Cy",
+        "year": "2025",
+        "score": 60
+      },
+      {
+        "name": "Dee",
+        "year": "2021",
+        "score": 72
+      },
+      {
+        "name": "Dee",
+        "year": "2022",
+        "score": 59
+      },
+      {
+        "name": "Dee",
+        "year": "2023",
+        "score": 63
+      },
+      {
+        "name": "Dee",
+        "year": "2024",
+        "score": 56
+      },
+      {
+        "name": "Dee",
+        "year": "2025",
+        "score": 67
+      }
+    ]
+  },
+  "transform": [
+    {
+      "window": [
+        {
+          "op": "rank",
+          "field": "score",
+          "as": "rank"
+        }
+      ],
+      "groupby": [
+        "year"
+      ]
+    }
+  ],
+  "encoding": {
+    "x": {
+      "field": "year"
+    },
+    "y": {
+      "field": "rank",
+      "scale": {
+        "reverse": true
+      }
+    },
+    "color": {
+      "field": "name"
+    }
+  },
+  "layer": [
+    {
+      "mark": "line"
+    },
+    {
+      "mark": {
+        "type": "point",
+        "size": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "data": {
+    "values": [
+      {
+        "city": "City 1",
+        "area": 789,
+        "population": 2088,
+        "parks": 5,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 2",
+        "area": 211,
+        "population": 374,
+        "parks": 34,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 3",
+        "area": 946,
+        "population": 1926,
+        "parks": 3,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 4",
+        "area": 784,
+        "population": 1255,
+        "parks": 6,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 5",
+        "area": 448,
+        "population": 1054,
+        "parks": 5,
+        "continent": "Asia"
+      },
+      {
+        "city": "City 6",
+        "area": 884,
+        "population": 2796,
+        "parks": 26,
+        "continent": "Americas"
+      },
+      {
+        "city": "City 7",
+        "area": 441,
+        "population": 1341,
+        "parks": 12,
+        "continent": "Europe"
+      },
+      {
+        "city": "City 8",
+        "area": 630,
+        "population": 1349,
+        "parks": 18,
+        "continent": "Asia"
+      }
+    ]
+  },
+  "mark": "text",
+  "encoding": {
+    "x": {
+      "field": "area"
+    },
+    "y": {
+      "field": "population"
+    },
+    "text": {
+      "field": "city"
+    }
+  }
+}

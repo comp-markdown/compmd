@@ -1,0 +1,56 @@
+{
+  "data": {
+    "values": [
+      {
+        "direction": "N",
+        "days": 14
+      },
+      {
+        "direction": "NE",
+        "days": 18
+      },
+      {
+        "direction": "E",
+        "days": 9
+      },
+      {
+        "direction": "SE",
+        "days": 6
+      },
+      {
+        "direction": "S",
+        "days": 10
+      },
+      {
+        "direction": "SW",
+        "days": 20
+      },
+      {
+        "direction": "W",
+        "days": 9
+      },
+      {
+        "direction": "NW",
+        "days": 22
+      }
+    ]
+  },
+  "mark": "bar",
+  "encoding": {
+    "x": {
+      "field": "direction"
+    },
+    "y": {
+      "field": "days"
+    },
+    "color": {
+      "field": "direction"
+    }
+  },
+  "charton": {
+    "coord": "polar"
+  },
+  "config": {
+    "legend": "none"
+  }
+}
