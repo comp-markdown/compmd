@@ -133,6 +133,8 @@ A list of npm packages the app installs, which the frames offer component code b
 
 Each one is built once into the frames' `libs/` (`compmd/frames/<hash>/libs/`), and the frames' import map gives components that copy. A library that isn't installed stops the build. Their names and versions go in the request's `policy.libraries`, so the processor reports a pack whose `peerDependencies` the app can't meet (W121). A document whose components import an offered library works only in hosts that offer it.
 
+A library pack an installed pack names in its `peerDependencies` needs no entry: when it is installed (npm installs a pack's peers beside it), the frames offer it as if it were listed, and the language server's preview gives it to its frames from the disk. List only what no pack names, such as a package your own components import.
+
 ### `registries`
 
 An object: by scope, `"@kit"`, with `"*"` for every other scope, each the URL of an npm registry, named in full. Default: none, so a document's import of a pack the app doesn't install is F026.

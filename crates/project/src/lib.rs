@@ -27,6 +27,7 @@ mod config;
 mod config_error;
 mod config_file;
 mod disk_files;
+mod library_packs;
 mod lock_file;
 mod names;
 mod origin;

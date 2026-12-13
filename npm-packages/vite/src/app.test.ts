@@ -256,6 +256,28 @@ describe("loadApp", () => {
     ]);
   });
 
+  it("offers the library packs the installed packs need, with no configuration listing them", async () => {
+    const library = (name: string, version: string, peers = {}) => ({ name, version, compmd: { library: "index.js" }, peerDependencies: peers });
+    await write({
+      "compmd.config.json": { libraries: ["d3"] },
+      "node_modules/d3/package.json": { name: "d3", version: "7.9.0" },
+      "node_modules/@acme/maps/package.json": { name: "@acme/maps", version: "3.0.0", peerDependencies: { "@kit/shapes": "^0.5", "@kit/absent": "^1", d3: "^7" } },
+      "node_modules/@kit/shapes/package.json": library("@kit/shapes", "0.5.1", { "@kit/math": "^1" }),
+      "node_modules/@kit/math/package.json": library("@kit/math", "1.2.0"),
+    });
+    const app = await loadApp(root, undefined, { analysis: false });
+    expect(app.libraries, "the configuration's, then the library packs, a library pack's own too").toEqual([
+      { name: "d3", imports: ["d3"] },
+      { name: "@kit/math", imports: ["@kit/math"] },
+      { name: "@kit/shapes", imports: ["@kit/shapes"] },
+    ]);
+    expect(app.request.policy.libraries).toEqual([
+      { name: "d3", version: "7.9.0" },
+      { name: "@kit/math", version: "1.2.0" },
+      { name: "@kit/shapes", version: "0.5.1" },
+    ]);
+  });
+
   it("stops at an error in a listed pack, and reports its warnings", async () => {
     await write({
       "node_modules/@acme/maps/index.comp.md": "---\nmd:\n  export:\n    pack: \"@acme/maps\"\n    names: [map, pin]\n---\n\n```jsx component=map\nexport default () => null;\n```\n\n```compmd component=map signature\nparams:\n  place: string\n```\n\n```jsx component=pin runtime=react@19\nexport default () => null;\n```\n",

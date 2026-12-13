@@ -9,6 +9,7 @@ import {
   initSync,
   installedPacks as installedPacksJson,
   integrities as integritiesJson,
+  libraryPacks as libraryPacksJson,
   lockFileOf as lockFileOfPath,
   readConfig as readConfigJson,
   rootOf as rootOfPath,
@@ -94,6 +95,16 @@ export function holdsConfig(folder: string, files: ProjectFiles): boolean {
 export function installedPacks(root: string, files: ProjectFiles): PacksFound {
   ready();
   return JSON.parse(installedPacksJson(root, files)) as PacksFound;
+}
+
+/**
+ * The library packs the installed packs of the project at `root` need ([sharing library packs](
+ * ../../../docs/sharing-library-packs.md), decision 9): each scoped name in their `peerDependencies`, or in a library
+ * pack's found so far, that is installed where Node finds it from `root` and is a library pack.
+ */
+export function libraryPacks(root: string, files: ProjectFiles): PacksFound {
+  ready();
+  return JSON.parse(libraryPacksJson(root, files)) as PacksFound;
 }
 
 /** The folder packs among a configuration's pack `keys` (`./components`), relative to its `folder`. */

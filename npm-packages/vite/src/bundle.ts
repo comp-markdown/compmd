@@ -69,7 +69,7 @@ const OWNED = ["frames", "packs", MANIFEST, "_headers", ".staging"];
 export const sourceOf = (source: string): string => source.replace(/\/*$/, "/");
 
 /**
- * Builds the frames into `out/frames/<hash>/`, with the libraries the configuration offers, and removes what an
+ * Builds the frames into `out/frames/<hash>/`, with the libraries the app offers (`App.libraries`), and removes what an
  * earlier bundle left in `out`.
  */
 export async function writeFrames(app: App, options: { root: string; out: string; source?: string }): Promise<BundledFrames> {
@@ -83,8 +83,7 @@ export async function clearBundle(out: string): Promise<void> {
 }
 
 /**
- * Builds the frames into `out/frames/<hash>/` beside those already there, with the libraries `app`'s configuration
- * offers: a bundle of pages with configurations of their own has one build for each distinct `libraries`
+ * Builds the frames into `out/frames/<hash>/` beside those already there, with the libraries `app` offers: a bundle of pages with configurations of their own has one build for each distinct `libraries`
  * (docs/vite-per-page-config.md, decision 6).
  */
 export async function addFrames(app: App, { root, out, source }: { root: string; out: string; source?: string }): Promise<BundledFrames> {
@@ -92,8 +91,8 @@ export async function addFrames(app: App, { root, out, source }: { root: string;
   await rm(staging, { recursive: true, force: true });
   await mkdir(staging, { recursive: true });
   // The libraries first: the frame documents' files go over them, with the runtimes' import map.
-  const offers = app.config.libraries.length > 0;
-  const imports = offers ? await buildLibraries(app.config.libraries, { root, out: join(staging, "libs"), shared: RUNTIMES }) : {};
+  const offers = app.libraries.length > 0;
+  const imports = offers ? await buildLibraries(app.libraries, { root, out: join(staging, "libs"), shared: RUNTIMES }) : {};
   const libraries = offers ? await readLibraries(join(staging, "libs")) : [];
   // The frames' path, not their hash's: the hash is of the files the policies are in.
   const named = source === undefined ? {} : { source: `${sourceOf(source)}frames/`, packs: `${sourceOf(source)}packs/` };

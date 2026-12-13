@@ -39,6 +39,14 @@ pub(crate) fn is_pack(dir: &Path, files: &impl ProjectFiles) -> bool {
     })
 }
 
+/// Whether the package at `dir` is a library pack: its manifest's `compmd` field is `{ "library": path }`
+/// ([*CompMD packs on a registry*], section 5).
+///
+/// [*CompMD packs on a registry*]: https://github.com/comp-markdown/compmd/blob/main/spec/compmd-registry-v1.md
+pub(crate) fn is_library_pack(dir: &Path, files: &impl ProjectFiles) -> bool {
+    manifest_at(dir, files).is_some_and(|manifest| manifest["compmd"]["library"].is_string())
+}
+
 /// A version as JavaScript's `String` writes it: a string as it is, anything else as JSON.
 fn written(version: &Value) -> String {
     version
@@ -204,5 +212,11 @@ mod tests {
         assert!(!is_pack(Path::new("/library"), &files));
         assert!(!is_pack(Path::new("/broken"), &files));
         assert!(!is_pack(Path::new("/none"), &files));
+        assert!(is_library_pack(Path::new("/shared"), &files));
+        for not_one in [
+            "/named", "/object", "/index", "/library", "/broken", "/none",
+        ] {
+            assert!(!is_library_pack(Path::new(not_one), &files), "{not_one}");
+        }
     }
 }

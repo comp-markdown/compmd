@@ -42,12 +42,13 @@ pub(crate) fn line_of(changes: &[TextDocumentContentChangeEvent]) -> Option<usiz
     )
 }
 
-/// The packs found in the project at `root`, for the frames: its folder packs and its installed ones.
+/// The packs found in the project at `root`, for the frames: its folder packs, its installed ones and the library packs
+/// they need.
 fn project_store(root: &Path) -> ProjectStore {
     let config = config_of(root, &DiskFiles).unwrap_or_default();
     let listed = PackFolders::listed(&config, root, DiskFiles).map(|found| found.packs().to_vec());
     let installed = PackFolders::installed(root, DiskFiles, &integrities(root, &DiskFiles))
-        .map(|found| found.packs().to_vec());
+        .map(|found| [found.packs(), found.libraries()].concat());
     ProjectStore::new(listed.into_iter().chain(installed).flatten().collect())
 }
 

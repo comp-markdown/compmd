@@ -62,6 +62,13 @@ pub fn installed_packs(root: &str, files: &HostFiles) -> String {
     project::installed_packs(root, files)
 }
 
+/// The library packs the installed packs of the project at `root` need: `{packs}` or `{error}`.
+#[wasm_bindgen(js_name = libraryPacks)]
+#[must_use]
+pub fn library_packs(root: &str, files: &HostFiles) -> String {
+    project::library_packs(root, files)
+}
+
 /// The folder packs among a configuration's pack `keys`, relative to its `folder`: `{packs}` or `{error}`.
 #[wasm_bindgen(js_name = folderPacks)]
 #[must_use]

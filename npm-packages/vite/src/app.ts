@@ -11,10 +11,10 @@ import { initSync as initComponents, readProps } from "@compmd/processor/compone
 import { packageFolderOf, type LibraryDefinition } from "@compmd/sandbox/build";
 import semver from "semver";
 import { ambientClashes } from "./ambient-clashes.ts";
-import { ConfigError, isFolder, policyOf, readConfig, readConfigOf, type ReadConfig, type TranslatedConfig } from "./config.ts";
+import { ConfigError, isFolder, policyOf, readConfig, readConfigOf, type Library, type ReadConfig, type TranslatedConfig } from "./config.ts";
 import { nodeFiles } from "./node-files.ts";
 import { mdOf } from "./pack-folder.ts";
-import { findPacks, integrities, localComponents, lockFileOf, namesOf, releaseOf, type ComponentFile, type Pack } from "./packs.ts";
+import { findLibraryPacks, findPacks, integrities, localComponents, lockFileOf, namesOf, releaseOf, type ComponentFile, type Pack } from "./packs.ts";
 
 /** A trusted component, which the app's own build compiles and the sandbox mounts in the page. */
 export interface TrustedComponent {
@@ -38,6 +38,11 @@ export interface ServedModule {
 export interface App {
   config: ReadConfig;
   packs: Pack[];
+  /**
+   * The libraries the frames offer components: the configuration's, then the library packs the installed packs need
+   * that it doesn't list ([sharing library packs](../../../docs/sharing-library-packs.md), decision 9).
+   */
+  libraries: Library[];
   /** What the processor takes: `Request.packs`, `ambient` and `policy`. */
   request: TranslatedConfig & { packs: Record<string, PackRelease[]> };
   trusted: TrustedComponent[];
@@ -154,19 +159,30 @@ export interface LoadOptions {
 }
 
 /**
- * `translated` with the libraries the configuration offers in its policy, each at the version installed at `root`, as
- * the frames will build them: a pack's `peerDependencies` they meet are then no W121 for whoever processes with the
- * request before the frames are built, as a blog does when it writes its posts' pages ([sharing library packs](
+ * The libraries the frames offer: the configuration's, then each library pack the installed packs at `root` need that
+ * it doesn't list, by its name. A host that serves pack files by URL shares library packs this way (decision 8), so a
+ * reader who installs a pack gets the library packs npm installs beside it without listing them (decision 9).
+ */
+function librariesOf(config: ReadConfig, root: string): Library[] {
+  const listed = new Set(config.libraries.map(({ name }) => name));
+  const needed = findLibraryPacks(root).filter(({ name }) => !listed.has(name));
+  return [...config.libraries, ...needed.map(({ name }) => ({ name, imports: [name] }))];
+}
+
+/**
+ * `translated` with `libraries` in its policy, each at the version installed at `root`, as the frames will build them:
+ * a pack's `peerDependencies` they meet are then no W121 for whoever processes with the request before the frames are
+ * built, as a blog does when it writes its posts' pages ([sharing library packs](
  * ../../../docs/sharing-library-packs.md), decision 8). The plugin's own request takes the built frames' libraries.
  */
-function withLibraries(translated: TranslatedConfig, config: ReadConfig, root: string): TranslatedConfig {
-  if (config.libraries.length === 0) return translated;
+function withLibraries(translated: TranslatedConfig, libraries: readonly Library[], root: string): TranslatedConfig {
+  if (libraries.length === 0) return translated;
   const installed = ({ name }: { name: string }) => {
     const folder = packageFolderOf(name, root) ?? "";
     const { version } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { version: string };
     return { name, version };
   };
-  return { ...translated, policy: { ...translated.policy, libraries: config.libraries.map(installed) } };
+  return { ...translated, policy: { ...translated.policy, libraries: libraries.map(installed) } };
 }
 
 /**
@@ -201,7 +217,8 @@ export async function loadApp(root: string, given?: unknown, { analysis = true, 
     else if (lockFile !== undefined && isInstalled(pack)) unlocked.push(`${pack.name}@${pack.version}`);
     if (config.maxPackSize !== undefined && pack.size > config.maxPackSize) refused[pack.name] = `its files are ${String(pack.size)} bytes, more than the ${String(config.maxPackSize)} this app serves`;
   }
-  const translated = withLibraries(policyOf(config, (key) => byKey(key)?.name ?? key, refused), config, root);
+  const libraries = librariesOf(config, root);
+  const translated = withLibraries(policyOf(config, (key) => byKey(key)?.name ?? key, refused), libraries, root);
   const trustedPacks = packs.filter((pack) => translated.policy.packs?.[pack.name]?.level === "trusted");
   const releases: Record<string, PackRelease[]> = {};
   for (const pack of packs.filter((pack) => !(pack.name in refused))) (releases[pack.name] ??= []).push(releaseOf(pack, { trusted: trustedPacks.includes(pack) }));
@@ -225,7 +242,7 @@ export async function loadApp(root: string, given?: unknown, { analysis = true, 
   // docs/vite.md, V1: the lock file holds every package installed from a registry, so a pack it lacks is a sign the
   // plugin didn't read it right, which would otherwise show only as documents that pin the pack failing to load it.
   for (const pack of unlocked) warnings.push(`${pack} has no integrity in ${relative(root, lockFile ?? root)}, so a document that pins its \`integrity\` won't load it (F035)`);
-  return { config, packs, request, trusted: trustedPacks.flatMap(trustedComponents), modules, warnings };
+  return { config, packs, libraries, request, trusted: trustedPacks.flatMap(trustedComponents), modules, warnings };
 }
 
 /**

@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 707,
+    "next_number": 709,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -6303,7 +6303,7 @@
       "description": "Asked by the maintainer in CR-195 (2026-11-27): functions named only by a generic verb or word, such as `find`, `rename`, `of`, `read`, `check`, `walk`, `get` or `run`, read as nothing at their call (`path_references::find`, `tokens::of`). Find every such name in the Rust crates and the TypeScript packages and tools, and give each a concise descriptive one, a specific verb and the noun it acts on (`find_references`, `tokens_of`).\n\n## How\n\n- List the candidates first (functions, methods and modules' entry points), and fix them crate by crate, package by package, each a commit of its own if it is large.\n- Public API names are kept, or changed with a deprecation where the crate's or package's users would break: say which in the review.\n- No behaviour changes; `cargo make ci` green.\n\n## Not in it\n\nNames a trait or a framework fixes (`fmt`, `from`, `new`, `default`), and closures' and tests' local names.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/",
@@ -6311,7 +6311,7 @@
         "tools/"
       ],
       "created_at": "2026-11-27T19:42:21Z",
-      "updated_at": "2026-12-12T11:43:41Z",
+      "updated_at": "2026-12-13T00:02:12Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -6337,15 +6337,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:43:41Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:43:41Z",
           "kind": "review",
           "text": "CR-467: Descriptive names for free functions named only by a generic word",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:01:58Z",
+          "kind": "note",
+          "text": "Approved: in CR-467 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:02:12Z",
+          "kind": "outcome",
+          "text": "Approved in CR-467: free functions named only by a generic word renamed, 84 in Rust and 24 in TypeScript, the public API kept.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:43:41Z",
+          "to": "2026-12-13T00:01:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:02:12Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a21f4b-c111-71f2-bab2-b041278275d1",
@@ -21858,7 +21878,7 @@
       "description": "On a scheme switch the host sends the frame `scheme`, then `type-style`, which carries the colours (`npm-packages/sandbox/src/use.ts`, `child?.scheme(next); restyle();`). The frame handles each in its own task (`npm-packages/sandbox/src/frame/runtime.ts`), so between them it shows the new scheme with the old colour, and a component is drawn twice, once in the wrong colours. Under load this is visible: the word cloud's dark-scheme test caught it.\n\n## Change\n\nThe frame gets the scheme and the colours in one message and applies them together, so a component sees them change at once and draws once. This changes the frame protocol (a new protocol version): read the sandbox design and the spec's sandbox sections first, and settle with the maintainer whether the spec or the design must change.\n\n## Tests\n\nA browser test that switches the scheme and sees no state with the new scheme and the old colour, and one drawing per switch.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a266ea-dbd7-7548-b683-b73fde0160d7"
       ],
@@ -21867,7 +21887,7 @@
         "npm-packages/sandbox/src/frame/runtime.ts"
       ],
       "created_at": "2026-12-11T21:03:17Z",
-      "updated_at": "2026-12-12T11:50:33Z",
+      "updated_at": "2026-12-13T00:00:13Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21893,15 +21913,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:50:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:50:33Z",
           "kind": "review",
           "text": "CR-468: Sandbox protocol 9: scheme carries the box type, so a component draws once per switch",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T23:59:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-468 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:00:13Z",
+          "kind": "outcome",
+          "text": "Approved in CR-468: sandbox protocol 9, the scheme message carries the type style, so a component draws once per scheme switch.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:50:33Z",
+          "to": "2026-12-12T23:59:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:00:13Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a266f4-9d25-7657-b13b-e60c28a26ab2",
@@ -22104,13 +22144,13 @@
       "description": "`cargo make site` warns W121 on each music component of `website/blog/posts/compmd-for-music.comp.md`: `@comp-markdown/chord-sheet@0.2.0`, `chord@0.3.0` and `guitar-tab@0.3.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get, so its components that use it render their fallbacks\". Both library packs are on npm since the packs' release (CMD-651), and the dev server plays the songs, so the built site may be the only one showing the fallbacks.\n\n## To do\n\n1. Find, by reading the code and measuring, where the site build resolves a pack's library packs and why it doesn't get these two (the website's pack store, a lockfile, a pinned list, the build's network, or the host's reading of a library dependency). Explain the cause before changing anything.\n2. Check what the published site shows for the post today.\n3. Fix the cause, as the spec and the designs say a host gets a pack's library packs.\n\n## Tests\n\nThe site build without W121 for the post, and a check that fails while a listed post's component renders its fallback because a library pack is missing.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/blog/posts/compmd-for-music.comp.md"
       ],
       "created_at": "2026-12-12T08:24:32Z",
-      "updated_at": "2026-12-12T11:14:45Z",
+      "updated_at": "2026-12-12T23:51:05Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22141,15 +22181,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:14:45Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:14:45Z",
           "kind": "review",
           "text": "CR-463: The blog's posts get the libraries the site offers: no false W121",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-12T23:50:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-463 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-12T23:51:05Z",
+          "kind": "outcome",
+          "text": "Approved in CR-463: the blog build gives posts the library packs the site offers, so the music post draws its components without W121.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:14:45Z",
+          "to": "2026-12-12T23:50:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-12T23:51:05Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0807d665d3",
@@ -22163,14 +22223,14 @@
       "description": "From the Packs 5 retrospective (CMD-684): the packs' release was started before CompMD 0.20.0, though the packs were built and tested against it. RELEASING.md says a pack that needs unreleased CompMD code waits for CompMD's release, but nothing checks it.\n\n## Change\n\n`cargo make release-packs` (`tools/packs/release-packs.ts`) reads what `cargo make release-status` reads for CompMD: when CompMD (the npm packages and the crates) has commits since its last tag, it stops before tagging anything, naming them and saying that CompMD's release comes first when a pack needs that code (RELEASING.md, *The packs*). A flag (`--without-compmd`) goes on anyway, for packs that don't need it. `--dry-run` says the same.\n\n## Docs\n\nRELEASING.md, *The packs*: the check and the flag.\n\n## Tests\n\nUnit tests of the decision: no CompMD commits since its tag, some, some with the flag.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "tools/packs/release-packs.ts",
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T11:16:16Z",
+      "updated_at": "2026-12-13T00:01:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22196,15 +22256,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:16:16Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:16:16Z",
           "kind": "review",
           "text": "CR-464: release-packs stops while CompMD has unreleased commits",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:01:31Z",
+          "kind": "note",
+          "text": "Approved: in CR-464 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:01:39Z",
+          "kind": "outcome",
+          "text": "Approved in CR-464: release-packs stops while CompMD has unreleased commits.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:16:16Z",
+          "to": "2026-12-13T00:01:31Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:01:39Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf09ab75fc36",
@@ -22247,13 +22327,13 @@
       "description": "From the Packs 5 retrospective (CMD-684), two lines in `AGENTS.md`, *How to work*:\n\n- **A CI failure is a bug when it first shows**, even one that doesn't happen again: it gets a task before the work moves on, with the diagnostics added when its cause isn't known (as CMD-680 did). A flaky test blocks a release: the word cloud's test failed the first `v0.20.0` run (CMD-681).\n- **The machine is shared:** nothing heavy runs on it (load, stress runs, long parallel jobs) without the maintainer's go; load runs in the CPU-capped container (CMD-683).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T11:16:29Z",
+      "updated_at": "2026-12-13T00:00:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22279,15 +22359,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:16:29Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:16:29Z",
           "kind": "review",
           "text": "CR-465: AGENTS.md: CI failures get a task, nothing heavy on the shared machine",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:00:35Z",
+          "kind": "note",
+          "text": "Approved: in CR-465 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:00:51Z",
+          "kind": "outcome",
+          "text": "Approved in CR-465: AGENTS.md says a CI failure gets a task even when it does not come back, and nothing heavy runs on the shared machine without the maintainer go.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:16:29Z",
+          "to": "2026-12-13T00:00:35Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:00:51Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0b6123a7e1",
@@ -22301,13 +22401,13 @@
       "description": "From the Packs 5 retrospective (CMD-684), two lines in `RELEASING.md`:\n\n- Where a release checks each package's `dist-tags`: `npm view` refuses to run in the repository (its root's `devEngines` names pnpm), so it runs from a folder outside it.\n- *The VS Code extension*, step 3: Open VSX listed 0.1.4 about 3 minutes after publishing, the Marketplace about 7; a version not listed at once hasn't failed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T11:51:15Z",
+      "updated_at": "2026-12-13T00:01:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22324,7 +22424,44 @@
       "sprint": "Release 1.0.0",
       "number": 690,
       "started_at": "2026-12-12T11:51:15Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "977b89a0eeaff96db58c928178fe28e03c144626",
+      "code_reviews": [
+        {
+          "id": "01a26a18-39b5-7274-b785-d0434d895c68",
+          "ref": "CR-469"
+        }
+      ],
+      "review_requested_at": "2026-12-12T11:51:42Z",
+      "notes": [
+        {
+          "at": "2026-12-12T11:51:42Z",
+          "kind": "review",
+          "text": "CR-469: RELEASING.md: the extension stores take minutes to list a version",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:01:18Z",
+          "kind": "note",
+          "text": "Approved: in CR-469 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:01:29Z",
+          "kind": "outcome",
+          "text": "Approved in CR-469: RELEASING.md says the Marketplace and Open VSX take minutes to list a new version.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:51:42Z",
+          "to": "2026-12-13T00:01:18Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:01:29Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0ca3b5f759",
@@ -22829,7 +22966,9 @@
         "01a20dee-1db3-729d-b1b4-0cff65157842",
         "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466",
         "01a1ebb5-4120-7007-85a3-68e3a6c54ad2",
-        "01a2695a-913c-72f3-be8f-560a42516a98"
+        "01a2695a-913c-72f3-be8f-560a42516a98",
+        "01a26cad-27fa-708e-b290-1477387bebd1",
+        "01a26cad-289d-7182-87c2-6ab431cf064c"
       ],
       "files": [
         "Cargo.toml",
@@ -22838,9 +22977,9 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T11:14:34Z",
+      "updated_at": "2026-12-12T23:53:41Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:98b0a258",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -22947,6 +23086,74 @@
       "sprint": "Release 1.0.0",
       "with": "user",
       "number": 706
+    },
+    {
+      "id": "01a26cad-27fa-708e-b290-1477387bebd1",
+      "name": "The host offers the library packs its installed packs need, without listing them",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "packs",
+        "blog"
+      ],
+      "description": "A reader who follows `website/blog/posts/compmd-for-music.comp.md` (`npm create @compmd/blog songbook`, `npm install` the four music packs, the Silent Night post) gets W121 on each music component: `@comp-markdown/chord@0.3.0` and `chord-sheet@0.2.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get\". npm installs both library packs, as the packs' `peerDependencies`, but the host offers only the libraries `compmd.config.json` lists in `libraries` (`withLibraries` in `npm-packages/vite/src/app.ts`, CMD-686), and a new blog has no such file. The editor's preview shows the same fallbacks.\n\n## Decision\n\nThe host offers an installed library pack that an installed pack names in its `peerDependencies`, without `compmd.config.json` listing it. `libraries` stays for what no pack names (a package an app's own components import, `{ name, imports }`).\n\n## To do\n\n1. Write the decision into `docs/sharing-library-packs.md`, and check it against the spec (§6.4, *What a pack needs from the processor*; the registry companion, section 5). A change the spec needs goes there first, with its changelog entry.\n2. In `@compmd/vite`, offer those library packs at their installed versions, in the frames' build and in the policy, so `@compmd/blog`, the plugin and every host reading the project through it get them.\n3. The language server and its preview, and the Tauri plugin (`compmd-project`), read the project the same way: they offer the same libraries.\n4. Update the configuration reference (`guides/developers/25-the-configurations-reference.md`, `libraries`) and the blog guide where they say a library must be listed.\n\n## Tests\n\n- Unit: an installed pack's `peerDependencies` that are installed library packs are in the policy and the frames, with no `libraries` in the configuration; one that isn't installed is still W121.\n- Integration: a blog made as the music post says, with no `compmd.config.json`, builds the Silent Night post without W121, and its chord diagrams draw.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/vite/src/app.ts",
+        "docs/sharing-library-packs.md",
+        "guides/developers/25-the-configurations-reference.md"
+      ],
+      "created_at": "2026-12-12T23:53:37Z",
+      "updated_at": "2026-12-12T23:55:00Z",
+      "created_by": "claude:98b0a258",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T23:53:37Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "release": "1.0.0",
+      "related": [
+        "01a2695a-913c-72f3-be8f-560a42516a98"
+      ],
+      "number": 707,
+      "started_at": "2026-12-12T23:55:00Z",
+      "started_by": "claude:310896f7"
+    },
+    {
+      "id": "01a26cad-289d-7182-87c2-6ab431cf064c",
+      "name": "cblo --help prints the usage instead of crashing",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "blog"
+      ],
+      "description": "`cblo --help` crashes with Node's `ERR_PARSE_ARGS_UNKNOWN_OPTION` stack trace (`npm-packages/blog/src/cli.ts`, `parseArgs`). An unknown option should get a one-line message, and `--help` (and `-h`) should print the commands and their options.\n\n## To do\n\n1. `cblo --help` and `cblo -h` print the usage: the commands (`new`, `dev`, `build`) and their options (`--slug`, `--port`, `--no-drafts`, `--out`).\n2. Any other unknown option prints a one-line error naming it, then the usage, and exits with code 2, with no stack trace.\n3. The README's commands section mentions `--help`.\n\n## Tests\n\nUnit tests for `runBlogCommand` with `--help`, `-h` and an unknown option: the output and the exit code.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/cli.ts"
+      ],
+      "created_at": "2026-12-12T23:53:37Z",
+      "updated_at": "2026-12-12T23:53:37Z",
+      "created_by": "claude:98b0a258",
+      "updated_by": "claude:98b0a258",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-12T23:53:37Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "release": "1.0.0",
+      "number": 708
     }
   ]
 }

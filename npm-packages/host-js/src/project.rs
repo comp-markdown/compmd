@@ -122,27 +122,45 @@ fn pack_json(pack: &PackFolder) -> Value {
     found
 }
 
-/// Packs found, `{packs}`, or `{error}`.
-fn packs_result<F: ProjectFiles>(found: Result<PackFolders<F>, ProjectError>) -> String {
+/// The packs `listed` gives of those found, `{packs}`, or `{error}`.
+fn packs_result<F: ProjectFiles>(
+    found: Result<PackFolders<F>, ProjectError>,
+    listed: fn(&PackFolders<F>) -> &[PackFolder],
+) -> String {
     match found {
-        Ok(found) => json!({ "packs": found.packs().iter().map(pack_json).collect::<Vec<_>>() }),
+        Ok(found) => json!({ "packs": listed(&found).iter().map(pack_json).collect::<Vec<_>>() }),
         Err(error) => project_error(error),
     }
     .to_string()
 }
 
+/// The installed packs of the project at `root`, read with their integrity from its lock file.
+fn installed<F: ProjectFiles>(root: &str, files: F) -> Result<PackFolders<F>, ProjectError> {
+    let integrities = compmd_project::integrities(Path::new(root), &files);
+    PackFolders::installed(Path::new(root), files, &integrities)
+}
+
 /// The installed packs of the project at `root`, with their integrity from its lock file: `{packs}` or `{error}`.
 #[must_use]
 pub(crate) fn installed_packs(root: &str, files: &impl ProjectFiles) -> String {
-    let integrities = compmd_project::integrities(Path::new(root), files);
-    packs_result(PackFolders::installed(Path::new(root), files, &integrities))
+    packs_result(installed(root, files), PackFolders::packs)
+}
+
+/// The library packs the installed packs of the project at `root` need, with their integrity from its lock file:
+/// `{packs}` or `{error}`.
+#[must_use]
+pub(crate) fn library_packs(root: &str, files: &impl ProjectFiles) -> String {
+    packs_result(installed(root, files), PackFolders::libraries)
 }
 
 /// The folder packs among the pack `keys` of a configuration in `folder`: `{packs}` or `{error}`.
 #[must_use]
 pub(crate) fn folder_packs(keys: &[String], folder: &str, files: &impl ProjectFiles) -> String {
     let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
-    packs_result(PackFolders::folders(&keys, Path::new(folder), files))
+    packs_result(
+        PackFolders::folders(&keys, Path::new(folder), files),
+        PackFolders::packs,
+    )
 }
 
 /// Each release the lock file nearest above `root` holds, by `name@version`, with its integrity, as JSON.

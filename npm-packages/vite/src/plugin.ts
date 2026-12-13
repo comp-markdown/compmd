@@ -315,7 +315,7 @@ export function compmd(options: CompmdOptions = {}): Plugin {
     if (framesBy.size === 0) await clearBundle(bundle);
     const frames: BundledFrames[] = [];
     for (const app of apps) {
-      const key = JSON.stringify(app.config.libraries);
+      const key = JSON.stringify(app.libraries);
       const built = framesBy.get(key) ?? (await addFrames(app, { root: config.root, out: bundle, ...source }));
       framesBy.set(key, built);
       frames.push(built);

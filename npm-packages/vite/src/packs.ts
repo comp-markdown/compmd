@@ -4,7 +4,7 @@
 
 import { readFile, realpath } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { folderPacks, installedPacks, integrities as integritiesOf, lockFileOf as lockFileOfProject, type FoundPack, type PacksFound } from "@compmd/host/project";
+import { folderPacks, installedPacks, integrities as integritiesOf, libraryPacks, lockFileOf as lockFileOfProject, type FoundPack, type PacksFound } from "@compmd/host/project";
 import type { PackRelease } from "@compmd/processor";
 import { nodeFiles } from "./node-files.ts";
 import { documentOf, identityOf, joinedInPack, manifestAt, PackError, reachOf } from "./pack-folder.ts";
@@ -100,6 +100,15 @@ export async function findPacks(root: string, folders: readonly string[], base =
   for (const { dir, key } of packsOf(folderPacks([...folders], base, nodeFiles))) packs.push({ ...(await readPack(dir)), ...(key === undefined ? {} : { folder: key }) });
   return packs;
 }
+
+/**
+ * The library packs the app's installed packs need, as `compmd-project` finds them: each scoped name in their
+ * `peerDependencies`, or a library pack's, installed where Node finds it from `root` and a library pack
+ * ([sharing library packs](../../../docs/sharing-library-packs.md), decision 9).
+ *
+ * @throws PackError when an installed pack isn't one by its name.
+ */
+export const findLibraryPacks = (root: string): FoundPack[] => packsOf(libraryPacks(root, nodeFiles));
 
 /** The lock file nearest above `root`, `pnpm-lock.yaml` or `package-lock.json`: a workspace keeps one for all its packages. */
 export const lockFileOf = (root: string): string | undefined => lockFileOfProject(root, nodeFiles);

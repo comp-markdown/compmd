@@ -48,7 +48,11 @@ fn site() -> Memory {
         ),
         (
             "/site/node_modules/@kit/mermaid/package.json",
-            r#"{"name": "@kit/mermaid", "version": "1.2.0", "compmd": "./a.comp.md"}"#,
+            r#"{"name": "@kit/mermaid", "version": "1.2.0", "compmd": "./a.comp.md", "peerDependencies": {"@kit/three": "^0.170"}}"#,
+        ),
+        (
+            "/site/node_modules/@kit/three/package.json",
+            r#"{"name": "@kit/three", "version": "0.170.0", "compmd": {"library": "index.js"}}"#,
         ),
         (
             "/site/package-lock.json",
@@ -130,6 +134,10 @@ fn the_packs_found_have_their_folder_key_and_integrity() {
     assert_eq!(
         parsed(&installed_packs("/site", &site())),
         json!({ "packs": [{ "name": "@kit/mermaid", "version": "1.2.0", "dir": "/site/node_modules/@kit/mermaid", "integrity": "sha512-mermaid" }] })
+    );
+    assert_eq!(
+        parsed(&library_packs("/site", &site())),
+        json!({ "packs": [{ "name": "@kit/three", "version": "0.170.0", "dir": "/site/node_modules/@kit/three" }] })
     );
     let keys = ["./components".to_owned(), "@kit/mermaid".to_owned()];
     assert_eq!(

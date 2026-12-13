@@ -11,6 +11,7 @@ use compmd_pack::{PackName, Place};
 use serde_json::Value;
 
 use crate::config::{Config, is_folder};
+use crate::library_packs::library_packs;
 use crate::lock_file::Integrities;
 use crate::pack_folder::{PackFolder, is_pack, manifest_at};
 use crate::project_error::ProjectError;
@@ -21,6 +22,8 @@ use crate::project_files::ProjectFiles;
 pub struct PackFolders<F> {
     files: F,
     packs: Vec<PackFolder>,
+    /// The library packs the installed packs need, which the processor gets as releases too.
+    libraries: Vec<PackFolder>,
 }
 
 /// The project's direct dependencies, `dependencies` and `devDependencies`, by name, sorted.
@@ -53,7 +56,8 @@ fn joined(base: &Path, relative: &str) -> PathBuf {
 
 impl<F: ProjectFiles> PackFolders<F> {
     /// The installed packs of the project at `root`: every scoped dependency in its `node_modules` that is a pack
-    /// ([the Vite plugin], decision 3), each with its integrity from `integrities`.
+    /// ([the Vite plugin], decision 3), each with its integrity from `integrities`; and the library packs they need,
+    /// installed where Node finds them from `root` ([`PackFolders::libraries`]).
     ///
     /// # Errors
     ///
@@ -79,7 +83,12 @@ impl<F: ProjectFiles> PackFolders<F> {
                 packs.push(pack);
             }
         }
-        Ok(Self { files, packs })
+        let libraries = library_packs(&packs, root, &files, integrities);
+        Ok(Self {
+            files,
+            packs,
+            libraries,
+        })
     }
 
     /// The folder packs `config` lists, relative to `folder`, the configuration's.
@@ -112,13 +121,33 @@ impl<F: ProjectFiles> PackFolders<F> {
             pack.key = Some(key.to_owned());
             packs.push(pack);
         }
-        Ok(Self { files, packs })
+        Ok(Self {
+            files,
+            packs,
+            libraries: Vec::new(),
+        })
     }
 
     /// The packs found.
     #[must_use]
     pub fn packs(&self) -> &[PackFolder] {
         &self.packs
+    }
+
+    /// The library packs the installed packs need, directly or through each other, sorted by name: each scoped name in
+    /// their `peerDependencies` that is installed where Node finds it from the project's root and is a library pack
+    /// ([sharing library packs], decision 9). The processor gets them as releases with the packs; none for folder
+    /// packs.
+    ///
+    /// [sharing library packs]: https://github.com/comp-markdown/compmd/blob/main/docs/sharing-library-packs.md
+    #[must_use]
+    pub fn libraries(&self) -> &[PackFolder] {
+        &self.libraries
+    }
+
+    /// The packs and the library packs found.
+    fn releases_found(&self) -> impl Iterator<Item = &PackFolder> {
+        self.packs.iter().chain(&self.libraries)
     }
 
     /// The pack name of the folder pack the configuration lists as `key`, `./components`.
@@ -133,8 +162,7 @@ impl<F: ProjectFiles> PackFolders<F> {
 
 impl<F: ProjectFiles> Packs for PackFolders<F> {
     fn releases(&self, pack: &PackName) -> Vec<Release> {
-        self.packs
-            .iter()
+        self.releases_found()
             .filter(|found| found.release.pack == *pack)
             .map(|found| Release {
                 version: found.release.version.clone(),
@@ -146,8 +174,7 @@ impl<F: ProjectFiles> Packs for PackFolders<F> {
 
     fn pack_file(&self, place: &Place) -> Option<String> {
         let found = self
-            .packs
-            .iter()
+            .releases_found()
             .find(|found| found.release == place.release)?;
         let path = place
             .path
