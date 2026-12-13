@@ -594,7 +594,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-markdown"
-version = "0.3.0"
+version = "1.0.0"
 dependencies = [
  "unicode-id",
 ]
