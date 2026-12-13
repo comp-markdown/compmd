@@ -2,27 +2,29 @@
 //! top folder), how many of the area's cases name the section. Every pair is a row, a count of `0` too, in the spec's
 //! order and the areas' order, since the chart lays out its rows and columns in the order the cells come.
 
-use std::fmt::Write as _;
-
 use crate::case_index::Case;
+use crate::csv_text::csv;
 use crate::spec_text::sections_of;
 
-/// The cells as CSV, with the header `section,area,cases`. Sections (`§4.1`) and areas (folder names) hold no comma
-/// or quote, so no field is quoted.
+/// The cells as CSV, with the header `section,area,cases`.
 pub(crate) fn cells(spec: &str, cases: &[Case]) -> String {
     let mut areas: Vec<&str> = cases.iter().map(area_of).collect();
     areas.dedup();
-    let mut csv = String::from("section,area,cases\n");
+    let mut rows = Vec::new();
     for section in sections_of(spec) {
         for area in &areas {
             let count = cases
                 .iter()
                 .filter(|case| area_of(case) == *area && case.sections.contains(&section.number))
                 .count();
-            let _ = writeln!(csv, "§{},{area},{count}", section.number);
+            rows.push(vec![
+                format!("§{}", section.number),
+                (*area).to_owned(),
+                count.to_string(),
+            ]);
         }
     }
-    csv
+    csv(&["section", "area", "cases"], &rows)
 }
 
 /// A case's area, the folder of the set it is in: `containers` for `containers/basic`.

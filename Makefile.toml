@@ -378,7 +378,7 @@ command = "node"
 args = ["tools/spec-revision/spec-revision.ts", "check"]
 
 [tasks.traceability]
-description = "Write the conformance set's traceability matrix (spec §13.2), `conformance/traceability.comp.md` and its heatmap's data `conformance/traceability.csv`: the sections by area as a heatmap, and for each section, diagnostic code and example of the spec, the cases that cover it, from each case's `sections`, expected diagnostics and files. The coverage test fails while they are out of date"
+description = "Write the conformance set's traceability matrix (spec §13.2), `conformance/traceability.comp.md`, and the data it reads, `conformance/traceability.csv` and `conformance/traceability-*.csv`: the sections by area as a heatmap, and for each section, diagnostic code and example of the spec, the cases that cover it, from each case's `sections`, expected diagnostics and files. The coverage test fails while they are out of date"
 clear = true
 command = "cargo"
 args = ["nextest", "run", "--locked", "-p", "compmd", "--test", "conformance_coverage", "--run-ignored", "only", "--no-capture"]

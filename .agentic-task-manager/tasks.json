@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 709,
+    "next_number": 710,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -20687,26 +20687,35 @@
         "packs",
         "component"
       ],
-      "description": "Asked for by the maintainer (CMD-IN-21): see whether the `chart` pack can draw with [charton](https://github.com/wangjiawen2013/charton), a new Rust chart library with many chart types, in place of Observable Plot, and offer all its chart types.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from charton itself and tried in a page:\n- what charton draws (its chart types against `chart`'s today), how it is written (its grammar), and what it outputs (SVG, a canvas);\n- how a pack runs it: a WebAssembly build, its size against Plot's, and whether it draws offline in a strict frame;\n- its licence, its maturity (a new library: releases, maintainers) and what a change of library does to the documents written for `chart` today (the same params, or a new version of the pack);\n- the gaps, listed up front, and whether the switch is worth it.\n\n## Then\nOnly once the design is approved: the pack drawn with charton, each chart type in the demo, tests in Chrome and WebKit, print, and a new version of the pack.",
+      "description": "Asked for by the maintainer (CMD-IN-21): see whether the `chart` pack can draw with [charton](https://github.com/wangjiawen2013/charton), a new Rust chart library with many chart types, in place of Observable Plot, and offer all its chart types. Brought into Release 1.0.0 by the maintainer, with CMD-709, for the conformance traceability page.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from charton itself and tried in a page:\n- what charton draws (its chart types against `chart`'s today), how it is written (its grammar), and what it outputs (SVG, a canvas);\n- how a pack runs it: a WebAssembly build, its size against Plot's, and whether it draws offline in a strict frame;\n- its licence, its maturity (a new library: releases, maintainers) and what a change of library does to the documents written for `chart` today (the same params, or a new version of the pack);\n- the heatmap of `conformance/traceability.comp.md` (the notes below): its x labels cut off under the SVG's edge, and a log or symlog colour scale with a colour of its own for 0. Compare with fixing them in the pack as it is, with Plot;\n- the gaps, listed up front, and whether the switch is worth it.\n\n## Then\nOnly once the design is approved:\n- the pack drawn with charton (or fixed with Plot, as the design decides), each chart type in the demo, tests in Chrome and WebKit, print, and a new version of the pack, with its release task (`RELEASING.md`, *The release task*);\n- the traceability page's heatmap with that version: its area names whole, and its few cases told apart from none. `crates/processor/tests/conformance_coverage/traceability.rs` writes the chart's params; `cargo make traceability` and the coverage test as today.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
-      "dependencies": [],
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45ee5a103f1f"
+      ],
       "files": [
         "compmd-packs/chart/",
-        "docs/"
+        "docs/",
+        "crates/processor/tests/conformance_coverage/traceability.rs",
+        "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-13T01:18:30Z",
+      "updated_at": "2026-12-13T01:28:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
-          "from": "2026-12-11T00:33:24Z"
+          "from": "2026-12-11T00:33:24Z",
+          "to": "2026-12-13T01:28:28Z"
+        },
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T01:28:28Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Release 1.0.0",
       "number": 664,
       "from": [
         "IN-21"
@@ -22842,7 +22851,7 @@
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T01:15:17Z",
+      "updated_at": "2026-12-13T01:20:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22883,7 +22892,7 @@
       ],
       "started_at": "2026-12-13T00:37:42Z",
       "started_by": "claude:310896f7",
-      "commit": "04a116b00b3467bbaf27c87beecb5cfe26ce8b28",
+      "commit": "c03a7045a95453f40c59136ea5759ec8adb764d8",
       "code_reviews": [
         {
           "id": "01a26ce3-03a3-7076-9083-3933c5a96f1c",
@@ -23421,6 +23430,40 @@
       ],
       "completed_at": "2026-12-13T00:15:22Z",
       "completed_by": "claude:310896f7"
+    },
+    {
+      "id": "01a26d04-0a75-77d0-9823-5320a854af6a",
+      "name": "data-table: links in its cells, used by the conformance traceability page",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Asked for by the maintainer in CR-472: the traceability page (`conformance/traceability.comp.md`) draws its tables with `data-table` from the CSVs `cargo make traceability` writes, and its case names should link to their folders, as the Markdown tables did. `data-table` writes every cell as text today (`compmd-packs/data-table/src/columns.ts`, `cellOf`). A frame already passes a reader's click on an `<a href>` to the host (`npm-packages/sandbox/src/frame/runtime.ts`), which shows the URL before it opens (spec §15).\n\n## First, settle with the maintainer\n- **How a cell says it is a link:** a param naming the link columns, with a list of links in a cell for several (a Cases cell holds many case names), or Markdown links in cells, parsed safely.\n- **Where a relative link points:** data values are never paths and resolve where they are used (spec §8.6, *Values in data are never paths*). A link drawn in a frame needs a rule that it resolves against the document. Check what the host does today; a change to the spec needs its changelog entry, its conformance cases and the maintainer's go.\n- Search and sort read a link cell by its text.\n\n## Then\n- The pack: link cells, in the demo, tests in Chrome and WebKit, print, its README and a new version of the pack, with its release task (`RELEASING.md`, *The release task*).\n- The traceability page: `crates/processor/tests/conformance_coverage/traceability.rs` writes the case columns as links, `cargo make traceability` and the coverage test as today.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45ee5a103f1f"
+      ],
+      "files": [
+        "compmd-packs/data-table/",
+        "crates/processor/tests/conformance_coverage/traceability.rs",
+        "conformance/traceability.comp.md"
+      ],
+      "created_at": "2026-12-13T01:28:31Z",
+      "updated_at": "2026-12-13T01:28:31Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T01:28:31Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 709
     }
   ]
 }

@@ -1,0 +1,74 @@
+code,status,cases
+F001,cases,frontmatter/unsupported-major-F001
+F002,cases,"resolve/signature-fence-alone-F002, resolve/unknown-component-F002"
+F003,cases,containers/closer-typo-F003
+F004,cases,"containers/closer-names-outer-F004, containers/unclosed-at-end-F004"
+F005,cases,containers/orphan-closer-F005
+F006,cases,"expand/no-default-slot-F006, expand/undeclared-slot-joins-default, validate/undeclared-slot-F006"
+F007,cases,containers/slot-twice-F007
+F008,cases,"validate/controls-F009, validate/display-contents, validate/example-F008-F009-W123, validate/host-signature-params-F008-F009, validate/object-fit-and-position, validate/signature-box-unknown-F008, validate/stretch-link-W124, validate/type-mismatch-F009, validate/unknown-param-F008"
+F009,cases,"expand/font-family-expression-F009, expand/grid-auto-rows, expand/visual-tokens, resolve/code-renderer-code-F009, resolve/font-declarations, resolve/integrity-on-range-F009, validate/background-gradient-refused, validate/code-renderer-render-F009-F013-W101, validate/controls-F009, validate/display-contents, validate/example-F008-F009-W123, validate/file-params-F009-F037-W127, validate/function-names-F009-F013, validate/grid-area-unknown-F009, validate/host-signature-params-F008-F009, validate/layout-values, validate/object-fit-and-position, validate/optional-enum, validate/shadow-rotate-and-border-sides, validate/signature-examples-W127, validate/type-mismatch-F009, validate/type-params"
+F010,cases,"expand/input-without-default-F010, validate/required-missing-F010"
+F011,cases,"definitions/fence-params, params/breakpoint-suffix-F011, params/empty-value-F011, params/paren-in-bare-F011, params/unterminated-string-block-F011, params/unterminated-string-inline-F011, resolve/unquoted-default-spaces-F011, validate/code-renderer-W101-F017-F011"
+F012,cases,leaves/stray-continuation-F012
+F013,cases,"resolve/common-param-declared-F013, resolve/duplicate-definition-F013, resolve/font-declarations, resolve/font-imports, resolve/keyword-defined-F013, resolve/params-differ-in-dash-F013, resolve/slots-differ-in-dash-F013, validate/as-name-reserved-F013, validate/code-renderer-render-F009-F013-W101, validate/function-names-F009-F013, validate/reserved-names-F013"
+F014,cases,"expand/md-fallback, validate/example-F008-F009-W123, validate/interpolation-in-definition, validate/interpolation-paths, validate/signature-examples-W127, validate/template-slot-names"
+F015,cases,containers/slot-outside-F015
+F016,cases,"lines/four-colons-F016, lines/no-space-after-colons-F016, lines/slash-on-leaf-F016"
+F017,cases,"definitions/fence-params, params/duplicate-F017, params/id-and-hash-F017, validate/code-renderer-W101-F017-F011"
+F018,cases,validate/body-without-slots-F018
+F019,cases,"resolve/code-renderer-recursion-F019, resolve/recursive-definition-F019"
+F020,cases,resolve/import-cycle-F020
+F021,cases,"resolve/font-imports, resolve/function-import, resolve/not-exported-F021"
+F022,cases,resolve/manifest-mismatch-F022
+F023,cases,"resolve/ambient-two-packs-F023, resolve/ambient-two-packs-F023-either-order, resolve/font-imports, resolve/function-import, resolve/wildcard-ambiguous-F023, validate/code-renderer-ambiguous-F023"
+F024,cases,"expand/bounded-evaluation, expand/expression-type-F024, expand/flow-value-type-F024, expand/host-objects-F024, expand/host-objects-F026, expand/host-objects-dyn, expand/named-values, expand/patterns, expand/reading-and-showing-numbers, expand/writing-values, pure/bounded-evaluation, pure/host-objects-timestamp-F024, pure/host-objects-unknown-field, pure/lists-extension, pure/lists-extension-edges-F024, pure/lists-extension-range, pure/lists-extension-slice-F024, pure/lists-extension-sort-F024, pure/locale-not-a-tag, pure/math-extension-abs-F024, pure/math-extension-greatest, pure/optional-none-joined, pure/refused-getter, pure/refused-locale, pure/refused-md, pure/refused-render, pure/regex-extension-F024, pure/regex-extension-replacement-F024, pure/removed-md-function-F024, pure/strings-extension-positions, pure/time-zone, pure/two-variable-comprehensions, validate/function-F024, validate/function-cycle-F039, validate/signature-examples-W127"
+F025,cases,expand/join-mismatch-F025
+F026,cases,"expand/data-sources, expand/definition-own-files, expand/host-objects-F026, expand/host-objects-W128-F026, expand/local-source-fallback-F026, resolve/built-in-not-given-F026, resolve/compmd-scope-reserved-F026, resolve/font-declarations, resolve/font-imports, resolve/missing-import-F026, resolve/pack-spec-other-major-F026, resolve/pending-pack, resolve/policy-denied-refused-F026, resolve/policy-listed-F026, resolve/release-another-name-F026"
+F027,cases,expand/data-csv-schema
+F028,cases,validate/remote-origin-F028
+F029,cases,resolve/exported-host-F029-W117
+F030,cases,"validate/input-binding-F030, validate/input-component-bind-scope-F030"
+F031,cases,validate/from-interpolation-F031
+F032,cases,containers/closer-outside-scope-F032
+F033,cases,"frontmatter/anchor-F033, frontmatter/duplicate-key-F033, frontmatter/tag-F033, frontmatter/toml-duplicate-key-F033"
+F034,cases,"expand/expansion-limit-F034, expand/work-limit-F034"
+F035,cases,resolve/integrity-mismatch-F035
+F036,cases,resolve/signature-and-definition-box-F036
+F037,cases,"resolve/unknown-type-input-F037, resolve/unknown-type-schema-F037, resolve/unknown-type-signature-F037, validate/file-params-F009-F037-W127, validate/function-names-F009-F013"
+F038,cases,"base-syntax/quotes-too-deep-F038, containers/nested-too-deep-F038, expand/invocations-too-deep-F038"
+F039,cases,validate/function-cycle-F039
+W101,cases,"expand/code-renderer-md-fallback, leaves/no-fallback-W101, validate/code-renderer-W101-F017-F011, validate/code-renderer-render-F009-F013-W101"
+W102,cases,"resolve/host-language-unsupported-W102, resolve/runtime-not-run-W102, validate/from-interpolation-F031"
+W103,cases,validate/each-single-list-item-W103
+W104,cases,resolve/fence-disagrees-W104
+W105,cases,"resolve/file-without-signature-W105, resolve/host-without-signature-W105, validate/display-contents"
+W106,cases,"base-syntax/math-dollar-boundaries, interpolation/before-emphasis-W106, interpolation/not-a-path-W106"
+W107,cases,inline/space-before-params-W107
+W108,cases,containers/opener-after-paragraph-W108
+W109,cases,"expand/url-interpolation-W109, expand/url-scheme-part-W109"
+W110,cases,"frontmatter/later-minor-W110, resolve/library-pack-spec-W121, resolve/pack-spec-later-minor-W110"
+W111,cases,"base-syntax/unknown-syntax-W111, frontmatter/unknown-key-W111"
+W112,cases,resolve/shadows-core-W112
+W113,cases,"expand/host-source-W113, resolve/ambient-W113, resolve/code-renderer-ambient-W113"
+W114,cases,"expand/column-child-width-W114, expand/grid-child-width-W114, expand/positioned-width-W114, expand/row-child-width-W114"
+W115,cases,frontmatter/host-metadata-W115
+W116,cases,base-syntax/component-line-in-html-W116
+W117,cases,resolve/exported-host-F029-W117
+W118,cases,expand/host-throws-W118
+W119,cases,expand/positions-W119
+W120,cases,validate/display-contents
+W121,cases,"resolve/library-pack-single-W121, resolve/library-pack-spec-W121, resolve/library-pack-unavailable-W121, resolve/peer-dependencies-W121"
+W122,cases,resolve/print-unknown-W122
+W123,cases,validate/example-F008-F009-W123
+W124,cases,validate/stretch-link-W124
+W125,cases,"validate/image-box-W125, validate/object-fit-and-position"
+W126,cases,validate/type-params
+W127,cases,"validate/file-params-F009-F037-W127, validate/signature-examples-W127, validate/signature-listing-W127"
+W128,cases,"expand/host-objects-W128-F026, expand/host-objects-cel-types-W128"
+W129,cases,validate/signature-parent-W129
+W130,cases,validate/controls-inline-W130
+W131,cases,validate/zoom-W131
+W132,cases,validate/namespace-variable-W132
+W133,left out,"the renderer's, tested by @compmd/render's own tests"
+W134,cases,expand/file-params

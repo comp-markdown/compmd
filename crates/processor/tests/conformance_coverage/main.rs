@@ -8,6 +8,7 @@ mod common;
 
 mod case_index;
 mod coverage;
+mod csv_text;
 mod heatmap;
 mod spec_text;
 mod traceability;
@@ -23,18 +24,24 @@ fn spec() -> String {
 }
 
 /// The traceability matrix's files, by their names in `conformance/`, as the spec and the cases make them now.
-fn traceability_files() -> [(&'static str, String); 2] {
+fn traceability_files() -> Vec<(String, String)> {
     let (spec, cases) = (spec(), case_index::cases());
-    [
-        ("traceability.comp.md", traceability::matrix(&spec, &cases)),
-        ("traceability.csv", heatmap::cells(&spec, &cases)),
-    ]
+    let tables = traceability::tables(&spec, &cases);
+    let mut files = vec![
+        (
+            "traceability.comp.md".to_owned(),
+            traceability::matrix(&tables),
+        ),
+        ("traceability.csv".to_owned(), heatmap::cells(&spec, &cases)),
+    ];
+    files.extend(tables.iter().map(|table| (table.file_name(), table.csv())));
+    files
 }
 
 #[test]
 fn the_traceability_matrix_is_up_to_date() {
     for (name, text) in traceability_files() {
-        let written = fs::read_to_string(conformance().join(name)).unwrap_or_default();
+        let written = fs::read_to_string(conformance().join(&name)).unwrap_or_default();
         assert!(
             written == text,
             "conformance/{name} is out of date: run cargo make traceability"
@@ -59,13 +66,13 @@ fn every_code_section_and_example_has_a_case() {
     );
 }
 
-/// Writes the traceability matrix, `conformance/traceability.comp.md` and `conformance/traceability.csv`. Run by
-/// `cargo make traceability`.
+/// Writes the traceability matrix, `conformance/traceability.comp.md`, and its data, `conformance/traceability.csv`
+/// and `conformance/traceability-<table>.csv`. Run by `cargo make traceability`.
 #[test]
 #[ignore = "writes files: cargo make traceability runs it"]
 fn write_traceability_matrix() {
     for (name, text) in traceability_files() {
-        fs::write(conformance().join(name), text).expect("written");
+        fs::write(conformance().join(&name), text).expect("written");
         println!("conformance/{name}: written");
     }
 }
