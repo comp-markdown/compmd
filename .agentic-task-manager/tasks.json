@@ -22505,7 +22505,7 @@
       "description": "Step 10 of [Release 1.0.0](docs/release-1.0.md#steps), decision 15.\n\n## The checklist\n- [ ] the conformance coverage report clean (step 4)\n- [ ] the guides' tests\n- [ ] `cargo make ci`\n- [ ] `cargo make site`\n- [ ] the editors' versions (the VS Code extension, the grammars)\n- [ ] a search for draft and in-development wording finds none (step 8)\n- [ ] `SECURITY.md` in place (step 6)\n- [ ] `cargo make release-status`\n\n## The release\nThe version commit (1.0.0 in every package and crate, each README's 1.0.0 line, the changelog), the cut (`cargo make spec-revision --release`), and the `v1.0.0` tag, as [RELEASING.md](RELEASING.md) says, each push with the maintainer's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45eb4c97d648",
         "01a269d0-260e-774d-989d-45ece7b7096e",
@@ -22533,7 +22533,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T18:38:22Z",
+      "updated_at": "2026-12-13T22:36:11Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22568,6 +22568,24 @@
           "at": "2026-12-13T18:19:09Z",
           "kind": "failure",
           "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-13T22:33:45Z",
+          "kind": "review",
+          "text": "CR-491: CompMD 1.0.0 and the spec’s 1.0, released",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T22:36:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-491 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T22:36:11Z",
+          "kind": "outcome",
+          "text": "Released: spec-v1.0 and v1.0.0 (run 49165004205, all jobs green). npm has the @compmd/ packages at 1.0.0, crates.io the crates at 1.0.0, and the GitHub release v1.0.0 is out. CR-491 approved.",
+          "by": "claude:310896f7"
         }
       ],
       "commit": "9fe9a1a8dcf59bb876e97388506f57ce250626e6",
@@ -22582,6 +22600,26 @@
       "started_at": "2026-12-13T18:19:20Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2718a-6720-77bf-a9b5-0d114b8d7c05",
+          "ref": "CR-491"
+        }
+      ],
+      "review_requested_at": "2026-12-13T22:33:45Z",
+      "reviews": [
+        {
+          "from": "2026-12-13T22:33:45Z",
+          "to": "2026-12-13T22:36:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T22:36:11Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -23331,13 +23369,13 @@
       "description": "The Pages run [49158425446](https://github.com/comp-markdown/compmd/actions/runs/49158425446), on the push of `main` at 7ae20c07 (the spec’s 1.0 and CompMD 1.0.0’s version commit), built the site, then failed in `deploy`: `actions/deploy-pages` created the deployment and, 5 seconds later, its status was `Deployment failed, try again later.` The build job passed, and nothing in the log says why GitHub failed it.\n\n## To do\n- Read the deployment’s status from GitHub’s API (`gh api repos/comp-markdown/compmd/pages/deployments/<id>` or the deployments list) for the reason it gives.\n- Re-run the failed job once, to tell a failure of GitHub’s from one of the artifact (its size, its files).\n- If it is the artifact, fix it; if it is GitHub’s, record it here with what the API said. Either way, say what the workflow does about it (nothing, or a step that reports the status’s reason), decided with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         ".github/workflows/pages.yml"
       ],
       "created_at": "2026-12-13T20:25:27Z",
-      "updated_at": "2026-12-13T21:14:01Z",
+      "updated_at": "2026-12-13T21:15:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23368,11 +23406,50 @@
           "kind": "answer",
           "text": "Found GitHub’s: the deploy of 7ae20c07 failed twice on one artifact with no reason in any API, no Pages incident was posted, the punycode warning is in successful runs too, and the next push (3a607ec, Pages run 49162839246) deployed. No change made. Close it as done, with nothing for the workflow to do? → Yes: close it as done, nothing for the workflow to do (the maintainer, 2026-12-13).",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T21:14:43Z",
+          "kind": "review",
+          "text": "CR-490: Pages deploy failure of 7ae20c07: GitHub’s, nothing to change",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T21:15:00Z",
+          "kind": "note",
+          "text": "Approved: in CR-490 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T21:15:06Z",
+          "kind": "outcome",
+          "text": "GitHub’s failure: the deploy of 7ae20c07 failed with no reason given, and the next push (3a607ec, Pages run 49162839246) deployed. Nothing for the workflow to do. CR-490 approved.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T21:14:01Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "2d992ae7217f7daa3f6512bd201a97446b18ebc3",
+      "code_reviews": [
+        {
+          "id": "01a27142-0b1b-71be-82c7-959ff25f25dd",
+          "ref": "CR-490"
+        }
+      ],
+      "review_requested_at": "2026-12-13T21:14:43Z",
+      "reviews": [
+        {
+          "from": "2026-12-13T21:14:43Z",
+          "to": "2026-12-13T21:15:00Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T21:15:06Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }

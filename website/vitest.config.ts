@@ -26,8 +26,18 @@ export default defineConfig({
       { test: { name: "playground-page", environment: "node", include: ["playground/test/**/*.test.ts"], globalSetup: ["playground/test/playground.setup.ts"] } },
       // The Components page, built once beforehand, opened in the installed Chrome, with the pack index and npm the test's.
       { test: { name: "components-page", environment: "node", include: ["components/test/**/*.test.ts"], globalSetup: ["components/test/components.setup.ts"] } },
-      // The conformance page, built once beforehand, opened in the installed Chrome and in WebKit.
-      { test: { name: "conformance-page", environment: "node", include: ["conformance/test/**/*.test.ts"], globalSetup: ["conformance/test/conformance.setup.ts"] } },
+      // The conformance page, built once beforehand, opened in the installed Chrome and in WebKit. A test waits up to
+      // 8 s for each step, several in a row, so a slow step fails at its own wait, naming it, before the test's time
+      // is up (CMD-717).
+      {
+        test: {
+          name: "conformance-page",
+          environment: "node",
+          include: ["conformance/test/**/*.test.ts"],
+          globalSetup: ["conformance/test/conformance.setup.ts"],
+          testTimeout: 30_000,
+        },
+      },
     ],
   },
 });

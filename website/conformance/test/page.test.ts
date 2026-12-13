@@ -18,7 +18,7 @@ const ICON = readFileSync(join(import.meta.dirname, "../../../branding/icon.svg"
 
 /**
  * `step`, with how long it took printed under `label`, so a run that times out shows which step it was in
- * (CMD-717: the test timed out on CI, and nothing said where).
+ * (CMD-717: a test timed out on CI, and nothing said where).
  */
 async function timed<T>(label: string, step: () => Promise<T>): Promise<T> {
   const start = performance.now();
