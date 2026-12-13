@@ -122,3 +122,27 @@ md:
 | 32 km W of Sola, Vanuatu | 6.5 | 187 | earthquake |
 ::: /data-table
 ````
+
+# Links in cells
+
+A cell's Markdown links, `[label](destination)`, are links, several to a cell. A relative one leads where it would
+from the document, and the host shows its address before it opens. The search and the sort read a link by its label.
+
+````compmd {render=both}
+---
+md:
+  import:
+    - from: "@comp-markdown/data-table@0"
+      names: [data-table]
+  data:
+    - from: ./data/harbour-guides.csv
+      as: guides
+      schema: {harbour: string, guides: string}
+---
+
+::: data-table {rows=(md.data.guides)}
+| harbour | guides |
+| --- | --- |
+| Lisbon | [Moorings](lisbon/moorings.comp.md), [Fuel](lisbon/fuel.comp.md) |
+::: /data-table
+````

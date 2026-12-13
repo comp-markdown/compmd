@@ -1,36 +1,36 @@
 section,line,example,status,cases
-2.1,73,---,cases,examples/spec-2-1-frontmatter
-4.1,235,- Install,cases,examples/spec-4-1-nesting
-5.2,312,::: grid {gap=l align-items=start},cases,examples/spec-5-2-continuation
-6,328,---,cases,examples/spec-6-imports-and-exports
-6.1,378,import:,cases,examples/spec-6-1-pinned-import
-7,469,````compmd component=snippet,cases,definitions/fence-inside-body
-7.1,482,```svelte component=card runtime=svelte@5,cases,examples/spec-7-1-svelte-card
-7.1,493,```compmd component=card signature,cases,examples/spec-7-1-card-signature
-7.1,505,```compmd component=stars signature,cases,"examples/spec-7-1-stars-signature, expand/host-signature, resolve/ambient-import-by-name, validate/host-signature-params-F008-F009"
-7.2,519,```compmd component=card {display=flex flex-direction=column gap=s padding=m border=subtle border-radius=m class=(tone)},cases,examples/spec-7-2-card-definition
-7.3,563,params:,cases,examples/spec-7-3-param-forms
-7.3,602,"doc: A box with an image on top, then what you write in it, then a footer.",cases,examples/spec-7-3-documented-card
-7.4,675,:: chart[Sales by region] {rows=(md.data.sales) selected=region},cases,examples/spec-7-4-data-as-params
-7.5,686,# the board's signature,cases,examples/spec-7-5-board-signature
-7.5,696,::: board {rows=(md.data.tasks) by=status as=t},cases,examples/spec-7-5-board
-7.7,753,```compmd component=mermaid signature,cases,examples/spec-7-7-mermaid-signature
-7.7,761,---,cases,examples/spec-7-7-code-renderer
-7.8,802,```compmd {render=both},cases,examples/spec-7-8-rendered-example
-7.9,822,```compmd function=wifiEscape,cases,examples/spec-7-9-function
-8.1,916,---,cases,examples/spec-8-1-interpolation
-8.2,928,":: badge[{{status}}] {tone=(status == ""done"" ? ""success"" : ""neutral"")}",cases,examples/spec-8-2-expression-params
-8.3,1028,"::: if {when=(kind == ""warning"")}",cases,examples/spec-8-3-if
-8.3,1068,"::: each {in=(md.doc.changes.filter(c, c.type == ""breaking"")) as=c join=list}",cases,examples/spec-8-3-each
-8.3,1085,::: each {in=(md.data.team) as=p},cases,examples/spec-8-3-each-card
-8.4,1105,"The annual plan is :value[$120/year]{of=(md.currency(md.doc.price * 10, ""USD"") + ""/year"")},",cases,examples/spec-8-4-computed-text
-8.6,1130,---,cases,examples/spec-8-6-data-imports
-8.6,1180,md:,cases,examples/spec-8-6-csv-schema
-8.6,1191,::: each {in=(md.data.sales) as=s join=list},cases,examples/spec-8-6-each-sales
-8.6,1205,md:,cases,examples/spec-8-6-host-source
-8.6,1220,md:,cases,examples/spec-8-6-host-object
-8.6,1252,md:,cases,examples/spec-8-6-templated-sources
-8.7,1285,---,cases,examples/spec-8-7-inputs
-9,1348,---,cases,examples/spec-9-core-pack
-9,1389,::: box {height=12rem padding=m},cases,examples/spec-9-positioned-boxes
-16,1973,---,cases,examples/spec-16-release-notes
+2.1,73,---,cases,[examples/spec-2-1-frontmatter](examples/spec-2-1-frontmatter)
+4.1,235,- Install,cases,[examples/spec-4-1-nesting](examples/spec-4-1-nesting)
+5.2,312,::: grid {gap=l align-items=start},cases,[examples/spec-5-2-continuation](examples/spec-5-2-continuation)
+6,328,---,cases,[examples/spec-6-imports-and-exports](examples/spec-6-imports-and-exports)
+6.1,378,import:,cases,[examples/spec-6-1-pinned-import](examples/spec-6-1-pinned-import)
+7,469,````compmd component=snippet,cases,[definitions/fence-inside-body](definitions/fence-inside-body)
+7.1,482,```svelte component=card runtime=svelte@5,cases,[examples/spec-7-1-svelte-card](examples/spec-7-1-svelte-card)
+7.1,493,```compmd component=card signature,cases,[examples/spec-7-1-card-signature](examples/spec-7-1-card-signature)
+7.1,505,```compmd component=stars signature,cases,"[examples/spec-7-1-stars-signature](examples/spec-7-1-stars-signature), [expand/host-signature](expand/host-signature), [resolve/ambient-import-by-name](resolve/ambient-import-by-name), [validate/host-signature-params-F008-F009](validate/host-signature-params-F008-F009)"
+7.2,519,```compmd component=card {display=flex flex-direction=column gap=s padding=m border=subtle border-radius=m class=(tone)},cases,[examples/spec-7-2-card-definition](examples/spec-7-2-card-definition)
+7.3,563,params:,cases,[examples/spec-7-3-param-forms](examples/spec-7-3-param-forms)
+7.3,602,"doc: A box with an image on top, then what you write in it, then a footer.",cases,[examples/spec-7-3-documented-card](examples/spec-7-3-documented-card)
+7.4,675,:: chart[Sales by region] {rows=(md.data.sales) selected=region},cases,[examples/spec-7-4-data-as-params](examples/spec-7-4-data-as-params)
+7.5,686,# the board's signature,cases,[examples/spec-7-5-board-signature](examples/spec-7-5-board-signature)
+7.5,696,::: board {rows=(md.data.tasks) by=status as=t},cases,[examples/spec-7-5-board](examples/spec-7-5-board)
+7.7,753,```compmd component=mermaid signature,cases,[examples/spec-7-7-mermaid-signature](examples/spec-7-7-mermaid-signature)
+7.7,761,---,cases,[examples/spec-7-7-code-renderer](examples/spec-7-7-code-renderer)
+7.8,802,```compmd {render=both},cases,[examples/spec-7-8-rendered-example](examples/spec-7-8-rendered-example)
+7.9,822,```compmd function=wifiEscape,cases,[examples/spec-7-9-function](examples/spec-7-9-function)
+8.1,916,---,cases,[examples/spec-8-1-interpolation](examples/spec-8-1-interpolation)
+8.2,928,":: badge[{{status}}] {tone=(status == ""done"" ? ""success"" : ""neutral"")}",cases,[examples/spec-8-2-expression-params](examples/spec-8-2-expression-params)
+8.3,1028,"::: if {when=(kind == ""warning"")}",cases,[examples/spec-8-3-if](examples/spec-8-3-if)
+8.3,1068,"::: each {in=(md.doc.changes.filter(c, c.type == ""breaking"")) as=c join=list}",cases,[examples/spec-8-3-each](examples/spec-8-3-each)
+8.3,1085,::: each {in=(md.data.team) as=p},cases,[examples/spec-8-3-each-card](examples/spec-8-3-each-card)
+8.4,1105,"The annual plan is :value[$120/year]{of=(md.currency(md.doc.price * 10, ""USD"") + ""/year"")},",cases,[examples/spec-8-4-computed-text](examples/spec-8-4-computed-text)
+8.6,1130,---,cases,[examples/spec-8-6-data-imports](examples/spec-8-6-data-imports)
+8.6,1180,md:,cases,[examples/spec-8-6-csv-schema](examples/spec-8-6-csv-schema)
+8.6,1191,::: each {in=(md.data.sales) as=s join=list},cases,[examples/spec-8-6-each-sales](examples/spec-8-6-each-sales)
+8.6,1205,md:,cases,[examples/spec-8-6-host-source](examples/spec-8-6-host-source)
+8.6,1220,md:,cases,[examples/spec-8-6-host-object](examples/spec-8-6-host-object)
+8.6,1252,md:,cases,[examples/spec-8-6-templated-sources](examples/spec-8-6-templated-sources)
+8.7,1285,---,cases,[examples/spec-8-7-inputs](examples/spec-8-7-inputs)
+9,1348,---,cases,[examples/spec-9-core-pack](examples/spec-9-core-pack)
+9,1389,::: box {height=12rem padding=m},cases,[examples/spec-9-positioned-boxes](examples/spec-9-positioned-boxes)
+16,1973,---,cases,[examples/spec-16-release-notes](examples/spec-16-release-notes)

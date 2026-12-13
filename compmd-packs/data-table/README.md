@@ -29,6 +29,7 @@ md:
 - **`search`** (on unless `search=false`) keeps the rows that have what is typed; **`sort`** (on unless `sort=false`) sorts by a column when its header is clicked, numbers as numbers.
 - **`visibleRows`** (10 unless a use says otherwise) is how many rows the table shows when there are more, in the page's own flow, with no scroll box of its own; `visibleRows=0` shows every row. A button under the table shows as many rows more at each click ("Show 10 more rows (total 325)"), and once every row shows, folds them back ("Show fewer rows"). Search and sort cover every row: a search shows its first matches, and the button the next ones. The button's words are English, whatever the document's language.
 - **Numbers** are written in the document's language, grouped from five digits: `2021`, `12,500`.
+- **Links:** a cell's Markdown links, `[label](destination)`, are links, several to a cell (`[Moorings](lisbon/moorings.comp.md), [Fuel](lisbon/fuel.comp.md)`). It is the one piece of Markdown a cell takes. A relative destination leads where it would from the document (spec §8.6), `#`, `https:`, `http:` and `mailto:` are links too, and a link to any other destination shows as written. The host shows a link's address before it opens. The search and the sort read a cell by its labels, never its destinations.
 - **Its look:** as wide as its content, at most the box, its text wrapping when the box is narrow; light rules between rows and between columns, none around. On paper the whole table prints, every row, without the search and the button; it follows the page's colours and type.
 - A change of the rows draws the table again, as it starts: unsorted, with an empty search.
 
@@ -50,5 +51,6 @@ Apache 2.0. Grid.js and Preact are MIT; their licences are in `dist/LICENSES.md`
 
 The pack has its own version, in `compmd-packs/versions.json`, released with `cargo make release-packs` (`RELEASING.md`).
 
+- **0.3.0:** a cell's Markdown links are links, searched and sorted by their labels.
 - **0.2.0:** a long table shows its first ten rows (`visibleRows`) and a button for ten more at a time, every row on paper. The table as wide as its content and rules between its columns, so a header stays by its values. A table wider than its box no longer scrolls its last columns out of sight: the columns fit the box, their text wrapping.
 - **0.1.0:** the first version.

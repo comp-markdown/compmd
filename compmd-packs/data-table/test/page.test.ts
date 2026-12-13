@@ -29,19 +29,21 @@ afterAll(async () => {
   await server.close();
 });
 
+type Tables = [Frame, Frame, Frame, Frame, Frame, Frame];
+
 /**
- * The frames that draw a table, in the demo's order, once all five have. A plain loop rather than `expect.poll`, which
+ * The frames that draw a table, in the demo's order, once all six have. A plain loop rather than `expect.poll`, which
  * runs only in a test: `beforeAll` waits with it.
  */
-async function tables(page: Page): Promise<[Frame, Frame, Frame, Frame, Frame]> {
+async function tables(page: Page): Promise<Tables> {
   const deadline = Date.now() + 8_000;
   while (Date.now() < deadline) {
     const found: Frame[] = [];
     for (const frame of page.frames()) if ((await frame.locator(".compmd-data-table tbody tr").count().catch(() => 0)) > 0) found.push(frame);
-    if (found.length === 5) return found as [Frame, Frame, Frame, Frame, Frame];
+    if (found.length === 6) return found as Tables;
     await page.waitForTimeout(50);
   }
-  throw new Error("The five tables aren't drawn after 8 s");
+  throw new Error("The six tables aren't drawn after 8 s");
 }
 
 /** The table's width and its box's, and how far its content scrolls: wider than the box, it hides columns. */
@@ -72,11 +74,11 @@ const columnOf = (frame: Frame, n: number) => frame.locator(`.compmd-data-table 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
-  let found: [Frame, Frame, Frame, Frame, Frame];
+  let found: Tables;
   const framesNow = () => Promise.resolve(found);
   let problems: string[];
 
-  // One page, loaded once and the five tables drawn. The tests run in order: the folded table's rows unfold as they
+  // One page, loaded once and the six tables drawn. The tests run in order: the folded table's rows unfold as they
   // click; a test that changes anything else (the window's width, a search, print) puts it back, and waits until it
   // is, even when it fails.
   beforeAll(async () => {
@@ -197,6 +199,32 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await search.fill("");
       await expect.poll(async () => (await columnOf(all, 1)).length).toBe(6);
     }
+  });
+
+  it("draws a cell's Markdown links as links, searched and sorted by their labels", async () => {
+    const [, , , , , linked] = await framesNow();
+    const links = await linked.locator(".compmd-data-table tbody a").evaluateAll((anchors) => anchors.map((a) => [a.textContent, a.getAttribute("href")]));
+    expect(links).toEqual([
+      ["Moorings", "lisbon/moorings.comp.md"],
+      ["Fuel", "lisbon/fuel.comp.md"],
+      ["Moorings", "porto/moorings.comp.md"],
+      ["Tides", "https://example.com/vigo/tides"],
+      ["Customs", "vigo/customs.comp.md"],
+    ]);
+    expect(await columnOf(linked, 2)).toEqual(["Moorings, Fuel", "Moorings", "Tides, Customs", "no guide yet"]);
+    const search = linked.locator(".compmd-data-table input");
+    try {
+      // A destination isn't searched: "example.com" is only in one.
+      await search.fill("example.com");
+      await expect.poll(() => linked.locator(".compmd-data-table .gridjs-message").count()).toBe(1);
+      await search.fill("customs");
+      await expect.poll(() => columnOf(linked, 1)).toEqual(["Vigo"]);
+    } finally {
+      await search.fill("");
+      await expect.poll(async () => (await columnOf(linked, 1)).length).toBe(4);
+    }
+    await clickIn(linked.locator(".compmd-data-table th").nth(1));
+    await expect.poll(() => columnOf(linked, 2)).toEqual(["Moorings", "Moorings, Fuel", "Tides, Customs", "no guide yet"]);
   });
 
   it("writes numbers in the document's language, grouped from five digits", async () => {

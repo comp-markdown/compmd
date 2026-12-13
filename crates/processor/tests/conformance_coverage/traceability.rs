@@ -273,8 +273,11 @@ fn example_table(spec: &str, cases: &[Case]) -> MatrixTable {
     }
 }
 
-/// The cases' ids, one after another.
+/// The cases' ids, one after another, each a Markdown link to its folder, which `data-table` draws as a link.
 fn ids(cases: &[&Case]) -> String {
-    let ids: Vec<&str> = cases.iter().map(|case| case.id.as_str()).collect();
-    ids.join(", ")
+    let links: Vec<String> = cases
+        .iter()
+        .map(|case| format!("[{id}]({id})", id = case.id))
+        .collect();
+    links.join(", ")
 }

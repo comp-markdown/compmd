@@ -5,7 +5,7 @@ md:
       names: [data-table]
   export:
     pack: "@comp-markdown/data-table"
-    version: "0.2.0"
+    version: "0.3.0"
     names: [data-table]
 ---
 
@@ -23,6 +23,8 @@ md:
 
 `columns` names the fields to show, in order; every field of the rows otherwise. Numbers are written in the document's language, and sort as numbers. A table of more than ten rows shows its first ten, with a button under it that shows ten more at each click, "Show 10 more rows (total 325)", and folds them back once every row shows; `visibleRows` sets how many, `visibleRows=0` shows them all. The search and the sort cover every row. On paper the whole table prints, without the search and the button.
 
+A cell's Markdown links, a label in brackets and its destination in parentheses, are links, several to a cell: a relative one leads where it would from the document, and the search and the sort read a link by its label.
+
 ```compmd component=data-table signature
 doc: |
   Data rows as a table the reader sorts, by a column's header, and searches. A container: its body is the table as
@@ -30,7 +32,9 @@ doc: |
 params:
   rows:
     type: array
-    doc: The records, each a row, such as a CSV file's rows from `md.data`.
+    doc: |
+      The records, each a row, such as a CSV file's rows from `md.data`. A cell's Markdown links are links; a relative
+      destination is the document's.
   columns:
     type: array?
     doc: The fields to show, in order, as their names; every field of the rows otherwise.

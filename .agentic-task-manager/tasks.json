@@ -19657,7 +19657,7 @@
       "description": "Asked for by the maintainer (CMD-IN-21): see whether the `chart` pack can draw with [charton](https://github.com/wangjiawen2013/charton), a new Rust chart library with many chart types, in place of Observable Plot, and offer all its chart types. Brought into Release 1.0.0 by the maintainer, with CMD-709, for the conformance traceability page.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from charton itself and tried in a page:\n- what charton draws (its chart types against `chart`'s today), how it is written (its grammar), and what it outputs (SVG, a canvas);\n- how a pack runs it: a WebAssembly build, its size against Plot's, and whether it draws offline in a strict frame;\n- its licence, its maturity (a new library: releases, maintainers) and what a change of library does to the documents written for `chart` today (the same params, or a new version of the pack);\n- the heatmap of `conformance/traceability.comp.md` (the notes below): its x labels cut off under the SVG's edge, and a log or symlog colour scale with a colour of its own for 0. Compare with fixing them in the pack as it is, with Plot;\n- the gaps, listed up front, and whether the switch is worth it.\n\n## Then\nOnly once the design is approved:\n- the pack drawn with charton (or fixed with Plot, as the design decides), each chart type in the demo, tests in Chrome and WebKit, print, and a new version of the pack, with its release task (`RELEASING.md`, *The release task*);\n- the traceability page's heatmap with that version: its area names whole, and its few cases told apart from none. `crates/processor/tests/conformance_coverage/traceability.rs` writes the chart's params; `cargo make traceability` and the coverage test as today.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -19668,9 +19668,9 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-13T05:36:41Z",
+      "updated_at": "2026-12-13T05:36:56Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
@@ -19717,11 +19717,17 @@
           "kind": "note",
           "text": "Approved: in CR-478 (round 2)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T05:36:56Z",
+          "kind": "outcome",
+          "text": "chart 0.3.0: whole labels, turned when too wide, charts with a legend kept in their box, and scale=log on heatmaps, used by the traceability page. The charton spike and gallery are in spikes/charton-chart. Released with CMD-704. charton’s chart set on Plot follows in CMD-712.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T04:50:22Z",
       "started_by": "claude:310896f7",
-      "commit": "5243c154321e34d49c5114f23c5d1c41d9105f6f",
+      "commit": "331038a8ace2d9caf5dd343eb61171fcbb035e4f",
       "code_reviews": [
         {
           "id": "01a26db1-6719-73c4-94e7-06356ea43c9b",
@@ -19737,11 +19743,16 @@
           "from": "2026-12-13T04:37:52Z",
           "to": "2026-12-13T04:47:41Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-13T05:10:25Z",
+          "to": "2026-12-13T05:36:41Z",
+          "outcome": "approved"
         }
       ],
       "review_requested_at": "2026-12-13T05:10:25Z",
-      "review_state": "approved",
-      "reviewed_at": "2026-12-13T05:36:41Z"
+      "completed_at": "2026-12-13T05:36:56Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26284-de6a-75cf-8d59-66e5e26501ee",
@@ -22340,13 +22351,14 @@
       "status": "todo",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77",
-        "01a26284-de6a-75cf-8d59-66e45e726026"
+        "01a26284-de6a-75cf-8d59-66e45e726026",
+        "01a26d04-0a75-77d0-9823-5320a854af6a"
       ],
       "files": [
         "compmd-packs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T05:10:16Z",
+      "updated_at": "2026-12-13T05:46:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22579,7 +22591,7 @@
       "description": "Asked for by the maintainer in CR-472: the traceability page (`conformance/traceability.comp.md`) draws its tables with `data-table` from the CSVs `cargo make traceability` writes, and its case names should link to their folders, as the Markdown tables did. `data-table` writes every cell as text today (`compmd-packs/data-table/src/columns.ts`, `cellOf`). A frame already passes a reader's click on an `<a href>` to the host (`npm-packages/sandbox/src/frame/runtime.ts`), which shows the URL before it opens (spec §15).\n\n## First, settle with the maintainer\n- **How a cell says it is a link:** a param naming the link columns, with a list of links in a cell for several (a Cases cell holds many case names), or Markdown links in cells, parsed safely.\n- **Where a relative link points:** data values are never paths and resolve where they are used (spec §8.6, *Values in data are never paths*). A link drawn in a frame needs a rule that it resolves against the document. Check what the host does today; a change to the spec needs its changelog entry, its conformance cases and the maintainer's go.\n- Search and sort read a link cell by its text.\n\n## Then\n- The pack: link cells, in the demo, tests in Chrome and WebKit, print, its README and a new version of the pack, with its release task (`RELEASING.md`, *The release task*).\n- The traceability page: `crates/processor/tests/conformance_coverage/traceability.rs` writes the case columns as links, `cargo make traceability` and the coverage test as today.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f"
       ],
@@ -22589,7 +22601,7 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-13T01:28:31Z",
-      "updated_at": "2026-12-13T05:21:01Z",
+      "updated_at": "2026-12-13T05:43:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22600,14 +22612,30 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 709,
-      "started_at": "2026-12-13T05:20:13Z",
-      "started_by": "claude:310896f7",
-      "waiting_on": "user",
-      "questions": [
-        "How does a cell say it is a link? Recommended: Markdown links in the cell, [text](destination), several in one cell (a Cases cell holds many), parsed by the pack for that syntax alone: the destination checked as spec 15 checks a URL (relative, https, http, mailto), the label kept as text, anything else shown as written. Or a param naming the link columns, each cell a destination, with a separator for several (the text shown is the destination).",
-        "Where does a relative link drawn by a component point? Today the host resolves a link clicked in a frame against the document (sandbox.ts, resolve), but the spec says nothing. Recommended: one sentence in 8.6, a relative link a component draws resolves against the document that uses it, as a value in data does, with its changelog entry (a renderer rule, so no conformance case). May I make that spec change?"
+      "blocks": [
+        {
+          "from": "2026-12-13T05:21:01Z",
+          "to": "2026-12-13T05:43:39Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-13T05:21:01Z"
+      "attempts": [
+        {
+          "from": "2026-12-13T05:20:13Z",
+          "to": "2026-12-13T05:21:01Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T05:43:39Z",
+          "kind": "answer",
+          "text": "How does a cell say it is a link? Recommended: Markdown links in the cell, [text](destination), several in one cell (a Cases cell holds many), parsed by the pack for that syntax alone: the destination checked as spec 15 checks a URL (relative, https, http, mailto), the label kept as text, anything else shown as written. Or a param naming the link columns, each cell a destination, with a separator for several (the text shown is the destination). → Markdown links in the cell, parsed by the pack for that syntax alone.; Where does a relative link drawn by a component point? Today the host resolves a link clicked in a frame against the document (sandbox.ts, resolve), but the spec says nothing. Recommended: one sentence in 8.6, a relative link a component draws resolves against the document that uses it, as a value in data does, with its changelog entry (a renderer rule, so no conformance case). May I make that spec change? → Yes: one sentence in 8.6, a relative link a component draws resolves against the document that uses it, with its changelog entry.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-13T05:43:39Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a26d08-ab20-75d1-9214-941b42e93291",
@@ -22665,9 +22693,9 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-12-13T03:31:29Z",
-      "updated_at": "2026-12-13T05:20:11Z",
+      "updated_at": "2026-12-13T05:45:50Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -22702,6 +22730,12 @@
           "kind": "review",
           "text": "CR-479: The degradation contract checked with cmark and cmark-gfm (design)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T05:45:50Z",
+          "kind": "note",
+          "text": "Approved: in CR-479 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-13T05:17:38Z",
@@ -22714,7 +22748,8 @@
         }
       ],
       "review_requested_at": "2026-12-13T05:20:11Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-13T05:45:50Z"
     },
     {
       "id": "01a26de6-cf8b-75f2-bf6f-82453dea0c5d",
