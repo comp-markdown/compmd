@@ -22755,14 +22755,14 @@
       "description": "Step 4 of [Release 1.0.0](docs/release-1.0.md#steps), decision 4, as spec §13.2 asks.\n\n## Change\n- The conformance runner reports the diagnostic codes, the spec's sections and the spec's examples that no case covers, and fails while any is missing (W133, the renderer's, tested there, is named as such, not missing).\n- Every example in the spec becomes a case (6 are today).\n\nThe largest step: it runs beside the others, and step 10 checks its report is clean.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "conformance/",
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T00:37:42Z",
+      "updated_at": "2026-12-13T00:52:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22793,10 +22793,25 @@
           "kind": "answer",
           "text": "How does a case say which spec section it covers? case.json holds only requires, and nothing maps the 337 cases to the 68 sections. Recommended: (a) case.json gains \"sections\": [\"4.1\"], documented in §13.2 (a spec change, needing your go), filled in for every case. Or (b) a table in conformance/README.md from each area folder to its sections (no spec change, coarse), or (c) sections left out of the report. → (a): case.json gains sections, a list of the spec sections it covers, documented in spec 13.2 (a spec change, approved), and filled in for every case.; Which spec blocks are its examples? Recommended: the 25 md blocks (4 are cases today), each a case examples/spec-SECTION-SLUG whose input.comp.md is the block text, matched by text so an edited example fails until its case follows. A fragment gets what it needs in other files of its case. The 12 yaml, 2 json, ts, js and abnf blocks are not examples. Or should the yaml frontmatter snippets be cases too? → Option 2: every md block and every yaml block of the spec is an example. Each gets a case whose input holds the block text verbatim, a fragment wrapped in a small document, and the runner fails while an example has no case holding its text.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:52:26Z",
+          "kind": "review",
+          "text": "CR-472: Conformance covers every code, section and spec example, and says what is not",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T00:37:42Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "d592a31f9e46505b4f1f478a3148a61cc4f664a8",
+      "code_reviews": [
+        {
+          "id": "01a26ce3-03a3-7076-9083-3933c5a96f1c",
+          "ref": "CR-472"
+        }
+      ],
+      "review_requested_at": "2026-12-13T00:52:26Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ef6192bb1f",
