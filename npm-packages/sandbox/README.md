@@ -13,7 +13,7 @@ Runs a [CompMD](https://compmd.dev/) document's components in a browser at the t
 npm install @compmd/sandbox @compmd/render @compmd/processor
 ```
 
-It implements version **1.0-draft.33** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.0** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 - **1.0.0:** on `@compmd/render` 1.0.0 and the spec's version 1.0. A scheme switch reaches a frame in one message, `scheme` carrying the box's type when it changed with it, so a component draws once per switch, in the new colours. Breaking: the frames speak the sandbox protocol's version 9, so a host's page and the frame documents it serves are upgraded together. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).

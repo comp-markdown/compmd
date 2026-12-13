@@ -88,12 +88,11 @@ describe("cut", () => {
     assert.throws(() => releaseText({ ...FILES, companion, changelog }, "1.0"), /some isn't there: companion: the title's "\(draft\)"; changelog: "## Version … \(draft\)"$/);
   });
 
-  it("finds all of the draft wording in the spec as it is", () => {
+  it("leaves none of the draft wording in the spec as it is, version 1 being released", () => {
     const read = (path: string) => readFileSync(join(import.meta.dirname, "../..", path), "utf8");
-    const released = releaseText({ spec: read(SPEC), companion: read(COMPANION), changelog: read(CHANGELOG) }, "1.0");
-    assert.doesNotMatch(released.spec, /\(draft\)|working draft/);
-    assert.doesNotMatch(released.companion, /\(draft\)/);
-    assert.doesNotMatch(released.changelog, /\(draft\)|is a draft until/);
+    assert.doesNotMatch(read(SPEC), /\(draft\)|working draft/);
+    assert.doesNotMatch(read(COMPANION), /\(draft\)/);
+    assert.doesNotMatch(read(CHANGELOG), /## Version 1 \(draft\)|is a draft until/);
   });
 
   it("refuses a changelog with nothing unreleased, and headers it can't read", () => {

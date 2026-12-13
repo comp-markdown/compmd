@@ -22486,7 +22486,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T09:37:28Z",
+      "updated_at": "2026-12-13T18:19:20Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22516,15 +22516,28 @@
           "kind": "note",
           "text": "Release notes, CMD-698 (breaking, Rust): option and output types that may grow are #[non_exhaustive]. Struct literals of them become constructors or default() then field sets (RenderContext::new, Release::new, LoadedRelease::new, RemoteResponse::new, Ambient::new, NeededPack::new, Props::new, Prop::new, Deny::new), and a match on a marked enum needs a _ arm. Each crate and npm package README now has a Stable surface section.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T18:19:09Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
         }
       ],
-      "started_at": "2026-12-13T09:19:48Z",
+      "commit": "a6d18c9ce851f6efd86516d6d200c63692e1baa5",
+      "attempts": [
+        {
+          "from": "2026-12-13T09:19:48Z",
+          "to": "2026-12-13T09:57:28Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-13T18:19:20Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "commit": "512c00e0e3322d5523ff4edfc9c6afa803a82cdb"
+      }
     },
     {
       "id": "01a269d0-260e-774d-989d-45f5bf30dc88",
@@ -23191,7 +23204,7 @@
       "description": "The check of spec §14 (CMD-711, [docs/degradation-conformance.md](docs/degradation-conformance.md), decision 3) ran for the first time once CMake was installed, and failed on 4 renderings that are correct CommonMark:\n\n- `conformance/base-syntax/component-line-in-html-W116/input.comp.md`, an HTML block: cmark’s default safe mode writes `<!-- raw HTML omitted -->`.\n- `conformance/interpolation/in-link-reference-definition/input.comp.md`, a link reference definition alone, which every CommonMark renderer shows as nothing.\n\n## Decided with the maintainer (2026-12-13)\n- Both renderers run with `--unsafe` (`tools/reference-renderers/renderers.json`), so raw HTML passes through, as most renderers authors use keep it.\n- A file lists the documents CommonMark itself renders empty, each with its reason. The test refuses an entry without a reason, one naming no document, and one that does show text.\n- The design records both.\n\n## Tests\n`cargo test -p compmd --test reference_renderers` passes with the renderers built.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "tools/reference-renderers/renderers.json",
@@ -23200,7 +23213,7 @@
         "docs/degradation-conformance.md"
       ],
       "created_at": "2026-12-13T09:37:24Z",
-      "updated_at": "2026-12-13T09:55:17Z",
+      "updated_at": "2026-12-13T18:19:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23225,15 +23238,39 @@
         }
       ],
       "review_requested_at": "2026-12-13T09:38:21Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-13T09:38:21Z",
           "kind": "review",
           "text": "CR-487: Reference-renderer check: --unsafe, and the empty renderings listed",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T18:19:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-487 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T18:19:17Z",
+          "kind": "outcome",
+          "text": "The reference-renderer check runs cmark and cmark-gfm with --unsafe and reads empty-renderings.json, each entry with its reason. Spec §13.2 says the same. Approved in CR-487.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T09:38:21Z",
+          "to": "2026-12-13T18:19:09Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T18:19:17Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
