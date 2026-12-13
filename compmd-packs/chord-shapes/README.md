@@ -1,6 +1,6 @@
 # @comp-markdown/chord-shapes
 
-A [CompMD](https://compmd.dev/) library pack: [chords-db](https://github.com/tombatossals/chords-db)'s guitar and ukulele chords (MIT), found by a chord's name as people write it, through [chord-symbol](https://github.com/no-chris/chord-symbol) (MIT), built as one module that packs share, so a document with `chord` and `chord-sheet` loads them once and both find a chord the same way. Its version is chords-db's.
+A [CompMD](https://compmd.dev/) library pack: [chords-db](https://github.com/tombatossals/chords-db)'s guitar and ukulele chords (MIT), found by a chord's name as people write it, through [chord-symbol](https://github.com/no-chris/chord-symbol) (MIT), built as one module that packs share, so a document with `chord` and `chord-sheet` loads them once and both find a chord the same way. It holds chords-db 0.5.1 and chord-symbol 4.0.0.
 
 ## Use it in a pack
 

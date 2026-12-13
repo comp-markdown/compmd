@@ -368,7 +368,7 @@ three/
 ```
 
 - **`src/index.ts` re-exports the library**: all of it, or only what packs use, to make the module smaller. A library with a default export needs `export { default } from "three"` as well. It must import one npm package, the library, or the build says so.
-- **Its version is the library's.** `@kit/three@0.170.0` is `three@0.170.0`: pin `three` in `devDependencies` at the version to publish, and `npm run build` writes the installed version into `package.json`, with a warning; its check fails when they differ. Its `prepublishOnly` is the build.
+- **Its version is yours.** Pin `three` in `devDependencies` at the version to publish, and say in the README which version the pack holds: `@kit/three@1.2.0` may hold `three@0.170.0`. A new version of `three`, or a fix of your own, is a new version of the pack. Its `prepublishOnly` is the build.
 - **`"single": true`**, beside `library` in the `compmd` field, says the library can't have two copies in one frame: it defines custom elements, patches globals, or keeps one instance by design. A pack whose range doesn't match the version the document already has then gets W121 on its import instead of a second copy, and its components that need it show their fallbacks.
 
 A pack that uses one:

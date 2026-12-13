@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 718,
+    "next_number": 719,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22636,17 +22636,18 @@
       "description": "Step 11 of [Release 1.0.0](docs/release-1.0.md#steps), decision 11.\n\nEach of the 38 packs in `compmd-packs/` gets its next version (each keeps its own), with `\"compmd\": { \"spec\": \"1.0\" }`, built and tested on 1.0.0; released in one batch after CompMD's ([RELEASING.md](RELEASING.md), *The release task*), the index updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77",
         "01a26284-de6a-75cf-8d59-66e45e726026",
-        "01a26d04-0a75-77d0-9823-5320a854af6a"
+        "01a26d04-0a75-77d0-9823-5320a854af6a",
+        "01a271a9-b032-7531-b6a3-86427e576778"
       ],
       "files": [
         "compmd-packs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T05:46:48Z",
+      "updated_at": "2026-12-13T23:07:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22656,7 +22657,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 704
+      "number": 704,
+      "started_at": "2026-12-13T22:39:05Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a269d0-260e-774d-989d-45f6b7dbbc27",
@@ -23543,13 +23550,13 @@
       "description": "CI’s `ci` job on 7ae20c07 ([run 49158425642](https://github.com/comp-markdown/compmd/actions/runs/49158425642)) failed in `website/conformance/test/page.test.ts`, *in Chrome › links a table's case to its folder in the repository, in a tab of its own*: `Test timed out in 5000ms`. It passed in the same run’s other tests, and in `cargo make ci` here twice.\n\n## Cause\nThe test’s waits (`frameWith` and the first polls, 8 s each) are longer than vitest’s 5 s per test, which the project doesn’t change. So a slow runner ends the test while a wait is still running, and the failure doesn’t say which wait, or whether the frame’s link would have come. The Components page’s tests keep each wait at 4 s, inside the 5 s.\n\n## To do\nDecided with the maintainer: the test’s waits and its timeout made consistent, so a failure names the wait that failed; and what the test waits on, read from the run’s timings.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/conformance/test/page.test.ts"
       ],
       "created_at": "2026-12-13T20:42:21Z",
-      "updated_at": "2026-12-13T20:50:45Z",
+      "updated_at": "2026-12-13T22:47:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23566,7 +23573,94 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "3a607eca907b425e5d89adf69d306c358d4bed12"
+      "commit": "38e4e3395cb9a8e71dfb028d173a32cfb5234fbe",
+      "code_reviews": [
+        {
+          "id": "01a2718f-3684-769b-93c6-d1b885fe65e9",
+          "ref": "CR-492"
+        }
+      ],
+      "review_requested_at": "2026-12-13T22:39:00Z",
+      "notes": [
+        {
+          "at": "2026-12-13T22:39:00Z",
+          "kind": "review",
+          "text": "CR-492: Conformance page tests: a 30 s test timeout over their 8 s waits",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T22:47:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-492 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T22:47:51Z",
+          "kind": "outcome",
+          "text": "The conformance-page project has a 30 s test timeout over its 8 s waits, so a slow step fails at its own wait, naming it. Step timings stay printed. CR-492 approved.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T22:39:00Z",
+          "to": "2026-12-13T22:47:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T22:47:51Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a271a9-b032-7531-b6a3-86427e576778",
+      "name": "A library pack’s version is its owner’s: the companion’s rule and the pack tool’s check taken out",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "packs",
+        "spec"
+      ],
+      "description": "Decided with the maintainer on 2026-12-13, while moving the packs to 1.0.0 (CMD-704): a library pack’s version is its owner’s to choose, not its library’s.\n\n## Change\n- **The companion** (`spec/compmd-registry-v1.md`, section 5): the SHOULD that a library pack takes the library’s version as its own goes; it SHOULD name the library and the version it holds (its README). A changelog entry under `### Unreleased`, and the revision cut before the push.\n- **`@compmd/pack`**: the build no longer writes the library’s version into `package.json`, and the check no longer fails when they differ (`build.ts`, `check.ts`, their tests).\n- **The docs that teach it**: `docs/create-pack.md`, `npm-packages/pack/README.md`, the Developer’s Guide (chapters 15 and 17), the two library packs’ READMEs.\n\nThen CMD-704 moves chord-shapes to 1.0.0 (its peers in chord and chord-sheet to `^1.0.0`) and guitar-player to 1.10.0.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/pack/src/build.ts",
+        "npm-packages/pack/src/check.ts",
+        "npm-packages/pack/src/build.test.ts",
+        "npm-packages/pack/src/check.test.ts",
+        "npm-packages/pack/README.md",
+        "docs/create-pack.md",
+        "guides/developers/15-react-svelte-and-libraries.md",
+        "guides/developers/17-testing-and-publishing.md",
+        "compmd-packs/chord-shapes/README.md",
+        "compmd-packs/guitar-player/README.md"
+      ],
+      "created_at": "2026-12-13T23:07:55Z",
+      "updated_at": "2026-12-13T23:15:14Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T23:07:55Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 718,
+      "started_at": "2026-12-13T23:15:14Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

@@ -110,10 +110,7 @@ export async function checkPack(pack: Pack): Promise<string[]> {
       problems.push(...(await languageProblems(languages, dir, published, renderedLanguages(documents))));
     }
   } else {
-    const library = join(dir, "node_modules", ...pack.library.split("/"), "package.json");
-    const version = existsSync(library) ? (JSON.parse(await readFile(library, "utf8")) as { version: string }).version : undefined;
-    if (version === undefined) problems.push(`${pack.library} isn't installed: npm install`);
-    else if (version !== manifest.version) problems.push(`package.json's version is ${manifest.version}, ${pack.library}'s is ${version}: a library pack's version is its library's, which the build writes`);
+    if (!existsSync(join(dir, "node_modules", ...pack.library.split("/"), "package.json"))) problems.push(`${pack.library} isn't installed: npm install`);
   }
   if (pack.kind === "library" && !existsSync(join(dir, ...pack.modules[0].out.split("/")))) problems.push(`${pack.modules[0].out} is missing: run the build`);
   // The build writes each module as one file; another script beside them is a chunk a host couldn't load.

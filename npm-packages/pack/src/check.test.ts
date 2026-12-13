@@ -84,14 +84,24 @@ describe("checkPack", () => {
     expect(await problems()).toEqual([`the pack is about 10.0 MB unpacked, more than the 10 MB a host takes by default`]);
   });
 
-  it("finds a library pack whose version isn't its library's, or that isn't built", async () => {
+  it("takes a library pack at its own version, and finds one that isn't built", async () => {
     await write(dir, {
-      "package.json": { name: "@kit/three", version: "0.0.0", compmd: { library: "dist/index.js" }, files: ["dist"] },
+      "package.json": { name: "@kit/three", version: "1.0.0", compmd: { library: "dist/index.js" }, files: ["dist"] },
       "src/index.ts": 'export * from "three";',
       "node_modules/three/package.json": { name: "three", version: "0.180.0" },
     });
     await rm(join(dir, "dist/line.js"));
-    expect(await problems()).toEqual(["package.json's version is 0.0.0, three's is 0.180.0: a library pack's version is its library's, which the build writes", "dist/index.js is missing: run the build"]);
+    expect(await problems()).toEqual(["dist/index.js is missing: run the build"]);
+  });
+
+  it("finds a library pack whose library isn't installed", async () => {
+    await write(dir, {
+      "package.json": { name: "@kit/three", version: "1.0.0", compmd: { library: "dist/index.js" }, files: ["dist"] },
+      "src/index.ts": 'export * from "three";',
+      "dist/index.js": "export {};",
+    });
+    await rm(join(dir, "dist/line.js"));
+    expect(await problems()).toEqual(["three isn't installed: npm install"]);
   });
 });
 

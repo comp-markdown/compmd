@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1
 
+### Unreleased
+
+- **A library pack's version is its author's (companion, section 5).** The companion no longer says a library pack SHOULD take the library's version as its own; its author versions it as any package, and its README SHOULD say which version of the library it holds. Taking the library's version left a library pack no version of its own for a change of its own: a fix to its module, or a field its `package.json` gains, waited for the library's next release. Not breaking: a library pack versioned as its library stays valid, and hosts choose its version by the ranges packs ask for, as before. No conformance case: the processor reads a library pack's version, never compares it with its library's.
+
 ### 1.0, 2026-12-13
 
 - **§13.2 links the conformance set's traceability matrix.** `conformance/traceability.comp.md` shows the cases that cover each section, diagnostic code and example, which §13.2 now links. Not breaking: it adds a link, no rule. No conformance case: it states no rule.

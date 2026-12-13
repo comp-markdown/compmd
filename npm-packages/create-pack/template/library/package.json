@@ -1,6 +1,6 @@
 {
   "name": "__pack__",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A CompMD library pack: __library__, as one module that packs share.",
   "keywords": ["compmd", "compmd-pack"],
   "license": "Apache-2.0",

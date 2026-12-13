@@ -26,7 +26,7 @@ export function isExternal(id: string, shared: readonly string[]): boolean {
 /**
  * Writes into `package.json` what the built modules make true: the runtimes they import as `peerDependencies`, at
  * the versions they were built with, so a host with an older one says so when it resolves the pack (W121) instead of
- * failing at render; and a library pack's version, which is its library's.
+ * failing at render. A library pack's version is its author's, never written here.
  */
 function manifest(pack: Pack): Plugin {
   return {
@@ -39,11 +39,9 @@ function manifest(pack: Pack): Plugin {
       // Found as Node finds them: in the pack's `node_modules`, or a workspace's above it.
       const versionOf = (name: string) => installedPackage(pack.dir, name)?.version ?? manifestOf(join(pack.dir, "node_modules", name)).version;
       for (const runtime of added) peerDependencies[runtime.name] = `^${versionOf(runtime.name)}`;
-      const version = pack.kind === "library" ? versionOf(pack.library) : written.version;
-      const changes = [...(written.version === version ? [] : [`version ${version}, ${pack.kind === "library" ? pack.library : ""}'s`]), ...added.map((runtime) => `${runtime.name} in peerDependencies`)];
-      if (changes.length === 0) return;
-      writeFileSync(join(pack.dir, "package.json"), `${JSON.stringify({ ...written, version, ...(added.length > 0 ? { peerDependencies } : {}) }, null, 2)}\n`);
-      this.warn(`wrote into package.json: ${changes.join("; ")}`);
+      if (added.length === 0) return;
+      writeFileSync(join(pack.dir, "package.json"), `${JSON.stringify({ ...written, peerDependencies }, null, 2)}\n`);
+      this.warn(`wrote into package.json: ${added.map((runtime) => `${runtime.name} in peerDependencies`).join("; ")}`);
     },
   };
 }

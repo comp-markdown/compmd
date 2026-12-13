@@ -1,6 +1,6 @@
 # @comp-markdown/guitar-player
 
-A [CompMD](https://compmd.dev/) library pack: [alphaTab](https://github.com/CoderLine/alphaTab)'s core, which reads, draws and plays guitar tabs and scores, with the Sonivox SoundFont in the module, so a strict frame, which fetches nothing, can play. One module that the packs playing guitar share, so a document with several of them loads it once. Its version is alphaTab's.
+A [CompMD](https://compmd.dev/) library pack: [alphaTab](https://github.com/CoderLine/alphaTab)'s core, which reads, draws and plays guitar tabs and scores, with the Sonivox SoundFont in the module, so a strict frame, which fetches nothing, can play. One module that the packs playing guitar share, so a document with several of them loads it once. It holds alphaTab 1.9.0.
 
 ## Use it in a pack
 

@@ -113,7 +113,7 @@ describe("buildModules", () => {
     expect(readFileSync(join(dir, "dist/synth.js"), "utf8")).toContain(`;base64,${Buffer.from("RIFF-sfbk").toString("base64")}`);
   });
 
-  it("builds a library pack as one module, and takes its library's version", async () => {
+  it("builds a library pack as one module, and keeps its own version", async () => {
     await write(dir, {
       "package.json": { name: "@kit/tiny", version: "0.0.0", compmd: { library: "dist/index.js" }, files: ["dist"] },
       "src/index.ts": 'export * from "tiny-lib";\n',
@@ -121,7 +121,7 @@ describe("buildModules", () => {
     await buildModules(await readPack(dir), { logLevel: "silent" });
     expect(readdirSync(join(dir, "dist")).sort()).toEqual(["LICENSES.md", "index.js"]);
     expect(importsOf(readFileSync(join(dir, "dist/index.js"), "utf8"))).toEqual(["react"]);
-    expect(manifestIn("package.json")).toMatchObject({ version: "2.3.4", peerDependencies: { react: "^19.3.0" } });
+    expect(manifestIn("package.json")).toMatchObject({ version: "0.0.0", peerDependencies: { react: "^19.3.0" } });
     expect(await checkPack(await readPack(dir))).toEqual([]);
   });
 });

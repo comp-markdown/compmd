@@ -250,9 +250,9 @@ describe("a library pack", () => {
     expect(module).toMatch(/["'`]later["'`]/);
   });
 
-  it("takes the library's version as its own, and its runtimes as peers", () => {
+  it("keeps its own version, whatever its library's, and takes its runtimes as peers", () => {
     const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { version: string; peerDependencies?: Record<string, string>; compmd: unknown };
-    expect(manifest.version).toBe("2.3.4");
+    expect(manifest.version).toBe("0.1.0");
     expect(manifest.peerDependencies).toEqual({ react: "^19.3.0" });
     expect(manifest.compmd).toEqual({ library: "dist/index.js", spec: "1.0" });
   });

@@ -12,7 +12,7 @@
 4. **The pack's document imports the built file**: `index.comp.md` imports `./dist/<component>.js` and holds the signature, so what a host loads is what was published. `package.json` publishes `dist/`, `index.comp.md` and the README, nothing else.
 5. **`npm run dev` opens a test page built on `@compmd/vite`**, with the pack as a folder pack: a `demo.comp.md` that uses the component, rendered in the strict sandbox exactly as a host renders it, rebuilt on save.
 6. **`--renders <language>` makes it a code renderer** (spec §7.7): the signature says `renders: <language>`, `mount` reads `params.code`, and the demo writes a fenced block of that language.
-7. **`--library <package>` makes a library pack** of an npm package (companion `compmd-registry-v1.md`, section 5): `src/index.ts` re-exports it, built as one module, `dist/index.js`, with `"compmd": { "library": "dist/index.js", "spec": "1.0" }` and `exports` naming the same file. It has no document, no component and no test page, so `--library` refuses `--renders` and `--component`. **Its version is the library's**: the build writes the installed library's version into `package.json`, with a warning, as it writes the runtimes it imports into `peerDependencies`, and `prepublishOnly` checks they match. `"single": true` is the author's to add, for a library that can't have two copies in a sandbox; its README says when.
+7. **`--library <package>` makes a library pack** of an npm package (companion `compmd-registry-v1.md`, section 5): `src/index.ts` re-exports it, built as one module, `dist/index.js`, with `"compmd": { "library": "dist/index.js", "spec": "1.0" }` and `exports` naming the same file. It has no document, no component and no test page, so `--library` refuses `--renders` and `--component`. Its version is its own, chosen by its author (changed 2026-12-13, CMD-718: it was the library's, which the build wrote); its README says which version of the library it holds. `"single": true` is the author's to add, for a library that can't have two copies in a sandbox; its README says when.
 8. **A pack uses a library pack** by naming it in `peerDependencies` and importing it by that name; the pack's README gives the steps. Its test page, on `@compmd/vite`, gets the library only as one it offers (`libraries` in a `compmd.config.json` beside `demo.comp.md`, L1), since `@compmd/vite` serves built modules by URL ([sharing library packs](sharing-library-packs.md), decision 8).
 9. **`--from <package>` makes a pack of an npm package's component**, installed and pinned, with the glue for its kind and its signature generated from its types: [wrapping an npm package](wrapping-an-npm-package.md), built in CMD-9. It refuses `--library` and `--renders`; `--export` and `--kind` say what it wraps.
 
@@ -73,8 +73,7 @@ three/
   .gitignore
 ```
 
-**Scripts:** `build` (`compmd-pack build`: library mode, then the publish check), `dev` (`compmd-pack dev`, the test page), `test` (`compmd-pack test`, Vitest in happy-dom), `lint` (the type check), `prepublishOnly` (build and test), so `npm publish` never publishes a stale `dist/`. A library pack's `build` writes its library's version into `package.json` and checks it.
-
+**Scripts:** `build` (`compmd-pack build`: library mode, then the publish check), `dev` (`compmd-pack dev`, the test page), `test` (`compmd-pack test`, Vitest in happy-dom), `lint` (the type check), `prepublishOnly` (build and test), so `npm publish` never publishes a stale `dist/`.
 **Versions:** `export.version` must match `package.json` (F022). The template's README says to change both, and the build checks they match, failing with which to change.
 
 ## Questions, with proposed answers

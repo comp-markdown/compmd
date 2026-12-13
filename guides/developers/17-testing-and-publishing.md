@@ -183,7 +183,7 @@ Each version's tarball has a hash, its integrity, which npm publishes (`npm view
 
 A pack bundles every library its components use, which is right for most: a bundler keeps only what the pack imports. A large library several packs use whole, such as three.js or KaTeX, can instead be shared, so a sandbox loads one copy for every pack in a document:
 
-- **A library pack** holds the library, built as one module: `npm create @compmd/pack three -- --name @kit/three --library three` writes one, with `"compmd": { "library": "dist/index.js" }` and the library's version as its own. Anyone may publish one, the library's own authors included.
+- **A library pack** holds the library, built as one module: `npm create @compmd/pack three -- --name @kit/three --library three` writes one, with `"compmd": { "library": "dist/index.js" }`, at a version of its own. Anyone may publish one, the library's own authors included.
 - **A pack that uses it** names it in `peerDependencies` (`"@kit/three": "^0.170"`) and imports it by that name; the build leaves it out of the module.
 - **A host** that doesn't offer a library of that name fetches it from its registries like a pack, and gives every pack in a document the newest version all their ranges allow. A library that can't have two copies in one sandbox says so, with `"single": true`; a pack asking for a version the document can't have then gets `W121`, and its components that don't need the library still render.
 
