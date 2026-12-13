@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 714,
+    "next_number": 715,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22476,7 +22476,8 @@
         "01a26cad-27fa-708e-b290-1477387bebd1",
         "01a26cad-289d-7182-87c2-6ab431cf064c",
         "01a26d08-ab20-75d1-9214-941b42e93291",
-        "01a26e59-455c-709e-ab6c-8f9165d5d966"
+        "01a26e59-455c-709e-ab6c-8f9165d5d966",
+        "01a26ec3-a2e6-7283-a5f9-6e85529cfb44"
       ],
       "files": [
         "Cargo.toml",
@@ -22485,7 +22486,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T09:22:02Z",
+      "updated_at": "2026-12-13T09:37:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22523,7 +22524,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "563dd95a95490616b2f13271bf750abbadfd15f8"
+      "commit": "512c00e0e3322d5523ff4edfc9c6afa803a82cdb"
     },
     {
       "id": "01a269d0-260e-774d-989d-45f5bf30dc88",
@@ -23175,6 +23176,44 @@
       "completed_at": "2026-12-13T08:41:52Z",
       "completed_by": "claude:310896f7",
       "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a26ec3-a2e6-7283-a5f9-6e85529cfb44",
+      "name": "The reference-renderer check: raw HTML passed through, and the documents CommonMark renders empty listed",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "The check of spec §14 (CMD-711, [docs/degradation-conformance.md](docs/degradation-conformance.md), decision 3) ran for the first time once CMake was installed, and failed on 4 renderings that are correct CommonMark:\n\n- `conformance/base-syntax/component-line-in-html-W116/input.comp.md`, an HTML block: cmark’s default safe mode writes `<!-- raw HTML omitted -->`.\n- `conformance/interpolation/in-link-reference-definition/input.comp.md`, a link reference definition alone, which every CommonMark renderer shows as nothing.\n\n## Decided with the maintainer (2026-12-13)\n- Both renderers run with `--unsafe` (`tools/reference-renderers/renderers.json`), so raw HTML passes through, as most renderers authors use keep it.\n- A file lists the documents CommonMark itself renders empty, each with its reason. The test refuses an entry without a reason, one naming no document, and one that does show text.\n- The design records both.\n\n## Tests\n`cargo test -p compmd --test reference_renderers` passes with the renderers built.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "tools/reference-renderers/renderers.json",
+        "tools/reference-renderers/empty-renderings.json",
+        "crates/processor/tests/reference_renderers.rs",
+        "docs/degradation-conformance.md"
+      ],
+      "created_at": "2026-12-13T09:37:24Z",
+      "updated_at": "2026-12-13T09:37:28Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T09:37:24Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 714,
+      "started_at": "2026-12-13T09:37:28Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }

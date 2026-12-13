@@ -5,7 +5,7 @@
     "archive": "https://github.com/commonmark/cmark/archive/refs/tags/0.31.2.tar.gz",
     "sha256": "f9bc5ca38bcb0b727f0056100fac4d743e768872e3bacec7746de28f5700d697",
     "cmake": ["-DBUILD_SHARED_LIBS=OFF", "-DBUILD_TESTING=OFF"],
-    "args": []
+    "args": ["--unsafe"]
   },
   {
     "name": "cmark-gfm",
@@ -13,6 +13,6 @@
     "archive": "https://github.com/github/cmark-gfm/archive/refs/tags/0.29.0.gfm.14.tar.gz",
     "sha256": "1c1acf50c5e9939e170b6e017ec06fcf94abeb383670b819d091a285b7ba11fe",
     "cmake": ["-DCMARK_SHARED=OFF", "-DCMARK_STATIC=ON", "-DCMARK_TESTS=OFF"],
-    "args": ["-e", "table", "-e", "strikethrough", "-e", "autolink", "-e", "tagfilter", "-e", "tasklist"]
+    "args": ["--unsafe", "-e", "table", "-e", "strikethrough", "-e", "autolink", "-e", "tagfilter", "-e", "tasklist"]
   }
 ]

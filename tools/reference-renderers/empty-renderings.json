@@ -1,0 +1,6 @@
+[
+  {
+    "document": "conformance/interpolation/in-link-reference-definition/input.comp.md",
+    "reason": "A link reference definition alone: CommonMark shows a definition as nothing, in any renderer."
+  }
+]

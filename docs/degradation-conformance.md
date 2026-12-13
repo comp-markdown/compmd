@@ -20,6 +20,11 @@ it.
    (`crates/processor/tests/reference_renderers.rs`) gives every `.comp.md` file under `conformance/` to both
    renderers. Each must exit with 0, write nothing on its error stream, and write HTML holding text for a document
    that holds any. A renderer that isn't built fails the test with the command that builds it: the test never skips.
+   **Both run with `--unsafe`** (decided 2026-12-13, CMD-714), so raw HTML passes through, as most renderers authors
+   use keep it; in cmark's default safe mode an HTML block is `<!-- raw HTML omitted -->`, and the text of a case
+   such as `component-line-in-html-W116` wouldn't show. **A document CommonMark itself renders empty** (a link
+   reference definition alone) is listed in `tools/reference-renderers/empty-renderings.json` with its reason; the
+   test fails on an entry without a reason, one naming no document, and one a renderer shows text for.
 4. **The cases that name §14 are `conformance/degradation/`**, one case for each row of §14's table: a container's
    opener, body, slot line and closer, a leaf with its fallback, an inline component, an interpolation, a definition
    fence, a rendered code block, and frontmatter. Each is an ordinary case (`case.json` naming `14`,
