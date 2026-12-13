@@ -5672,7 +5672,7 @@
       "description": "The rest of audit B25 ([the audit](docs/codebase-audit.md)), left out of CMD-301: `.github/scripts/publish-crates.sh --dry-run` packages with `--list`, so it checks the files a package holds and builds nothing, and `tauri-plugin-compmd` is published with `--no-verify`, never built from its package.\n\n## The catch\nCargo verifies a package against dependency versions on crates.io, or packaged in the same call from the same workspace. Before a release, the new `compmd` and `compmd-host` aren't published, and `tauri-plugin-compmd` and the `markdown-rs` fork are workspaces of their own: packaging them alone fails on every version bump.\n\n## To decide with the maintainer\nOne way: package each crate with `--no-verify`, unpack the `.crate`, and build it with `[patch.crates-io]` pointing at the local crates, the plugin's in the Tauri check, where WebKitGTK is. Another: package the root workspace's crates in one call and keep the others listed.\n\n## Tests\nThe dry run in `cargo make linux`, on a version not yet published.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         ".github/scripts/publish-crates.sh",
@@ -5680,7 +5680,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-11-25T00:11:48Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-13T19:56:27Z",
       "created_by": "claude:89a77ee9",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -5691,7 +5691,13 @@
           "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-13T19:56:27Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a216fa-ddc3-72da-9a02-e6cc1a552f0f",
@@ -22486,7 +22492,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T18:19:20Z",
+      "updated_at": "2026-12-13T18:38:22Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22523,7 +22529,7 @@
           "text": "lease expired (claude:310896f7)"
         }
       ],
-      "commit": "a6d18c9ce851f6efd86516d6d200c63692e1baa5",
+      "commit": "9fe9a1a8dcf59bb876e97388506f57ce250626e6",
       "attempts": [
         {
           "from": "2026-12-13T09:19:48Z",

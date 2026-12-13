@@ -5,7 +5,7 @@
 # left as it is: the fork's version moves only when its code changes, and a release that failed halfway can run again.
 #
 #   .github/scripts/publish-crates.sh            # publishes, with CARGO_REGISTRY_TOKEN set
-#   .github/scripts/publish-crates.sh --dry-run  # packages what it would publish, and publishes nothing
+#   .github/scripts/publish-crates.sh --dry-run  # packages and builds what it would publish, and publishes nothing
 set -euo pipefail
 # The repository's root, wherever it is run from.
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -44,6 +44,9 @@ published() {
   esac
 }
 
+# The root workspace's crates a dry run builds from their packages, in one call, once each is listed.
+unpublished_root=()
+
 # Publishes the package `$1` of the manifest `$2`, with `cargo publish`'s further arguments after them.
 publish() {
   local version
@@ -55,13 +58,33 @@ publish() {
   if published "$1" "$version"; then
     echo "$1@$version is on crates.io already"
   elif [ "$dry_run" = true ]; then
-    # Packaging checks what publishing would, before anything is published: that every file the package holds is
+    # Listing checks what publishing would, before anything is published: that every file the package holds is
     # committed, or allowed not to be.
     cargo package --manifest-path "$2" -p "$1" --list "${@:3}" > /dev/null
+    if [ "$2" = Cargo.toml ]; then
+      unpublished_root+=("$1")
+    elif [ "$1" = compmd-markdown ]; then
+      # The fork depends on none of the others, so it is built from its package alone.
+      cargo package --manifest-path "$2" -p "$1"
+    fi
     echo "$1@$version would be published"
   else
     cargo publish --manifest-path "$2" -p "$1" "${@:3}"
   fi
+}
+
+# Builds the root workspace's unpublished crates from their packages, as `cargo publish` will, in one call, so each is
+# built against the packages of the others (crates.io doesn't have them yet). compmd-markdown is a workspace of its own,
+# so the local fork stands in for it, built from its package above. `--allow-dirty`: compmd-lsp's preview is ignored by
+# git, and listing each crate has checked what is committed. tauri-plugin-compmd is built from its package in the Tauri
+# check (`cargo make tauri-package`), where WebKitGTK is.
+build_root_packages() {
+  local selected=()
+  local crate
+  for crate in "${unpublished_root[@]}"; do
+    selected+=(-p "$crate")
+  done
+  cargo package "${selected[@]}" --allow-dirty --config "patch.crates-io.compmd-markdown.path='crates/markdown-rs'"
 }
 
 publish compmd-markdown crates/markdown-rs/Cargo.toml
@@ -75,6 +98,10 @@ publish compmd-components Cargo.toml
 # Its preview is the build's (release.yml's `preview` job), ignored by git, so cargo counts it as uncommitted:
 # `--allow-dirty` lets it in.
 publish compmd-lsp Cargo.toml --allow-dirty
-# Not built again here: building Tauri on Linux needs WebKitGTK, and the Tauri check built and tested this commit
-# before the release went on (release.yml).
+# Not built again here: building Tauri on Linux needs WebKitGTK, and the Tauri check built its package and tested this
+# commit before the release went on (release.yml).
 publish tauri-plugin-compmd crates/tauri/Cargo.toml --no-verify
+
+if [ "$dry_run" = true ] && [ "${#unpublished_root[@]}" -gt 0 ]; then
+  build_root_packages
+fi

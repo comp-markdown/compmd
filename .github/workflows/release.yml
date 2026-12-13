@@ -176,8 +176,13 @@ jobs:
           fi
       # Every check, and every package built.
       - run: cargo make ci
-      # The crates packaged as the crates job will publish them, so a package cargo refuses stops the release before
-      # anything is published.
+      # The crates packaged and built as the crates job will publish them, so a package cargo refuses, or one that
+      # doesn't build, stops the release before anything is published. compmd-lsp's with the preview it is published
+      # with.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lsp-preview
+          path: crates/lsp/preview
       - run: .github/scripts/publish-crates.sh --dry-run
       # pnpm writes the version `workspace:*` stands for into the packages' dependencies on each other. `order` lists
       # the tarballs in `PACKAGES`' order, the order they are staged in.

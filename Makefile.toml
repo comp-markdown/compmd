@@ -162,10 +162,33 @@ script = [
   "cargo deny --manifest-path crates/tauri/Cargo.toml check",
 ]
 
-[tasks.tauri-check]
-description = "The Tauri check (docs/tauri-plugin.md, decisions 9 and 10): the plugin's checks, then the example app's tests and build, and the app run in a real webview with `--check` and `--check-broken`, each exiting 0 only when it drew what it should. On Linux, run it under `xvfb-run`; CI does"
+[tasks.tauri-package]
+description = "Build `tauri-plugin-compmd` from its package, as `cargo publish` would, which the release publishes with `--no-verify` since its runner has no WebKitGTK (RELEASING.md). The crates it depends on by version are the local ones, which crates.io may not have yet; the release's dry run builds them from their packages. `--allow-dirty`: the release's dry run checks what is committed"
 clear = true
-dependencies = ["tauri-plugin"]
+command = "cargo"
+args = [
+  "package",
+  "--manifest-path",
+  "crates/tauri/Cargo.toml",
+  "-p",
+  "tauri-plugin-compmd",
+  "--allow-dirty",
+  "--config",
+  "patch.crates-io.compmd-markdown.path='crates/markdown-rs'",
+  "--config",
+  "patch.crates-io.compmd-pack.path='crates/pack-types'",
+  "--config",
+  "patch.crates-io.compmd-macros.path='crates/macros'",
+  "--config",
+  "patch.crates-io.compmd.path='crates/processor'",
+  "--config",
+  "patch.crates-io.compmd-host.path='crates/host'",
+]
+
+[tasks.tauri-check]
+description = "The Tauri check (docs/tauri-plugin.md, decisions 9 and 10): the plugin's checks and its build from its package, then the example app's tests and build, and the app run in a real webview with `--check` and `--check-broken`, each exiting 0 only when it drew what it should. On Linux, run it under `xvfb-run`; CI does"
+clear = true
+dependencies = ["tauri-plugin", "tauri-package"]
 script = [
   "pnpm --filter @compmd/tauri-example... build",
   "cargo fmt --manifest-path crates/tauri/examples/tauri-app/src-tauri/Cargo.toml -- --check",
