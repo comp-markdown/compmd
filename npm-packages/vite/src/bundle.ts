@@ -31,8 +31,13 @@ export interface BundledPack {
 /** `manifest.json`: the bundle's one description, which every host reads, in JavaScript and in Rust (`compmd-host`). */
 export interface Manifest {
   format: 1;
-  /** The frames' build, served at `frames/<hash>/`. */
+  /** The frames' build, served at `frames/<hash>/`: the root configuration's. */
   frames: { hash: string };
+  /**
+   * The frames' other builds, one for each other set of libraries a page's own configuration offers, served as
+   * `frames` is; absent when every configuration offers the same (`moreFramesOf`).
+   */
+  moreFrames?: { hash: string }[];
   /** The custom scheme's form the frames' policies name (`compmd://localhost/`); none for http and https origins. */
   source?: string;
   packs: BundledPack[];
@@ -171,6 +176,19 @@ export function manifestOf(app: App, frames: BundledFrames, source?: string): Ma
     ambient: request.ambient,
     ...registriesOf(app.config),
   };
+}
+
+/**
+ * The manifest's `moreFrames`: the builds of `frames`, each configuration's in order, the root's first, other than the
+ * root's, each once; none when every configuration has the root's.
+ *
+ * @example
+ * moreFramesOf([{ hash: "a" }, { hash: "b" }, { hash: "a" }, { hash: "b" }]); // { moreFrames: [{ hash: "b" }] }
+ */
+export function moreFramesOf(frames: readonly Pick<BundledFrames, "hash">[]): Pick<Manifest, "moreFrames"> {
+  const [root, ...others] = frames.map(({ hash }) => hash);
+  const more = [...new Set(others)].filter((hash) => hash !== root);
+  return more.length === 0 ? {} : { moreFrames: more.map((hash) => ({ hash })) };
 }
 
 /** The packs `app` offers, a denied pack too, each with its trust and its built modules (`.js`). */

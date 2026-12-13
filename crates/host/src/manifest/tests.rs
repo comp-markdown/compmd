@@ -4,6 +4,8 @@ use compmd_pack::FilePath;
 use semver::Version;
 
 const HASH: &str = "1df336e75685de8c";
+/// Another frames' build, a page's own configuration's.
+const MORE: &str = "2b5c0e9a7d4f8136";
 
 fn release(text: &str) -> ReleaseId {
     text.parse().expect("a release")
@@ -15,6 +17,7 @@ fn a_manifest_with_everything() {
         r#"{{
           "format": 1,
           "frames": {{"hash": "{HASH}"}},
+          "moreFrames": [{{"hash": "{MORE}"}}],
           "source": "compmd://localhost/",
           "packs": [{{
             "pack": "@kit/mermaid",
@@ -33,6 +36,7 @@ fn a_manifest_with_everything() {
     );
     let manifest = Manifest::parse(&text).expect("a manifest");
     assert_eq!(manifest.frames.hash.as_str(), HASH);
+    assert_eq!(manifest.frames_hashes().collect::<Vec<_>>(), [HASH, MORE]);
     assert_eq!(manifest.scheme(), Some("compmd"));
     let pack = manifest
         .pack(&release("@kit/mermaid@1.2.0"))
@@ -67,6 +71,9 @@ fn the_least_a_manifest_says() {
     ))
     .expect("a manifest");
     assert_eq!(manifest.packs, []);
+    assert_eq!(manifest.frames_hashes().collect::<Vec<_>>(), [HASH]);
+    let written = serde_json::to_string(&manifest).expect("written");
+    assert!(!written.contains("moreFrames"), "{written}");
     assert_eq!(manifest.scheme(), None);
     assert!(manifest.registries.is_empty());
     assert_eq!(
@@ -116,6 +123,10 @@ fn a_manifest_that_cant_be_used_says_why() {
     ));
     for (what, packs) in [
         ("a hash", r#""frames": {"hash": "../secret"}"#.to_owned()),
+        (
+            "another build's hash",
+            format!(r#""frames": {{"hash": "{HASH}"}}, "moreFrames": [{{"hash": "../secret"}}]"#),
+        ),
         (
             "a name",
             format!(

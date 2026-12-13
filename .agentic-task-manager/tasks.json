@@ -22692,7 +22692,7 @@
       "description": "Asked for by the maintainer in the CR-472 conversation: the conformance set's traceability matrix (`conformance/traceability.comp.md` and the CSVs beside it, written by `cargo make traceability`) shown on the website as a conformance page of its own.\n\n## First\nCheck how the site renders its own pages (`website/src/`, `ReadingPage.svelte`, `Spec.svelte`) and whether it can render a page that imports packs (`@comp-markdown/chart`, `@comp-markdown/data-table`) and loads CSV data. If it can't, say what is missing before building around it.\n\n## Then\n- **The page:** the site renders `conformance/traceability.comp.md` itself, from the files `cargo make traceability` writes, never a copy kept by hand. Its relative links (the cases, the README, the spec) point where they work on the site.\n- **The front page:** the two links to the conformance folder on GitHub (`website/src/App.svelte`, the resources list and *A conformance set*) point to the page.\n- **The spec:** §13.2 links to the matrix with a relative link, which the site's spec page turns into a link to the page. The maintainer gave the go for this spec change (2026-12-13); it gets its changelog entry under `### Unreleased`.\n- `cargo make site` passes, and the page is checked in Chrome and WebKit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45ee5a103f1f",
         "01a26d04-0a75-77d0-9823-5320a854af6a",
@@ -22704,7 +22704,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-13T01:33:34Z",
-      "updated_at": "2026-12-13T06:22:53Z",
+      "updated_at": "2026-12-13T07:59:12Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22735,10 +22735,49 @@
           "kind": "answer",
           "text": "The site renders CompMD with packs and CSV data only as blog posts (@compmd/blog): no standalone page. How should it render the conformance page? Recommended: @compmd/blog gains pages, a document outside posts/ built in the layout with no date, feed or tags. The site builds conformance/traceability.comp.md as /conformance/, the CSVs shared as hello-world shares its files, its links to cases and the README going to GitHub. Or: a page drawn in the reader’s browser, as /components/ is. → Use the devtools preview with the Inspector tab disabled: the page drawn in the reader’s browser, its packs the workspace’s own (as the playground and the blog take them), its files from conformance/ at build time.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T07:55:46Z",
+          "kind": "review",
+          "text": "CR-482: The conformance page, drawn by the devtools preview without the Inspector",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T07:59:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-482 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T07:59:12Z",
+          "kind": "outcome",
+          "text": "The conformance page at /conformance/, drawn by the devtools preview without the Inspector, linked from the front page and spec 13.2 (CR-482 approved).",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-13T06:22:53Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "20fda5bd1a368a54b6e268f24bb21fe262c3cdfb",
+      "code_reviews": [
+        {
+          "id": "01a26e66-962a-7428-ac0b-44a2810bb61d",
+          "ref": "CR-482"
+        }
+      ],
+      "review_requested_at": "2026-12-13T07:55:46Z",
+      "reviews": [
+        {
+          "from": "2026-12-13T07:55:46Z",
+          "to": "2026-12-13T07:59:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T07:59:12Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a26d74-a18e-754a-ae82-a7681c20adbf",
@@ -22888,14 +22927,14 @@
       "description": "Found while building the conformance page (CMD-710).\n\n## What happens\nWith pages of their own configurations ([the design](docs/vite-per-page-config.md)), the plugin builds the frames once for each distinct `libraries` (`npm-packages/vite/src/bundle.ts`, `writeFrames`), into `frames/<hash>/` side by side, and each page's `virtual:compmd` names its own hash. In development the plugin serves the bundle through the serving contract's `respond` (`npm-packages/vite/src/plugin.ts`, `configureServer`), which answers only the manifest's one `frames.hash` (`crates/host/src/respond.rs`). A page whose configuration lists other libraries than the one the manifest was written for asks for its frames' hash and gets 404: its components never draw.\n\n## Reproduced\nIn `website/`, a page configuration with no `libraries` while the root's lists three: `frames/285222f21364c110/` and `frames/9d27cd8da09d7099/` are both in `node_modules/.vite/compmd-bundle/`, the manifest names the second, and `GET /compmd/frames/285222f21364c110/strict.html` is 404 every time. The built site isn't affected: its static host serves every folder.\n\n## Then\nThe dev server serves every frames build the configurations made (and the preview server likewise, if it is affected), with a test of two configurations with different libraries in the plugin's tests, and in the example app's browser tests if they can show it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/vite/src/plugin.ts",
         "npm-packages/vite/src/plugin.test.ts"
       ],
       "created_at": "2026-12-13T07:41:13Z",
-      "updated_at": "2026-12-13T07:41:13Z",
+      "updated_at": "2026-12-13T08:02:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22905,7 +22944,21 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 713
+      "number": 713,
+      "started_at": "2026-12-13T07:59:15Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-13T08:02:48Z",
+          "kind": "note",
+          "text": "Maintainer’s decision (2026-12-13): the manifest names every frames build the bundle holds, and compmd-host’s respond serves any of them, so the dev server, out and every host serve each configuration’s frames. A change to the manifest format and docs/hosting.md’s serving contract.",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }

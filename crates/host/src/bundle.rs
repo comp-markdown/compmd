@@ -68,11 +68,15 @@ impl Bundle {
         &self.manifest
     }
 
-    /// The bytes of the frames' file at `path`, inside `frames/<hash>/`.
+    /// The bytes of the file at `path` of the frames' build `hash`, inside `frames/<hash>/`: `None` for a build its
+    /// manifest doesn't name ([`Manifest::frames_hashes`]), whatever its folder holds.
     #[must_use]
-    pub fn frame_file(&self, path: &FilePath) -> Option<Vec<u8>> {
-        self.files
-            .read(&format!("frames/{}/{path}", self.manifest.frames.hash))
+    pub fn frame_file(&self, hash: &str, path: &FilePath) -> Option<Vec<u8>> {
+        self.manifest
+            .frames_hashes()
+            .any(|named| named == hash)
+            .then(|| self.files.read(&format!("frames/{hash}/{path}")))
+            .flatten()
     }
 
     /// The bytes of the pack file at `place`, `packs/<place>`, when the bundle holds that release.

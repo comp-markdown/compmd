@@ -17,10 +17,15 @@ export interface Place {
 
 /** What `respond` serves from: a bundle's frames and the packs it holds (`folderBundle` reads one from a folder). */
 export interface Bundle {
-  /** The frames' hash, from the bundle's manifest. */
+  /** The frames' hash, from the bundle's manifest (`frames`). */
   readonly hash: string;
-  /** The bytes of the frames' file at `path`, or `undefined` when it has none. */
-  frameFile(path: string): Promise<Uint8Array | undefined>;
+  /**
+   * The hashes of the frames' other builds, from the manifest's `moreFrames`: one for each other set of libraries a
+   * page's own configuration offers. Without them, only `hash`'s frames are served.
+   */
+  readonly moreHashes?: readonly string[];
+  /** The bytes of the file at `path` of the frames' build `hash` (`hash` or one of `moreHashes`), or `undefined`. */
+  frameFile(path: string, hash: string): Promise<Uint8Array | undefined>;
   /** The bytes of a file of a pack the bundle holds (its manifest lists), or `undefined` for any other. */
   packFile(place: Place): Promise<Uint8Array | undefined>;
 }
@@ -33,7 +38,7 @@ export interface Store {
 
 /** What compmd-host decides for a request (`route` in `src/lib.rs`). */
 type Answer =
-  | { kind: "frame"; path: string; headers: Record<string, string> }
+  | { kind: "frame"; hash: string; path: string; headers: Record<string, string> }
   | ({ kind: "pack"; headers: Record<string, string> } & Place)
   | { kind: "refused"; status: number; why: string; headers: Record<string, string> };
 
@@ -54,8 +59,8 @@ function loaded(): Promise<unknown> {
  * hold, from `store`; a `405` for another method than `GET`; a `404` for anything else. Each refusal says why, in
  * plain text, readable from any origin.
  *
- * The paths it answers are `/frames/<hash>/<path>`, with the bundle's hash, and `/packs/<release>/<path>`, where a
- * path can't leave its folder. A host mounted under a prefix strips it first. In Node, import `@compmd/host/node`,
+ * The paths it answers are `/frames/<hash>/<path>`, for the bundle's `hash` and its `moreHashes`, and
+ * `/packs/<release>/<path>`, where a path can't leave its folder. A host mounted under a prefix strips it first. In Node, import `@compmd/host/node`,
  * which loads the WebAssembly from its file; a worker that bundles it gives it with `initSync({ module })` first.
  *
  * @example
@@ -64,9 +69,9 @@ function loaded(): Promise<unknown> {
  */
 export async function respond(request: Request, bundle: Bundle, store?: Store): Promise<Response> {
   await loaded();
-  const answer = JSON.parse(route(request.method, new URL(request.url).pathname, bundle.hash)) as Answer;
+  const answer = JSON.parse(route(request.method, new URL(request.url).pathname, JSON.stringify([bundle.hash, ...(bundle.moreHashes ?? [])]))) as Answer;
   if (answer.kind === "refused") return refused(answer);
-  const body = answer.kind === "frame" ? await bundle.frameFile(answer.path) : await packFile(bundle, store, { pack: answer.pack, version: answer.version, path: answer.path });
+  const body = answer.kind === "frame" ? await bundle.frameFile(answer.path, answer.hash) : await packFile(bundle, store, { pack: answer.pack, version: answer.version, path: answer.path });
   return body ? new Response(body as Uint8Array<ArrayBuffer>, { status: 200, headers: answer.headers }) : refused(JSON.parse(notServed()) as Answer & { kind: "refused" });
 }
 

@@ -15,6 +15,7 @@ export { respond, type Bundle, type Place, type Store } from "./respond.ts";
 /** What `folderBundle` reads of a bundle's manifest, as compmd-host reads it (`manifest` in `src/lib.rs`). */
 interface Manifest {
   hash: string;
+  moreHashes: string[];
   packs: { pack: string; version: string }[];
 }
 
@@ -40,9 +41,12 @@ export async function folderBundle(folder: string): Promise<Bundle> {
       return undefined;
     }
   };
+  const hashes = new Set([manifest.hash, ...manifest.moreHashes]);
   return {
     hash: manifest.hash,
-    frameFile: (path) => readFrom(`frames/${manifest.hash}/${path}`),
+    moreHashes: manifest.moreHashes,
+    // Only a build the manifest names, whatever else `frames/` holds.
+    frameFile: (path, hash) => (hashes.has(hash) ? readFrom(`frames/${hash}/${path}`) : Promise.resolve(undefined)),
     packFile: ({ pack, version, path }: Place) => (releases.has(`${pack}@${version}`) ? readFrom(`packs/${pack}@${version}/${path}`) : Promise.resolve(undefined)),
   };
 }

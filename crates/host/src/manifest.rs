@@ -22,8 +22,14 @@ pub const FORMAT: u32 = 1;
 pub struct Manifest {
     /// The format it is written in, [`FORMAT`].
     pub format: u32,
-    /// The frames' build.
+    /// The frames' build: the root configuration's, whose policy and libraries the manifest gives.
     pub frames: Frames,
+    /// The frames' other builds, one for each other set of libraries a page's own configuration offers
+    /// ([per-page configuration]), served as `frames` is; none when every configuration offers the same.
+    ///
+    /// [per-page configuration]: https://github.com/comp-markdown/compmd/blob/main/docs/vite-per-page-config.md
+    #[serde(default, rename = "moreFrames", skip_serializing_if = "Vec::is_empty")]
+    pub more_frames: Vec<Frames>,
     /// Where the frames' policies say they are served, when that is a custom scheme (`compmd://localhost/`), whose
     /// `'self'` `WebKit` reads as nothing in a sandboxed frame; none for http and https origins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -86,6 +92,13 @@ impl Manifest {
     pub fn scheme(&self) -> Option<&str> {
         let scheme = self.source.as_deref()?.split_once("://")?.0;
         (scheme != "http" && scheme != "https").then_some(scheme)
+    }
+
+    /// The hashes of every frames' build the bundle holds, `frames`' first: the folders a host serves under `frames/`.
+    pub fn frames_hashes(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(&self.frames)
+            .chain(&self.more_frames)
+            .map(|frames| frames.hash.as_str())
     }
 
     /// The pack at `release`, when the bundle holds it.

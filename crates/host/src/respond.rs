@@ -16,13 +16,13 @@ use crate::store::Store;
 /// The answer to `request`: the frames' file or pack file it names, from the bundle or, for a pack the bundle doesn't
 /// hold, from `store`; a `405` for another method than `GET`; a `404` for anything else. Each refusal says why.
 ///
-/// The paths it answers are `/frames/<hash>/<path>`, with the bundle's hash, and `/packs/<place>`, where a path is a
-/// [`FilePath`], which can't leave its folder ([`route`]).
+/// The paths it answers are `/frames/<hash>/<path>`, for each frames' build the bundle's manifest names, and
+/// `/packs/<place>`, where a path is a [`FilePath`], which can't leave its folder ([`route`]).
 pub fn respond<B>(bundle: &Bundle, store: &dyn Store, request: &Request<B>) -> Response<Vec<u8>> {
     let _span = tracing::debug_span!("compmd_host::respond", path = request.uri().path()).entered();
-    let hash = bundle.manifest().frames.hash.as_str();
-    let found = match route(request.method(), request.uri().path(), hash) {
-        Route::Frame(path) => bundle.frame_file(&path).map(|body| (body, path)),
+    let hashes: Vec<&str> = bundle.manifest().frames_hashes().collect();
+    let found = match route(request.method(), request.uri().path(), &hashes) {
+        Route::Frame { hash, path } => bundle.frame_file(&hash, &path).map(|body| (body, path)),
         Route::Pack(place) => bundle
             .pack_file_or(store, &place)
             .map(|body| (body, place.path)),

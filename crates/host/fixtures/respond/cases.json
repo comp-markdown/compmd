@@ -1,5 +1,5 @@
 {
-  "description": "The serving contract (docs/hosting.md, decision 8), as requests to `respond` over the bundle in `bundle/` and what each gets. `store: true` answers with the store below too, which holds one pack file the bundle doesn't. Every implementation of `respond` (compmd-host's, @compmd/host's) runs these. A header that is null must be absent. Each path is one a URL parser leaves as it is: the Fetch API resolves `.` parts before a handler sees them, so a case of those is compmd-host's own.",
+  "description": "The serving contract (docs/hosting.md, decision 8), as requests to `respond` over the bundle in `bundle/` and what each gets. Its manifest names two frames' builds, `frames` and one in `moreFrames`; a third folder under `frames/` it doesn't name. `store: true` answers with the store below too, which holds one pack file the bundle doesn't. Every implementation of `respond` (compmd-host's, @compmd/host's) runs these. A header that is null must be absent. Each path is one a URL parser leaves as it is: the Fetch API resolves `.` parts before a handler sees them, so a case of those is compmd-host's own.",
   "store": {
     "@kit/charts@2.0.0/index.js": "export default 2"
   },
@@ -35,6 +35,9 @@
     { "path": "/frames/1df336e75685de8c/chunks", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
     { "path": "/frames/1df336e75685de8c/missing.js", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
     { "path": "/frames/1df336e75685de8cstrict.html", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
+    { "path": "/frames/2b5c0e9a7d4f8136/strict.html", "status": 200, "answer": "served", "type": "text/html; charset=utf-8", "body": "<!doctype html><title>more</title>" },
+    { "path": "/frames/2b5c0e9a7d4f8136/chunks/runtime.js", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
+    { "path": "/frames/3c6d1f0b8e5a9247/strict.html", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
     { "path": "/frames/0000000000000000/strict.html", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
     { "path": "/manifest.json", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },
     { "path": "/secret.txt", "status": 404, "answer": "refused", "body": "not a file of the frames or packs this host serves" },

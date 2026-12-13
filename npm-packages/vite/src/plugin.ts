@@ -14,7 +14,7 @@ import { NpmRegistry, registryProxy } from "@compmd/registry";
 import { toNodeListener } from "@compmd/registry/node";
 import type { Connect, ModuleGraph, ModuleNode, Plugin, ResolvedConfig, Rollup, UserConfig } from "vite";
 import { AppError, configOf, loadApp, requestWith, type App, type ServedModule } from "./app.ts";
-import { addFrames, clearBundle, MANIFEST, manifestOf, registriesOf, servedModules, writePacksOf, type BundledFrames, type BundledPack } from "./bundle.ts";
+import { addFrames, clearBundle, MANIFEST, manifestOf, moreFramesOf, registriesOf, servedModules, writePacksOf, type BundledFrames, type BundledPack } from "./bundle.ts";
 import type { ReadConfig } from "./config.ts";
 import { configFolderOf, configFolders, type ConfigFolder } from "./configs.ts";
 import { CONTRACT_HEADERS, headersFile, SERVED } from "./headers.ts";
@@ -322,11 +322,16 @@ export function compmd(options: CompmdOptions = {}): Plugin {
     }
     const packs = await writePacksOf(apps, bundle);
     const [root, rootFrames] = [apps[0], frames[0]];
-    // The manifest a host reads, the dev server's `respond` among them: the root's configuration's policy, and every
-    // pack the bundle holds, whichever configuration lists it, since a host serves only the packs its manifest names;
-    // and the registries its one proxy passes on to, every configuration's that fetches through the host.
+    // The manifest a host reads, the dev server's `respond` among them: the root's configuration's policy; every frames'
+    // build and every pack the bundle holds, whichever configuration needs it, since a host serves only those its
+    // manifest names; and the registries its one proxy passes on to, every configuration's that fetches through the host.
     if (root && rootFrames) {
-      const manifest = { ...manifestOf(root, rootFrames, options.source), packs: everyPack(apps.map((app) => packs.get(app) ?? [])), ...registriesOf({ ...root.config, ...proxied }) };
+      const manifest = {
+        ...manifestOf(root, rootFrames, options.source),
+        ...moreFramesOf(frames),
+        packs: everyPack(apps.map((app) => packs.get(app) ?? [])),
+        ...registriesOf({ ...root.config, ...proxied }),
+      };
       await writeFile(join(bundle, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
     }
     configured = new Map(apps.map((app, i) => [folders[i] ?? "", { app, frames: frames[i] as BundledFrames, modules: servedModules(app, packs.get(app) ?? []) }]));

@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { compile, hashOf } from "@compmd/sandbox/build";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadApp } from "./app.ts";
-import { buildBundle, MANIFEST, registriesOf, servedModules, type BuiltBundle } from "./bundle.ts";
+import { buildBundle, MANIFEST, moreFramesOf, registriesOf, servedModules, type BuiltBundle } from "./bundle.ts";
 import { headersFile } from "./headers.ts";
 
 let root: string;
@@ -71,6 +71,18 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await rm(dirname(root), { recursive: true, force: true });
+});
+
+describe("moreFramesOf", () => {
+  it("names each configuration's frames' build other than the root's, once, in order", () => {
+    expect(moreFramesOf([{ hash: "a" }, { hash: "b" }, { hash: "a" }, { hash: "c" }, { hash: "b" }])).toEqual({ moreFrames: [{ hash: "b" }, { hash: "c" }] });
+  });
+
+  it("names none when every configuration has the root's, or there is only the root", () => {
+    expect(moreFramesOf([{ hash: "a" }, { hash: "a" }])).toEqual({});
+    expect(moreFramesOf([{ hash: "a" }])).toEqual({});
+    expect(moreFramesOf([])).toEqual({});
+  });
 });
 
 describe("buildBundle", () => {

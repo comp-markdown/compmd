@@ -3,24 +3,36 @@ use std::fs;
 use super::*;
 
 pub const HASH: &str = "1df336e75685de8c";
+/// Another frames' build the manifest names, a page's own configuration's.
+pub const MORE: &str = "2b5c0e9a7d4f8136";
+/// A frames' build in the bundle's folder that its manifest doesn't name.
+pub const UNNAMED: &str = "3c6d1f0b8e5a9247";
 
-/// A manifest naming `HASH`, holding `@kit/mermaid` 1.2.0.
+/// A manifest naming `HASH`, and `MORE` beside it, holding `@kit/mermaid` 1.2.0.
 pub fn manifest() -> Vec<u8> {
     format!(
-        r#"{{"format": 1, "frames": {{"hash": "{HASH}"}}, "source": "compmd://localhost/",
+        r#"{{"format": 1, "frames": {{"hash": "{HASH}"}}, "moreFrames": [{{"hash": "{MORE}"}}], "source": "compmd://localhost/",
             "packs": [{{"pack": "@kit/mermaid", "version": "1.2.0", "integrity": "sha512-abc"}}]}}"#
     )
     .into_bytes()
 }
 
-/// A bundle with `strict.html`, `chunks/runtime.js`, the Mermaid pack's `package.json` and module, and a file
-/// outside both.
+/// A bundle with `strict.html` and `chunks/runtime.js`, `MORE`'s `strict.html` and `UNNAMED`'s, the Mermaid pack's
+/// `package.json` and module, and a file outside both.
 pub fn bundle() -> Bundle {
     Bundle::from_files([
         (MANIFEST.to_owned(), manifest()),
         (
             format!("frames/{HASH}/strict.html"),
             b"<!doctype html>".to_vec(),
+        ),
+        (
+            format!("frames/{MORE}/strict.html"),
+            b"<!doctype html><title>more</title>".to_vec(),
+        ),
+        (
+            format!("frames/{UNNAMED}/strict.html"),
+            b"not in the manifest".to_vec(),
         ),
         (
             format!("frames/{HASH}/chunks/runtime.js"),
@@ -56,14 +68,14 @@ fn a_bundle_gives_its_frames_and_its_packs_files() {
     let bundle = bundle();
     assert_eq!(bundle.manifest().frames.hash.as_str(), HASH);
     assert_eq!(
-        bundle.frame_file(&path("strict.html")),
+        bundle.frame_file(HASH, &path("strict.html")),
         Some(b"<!doctype html>".to_vec())
     );
     assert_eq!(
-        bundle.frame_file(&path("chunks/runtime.js")),
+        bundle.frame_file(HASH, &path("chunks/runtime.js")),
         Some(b"export {}".to_vec())
     );
-    assert_eq!(bundle.frame_file(&path("missing.js")), None);
+    assert_eq!(bundle.frame_file(HASH, &path("missing.js")), None);
     assert_eq!(
         bundle.pack_file(&place("@kit/mermaid@1.2.0/dist/mermaid.js")),
         Some(b"export default 1".to_vec())
@@ -76,6 +88,25 @@ fn a_bundle_gives_its_frames_and_its_packs_files() {
         bundle.pack_file(&place("@kit/other@1.0.0/index.js")),
         None,
         "a pack the manifest doesn't name"
+    );
+}
+
+#[test]
+fn a_bundle_gives_every_frames_build_its_manifest_names_and_no_other() {
+    let bundle = bundle();
+    assert_eq!(
+        bundle.frame_file(MORE, &path("strict.html")),
+        Some(b"<!doctype html><title>more</title>".to_vec())
+    );
+    assert_eq!(
+        bundle.frame_file(MORE, &path("chunks/runtime.js")),
+        None,
+        "a file of another build"
+    );
+    assert_eq!(
+        bundle.frame_file(UNNAMED, &path("strict.html")),
+        None,
+        "a build the manifest doesn't name"
     );
 }
 
@@ -102,7 +133,7 @@ fn an_embedded_bundle_and_one_in_a_folder() {
     ];
     let embedded = Bundle::embedded(FILES).expect("a bundle");
     assert_eq!(
-        embedded.frame_file(&path("strict.html")),
+        embedded.frame_file(HASH, &path("strict.html")),
         Some(b"<!doctype html>".to_vec())
     );
 
@@ -116,7 +147,7 @@ fn an_embedded_bundle_and_one_in_a_folder() {
     .expect("written");
     let read = Bundle::read(&folder).expect("a bundle");
     assert_eq!(
-        read.frame_file(&path("strict.html")),
+        read.frame_file(HASH, &path("strict.html")),
         Some(b"<!doctype html>".to_vec())
     );
     drop(fs::remove_dir_all(folder));
