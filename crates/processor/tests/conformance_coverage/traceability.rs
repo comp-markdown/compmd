@@ -188,7 +188,10 @@ fn section_table(spec: &str, cases: &[Case]) -> MatrixTable {
             let (coverage, cell) = if own.is_empty() && below > 0 {
                 (
                     Coverage::Cases,
-                    format!("through its subsections, {below} cases"),
+                    format!(
+                        "through its subsections, {below} {}",
+                        if below == 1 { "case" } else { "cases" }
+                    ),
                 )
             } else {
                 covered_by(&own, reason(&SECTIONS_WITHOUT_CASES, &section.number))

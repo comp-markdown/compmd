@@ -12,7 +12,7 @@ pub(crate) const CODES_ELSEWHERE: [(&str, &str); 1] = [(
 )];
 
 /// The sections no case covers, each with why: none of them states what a processor does with a document.
-pub(crate) const SECTIONS_WITHOUT_CASES: [(&str, &str); 10] = [
+pub(crate) const SECTIONS_WITHOUT_CASES: [(&str, &str); 8] = [
     ("1", "the conventions and the terms"),
     ("1.1", "the terms"),
     ("3.3", "informative"),
@@ -22,8 +22,6 @@ pub(crate) const SECTIONS_WITHOUT_CASES: [(&str, &str); 10] = [
         "12.4",
         "every expected tree, checked against the schema by the runner",
     ),
-    ("13", "the conformance set itself"),
-    ("13.1", "the classes and features that cases require"),
     ("13.2", "the case format every case follows"),
     (
         "14",
@@ -39,7 +37,8 @@ pub(crate) fn reason<'a>(reasons: &[(&str, &'a str)], key: &str) -> Option<&'a s
         .map(|(_, why)| *why)
 }
 
-/// What the set doesn't cover, each line a gap.
+/// What the set doesn't cover, each line a gap; and a code or section left out on purpose that cases cover after all,
+/// whose entry is stale.
 pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
     let mut gaps: Vec<String> = cases
         .iter()
@@ -58,6 +57,12 @@ pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
             })
             .map(|code| format!("code {code} has no case")),
     );
+    gaps.extend(
+        CODES_ELSEWHERE
+            .iter()
+            .filter(|(code, _)| codes.contains(code))
+            .map(|(code, _)| format!("code {code} has cases: drop it from CODES_ELSEWHERE")),
+    );
     let sections: BTreeSet<String> = cases
         .iter()
         .flat_map(|case| {
@@ -74,6 +79,14 @@ pub(crate) fn gaps(spec: &str, cases: &[Case]) -> Vec<String> {
                     && reason(&SECTIONS_WITHOUT_CASES, &section.number).is_none()
             })
             .map(|section| format!("section {} has no case", section.number)),
+    );
+    gaps.extend(
+        SECTIONS_WITHOUT_CASES
+            .iter()
+            .filter(|(section, _)| sections.contains(*section))
+            .map(|(section, _)| {
+                format!("section {section} has cases: drop it from SECTIONS_WITHOUT_CASES")
+            }),
     );
     gaps.extend(
         examples_of(spec)
