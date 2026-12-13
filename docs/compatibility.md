@@ -14,9 +14,3 @@ What version 1.0 of the spec and 1.0.0 of the packages and crates keep through e
 6. **Removing is announced a minor version ahead.** What a major version will remove is deprecated in a 1.x minor version first: `@deprecated` in TypeScript, `#[deprecated]` in Rust, and a sentence in the spec, with what to use instead.
 7. **The spec's released versions stay published.** `/spec/1.0/` stays online, frozen, after 1.1 and after 2.0 ([releases](releases.md), decision 1), so the version a document or pack names can always be read.
 8. **Support is for the latest release, best effort.** A fix goes into the next release of the latest version; nothing is backported to an earlier minor or major version, and there is no support period, since upgrading within 1.x is safe by decision 1. After 1.0.0, `0.x` gets no fixes. A vulnerability is reported privately, as [SECURITY.md](../SECURITY.md) says.
-
-## Why
-
-- **Promises the project can keep.** CompMD has one maintainer. Compatibility within 1.x costs no one's time later, since it is about the code and the spec as they are written; a support period or backports would cost time for as long as they last, which an open-source project without a company or a foundation behind it can't promise. This is the usual stance of such projects: semantic versioning is the promise, and the latest release is the supported one.
-- **A named surface lets 1.x grow.** With every public item stable, an internal module couldn't change without a major version; with the surface named, the rest can.
-- **Packs and documents name their version.** A processor can then say why something doesn't work, instead of failing on an unknown construct with a diagnostic that doesn't say a later version is needed.

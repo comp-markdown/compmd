@@ -5472,7 +5472,7 @@
       "description": "The verifying part of audit S20 and A9, split from CMD-295, which writes a stored release whole.\n\nNothing in Rust checks an integrity: `FolderStore::keep`'s contract (\"its files already checked\") is a comment (`crates/host/src/folder_store.rs`), and `HostPacks` reports stored releases as intact.\n\nIt waits on H1 in [the hosting design](docs/hosting.md): a registry client in Rust, still a proposal. Settle H1 first, then write the decision into the design.\n\n## Change\n`keep` takes a `VerifiedRelease` that only the tarball checker builds (gunzip, the tar reader and the sha512 check in `compmd-host`). The hashing and gzip crates (`sha2`, `flate2`) are new dependencies, checked against `deny.toml`.\n\n## Tests\nA release whose files don't match its integrity isn't kept; one that matches is.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1f7b7-53d9-7730-bb1c-8cf1503ca5c4"
       ],
@@ -5481,7 +5481,7 @@
         "crates/host/src/packs.rs"
       ],
       "created_at": "2026-11-24T14:20:38Z",
-      "updated_at": "2026-12-12T11:24:34Z",
+      "updated_at": "2026-12-13T00:15:09Z",
       "created_by": "claude:e419ca2a",
       "updated_by": "claude:310896f7",
       "related": [
@@ -5505,15 +5505,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:24:34Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:24:34Z",
           "kind": "review",
           "text": "CR-466: A host keeps only a release whose tarball matched its integrity: VerifiedRelease",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:15:00Z",
+          "kind": "note",
+          "text": "Approved: in CR-466 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:15:09Z",
+          "kind": "outcome",
+          "text": "Approved in CR-466: a host keeps only a release whose tarball matched its integrity, through the VerifiedRelease type.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:24:34Z",
+          "to": "2026-12-13T00:15:00Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:15:09Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a20ef2-635a-746c-b513-73d8c2567029",
@@ -22715,14 +22735,14 @@
       "description": "Step 4 of [Release 1.0.0](docs/release-1.0.md#steps), decision 4, as spec §13.2 asks.\n\n## Change\n- The conformance runner reports the diagnostic codes, the spec's sections and the spec's examples that no case covers, and fails while any is missing (W133, the renderer's, tested there, is named as such, not missing).\n- Every example in the spec becomes a case (6 are today).\n\nThe largest step: it runs beside the others, and step 10 checks its report is clean.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "conformance/",
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T11:18:01Z",
+      "updated_at": "2026-12-13T00:37:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22733,14 +22753,30 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 697,
-      "started_at": "2026-12-12T11:16:29Z",
-      "started_by": "claude:310896f7",
-      "waiting_on": "user",
-      "questions": [
-        "How does a case say which spec section it covers? case.json holds only requires, and nothing maps the 337 cases to the 68 sections. Recommended: (a) case.json gains \"sections\": [\"4.1\"], documented in §13.2 (a spec change, needing your go), filled in for every case. Or (b) a table in conformance/README.md from each area folder to its sections (no spec change, coarse), or (c) sections left out of the report.",
-        "Which spec blocks are its examples? Recommended: the 25 md blocks (4 are cases today), each a case examples/spec-SECTION-SLUG whose input.comp.md is the block text, matched by text so an edited example fails until its case follows. A fragment gets what it needs in other files of its case. The 12 yaml, 2 json, ts, js and abnf blocks are not examples. Or should the yaml frontmatter snippets be cases too?"
+      "blocks": [
+        {
+          "from": "2026-12-12T11:18:01Z",
+          "to": "2026-12-13T00:37:42Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-12T11:18:01Z"
+      "attempts": [
+        {
+          "from": "2026-12-12T11:16:29Z",
+          "to": "2026-12-12T11:18:01Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T00:37:42Z",
+          "kind": "answer",
+          "text": "How does a case say which spec section it covers? case.json holds only requires, and nothing maps the 337 cases to the 68 sections. Recommended: (a) case.json gains \"sections\": [\"4.1\"], documented in §13.2 (a spec change, needing your go), filled in for every case. Or (b) a table in conformance/README.md from each area folder to its sections (no spec change, coarse), or (c) sections left out of the report. → (a): case.json gains sections, a list of the spec sections it covers, documented in spec 13.2 (a spec change, approved), and filled in for every case.; Which spec blocks are its examples? Recommended: the 25 md blocks (4 are cases today), each a case examples/spec-SECTION-SLUG whose input.comp.md is the block text, matched by text so an edited example fails until its case follows. A fragment gets what it needs in other files of its case. The 12 yaml, 2 json, ts, js and abnf blocks are not examples. Or should the yaml frontmatter snippets be cases too? → Option 2: every md block and every yaml block of the spec is an example. Each gets a case whose input holds the block text verbatim, a fragment wrapped in a small document, and the runner fails while an example has no case holding its text.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-13T00:37:42Z",
+      "started_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45ef6192bb1f",
@@ -22867,7 +22903,7 @@
       "description": "Step 8 of [Release 1.0.0](docs/release-1.0.md#steps), decision 5.\n\n## Wording\n\"Draft\", \"in development\", \"0.x while the spec is a draft\" and the like out of: the READMEs, the website (front page, About, the spec page, the spec PDF's name), both guides, the crates' `Cargo.toml` descriptions and the npm packages' descriptions. The spec's own wording is the cut's (step 3). The GitHub repositories' descriptions are changed on GitHub: list the new text in the task and ask the maintainer's go before changing them.\n\n## Stale docs\n- the language server crate's README (it is on crates.io);\n- the Tauri README's install snippet (0.7.0);\n- the Developer's Guide's \"written for 0.7.0\";\n- the grammars' CI's CompMD version (0.11.0; `grammars/compmd-grammars/`, a submodule: push it before the commit here that points to it);\n- [releases](docs/releases.md) step 2 and its \"both package.json files\".\n\nRun `cargo make site` after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "README.md",
@@ -22878,7 +22914,7 @@
         "docs/releases.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T11:03:42Z",
+      "updated_at": "2026-12-13T00:45:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22899,15 +22935,35 @@
         }
       ],
       "review_requested_at": "2026-12-12T11:03:42Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-12T11:03:42Z",
           "kind": "review",
           "text": "CR-462: No draft wording left, and the stale docs brought up to date",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:45:31Z",
+          "kind": "note",
+          "text": "Approved: in CR-462 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:45:45Z",
+          "kind": "outcome",
+          "text": "Approved in CR-462. Still waiting for the maintainer: the grammars submodule push (35a4abd), with the next push of main.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-12T11:03:42Z",
+          "to": "2026-12-13T00:45:31Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:45:45Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a269d0-260e-774d-989d-45f37e6cc093",
@@ -23099,7 +23155,7 @@
       "description": "A reader who follows `website/blog/posts/compmd-for-music.comp.md` (`npm create @compmd/blog songbook`, `npm install` the four music packs, the Silent Night post) gets W121 on each music component: `@comp-markdown/chord@0.3.0` and `chord-sheet@0.2.0` need `@comp-markdown/chord-shapes` `^0.5.1` and `guitar-player` `^1.9.0`, \"which this host couldn't get\". npm installs both library packs, as the packs' `peerDependencies`, but the host offers only the libraries `compmd.config.json` lists in `libraries` (`withLibraries` in `npm-packages/vite/src/app.ts`, CMD-686), and a new blog has no such file. The editor's preview shows the same fallbacks.\n\n## Decision\n\nThe host offers an installed library pack that an installed pack names in its `peerDependencies`, without `compmd.config.json` listing it. `libraries` stays for what no pack names (a package an app's own components import, `{ name, imports }`).\n\n## To do\n\n1. Write the decision into `docs/sharing-library-packs.md`, and check it against the spec (§6.4, *What a pack needs from the processor*; the registry companion, section 5). A change the spec needs goes there first, with its changelog entry.\n2. In `@compmd/vite`, offer those library packs at their installed versions, in the frames' build and in the policy, so `@compmd/blog`, the plugin and every host reading the project through it get them.\n3. The language server and its preview, and the Tauri plugin (`compmd-project`), read the project the same way: they offer the same libraries.\n4. Update the configuration reference (`guides/developers/25-the-configurations-reference.md`, `libraries`) and the blog guide where they say a library must be listed.\n\n## Tests\n\n- Unit: an installed pack's `peerDependencies` that are installed library packs are in the policy and the frames, with no `libraries` in the configuration; one that isn't installed is still W121.\n- Integration: a blog made as the music post says, with no `compmd.config.json`, builds the Silent Night post without W121, and its chord diagrams draw.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/vite/src/app.ts",
@@ -23107,7 +23163,7 @@
         "guides/developers/25-the-configurations-reference.md"
       ],
       "created_at": "2026-12-12T23:53:37Z",
-      "updated_at": "2026-12-13T00:07:04Z",
+      "updated_at": "2026-12-13T00:15:55Z",
       "created_by": "claude:98b0a258",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23132,15 +23188,35 @@
         }
       ],
       "review_requested_at": "2026-12-13T00:07:04Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-13T00:07:04Z",
           "kind": "review",
           "text": "CR-470: Installed library packs used with no configuration listing them",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:15:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-470 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:15:55Z",
+          "kind": "outcome",
+          "text": "Approved in CR-470: installed library packs are used with no configuration listing them, offered by @compmd/vite and given from the disk by the language server.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T00:07:04Z",
+          "to": "2026-12-13T00:15:47Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:15:55Z",
+      "completed_by": "claude:310896f7"
     },
     {
       "id": "01a26cad-289d-7182-87c2-6ab431cf064c",
@@ -23153,13 +23229,13 @@
       "description": "`cblo --help` crashes with Node's `ERR_PARSE_ARGS_UNKNOWN_OPTION` stack trace (`npm-packages/blog/src/cli.ts`, `parseArgs`). An unknown option should get a one-line message, and `--help` (and `-h`) should print the commands and their options.\n\n## To do\n\n1. `cblo --help` and `cblo -h` print the usage: the commands (`new`, `dev`, `build`) and their options (`--slug`, `--port`, `--no-drafts`, `--out`).\n2. Any other unknown option prints a one-line error naming it, then the usage, and exits with code 2, with no stack trace.\n3. The README's commands section mentions `--help`.\n\n## Tests\n\nUnit tests for `runBlogCommand` with `--help`, `-h` and an unknown option: the output and the exit code.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/blog/src/cli.ts"
       ],
       "created_at": "2026-12-12T23:53:37Z",
-      "updated_at": "2026-12-13T00:07:07Z",
+      "updated_at": "2026-12-13T00:15:22Z",
       "created_by": "claude:98b0a258",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23172,7 +23248,44 @@
       "release": "1.0.0",
       "number": 708,
       "started_at": "2026-12-13T00:07:07Z",
-      "started_by": "claude:310896f7"
+      "started_by": "claude:310896f7",
+      "commit": "7ad09a1004495f741f7e1d4226665b1ac60f54f6",
+      "code_reviews": [
+        {
+          "id": "01a26cba-8bad-7625-8221-1693fa7aed5e",
+          "ref": "CR-471"
+        }
+      ],
+      "review_requested_at": "2026-12-13T00:08:14Z",
+      "notes": [
+        {
+          "at": "2026-12-13T00:08:14Z",
+          "kind": "review",
+          "text": "CR-471: cblo --help prints the usage, an unknown option one line",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T00:15:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-471 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T00:15:22Z",
+          "kind": "outcome",
+          "text": "Approved in CR-471: cblo --help and -h print the usage, an unknown option gets one line, the usage and exit code 2.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T00:08:14Z",
+          "to": "2026-12-13T00:15:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T00:15:22Z",
+      "completed_by": "claude:310896f7"
     }
   ]
 }
