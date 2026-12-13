@@ -9,12 +9,13 @@ every package and crate, checked by the release workflow (decision 2); each pack
 
 ## Decisions
 
-1. **Record keys are deferred.** In an `each`, a component's state follows the position, not the record (spec §17, its
-   only unchecked item). A minor version may add record keys; §17 says so.
+1. **Record keys are deferred.** In an `each`, a component's state follows the position, not the record (spec §8.3). A
+   minor version may add record keys; §8.3 says so. §17, *Open issues*, is removed: every issue in it is settled
+   (CR-459).
 2. **The spec defines CEL's extensions itself.** §8.2's "behaves exactly as cel-go's does, at the release a revision
    of this spec names" goes: the spec's text and its conformance cases define each extension, and cel-go isn't
    named (CR-459). The processor has its own CEL; the `cel` crate is only a test's oracle.
-3. **Locale data isn't pinned.** §17 says formatted dates and numbers follow a recent CLDR and may change in a minor
+3. **Locale data isn't pinned.** §8.2 says formatted dates and numbers follow a recent CLDR and may change in a minor
    version, so a document must not depend on an exact formatted string.
 4. **Conformance shows its coverage.** The runner reports the diagnostic codes, the sections and the spec's examples
    without a case (spec §13.2), and every example in the spec is a case.

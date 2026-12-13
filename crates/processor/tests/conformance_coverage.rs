@@ -18,7 +18,7 @@ const CODES_ELSEWHERE: [(&str, &str); 1] = [(
 )];
 
 /// The sections no case covers, each with why: none of them states what a processor does with a document.
-const SECTIONS_WITHOUT_CASES: [(&str, &str); 11] = [
+const SECTIONS_WITHOUT_CASES: [(&str, &str); 10] = [
     ("1", "the conventions and the terms"),
     ("1.1", "the terms"),
     ("3.3", "informative"),
@@ -38,7 +38,6 @@ const SECTIONS_WITHOUT_CASES: [(&str, &str); 11] = [
         "14",
         "what a plain Markdown renderer shows, not a processor",
     ),
-    ("17", "the open issues"),
 ];
 
 /// The spec's text.
