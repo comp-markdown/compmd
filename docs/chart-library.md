@@ -1,11 +1,11 @@
 # The `chart` pack's library: charton or Observable Plot
 
-**Status: proposed (2026-12-13).** CMD-664, from CMD-IN-21: whether the `chart` pack should draw with
+**Status: approved (2026-12-13), built in the pack's 0.3.0.** CMD-664, from CMD-IN-21: whether the `chart` pack should draw with
 [charton](https://github.com/wangjiawen2013/charton), a Rust chart library, in place of
 [Observable Plot](https://observablehq.com/plot/), and what fixes the heatmap on
 [the conformance traceability page](../conformance/traceability.comp.md).
 
-## Proposed decisions
+## Decisions
 
 1. **The pack keeps Observable Plot for now.** charton was tried (below): it draws a heatmap well, but today it would
    make the pack larger, show fewer labels, and move under the pack faster than a pack's version can follow. Switching

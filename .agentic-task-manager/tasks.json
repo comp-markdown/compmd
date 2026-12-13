@@ -19668,9 +19668,9 @@
         "conformance/traceability.comp.md"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-13T05:10:25Z",
+      "updated_at": "2026-12-13T05:36:41Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "Hakan Serce",
       "sprint_history": [
         {
           "sprint": "Packs 6: drawing in documents",
@@ -19711,11 +19711,17 @@
           "kind": "review",
           "text": "CR-478: chart 0.3.0: labels whole, a log heatmap, and the charton gallery spike",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T05:36:41Z",
+          "kind": "note",
+          "text": "Approved: in CR-478 (round 2)",
+          "by": "Hakan Serce"
         }
       ],
       "started_at": "2026-12-13T04:50:22Z",
       "started_by": "claude:310896f7",
-      "commit": "378aedf2e04e9a81027dcea14a505cc0be801d61",
+      "commit": "5243c154321e34d49c5114f23c5d1c41d9105f6f",
       "code_reviews": [
         {
           "id": "01a26db1-6719-73c4-94e7-06356ea43c9b",
@@ -19734,7 +19740,8 @@
         }
       ],
       "review_requested_at": "2026-12-13T05:10:25Z",
-      "review_state": "waiting"
+      "review_state": "approved",
+      "reviewed_at": "2026-12-13T05:36:41Z"
     },
     {
       "id": "01a26284-de6a-75cf-8d59-66e5e26501ee",
