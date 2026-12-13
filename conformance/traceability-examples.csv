@@ -33,4 +33,4 @@ section,line,example,status,cases
 8.7,1285,---,cases,examples/spec-8-7-inputs
 9,1348,---,cases,examples/spec-9-core-pack
 9,1389,::: box {height=12rem padding=m},cases,examples/spec-9-positioned-boxes
-16,1972,---,cases,examples/spec-16-release-notes
+16,1973,---,cases,examples/spec-16-release-notes

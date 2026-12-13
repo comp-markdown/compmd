@@ -1,0 +1,37 @@
+# The sections of the spec no conformance case names (spec §13.2).
+#
+# A regular section never goes in this file: every section that states a rule needs a case of its own, and its
+# subsections' cases don't count for it. A section is listed here only with one of two reasons, and a mandatory
+# explanation:
+#
+# - INFORMATIVE: the section states no rule; its title ends in "(informative)".
+# - HEADING_ONLY_SUBSECTION_HAS_CONTENT: the section is a heading with no text of its own; all its content is in its
+#   subsections, which have their cases.
+#
+# The coverage test (crates/processor/tests/conformance_coverage) refuses any other reason, an empty explanation, a
+# section the spec doesn't have or that doesn't fit its reason, and a section that has cases.
+
+[[section]]
+number = "3.3"
+reason = "INFORMATIVE"
+explanation = "How a formatter writes a document's canonical form: a formatter's choice, not a processor's rule."
+
+[[section]]
+number = "4"
+reason = "HEADING_ONLY_SUBSECTION_HAS_CONTENT"
+explanation = "Containers, leaves, inline components and slots are each specified in 4.1 to 4.5."
+
+[[section]]
+number = "8"
+reason = "HEADING_ONLY_SUBSECTION_HAS_CONTENT"
+explanation = "Interpolation, expressions and control flow are each specified in 8.1 to 8.7."
+
+[[section]]
+number = "9.5"
+reason = "INFORMATIVE"
+explanation = "Worked examples of the box a block's breakpoints follow; the rules are in 9.3, which has its cases."
+
+[[section]]
+number = "13"
+reason = "HEADING_ONLY_SUBSECTION_HAS_CONTENT"
+explanation = "What conforms is in 13.1, and the conformance set in 13.2."

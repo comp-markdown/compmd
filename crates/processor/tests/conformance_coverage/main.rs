@@ -9,6 +9,7 @@ mod common;
 mod case_index;
 mod coverage;
 mod csv_text;
+mod excluded_sections;
 mod heatmap;
 mod spec_text;
 mod traceability;
@@ -16,7 +17,8 @@ mod traceability;
 use std::fs;
 
 use common::conformance;
-use coverage::{CODES_ELSEWHERE, SECTIONS_WITHOUT_CASES, gaps};
+use coverage::{CODES_ELSEWHERE, gaps};
+use excluded_sections::excluded_sections;
 
 /// The spec's text.
 fn spec() -> String {
@@ -26,7 +28,7 @@ fn spec() -> String {
 /// The traceability matrix's files, by their names in `conformance/`, as the spec and the cases make them now.
 fn traceability_files() -> Vec<(String, String)> {
     let (spec, cases) = (spec(), case_index::cases());
-    let tables = traceability::tables(&spec, &cases);
+    let tables = traceability::tables(&spec, &cases, &excluded_sections());
     let mut files = vec![
         (
             "traceability.comp.md".to_owned(),
@@ -51,12 +53,18 @@ fn the_traceability_matrix_is_up_to_date() {
 
 #[test]
 fn every_code_section_and_example_has_a_case() {
-    let gaps = gaps(&spec(), &case_index::cases());
+    let excluded = excluded_sections();
+    let gaps = gaps(&spec(), &case_index::cases(), &excluded);
     for (code, why) in CODES_ELSEWHERE {
         println!("{code}: no case here, {why}");
     }
-    for (section, why) in SECTIONS_WITHOUT_CASES {
-        println!("section {section}: no case, {why}");
+    for entry in &excluded {
+        println!(
+            "section {}: no case, {}: {}",
+            entry.number,
+            entry.reason.name(),
+            entry.explanation
+        );
     }
     assert!(
         gaps.is_empty(),

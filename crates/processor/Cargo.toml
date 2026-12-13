@@ -49,6 +49,8 @@ cel = { workspace = true, features = ["chrono", "json"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
 jsonschema.workspace = true
 proptest.workspace = true
+# The conformance coverage test reads conformance/excluded-sections.toml into its own types.
+toml = { workspace = true, features = ["parse", "serde"] }
 
 [[bench]]
 name = "edit"

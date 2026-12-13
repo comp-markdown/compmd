@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 711,
+    "next_number": 712,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22851,7 +22851,7 @@
         "crates/processor/tests/conformance.rs"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T01:39:49Z",
+      "updated_at": "2026-12-13T01:44:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22892,7 +22892,7 @@
       ],
       "started_at": "2026-12-13T00:37:42Z",
       "started_by": "claude:310896f7",
-      "commit": "7008658a3c5761d0948c8ba07d0bb8dca4d0784a",
+      "commit": "87ad4dea21f29ae4bcbc186e35ac55126587527c",
       "code_reviews": [
         {
           "id": "01a26ce3-03a3-7076-9083-3933c5a96f1c",
@@ -23499,6 +23499,39 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 710
+    },
+    {
+      "id": "01a26d74-a18e-754a-ae82-a7681c20adbf",
+      "name": "Conformance cases for the degradation contract (spec §14)",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "conformance"
+      ],
+      "description": "Spec §14 says conformance test suites check its rules against the CommonMark and GFM reference renderers. Nothing does that today, so §14 is the one section no case names, and the coverage test (`crates/processor/tests/conformance_coverage/`) fails on it since CMD-697 made a section count only with its own cases.\n\n## Design first\nSettle with the maintainer, then write it into a design:\n- which renderers are the references (cmark and cmark-gfm, or markdown-rs in its plain CommonMark and GFM modes, which the processor's parser forks), and how a test runs them without a network;\n- what a case holds (an input and the plain rendering expected), and how a runner checks each numbered rule of §14: no author content hidden, one literal line per construct, no code block or HTML block opened by a component line, readable fallback text, definitions shown as code;\n- whether the spec's §13.2 needs a word on these cases.\n\n## Then\nThe cases, each naming `14` in `case.json`, the runner's check, and `cargo make traceability`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45ee5a103f1f"
+      ],
+      "files": [
+        "conformance/",
+        "crates/processor/tests/",
+        "spec/compmd-spec-v1.md"
+      ],
+      "created_at": "2026-12-13T03:31:29Z",
+      "updated_at": "2026-12-13T03:31:29Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-13T03:31:29Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 711
     }
   ]
 }

@@ -6,8 +6,9 @@
 use std::fmt::Write as _;
 
 use crate::case_index::Case;
-use crate::coverage::{CODES_ELSEWHERE, SECTIONS_WITHOUT_CASES, reason};
+use crate::coverage::{CODES_ELSEWHERE, reason};
 use crate::csv_text::csv;
+use crate::excluded_sections::{ExcludedSection, exclusion};
 use crate::spec_text::{catalog_codes, examples_of, sections_of};
 
 /// One table of the matrix: a row per section, code or example, its last two fields its status and its cases.
@@ -118,10 +119,11 @@ impl MatrixTable {
     }
 }
 
-/// The matrix's tables for `spec` and `cases`: the sections, the diagnostic codes and the examples.
-pub(crate) fn tables(spec: &str, cases: &[Case]) -> [MatrixTable; 3] {
+/// The matrix's tables for `spec` and `cases`: the sections, `excluded` among them, the diagnostic codes and the
+/// examples.
+pub(crate) fn tables(spec: &str, cases: &[Case], excluded: &[ExcludedSection]) -> [MatrixTable; 3] {
     [
-        section_table(spec, cases),
+        section_table(spec, cases, excluded),
         code_table(spec, cases),
         example_table(spec, cases),
     ]
@@ -172,7 +174,7 @@ fn covered_by(covering: &[&Case], left_out: Option<&str>) -> (Coverage, String) 
     }
 }
 
-fn section_table(spec: &str, cases: &[Case]) -> MatrixTable {
+fn section_table(spec: &str, cases: &[Case], excluded: &[ExcludedSection]) -> MatrixTable {
     let rows = sections_of(spec)
         .into_iter()
         .map(|section| {
@@ -180,8 +182,9 @@ fn section_table(spec: &str, cases: &[Case]) -> MatrixTable {
                 .iter()
                 .filter(|case| case.sections.contains(&section.number))
                 .collect();
-            let (coverage, cell) =
-                covered_by(&own, reason(&SECTIONS_WITHOUT_CASES, &section.number));
+            let why = exclusion(excluded, &section.number)
+                .map(|entry| format!("{}: {}", entry.reason.name(), entry.explanation));
+            let (coverage, cell) = covered_by(&own, why.as_deref());
             MatrixRow {
                 coverage,
                 fields: vec![

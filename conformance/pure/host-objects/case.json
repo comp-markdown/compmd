@@ -1,6 +1,6 @@
 {
   "requires": ["processor"],
-  "sections": ["8.2", "8.6"],
+  "sections": ["8.2", "8.6", "13.2"],
   "expression": "row.project.owner.name + ' ' + string(!has(row.due_date) || row.due_date.value() >= row.start)",
   "variables": { "row": "Task" },
   "types": [

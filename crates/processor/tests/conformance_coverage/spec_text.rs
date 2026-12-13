@@ -34,6 +34,23 @@ pub(crate) fn sections_of(spec: &str) -> Vec<Section> {
         .collect()
 }
 
+/// Whether section `number` is a heading only: no text between its heading and its first subsection's.
+pub(crate) fn heading_only(spec: &str, number: &str) -> bool {
+    let mut lines = spec
+        .lines()
+        .skip_while(|line| {
+            sections_of(line)
+                .pop()
+                .is_none_or(|section| section.number != number)
+        })
+        .skip(1)
+        .skip_while(|line| line.trim().is_empty());
+    lines
+        .next()
+        .and_then(|line| sections_of(line).pop())
+        .is_some_and(|next| next.number.starts_with(&format!("{number}.")))
+}
+
 /// The codes of the catalog (§10.2): each table row that starts with one, in order and once.
 pub(crate) fn catalog_codes(spec: &str) -> Vec<String> {
     let mut codes: Vec<String> = spec
@@ -97,4 +114,16 @@ fn the_spec_is_read_for_its_sections_codes_and_examples() {
     assert_eq!(examples.len(), 1);
     assert_eq!((examples[0].section.as_str(), examples[0].line), ("4.1", 5));
     assert_eq!(examples[0].text, "::: card\n::: /card");
+}
+
+#[test]
+fn a_section_is_heading_only_when_its_first_subsection_follows_its_heading() {
+    let spec = "## 4. Containers\n\n### 4.1 Nesting\n\nText.\n\n### 4.2 Slots\n\n## 5. Params\n\nText.\n\n### 5.1 Values\n\n## 6. Imports\n\n## 7. Definitions\n";
+    assert!(heading_only(spec, "4"));
+    assert!(!heading_only(spec, "4.1"));
+    assert!(!heading_only(spec, "4.2"));
+    assert!(!heading_only(spec, "5"));
+    assert!(!heading_only(spec, "6"));
+    assert!(!heading_only(spec, "7"));
+    assert!(!heading_only(spec, "8"));
 }
