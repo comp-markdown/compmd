@@ -31,10 +31,8 @@ fn proxy_of(manifest: &Manifest) -> Option<Proxy> {
     if manifest.fetch != FetchedBy::Host || manifest.registries.is_empty() {
         return None;
     }
-    let options = Options {
-        max_pack_size: manifest.max_pack_size.unwrap_or(DEFAULT_MAX_PACK_SIZE),
-        ..Options::new(manifest.registries.clone())
-    };
+    let mut options = Options::new(manifest.registries.clone());
+    options.max_pack_size = manifest.max_pack_size.unwrap_or(DEFAULT_MAX_PACK_SIZE);
     Some(Proxy::new(options, Client::new(TIMEOUT)))
 }
 

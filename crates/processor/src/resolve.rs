@@ -49,15 +49,28 @@ pub(crate) const CORE_TEXT: &str = include_str!("core.comp.md");
 /// ```
 /// use compmd::Ambient;
 ///
-/// let ambient = Ambient { packs: vec!["@acme/kit".parse()?], report: true };
+/// let mut ambient = Ambient::new(vec!["@acme/kit".parse()?]);
+/// ambient.report = true;
 /// # Ok::<(), compmd::pack::InvalidInput>(())
 /// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Ambient {
     /// The packs. Their newest release is used.
     pub packs: Vec<PackName>,
     /// Whether to report each use of a name from them (W113).
     pub report: bool,
+}
+
+impl Ambient {
+    /// The ambient `packs`, their uses not reported; set [`report`](Self::report) to report them.
+    #[must_use]
+    pub fn new(packs: Vec<PackName>) -> Self {
+        Self {
+            packs,
+            report: false,
+        }
+    }
 }
 
 /// Where documents and the files they name come from: the host's files and packs, and `@compmd/core`, which the
@@ -226,6 +239,7 @@ pub(crate) struct Component {
 /// its language and runtime, and its code. It serializes to the JSON `@compmd/sandbox` and `@compmd/render` read
 /// (`HostComponent` there), leaving out what is empty.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct HostComponent {
     /// The name a document gives it, as its nodes in the expanded tree have it.
     pub name: String,
@@ -270,6 +284,7 @@ pub struct HostComponent {
 /// A library pack's module, chosen for a document, and the libraries it imports in turn, by name. In JSON its place
 /// is flat: `{pack, version, path, libraries}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct LibraryModule {
     /// The module's place: the library pack, the version chosen, and the path its `compmd` field names.
     #[serde(flatten)]
@@ -281,6 +296,7 @@ pub struct LibraryModule {
 
 /// Where a built module is in its pack (spec §6.4). In JSON its place is flat: `{pack, version, path, integrity}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Module {
     /// The file's place.
     #[serde(flatten)]

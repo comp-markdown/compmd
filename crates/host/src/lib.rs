@@ -26,7 +26,20 @@
 //! Packs, releases, places and integrities are `compmd-pack`'s types, re-exported here as [`pack`], the same the
 //! processor uses.
 //!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): the bundle ([`Bundle`], [`Manifest`],
+//! [`Frames`], [`BundledPack`], [`Library`], [`Trust`], [`FetchedBy`] and their errors [`BundleError`] and
+//! [`ManifestError`]), the serving contract ([`respond`], [`refused`], [`route`], [`Refusal`], [`served_headers`],
+//! [`refusal_headers`], [`content_type`]), the store ([`Store`], [`FolderStore`], [`NoStore`], [`StoredRelease`]),
+//! with the `processor` feature [`HostPacks`] and [`ChainedPacks`], with the `registry` feature the [`registry`]
+//! module, and [`pack`]. Anything this documentation doesn't show is internal.
+//!
+//! Its option and output types that a minor version may add to are `#[non_exhaustive]`: a caller makes one with its
+//! constructor or `default()` and sets the fields it needs, and a `match` on such an enum has a `_` arm.
+//!
 //! [hosting]: https://github.com/comp-markdown/compmd/blob/main/docs/hosting.md
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 
 /// The names packs and their files are known by.
 pub use compmd_pack as pack;

@@ -12,8 +12,9 @@
 //!
 //! impl ComponentProps for Badge {
 //!     fn props(&self, _language: Language, code: &str) -> Option<Props> {
-//!         let label = Prop { name: "label".into(), kind: Some(PropType::String), ..Prop::default() };
-//!         code.contains("Badge").then(|| Props { props: vec![label], rest: false })
+//!         let mut label = Prop::new("label");
+//!         label.kind = Some(PropType::String);
+//!         code.contains("Badge").then(|| Props::new(vec![label], false))
 //!     }
 //! }
 //! ```
@@ -46,6 +47,7 @@ impl ComponentProps for () {
 
 /// What a component takes. In JSON, `{"props": [{"name", "type"}], "rest"}`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Props {
     /// Its props, by name.
     pub props: Vec<Prop>,
@@ -56,6 +58,7 @@ pub struct Props {
 
 /// A prop a component takes.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Prop {
     /// Its name, as the binding passes it: camelCase, `children` for the default slot (spec §7.6).
     pub name: String,
@@ -70,10 +73,30 @@ pub struct Prop {
     pub default: Option<serde_json::Value>,
 }
 
+impl Props {
+    /// A component's `props`, and whether it takes any other (`rest`).
+    #[must_use]
+    pub fn new(props: Vec<Prop>, rest: bool) -> Self {
+        Self { props, rest }
+    }
+}
+
+impl Prop {
+    /// A prop named `name`, required, of a type the check doesn't know and with no default.
+    #[must_use]
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            ..Self::default()
+        }
+    }
+}
+
 /// A prop's type, where the code states one a signature's type can be checked against. In JSON,
 /// `{"kind": "string"}`, or `{"kind": "enum", "members": [...]}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum PropType {
     /// Text.
     String,

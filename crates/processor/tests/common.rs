@@ -111,9 +111,11 @@ pub(crate) fn files_of(dir: &Path) -> HashMap<String, String> {
 /// The packs of a case's `context.json`: `registry` (pack to releases, each a folder of the case) and `ambient` (pack
 /// to a folder, whose `package.json` gives the version, or to `null` for a pack the processor builds in).
 fn packs(dir: &Path, context: &Value) -> HashMap<String, Vec<LoadedRelease>> {
-    let loaded = |release: &Value, folder: &Path| LoadedRelease {
-        release: serde_json::from_value(release.clone()).expect("a release"),
-        files: files_of(folder),
+    let loaded = |release: &Value, folder: &Path| {
+        LoadedRelease::new(
+            serde_json::from_value(release.clone()).expect("a release"),
+            files_of(folder),
+        )
     };
     let mut packs = HashMap::new();
     for (pack, releases) in context["registry"].as_object().into_iter().flatten() {
@@ -151,10 +153,7 @@ fn remote(dir: &Path, context: &Value) -> HashMap<String, RemoteResponse> {
         let text = fs::read_to_string(dir.join(file)).ok()?;
         Some((
             url.clone(),
-            RemoteResponse {
-                text,
-                content_type: content_type.map(str::to_string),
-            },
+            RemoteResponse::new(text, content_type.map(str::to_string)),
         ))
     });
     fetched.collect()
@@ -231,14 +230,17 @@ impl Setup {
         Self {
             files: Rc::new(files_of(dir)),
             packs: with_pending(&context, "packs", packs(dir, &context)),
-            ambient: Ambient {
-                packs: context["ambient"]
-                    .as_object()
-                    .into_iter()
-                    .flat_map(Map::keys)
-                    .map(|name| name.parse().expect("an ambient pack's name"))
-                    .collect(),
-                report: context["reportAmbient"] == json!(true),
+            ambient: {
+                let mut ambient = Ambient::new(
+                    context["ambient"]
+                        .as_object()
+                        .into_iter()
+                        .flat_map(Map::keys)
+                        .map(|name| name.parse().expect("an ambient pack's name"))
+                        .collect(),
+                );
+                ambient.report = context["reportAmbient"] == json!(true);
+                ambient
             },
             policy: context
                 .get("policy")
@@ -250,12 +252,15 @@ impl Setup {
             } else {
                 AllowedOrigins::Listed(strings("allowedOrigins"))
             },
-            render: RenderContext {
-                now: parse_time(context["now"].as_str().unwrap_or("2026-01-01T00:00:00Z"))
-                    .expect("a time"),
-                tz: context["tz"].as_str().unwrap_or("UTC").to_string(),
-                time: Rc::new(Zones),
-                inputs: context["inputs"].as_object().cloned().unwrap_or_default(),
+            render: {
+                let mut render = RenderContext::new(
+                    parse_time(context["now"].as_str().unwrap_or("2026-01-01T00:00:00Z"))
+                        .expect("a time"),
+                    context["tz"].as_str().unwrap_or("UTC"),
+                    Rc::new(Zones),
+                );
+                render.inputs = context["inputs"].as_object().cloned().unwrap_or_default();
+                render
             },
             remote: with_pending(&context, "remote", remote(dir, &context)),
             host: with_pending(
@@ -264,15 +269,16 @@ impl Setup {
                 CaseHost::new(host(dir, &context), &context),
             ),
             types: case_types(&context),
-            options: Options {
-                origins: case["requires"]
+            options: {
+                let mut options = Options::default();
+                options.origins = case["requires"]
                     .as_array()
-                    .is_some_and(|features| features.contains(&json!("origins"))),
-                limit: limit(&context, "nodes", Options::default().limit),
-                work: limit(&context, "work", Options::default().work),
-                definition_examples: context["definitionExamples"] == json!(true),
-                component_examples: context["componentExamples"] == json!(true),
-                ..Options::default()
+                    .is_some_and(|features| features.contains(&json!("origins")));
+                options.limit = limit(&context, "nodes", Options::default().limit);
+                options.work = limit(&context, "work", Options::default().work);
+                options.definition_examples = context["definitionExamples"] == json!(true);
+                options.component_examples = context["componentExamples"] == json!(true);
+                options
             },
         }
     }

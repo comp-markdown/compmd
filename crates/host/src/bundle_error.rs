@@ -4,6 +4,7 @@ use crate::manifest_error::ManifestError;
 
 /// What is wrong with a bundle.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BundleError {
     /// It has no `manifest.json`: the frames weren't built, or the folder isn't a bundle.
     #[error(

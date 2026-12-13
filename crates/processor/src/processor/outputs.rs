@@ -23,7 +23,7 @@ impl Processor<Expanded> {
     ///
     /// let text = "---\ntitle: Team\nmd:\n  data:\n    - from: ./team.csv\n      as: team\n---\n";
     /// let files = HashMap::from([("team.csv".to_string(), "name\nAna\n".to_string())]);
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve(files, (), &Ambient::default())
@@ -52,7 +52,7 @@ impl Processor<Expanded> {
     ///
     /// let text = "```compmd component=note\n---\nA note.\n```\n\n:: note[]\n";
     /// let files: HashMap<String, String> = HashMap::new();
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve(files, (), &Ambient::default())
@@ -79,7 +79,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "```compmd component=diagram\nrenders: mermaid\n---\n{{code}}\n```\n\n```mermaid\ngraph LR; A --> B\n```\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -109,7 +109,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "::: box {border=subtle}\nText.\n::: /box\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -142,7 +142,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "::: box {padding=(md.number(1, ))}\n::: /box\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -171,7 +171,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "```compmd component=note\n---\nA note.\n```\n\n:: note[N]\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -200,7 +200,7 @@ impl Processor<Expanded> {
     /// use compmd::{Ambient, ParseOptions, Processor};
     /// use std::rc::Rc;
     ///
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", ":: carx[A card] {title=\"Hi\"}\n")
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -239,7 +239,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "---\ndue_date: \"1 December\"\n---\n\nDue {{md.doc.due_date}}.\n\n:: badge[Due] {show=(has(md.doc.due_date))}\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -283,7 +283,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "Due {{md.doc.due_date}}.\n\n:: badge[Due] {title=(md.doc['due_date'])}\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -327,7 +327,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "See [the tides][tides] and [the tables][tables].\n\n[tables]: ./tables.md\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -363,10 +363,12 @@ impl Processor<Expanded> {
     /// use compmd::{Ambient, ParseOptions, Processor};
     /// use std::rc::Rc;
     ///
+    /// let mut markdown = ParseOptions::default();
+    /// markdown.plain_markdown = true;
     /// let processed = |text: &str| {
-    ///     let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    ///     let context = RenderContext::new(0, "UTC", Rc::new(()));
     ///     Processor::new("notes.md", text)
-    ///         .parse(&ParseOptions { plain_markdown: true, ..ParseOptions::default() })
+    ///         .parse(&markdown)
     ///         .resolve((), (), &Ambient::default())
     ///         .validate(&[])
     ///         .load(context, (), ())
@@ -393,7 +395,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let processed = |text: &str, options: &ParseOptions| {
-    ///     let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    ///     let context = RenderContext::new(0, "UTC", Rc::new(()));
     ///     Processor::new("notes.md", text)
     ///         .parse(options)
     ///         .resolve((), (), &Ambient::default())
@@ -403,7 +405,9 @@ impl Processor<Expanded> {
     /// };
     /// let opted = processed("---\nmd:\n  syntax: [wiki-links]\n---\n[[Tides]]\n", &ParseOptions::default());
     /// assert!(opted.has_wiki_links());
-    /// let markdown = ParseOptions { plain_markdown: true, wiki_links: true, ..ParseOptions::default() };
+    /// let mut markdown = ParseOptions::default();
+    /// markdown.plain_markdown = true;
+    /// markdown.wiki_links = true;
     /// assert!(processed("[[Tides]]\n", &markdown).has_wiki_links(), "the host's choice for a `.md` file");
     /// assert!(!processed("[[Tides]]\n", &ParseOptions::default()).has_wiki_links());
     /// ```
@@ -422,8 +426,9 @@ impl Processor<Expanded> {
     /// use compmd::{Ambient, ParseOptions, Processor};
     /// use std::rc::Rc;
     ///
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
-    /// let strict = Options { mode: Mode::Strict, ..Options::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
+    /// let mut strict = Options::default();
+    /// strict.mode = Mode::Strict;
     /// let processor = Processor::new("a.comp.md", "Hello {{nobody}}.\n")
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -463,7 +468,7 @@ impl Processor<Expanded> {
     ///
     /// let text = "---\nmd:\n  import:\n    - from: \"@kit/charts@1\"\n      names: [chart]\n---\n\n:: chart[Sales by month]\n";
     /// let packs = WithPending { held: (), pending: HashSet::from(["@kit/charts".to_string()]) };
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), packs, &Ambient::default())
@@ -502,7 +507,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "---\ntitle: Harbour notes\nteam: [Ana, Kenji]\n---\n\n# {{md.doc.title}}\n\n::: each {in=(md.doc.team) as=p}\n{{p}}\n::: /each\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -530,7 +535,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let files: HashMap<String, String> = HashMap::new();
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", "One.\n\nTwo.\n\nThree.\n")
     ///     .parse(&ParseOptions::default())
     ///     .resolve(files, (), &Ambient::default())
@@ -588,7 +593,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "```compmd {render=output}\n---\nmd:\n  inputs:\n    live: boolean = false\n---\nLive: {{md.input.live}}.\n```\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -645,7 +650,7 @@ impl Processor<Expanded> {
     /// use std::rc::Rc;
     ///
     /// let text = "```jsx component=hello runtime=react@19\nexport default () => <b>Hi</b>;\n```\n\n:: hello[Hi]\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
@@ -699,10 +704,10 @@ impl Processor<Expanded> {
     ///     ("package.json".to_string(), r#"{"name": "@kit/notes", "version": "1.0.0"}"#.to_string()),
     ///     ("index.comp.md".to_string(), document.to_string()),
     /// ]);
-    /// let release = Release { version: Version::new(1, 0, 0), integrity: None, broken: None };
-    /// let packs = HashMap::from([("@kit/notes".to_string(), vec![LoadedRelease { release, files }])]);
+    /// let release = LoadedRelease::new(Release::new(Version::new(1, 0, 0)), files);
+    /// let packs = HashMap::from([("@kit/notes".to_string(), vec![release])]);
     /// let text = "---\nmd:\n  import:\n    - from: \"@kit/notes@1\"\n      names: [note]\n---\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let processor = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), packs, &Ambient::default())

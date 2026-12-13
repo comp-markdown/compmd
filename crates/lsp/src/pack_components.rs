@@ -101,12 +101,7 @@ pub(crate) fn from_of(release: &ReleaseId) -> String {
 fn exported(known: &KnownPack, packs: &Rc<ChainedPacks>) -> Vec<PackComponent> {
     let release = &known.release;
     let text = format!("---\nmd:\n  import:\n    - from: \"{release}\"\n      names: \"*\"\n---\n");
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     let processor = Processor::new("probe.comp.md", text)
         .parse(&ParseOptions::default())
         .resolve((), Rc::clone(packs), &Ambient::default())

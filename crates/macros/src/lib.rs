@@ -1,4 +1,7 @@
-//! The `compmd` crate's own macros, for its use only.
+//! The `compmd` crate's own macros, for its use only: they are not part of any crate's stable surface, and may change
+//! in any release ([compatibility]).
+//!
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 //!
 //! [`macro@library`] writes a family of expression functions (spec §8.2): each function is one variant of an enum,
 //! with its documentation, its examples and its overloads beside it, so none of them can go missing or apart from the

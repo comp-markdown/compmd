@@ -6,6 +6,7 @@ use crate::config_error::ConfigError;
 
 /// Why a project can't be read, saying what to fix, in the words `@compmd/vite` uses.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ProjectError {
     /// A file that holds JSON doesn't.
     #[error("{} isn't JSON: {message}", path.display())]

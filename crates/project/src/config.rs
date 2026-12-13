@@ -37,6 +37,7 @@ const EDITOR_KEYS: [&str; 2] = ["suggest", "objectTypes"];
 
 /// The configuration, read and checked.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Config {
     /// The packs it lists, by pack name (`@acme/maps`) or folder path (`./components`), in the order it writes them.
     pub packs: Vec<(String, ListedPack)>,
@@ -83,6 +84,7 @@ impl Default for Config {
 
 /// A pack the configuration lists.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ListedPack {
     /// How far its code is trusted: strict by default.
     pub trust: Trust,
@@ -94,6 +96,7 @@ pub struct ListedPack {
 
 /// A library the frames offer components: an npm package and the import names it gives.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Library {
     /// The package, `d3`.
     pub name: String,
@@ -128,6 +131,7 @@ impl Default for Origins {
 
 /// What the editor offers for the project's documents.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Editor {
     /// The scopes whose packs completion and auto-import offer, besides CompMD's own, `@acme`.
     pub suggest: Vec<String>,
@@ -284,13 +288,11 @@ fn read_deny(deny: &Value, problems: &mut Vec<String>) -> Vec<Deny> {
             problems.push(format!("{at}.version: a semver range, such as `<2`"));
         }
         if let Some(pack) = name {
-            denied.push(Deny {
-                pack,
-                version: version
-                    .and_then(Value::as_str)
-                    .and_then(|range| VersionReq::parse(range).ok()),
-                reason: reason.to_owned(),
-            });
+            let mut deny = Deny::new(pack, reason);
+            deny.version = version
+                .and_then(Value::as_str)
+                .and_then(|range| VersionReq::parse(range).ok());
+            denied.push(deny);
         }
     }
     denied

@@ -250,6 +250,7 @@ pub enum Stage {
 
 /// A place in a document: 1-based line, 1-based column in code points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[non_exhaustive]
 pub struct Location {
     /// The line.
     pub line: usize,
@@ -309,6 +310,7 @@ impl From<Location> for Range {
 
 /// A place related to a diagnostic, such as the opener of an unclosed container.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Related {
     /// The document it is in, when it isn't the processed one.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -321,6 +323,7 @@ pub struct Related {
 
 /// An edit that fixes a diagnostic: the text at `range` becomes `text`, as a "did you mean" suggests.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Fix {
     /// The text it replaces, on one line.
     pub range: Range,
@@ -351,6 +354,7 @@ impl Fix {
 /// );
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Diagnostic {
     /// The catalog code.
     pub code: Code,

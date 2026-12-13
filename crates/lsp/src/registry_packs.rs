@@ -136,12 +136,7 @@ fn suggested(
             (None, None) => cache.packs_in(&registry, scope),
         };
         options.registries.entry(scope.clone()).or_insert(registry);
-        needed.extend(listed.into_iter().map(|pack| MissingPack {
-            pack,
-            range: "*".into(),
-            integrity: None,
-            library: false,
-        }));
+        needed.extend(listed.into_iter().map(|pack| MissingPack::new(pack, "*")));
     }
     let mut first = Some(needed);
     let resolved = resolve(options, client, cache, |_, _| {

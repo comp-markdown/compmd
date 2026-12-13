@@ -25,6 +25,7 @@ pub use vocabulary::{KnownParam, Vocabulary, vocabulary};
 
 /// A kind of value: the words it takes, the forms it also takes, and examples of those forms.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Kind<'a> {
     /// The words it takes, in the order a message lists them.
     pub tokens: Cow<'a, [&'a str]>,

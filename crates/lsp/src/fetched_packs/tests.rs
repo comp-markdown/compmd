@@ -7,31 +7,21 @@ fn pack(name: &str) -> PackName {
 }
 
 fn import(name: &str, range: &str) -> NeededPack {
-    NeededPack {
-        pack: pack(name),
-        range: range.into(),
-        integrity: None,
-        library: false,
-    }
+    NeededPack::new(pack(name), range)
 }
 
 /// What a fetch of `@kit/notes` gave: its 1.0.0 release, `@kit/huge` refused, `@kit/gone` not got.
 fn resolved() -> ResolvedPacks {
-    let release = compmd_host::registry::Release {
-        version: "1.0.0".parse().expect("a version"),
-        integrity: Some("sha512-abc".into()),
-        files: BTreeMap::from([("index.comp.md".to_owned(), "# Notes".to_owned())]),
-        broken: None,
-    };
-    ResolvedPacks {
-        releases: BTreeMap::from([(pack("@kit/notes"), vec![release])]),
-        refused: BTreeMap::from([(pack("@kit/huge"), "too large".to_owned())]),
-        problems: vec![Problem {
-            pack: pack("@kit/gone"),
-            message: "no answer".into(),
-        }],
-        ..ResolvedPacks::default()
-    }
+    let mut release = compmd_host::registry::Release::new(
+        "1.0.0".parse().expect("a version"),
+        BTreeMap::from([("index.comp.md".to_owned(), "# Notes".to_owned())]),
+    );
+    release.integrity = Some("sha512-abc".into());
+    let mut resolved = ResolvedPacks::default();
+    resolved.releases = BTreeMap::from([(pack("@kit/notes"), vec![release])]);
+    resolved.refused = BTreeMap::from([(pack("@kit/huge"), "too large".to_owned())]);
+    resolved.problems = vec![Problem::new(pack("@kit/gone"), "no answer")];
+    resolved
 }
 
 #[test]

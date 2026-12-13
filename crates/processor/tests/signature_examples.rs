@@ -9,12 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 fn context() -> RenderContext {
-    RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    }
+    RenderContext::new(0, "UTC", Rc::new(()))
 }
 
 fn process(path: &str, text: &str) -> Processor<compmd::processor::Expanded> {
@@ -40,9 +35,10 @@ fn a_tool_gets_the_examples_of_the_components_a_document_imports() {
     let post = "---\nmd:\n  import:\n    - from: ./kit.comp.md\n      names: [{name: tip, as: hint}]\n---\n\n:: hint[Go early]\n";
     let files: HashMap<String, String> =
         HashMap::from([("kit.comp.md".to_string(), kit.to_string())]);
-    let options = Options {
-        component_examples: true,
-        ..Options::default()
+    let options = {
+        let mut options = Options::default();
+        options.component_examples = true;
+        options
     };
     let processed = Processor::new("post.comp.md", post)
         .parse(&ParseOptions::default())
@@ -74,13 +70,11 @@ fn a_tool_gets_the_examples_of_the_components_a_document_imports() {
     );
     for (asked, options) in [
         ("nothing", Options::default()),
-        (
-            "a definition's examples",
-            Options {
-                definition_examples: true,
-                ..Options::default()
-            },
-        ),
+        ("a definition's examples", {
+            let mut options = Options::default();
+            options.definition_examples = true;
+            options
+        }),
     ] {
         let plain = Processor::new("post.comp.md", post)
             .parse(&ParseOptions::default())
@@ -101,9 +95,10 @@ fn a_tool_gets_the_built_ins_examples_too() {
     let processed = process_with(
         "post.comp.md",
         "::: box {padding=m}\nA walk along the quay.\n::: /box\n",
-        &Options {
-            component_examples: true,
-            ..Options::default()
+        &{
+            let mut options = Options::default();
+            options.component_examples = true;
+            options
         },
     );
     assert_eq!(found(&processed), []);
@@ -145,17 +140,19 @@ fn only_a_tool_that_lists_the_imported_components_examples_expands_the_whole_doc
             .from
     };
     assert_eq!(
-        replaced_from(Options {
-            definition_examples: true,
-            ..Options::default()
+        replaced_from({
+            let mut options = Options::default();
+            options.definition_examples = true;
+            options
         }),
         1,
         "an editor's preview: only the edited paragraph"
     );
     assert_eq!(
-        replaced_from(Options {
-            component_examples: true,
-            ..Options::default()
+        replaced_from({
+            let mut options = Options::default();
+            options.component_examples = true;
+            options
         }),
         0,
         "a list of the components: the whole document, whose components an edit may change"
@@ -165,14 +162,11 @@ fn only_a_tool_that_lists_the_imported_components_examples_expands_the_whole_doc
 #[test]
 fn a_tool_gets_each_definitions_examples_where_it_is_written() {
     let text = "Intro.\n\n```compmd component=note\nexamples:\n  - |\n    :: note[A note]\n  - \":: note[Another]\"\n---\nA *note*.\n```\n\nEnd.\n";
-    let shown = process_with(
-        "post.comp.md",
-        text,
-        &Options {
-            definition_examples: true,
-            ..Options::default()
-        },
-    );
+    let shown = process_with("post.comp.md", text, &{
+        let mut options = Options::default();
+        options.definition_examples = true;
+        options
+    });
     let json = serde_json::to_value(shown.expanded()).expect("a tree");
     let children = json["children"].as_array().expect("children");
     let kinds: Vec<&str> = children

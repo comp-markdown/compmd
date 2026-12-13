@@ -212,16 +212,8 @@ fn process_document(
         ambient: translated.ambient.clone(),
         allowed_origins,
     };
-    let ambient = Ambient {
-        packs: translated.ambient,
-        report: false,
-    };
-    let context = RenderContext {
-        now: now(),
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let ambient = Ambient::new(translated.ambient);
+    let context = RenderContext::new(now(), "UTC", Rc::new(()));
     let places = Places::new(root, listed.packs().iter().chain(installed.packs()));
     let packs = ChainedPacks::new(vec![
         Box::new(listed),

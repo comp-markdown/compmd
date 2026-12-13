@@ -18,6 +18,7 @@ pub const ABBREVIATED: &str = "application/vnd.npm.install-v1+json";
 /// A version of a pack, as a registry's metadata lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct VersionInfo {
     /// The version.
     pub version: Version,

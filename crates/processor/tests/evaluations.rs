@@ -16,12 +16,7 @@ fn processed(text: &str, files: &[(&str, &str)]) -> Processor<Expanded> {
         .iter()
         .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
         .collect();
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     Processor::new("notes.comp.md", text)
         .parse(&ParseOptions::default())
         .resolve(files, (), &Ambient::default())

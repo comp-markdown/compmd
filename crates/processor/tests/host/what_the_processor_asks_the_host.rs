@@ -11,10 +11,10 @@ struct Recording(RefCell<Vec<String>>);
 impl Fetch for Recording {
     fn fetch(&self, url: &str) -> Option<RemoteResponse> {
         self.0.borrow_mut().push(url.to_string());
-        Some(RemoteResponse {
-            text: "{\"n\": 1}".into(),
-            content_type: Some("application/json".into()),
-        })
+        Some(RemoteResponse::new(
+            "{\"n\": 1}",
+            Some("application/json".into()),
+        ))
     }
 }
 

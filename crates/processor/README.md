@@ -103,6 +103,12 @@ What this processor does where the spec says what is wrong but not what code rep
 - **Content before the first slot line of a component that declares no `default` slot.** It is F006 at the content's first line. The content follows the component as normal content, with that of any undeclared slot, so nothing the author wrote is dropped.
 - **A `fallback` on a local source.** `fallback` is for remote and `host:` sources (§8.6). When a local file doesn't load, it is still F026, and its fallback, if it loads, is the data instead of `null`.
 
+## Stable surface
+
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): `Processor` and what its stages take and give (`ParseOptions`, `Ambient`, `AllowedOrigins`, `TextEdit`, the traits of `host`, `context`, `policy`, `expand::Options`, the trees of `tree` and `expanded`, and `diagnostic`); the outputs for editors and tools (`hints`, `tokens`, `components`, `frontmatter`, `evaluations`, `path_references`, `rendered_blocks`, `unresolved_references`); the catalogs (`functions`, `syntax`, `values`, `controls`); expressions outside a document (`cel`, `md`); `analysis`, `plain` and `render`; and `SPEC_VERSION`, `BASICS`, `tzdb_version` and `pack`. Anything its API documentation doesn't show is internal, and so is `compmd-macros`, this crate's own.
+
+Its option and output types that a minor version may add to are `#[non_exhaustive]`: a caller makes one with its constructor or `default()` and sets the fields it needs (`RenderContext::new(now, tz, time)`, then `inputs`), and a `match` on such an enum has a `_` arm.
+
 ## Commands
 
 The parser is a fork of markdown-rs in the submodule `crates/markdown-rs/`; fetch it once after cloning. `cargo make ci` (with [cargo-make](https://github.com/sagiegurari/cargo-make)) runs every check: formatting, clippy with warnings as errors, the tests with the conformance set, [cargo-deny](https://github.com/EmbarkStudios/cargo-deny), line coverage of at least 99% with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov), and the TypeScript packages built, linted and tested (which needs pnpm), the renderer's tests checking it against `params.json`.

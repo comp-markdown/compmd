@@ -57,12 +57,7 @@ fn in_a_body(row: &Json, expression: &str) -> Result<Json, Box<Diagnostic>> {
                 let _ = writeln!(text, "{key}: {value}");
                 text
             });
-    let context = RenderContext {
-        now: now(),
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let context = RenderContext::new(now(), "UTC", Rc::new(()));
     Processor::new("row.comp.md", format!("---\n{frontmatter}---\n"))
         .parse(&ParseOptions::default())
         .resolve((), (), &Ambient::default())

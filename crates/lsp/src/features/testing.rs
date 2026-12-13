@@ -24,20 +24,16 @@ pub(crate) fn processed(text: &str) -> Processor<Expanded> {
 /// `text`, the file `name`, processed as the server processes a document without a project: a `.md` file as plain
 /// Markdown unless it has an `md` key.
 pub(crate) fn processed_file(name: &str, text: &str) -> Processor<Expanded> {
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     Processor::new(name, text)
         .parse(&parse_options(Path::new(name), false))
         .resolve((), (), &Ambient::default())
         .validate(&[])
         .load(context, (), ())
-        .expand(&compmd::expand::Options {
-            origins: true,
-            ..compmd::expand::Options::default()
+        .expand(&{
+            let mut options = compmd::expand::Options::default();
+            options.origins = true;
+            options
         })
 }
 

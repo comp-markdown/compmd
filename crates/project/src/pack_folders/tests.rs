@@ -194,11 +194,8 @@ fn gives_the_processor_each_packs_release_and_its_files() {
     let packs = installed(&files);
     assert_eq!(
         packs.releases(&name("@kit/mermaid")),
-        [Release {
-            version: "1.2.0".parse().expect("a version"),
-            integrity: Some("sha512-mermaid".parse().expect("an integrity")),
-            broken: None
-        }]
+        [Release::new("1.2.0".parse().expect("a version"))
+            .with_integrity(Some("sha512-mermaid".parse().expect("an integrity")))]
     );
     assert_eq!(packs.releases(&name("@kit/missing")), []);
     let place = |text: &str| text.parse::<Place>().expect("a place");

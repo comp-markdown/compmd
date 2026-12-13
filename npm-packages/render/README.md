@@ -306,3 +306,12 @@ The HTML and CSS this package writes for the built-ins is the reference renderin
 - **[`test/bindings.test.ts`](https://github.com/comp-markdown/compmd/blob/main/npm-packages/render/test/bindings.test.ts):** the React and Svelte bindings.
 
 The fixtures in [`test/fixtures/`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/render/test/fixtures) are expanded trees with origins, each with its text, diagnostics and edit. They were made with a prototype processor, and are to be made again with the `compmd` processor.
+
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/render`: the three layers (`createPage`, `createRegion`, `mountComponent`) and what goes with them.
+- `@compmd/render/frame`: the page in a frame, both ends of its port (`serveFrame` inside the frame, `connectFrame` in the host page).
+- `@compmd/render/react`: the React binding, `react(Component)`.
+- `@compmd/render/svelte`: the Svelte 5 binding, `svelte(Component)`.

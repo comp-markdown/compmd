@@ -60,6 +60,7 @@ use std::collections::BTreeMap;
 /// An error in an expression, reported as F024. Each kind has the code point it is at, from the start of the
 /// expression, 0-based, and says what is wrong: where it helps, with the nearest known name or the way out.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
     /// Not an expression of the profile, or nested deeper than [`MAX_DEPTH`].
     #[error("column {}: {message}", at + 1)]

@@ -4,6 +4,7 @@ use std::fmt;
 
 /// A mistake in a host's declarations of object types: the host's, not a document's, so the processing refuses them.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DeclarationError {
     /// Where it is: a type, `Book`, or a field, `Book.rating`, as declared.
     pub place: String,

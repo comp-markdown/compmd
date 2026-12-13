@@ -19,6 +19,7 @@ pub const FORMAT: u32 = 1;
 
 /// A bundle's manifest.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
+#[non_exhaustive]
 pub struct Manifest {
     /// The format it is written in, [`FORMAT`].
     pub format: u32,

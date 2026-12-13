@@ -27,7 +27,7 @@ use std::rc::Rc;
 
 let text = "---\nteam: [Ana, Kenji]\n---\n\n::: each {in=(md.doc.team) as=p join=inline sep=\", \"}\n{{p}}\n::: /each\n";
 let files: HashMap<String, String> = HashMap::new();
-let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+let context = RenderContext::new(0, "UTC", Rc::new(()));
 let processor = Processor::new("team.comp.md", text)
     .parse(&ParseOptions::default())
     .resolve(files, (), &Ambient::default())
@@ -42,14 +42,16 @@ assert_eq!(json["children"][0]["children"][0]["value"], "Ana, Kenji");
 | Call | Stage | Takes |
 |---|---|---|
 | `Processor::new(path, text)` | | the document's path under its root folder, and its text |
-| `.parse(&ParseOptions)` | 1, parse | `ParseOptions { metadata }`: the document's metadata, when a host keeps it apart from the text |
-| `.resolve(files, packs, &Ambient)` | 2, resolve | the root folder's files, the packs, and the ambient packs (`Ambient { packs, report }`, `report` for W113) |
+| `.parse(&ParseOptions)` | 1, parse | `ParseOptions::default()`, with its `metadata` set to the document's metadata when a host keeps it apart from the text |
+| `.resolve(files, packs, &Ambient)` | 2, resolve | the root folder's files, the packs, and the ambient packs (`Ambient::new(packs)`, with `report` set for W113) |
 | `.resolve_with(files, packs, &Ambient, &Policy)` | 2, resolve | the same, with the host's policy for packs |
 | `.validate(&allowed_origins)` | 3, validate | the origins remote data may come from, `https://api.example.com` |
 | `.load(context, fetch, data)` | 4a, load | the render context, remote data, `host:` data |
 | `.expand(&expand::Options)` | 4b, evaluate | the options; `origins: true` puts an origin on every expanded node, and `mode` is `Mode::Lenient` (the default) or `Mode::Strict` |
 
-`RenderContext` is the render: `now` in nanoseconds since 1970 (`compmd::context::parse_time` gives it from RFC 3339 text), the processor's time zone `tz`, the host's time zones `time`, and the values given for the document's `inputs`, as JSON by name.
+`RenderContext` is the render: `now` in nanoseconds since 1970 (`compmd::context::parse_time` gives it from RFC 3339 text), the processor's time zone `tz`, the host's time zones `time`, and the values given for the document's `inputs`, as JSON by name. `RenderContext::new(now, tz, time)` makes one with no inputs; a host sets `inputs` on it.
+
+The crates' option and output types are `#[non_exhaustive]`, so a minor version can add a field to them: a host makes one with its constructor or `default()` and sets the fields it needs, and reads an output's fields rather than matching it whole.
 
 Each state gives what its stage made: `tree()` after parsing (the parse tree, spec §12.1), `inputs()` after loading, and after expanding `expanded()` (the expanded tree), `host_components()` (each host-language component with its code, for a renderer), `failed()` (whether strict mode failed), `cache_keys()` (each data import's final URL or path, which a host keys its cached copies by), `frontmatter()`, `components()`, `rendered_blocks()` (each code block a code renderer renders, with its language and where its text is) and `hint_at(offset)` for editors. Every tree serializes, with serde, to the spec's JSON. From the expanded state, `reload(context, fetch, data)` renders again for other inputs or data without the first three stages, and `edit(&TextEdit)` takes an edit of the text and redoes only the blocks it touches, with `splice()` saying what changed. [The README](../../crates/processor/README.md) lists them all.
 
@@ -65,7 +67,7 @@ The processor does no I/O. What it reads comes through the traits of `compmd::ho
 |---|---|---|---|
 | `Files` | `file(path)`: a file under the document's root folder; `has_file(path)`, for a host that has all the folder's files, whether one is there, so a `file` param that names none is W134 | `HashMap<String, String>`, which can't tell | `()` |
 | `Packs` | `releases(pack)` and `pack_file(pack, version, path)` | `HashMap<String, Vec<LoadedRelease>>` | `()` |
-| `Fetch` | `fetch(url)`: what the host fetched for a remote URL, a `Fetched { text, content_type }` | `HashMap<String, Fetched>` | `()`: every URL fails |
+| `Fetch` | `fetch(url)`: what the host fetched for a remote URL, a `RemoteResponse::new(text, content_type)` | `HashMap<String, RemoteResponse>` | `()`: every URL fails |
 | `Data` | `data(source)`: a `host:` source's data, as JSON | `HashMap<String, serde_json::Value>` | `()` |
 | `Time` | `offset(zone, at)`: a time zone's offset from UTC, in seconds | | `()`: only `UTC` |
 
@@ -80,7 +82,7 @@ struct Kit;
 
 impl Packs for Kit {
     fn releases(&self, pack: &str) -> Vec<Release> {
-        let kit = Release { version: Version::new(1, 0, 0), integrity: None, broken: None };
+        let kit = Release::new(Version::new(1, 0, 0));
         if pack == "@acme/kit" { vec![kit] } else { Vec::new() }
     }
 
@@ -139,8 +141,9 @@ use std::rc::Rc;
 
 /// The diagnostics of the document at `path`, each as `file:line:column: code message`, and whether it failed.
 fn check(path: &str, files: &HashMap<String, String>) -> (Vec<String>, bool) {
-    let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
-    let strict = Options { mode: Mode::Strict, ..Options::default() };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
+    let mut strict = Options::default();
+    strict.mode = Mode::Strict;
     let processor = Processor::new(path, files[path].as_str())
         .parse(&ParseOptions::default())
         .resolve(files.clone(), (), &Ambient::default())

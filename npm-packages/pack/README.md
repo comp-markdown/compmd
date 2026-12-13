@@ -158,6 +158,18 @@ pnpm lint            # eslint and the type check
 
 The test page and the command run end to end in [`@compmd/create-pack`'s tests](https://github.com/comp-markdown/compmd/blob/main/npm-packages/create-pack/test/pack.test.ts), on packs it writes, in Chrome and WebKit.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/pack`: what `compmd-pack` runs (reading, building, checking, testing and serving a pack), for a tool that builds or serves packs itself.
+- `@compmd/pack/component`: the helpers for writing a component (`component`, `draw`, `fitBox`, `fillBox`, `DrawingSheet`), bundled into the pack's module.
+- `@compmd/pack/testing`: the kit for testing a component, `mountForTest`.
+- `@compmd/pack/test-page`: what a pack's browser tests read on its test page (`settled`, `clickIn`, `reported`, `problemsOn`).
+- `@compmd/pack/wrap`: the parts of making a pack of an npm package, for tools.
+- `@compmd/pack/tsconfig.json`: the TypeScript configuration a pack's `tsconfig.json` extends.
+- `compmd-pack`: the command; its commands and flags are part of the surface, as its `--help` lists them.
+
 ## License
 
 Apache 2.0.

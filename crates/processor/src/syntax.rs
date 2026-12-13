@@ -15,6 +15,7 @@ use serde_json::{Map, Value as Json, json};
 
 /// An operator, or a form of literal.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Syntax {
     /// What names it: the operator as written (`in`, `&&`, `?:`, `.?`), `negate` for the prefix `-`, or the literal's
     /// kind (`string`, `uint`).
@@ -38,6 +39,7 @@ pub struct Syntax {
 /// Whether an entry is an operator or a literal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum SyntaxKind {
     /// An operator: arithmetic, a comparison, membership, logic, the conditional, an optional selection or index.
     Operator,

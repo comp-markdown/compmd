@@ -5,6 +5,7 @@ use std::fmt;
 /// Every problem found in a configuration, each saying where it is (`packs["./components"].trust: …`), and where the
 /// configuration came from.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ConfigError {
     /// Where the configuration came from: `compmd.config.json`, or `package.json (`compmd`)`.
     pub source: String,

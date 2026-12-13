@@ -50,6 +50,7 @@ pub const WORK: usize = 1_000_000;
 
 /// What expanding needs besides the document, its data and the render context.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Options {
     /// Whether every expanded node gets its `origin` (the `origins` feature, spec §12.3).
     pub origins: bool,

@@ -13,7 +13,7 @@ use crate::encoding::Encoding;
 
 /// The hover of `hint`, in the document whose text is `text`; `None` when it says nothing.
 pub(crate) fn hover(hint: &PositionalHint, text: &str, encoding: Encoding) -> Option<Hover> {
-    let mut parts: Vec<String> = hint.subject.as_ref().map(about).into_iter().collect();
+    let mut parts: Vec<String> = hint.subject.as_ref().and_then(about).into_iter().collect();
     parts.extend(
         hint.diagnostics
             .iter()
@@ -31,9 +31,9 @@ pub(crate) fn hover(hint: &PositionalHint, text: &str, encoding: Encoding) -> Op
     })
 }
 
-/// What `subject` is, as Markdown.
-fn about(subject: &Subject) -> String {
-    match subject {
+/// What `subject` is, as Markdown; `None` for a subject this server doesn't know.
+fn about(subject: &Subject) -> Option<String> {
+    let text = match subject {
         Subject::Component {
             name,
             component: Some(component),
@@ -124,7 +124,9 @@ fn about(subject: &Subject) -> String {
             Some(takes) => format!("**`{name}`**: {}", takes.description),
             None => format!("**`{name}`** is no type"),
         },
-    }
+        _ => return None,
+    };
+    Some(text)
 }
 
 #[cfg(test)]

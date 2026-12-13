@@ -13,6 +13,7 @@ use std::rc::Rc;
 
 /// A value of the profile. Strings, lists and maps are shared, so a value is cheap to clone.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub enum Value {
     /// A 64-bit signed integer.
     Int(i64),
@@ -43,6 +44,7 @@ pub enum Value {
 /// A map key: an `int`, `uint`, `bool` or `string`, as in CEL. Number keys are equal by value, so `1` and `1u`
 /// are one key.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub enum Key {
     /// A boolean key.
     Bool(bool),

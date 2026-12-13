@@ -6,6 +6,7 @@ use compmd_host::ManifestError;
 
 /// Why `build::bundle` can't embed a bundle, each saying what to do.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum BuildError {
     /// The folder has no `manifest.json`: the page wasn't built yet.
     #[error("no bundle in {}: build the page with @compmd/vite first", .0.display())]

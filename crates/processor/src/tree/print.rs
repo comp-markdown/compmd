@@ -5,6 +5,7 @@ use serde::Serialize;
 /// What a use of a component shows on paper: a signature's `print` (spec §7.3, §14).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum Print {
     /// The component as it draws itself.
     #[default]

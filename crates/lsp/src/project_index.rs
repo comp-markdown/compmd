@@ -64,12 +64,9 @@ pub(crate) fn processed_alone(
     text: &str,
     markdown_wiki_links: bool,
 ) -> Processor<Expanded> {
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
+    let mut options = compmd::expand::Options::default();
+    options.origins = true;
     let name = path
         .file_name()
         .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
@@ -78,10 +75,7 @@ pub(crate) fn processed_alone(
         .resolve((), (), &Ambient::default())
         .validate(&[])
         .load(context, (), ())
-        .expand(&compmd::expand::Options {
-            origins: true,
-            ..compmd::expand::Options::default()
-        })
+        .expand(&options)
 }
 
 /// A root's index, shared by its documents' workers and the server.

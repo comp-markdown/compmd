@@ -36,6 +36,7 @@ pub struct ObjectReader {
 
 /// Values a host gave for a field that don't fit its type: one W128 (spec §8.6).
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Misfit {
     /// The type's identifier.
     pub ty: String,

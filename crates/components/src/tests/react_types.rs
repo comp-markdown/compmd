@@ -13,8 +13,8 @@ fn takes_the_types_a_type_literal_an_interface_or_an_alias_states() {
     .join("\n");
     assert_eq!(
         react(&source, true),
-        Some(Props {
-            props: vec![
+        Some(Props::new(
+            vec![
                 typed("title", PropType::String),
                 optional(typed("count", PropType::Number)),
                 typed(
@@ -27,8 +27,8 @@ fn takes_the_types_a_type_literal_an_interface_or_an_alias_states() {
                 typed("footer", PropType::Slot),
                 prop("meta"),
             ],
-            rest: false,
-        })
+            false
+        ))
     );
     assert_eq!(
         names(react(

@@ -19,6 +19,23 @@
 //! let json = serde_json::to_value(parsed.tree()).unwrap();
 //! assert_eq!(json["children"][0]["type"], "componentLeaf");
 //! ```
+//!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): [`Processor`] ([`processor`]) and what
+//! its stages take and give: [`ParseOptions`], [`Ambient`], [`AllowedOrigins`], [`TextEdit`], the host's traits
+//! ([`host`]), the [render context](context), the [`policy`], the expansion's [options](expand::Options), the trees
+//! ([`tree`], [`expanded`]) and the [diagnostics](diagnostic); the outputs for editors and tools ([`hints`],
+//! [`tokens`], [`components`], [`frontmatter`], [`evaluations`], [`path_references`], [`rendered_blocks`],
+//! [`unresolved_references`]); the catalogs ([`functions`], [`syntax`], [`values`], [`controls`]); expressions
+//! outside a document ([`cel`], [`md`]); [`analysis`], [`plain`] and [`render`]; and [`SPEC_VERSION`], [`BASICS`],
+//! [`tzdb_version`] and [`pack`]. Anything this documentation doesn't show is internal, and so is `compmd-macros`,
+//! this crate's own.
+//!
+//! Its option and output types that a minor version may add to are `#[non_exhaustive]`: a caller makes one with its
+//! constructor or `default()` and sets the fields it needs, and a `match` on such an enum has a `_` arm.
+//!
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 
 mod allowed_origins;
 pub mod analysis;
@@ -66,7 +83,6 @@ mod validate;
 pub mod values;
 mod written_expressions;
 
-/// The names packs and their files are known by: `PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`.
 /// `@compmd/basics`, the pack of the components a sandbox ships, which the processor builds in and serves when the
 /// host lists it as ambient (spec §6.4): a host's configuration lists it unless it turns it off.
 ///
@@ -77,6 +93,7 @@ pub const BASICS: &str = "@compmd/basics";
 
 pub use allowed_origins::AllowedOrigins;
 pub use cel::zones::tzdb_version;
+/// The names packs and their files are known by: `PackName`, `ReleaseId`, `FilePath`, `Place`, `Integrity`.
 pub use compmd_pack as pack;
 pub use parse::{ParseOptions, TextEdit};
 pub use processor::Processor;

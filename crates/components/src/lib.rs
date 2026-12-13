@@ -20,6 +20,13 @@
 //! assert_eq!(resolved.diagnostics()[0].message, "the signature declares `size`, which a.comp.md has no prop for (`size`)");
 //! ```
 //!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): [`ComponentReader`], the processor's
+//! `ComponentProps` for JSX, TSX and Svelte 5. Which props it reads from a component may grow in a minor version, as
+//! it learns to read more of what a source states. Anything this documentation doesn't show is internal.
+//!
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 mod binding;

@@ -8,26 +8,26 @@ fn reads_what_props_is_given_typed_or_not() {
         svelte(
             "<script>\n  let { title, icon = 'info', children, footer } = $props();\n</script>\n<h3>{title}</h3>"
         ),
-        Some(Props {
-            props: vec![
+        Some(Props::new(
+            vec![
                 prop("title"),
                 defaulting(prop("icon"), "info".into()),
                 prop("children"),
                 prop("footer")
             ],
-            rest: false
-        })
+            false
+        ))
     );
     let typed_script = "<script lang=\"ts\">\n  import type { Snippet } from 'svelte';\n  interface Props { value: number; children?: Snippet }\n  let { value, children }: Props = $props();\n</script>\n";
     assert_eq!(
         svelte(typed_script),
-        Some(Props {
-            props: vec![
+        Some(Props::new(
+            vec![
                 typed("value", PropType::Number),
                 optional(typed("children", PropType::Slot))
             ],
-            rest: false
-        })
+            false
+        ))
     );
 }
 

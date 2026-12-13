@@ -10,6 +10,7 @@ use serde_json::Value;
 
 /// A component definition (spec §7).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Definition {
     /// The component's name, from `component=`.
     pub name: String,
@@ -48,6 +49,7 @@ pub enum DefinitionBody {
 
 /// A signature fence.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct SignatureFence {
     /// The component it gives a signature to.
     pub name: String,
@@ -63,6 +65,7 @@ pub struct SignatureFence {
 
 /// A signature (spec §7.3).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Signature {
     /// The declared params, in written order.
     pub params: Vec<Declaration>,
@@ -89,6 +92,7 @@ pub struct Signature {
 
 /// What a signature says of its component for people (spec §7.3).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Documentation {
     /// What the component is and when to use it, Markdown.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -157,6 +161,7 @@ impl Signature {
 /// A slot of a signature. In JSON, its name alone when it is neither a template slot nor documented; otherwise
 /// `{name, each, as, doc}` with the keys it has (spec §12.1).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct SlotDeclaration {
     /// The slot's name; `default` is the default slot.
     pub name: String,
@@ -169,6 +174,7 @@ pub struct SlotDeclaration {
 /// What a template slot iterates: it is rendered once per element of the array param `each`, bound to the name
 /// param `as` (spec §7.5).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct SlotTemplate {
     /// The array param it iterates.
     pub each: String,
@@ -216,6 +222,7 @@ impl Serialize for SlotDeclaration {
 /// An example of a signature (spec §7.3): CompMD source, processed as an example (spec §7.8) with the document that
 /// holds the signature. In JSON, its source.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct SignatureExample {
     /// The source.
     pub source: String,
@@ -255,6 +262,7 @@ pub enum Headings {
 
 /// A declared param (spec §7.3).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Declaration {
     /// The param's name.
     pub name: String,
@@ -358,6 +366,7 @@ impl Serialize for TypeName {
 /// A declared type (spec §7.3).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
+#[non_exhaustive]
 pub enum DeclaredType {
     /// A type name: `string`, `length`, ….
     Name(TypeName),

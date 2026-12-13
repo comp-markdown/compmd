@@ -4,15 +4,21 @@ use serde_json::Value;
 use super::{PropDeclarations, kebab};
 
 fn prop(name: &str, kind: Option<PropType>) -> Prop {
-    Prop {
-        name: name.into(),
-        kind,
-        ..Prop::default()
-    }
+    let mut prop = Prop::new(name);
+    prop.kind = kind;
+    prop
+}
+
+/// The prop `name` of `kind`, which may be left out, with `default`.
+fn optional(name: &str, kind: PropType, default: Option<Value>) -> Prop {
+    let mut prop = prop(name, Some(kind));
+    prop.optional = true;
+    prop.default = default;
+    prop
 }
 
 fn lines_of(props: Vec<Prop>) -> Vec<String> {
-    let declared = PropDeclarations::of(&Props { props, rest: false });
+    let declared = PropDeclarations::of(&Props::new(props, false));
     declared
         .params
         .into_iter()
@@ -43,11 +49,7 @@ fn each_prop_is_a_param_in_kebab_case_with_its_type() {
 
 #[test]
 fn optional_and_defaults_take_the_short_form_or_the_long_one() {
-    let with = |name: &str, kind: PropType, default: Option<Value>| Prop {
-        optional: true,
-        default,
-        ..prop(name, Some(kind))
-    };
+    let with = optional;
     let tone = PropType::Enum {
         members: vec!["info".into(), "warn".into()],
     };
@@ -83,11 +85,7 @@ fn what_the_code_doesnt_state_is_left_as_a_comment() {
     let spaced = PropType::Enum {
         members: vec!["to do".into(), "done".into()],
     };
-    let wrong = Prop {
-        optional: true,
-        default: Some("x".into()),
-        ..prop("count", Some(PropType::Number))
-    };
+    let wrong = optional("count", PropType::Number, Some("x".into()));
     assert_eq!(
         lines_of(vec![
             prop("data", None),
@@ -106,15 +104,15 @@ fn what_the_code_doesnt_state_is_left_as_a_comment() {
 
 #[test]
 fn children_and_slot_props_are_slots_and_the_bindings_own_prop_nothing() {
-    let declared = PropDeclarations::of(&Props {
-        props: vec![
+    let declared = PropDeclarations::of(&Props::new(
+        vec![
             prop("children", Some(PropType::Slot)),
             prop("sidePanel", Some(PropType::Slot)),
             prop("compmd", None),
             prop("title", Some(PropType::String)),
         ],
-        rest: false,
-    });
+        false,
+    ));
     assert_eq!(declared.slots, ["default", "side-panel"]);
     assert_eq!(declared.params.len(), 1);
 }

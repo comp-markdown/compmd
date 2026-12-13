@@ -27,6 +27,7 @@ use serde_json::{Map, Value};
 
 /// What a processed document's frontmatter gives its render.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Frontmatter {
     /// The author's own fields, what `md.doc` holds.
     pub doc: Map<String, Value>,
@@ -40,6 +41,7 @@ pub struct Frontmatter {
 
 /// The settings under `md`: the version, language and time zone, and the component imports.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct DocumentSettings {
     /// `md.version` as written.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -57,6 +59,7 @@ pub struct DocumentSettings {
 
 /// An import of components and fonts (spec §6.1).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct ComponentImport {
     /// Its `from`.
     pub from: String,
@@ -69,6 +72,7 @@ pub struct ComponentImport {
 
 /// A data import (spec §8.6), and what was loaded for it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct DataImport {
     /// The name it gets under `md.data`.
     pub name: String,

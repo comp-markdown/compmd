@@ -6,7 +6,14 @@
 //! its own (decision 3); its configuration and packs are read as a host reads them (`compmd-project`), so the editor
 //! sees what the site will render (decision 4), and its components are analysed (W104, `compmd-components`).
 //!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): the `compmd-lsp` command, with the
+//! protocol, the requests of its own and the settings its README describes, and for a program that runs the server
+//! itself, [`serve`] and [`ServerError`]. Anything this documentation doesn't show is internal.
+//!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 
 mod add_registry;
 mod browser;

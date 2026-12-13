@@ -28,6 +28,7 @@ use std::collections::{BTreeMap, HashSet};
 
 /// An object type as a host declares it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+#[non_exhaustive]
 pub struct TypeDeclaration {
     /// Its identifier, what expressions and `$object` write: `Book`.
     pub id: String,
@@ -39,6 +40,7 @@ pub struct TypeDeclaration {
 
 /// A field of an object type as a host declares it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
+#[non_exhaustive]
 pub struct FieldDeclaration {
     /// Its identifier, what expressions write: `due_date`.
     pub id: String,
@@ -64,6 +66,7 @@ pub struct ObjectTypes {
 
 /// A checked object type.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct ObjectType {
     /// Its identifier.
     pub id: String,
@@ -75,6 +78,7 @@ pub struct ObjectType {
 
 /// A checked field.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Field {
     /// Its identifier.
     pub id: String,

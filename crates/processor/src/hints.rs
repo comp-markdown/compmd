@@ -40,6 +40,7 @@ use serde::Serialize;
 
 /// What is at a place in a processed document's text.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct PositionalHint {
     /// The text the hint is about: a name, a key, a value. A completion replaces it; it is empty where there is
     /// nothing written yet.
@@ -53,9 +54,23 @@ pub struct PositionalHint {
     pub diagnostics: Vec<Diagnostic>,
 }
 
+impl PositionalHint {
+    /// A hint about the text at `range` that says nothing yet: no subject, completions or diagnostics.
+    #[must_use]
+    pub fn new(range: Range) -> Self {
+        Self {
+            range,
+            subject: None,
+            completions: Vec::new(),
+            diagnostics: Vec::new(),
+        }
+    }
+}
+
 /// What the text at a place is.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
+#[non_exhaustive]
 pub enum Subject {
     /// A component's name, on its line or inline.
     Component {
@@ -150,6 +165,7 @@ pub enum Subject {
 /// A component a name stands for.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct ComponentHint {
     /// Its name in the file that defines it, when an import renames it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -172,6 +188,7 @@ pub struct ComponentHint {
 /// Where a param comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum ParamOrigin {
     /// The component's signature declares it.
     Declared,
@@ -183,6 +200,7 @@ pub enum ParamOrigin {
 
 /// A param: what it is and what it takes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct ParameterHint {
     /// Its key.
     pub name: String,
@@ -208,6 +226,7 @@ pub struct ParameterHint {
 /// What a value may be: [`Kind`]'s fields, and how a message says it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct KindHint {
     /// The words it takes; for a bound input, the inputs it can bind.
     pub tokens: Vec<String>,
@@ -259,6 +278,7 @@ impl KindHint {
 
 /// What may be written at a hint's range.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Completion {
     /// What a list shows.
     pub label: String,
@@ -276,7 +296,9 @@ pub struct Completion {
 }
 
 impl Completion {
-    fn new(text: &str, detail: Option<String>) -> Self {
+    /// A completion that a list shows as `text` and that writes `text`, with `detail` and no documentation or function.
+    #[must_use]
+    pub fn new(text: &str, detail: Option<String>) -> Self {
         Self {
             label: text.to_string(),
             text: text.to_string(),

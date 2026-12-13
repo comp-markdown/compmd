@@ -2,6 +2,7 @@
 
 /// What is wrong with a text read as a pack's name, a release, a path, a place or an integrity.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InvalidInput {
     /// It isn't a pack's name.
     #[error(

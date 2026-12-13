@@ -89,6 +89,13 @@ pnpm lint            # eslint and the type check, the template's files too
 
 The template is in [`template/`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/create-pack/template): the files every pack has, those of a leaf or a code renderer, and a library pack's own. Its names are `__pack__`, `__component__`, `__language__` and `__library__`, which are valid in code, so its files are linted, type-checked and tested in place (the components in happy-dom, as `compmd-pack test` runs them), but a library pack's `src/index.ts` and a wrapped pack's glue (`template/wrap/`), which import the package only a written pack has: the test that wraps `react-qr-code` checks the glue there.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/create-pack`: `createPack`, which writes a pack into a folder, and the functions it is made of.
+- `create-pack`: the command `npm create @compmd/pack` runs; its flags are part of the surface, as its `--help` lists them.
+
 ## License
 
 Apache 2.0. A pack it creates says `Apache-2.0` in its `package.json`, which its author may change.

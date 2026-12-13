@@ -50,12 +50,10 @@ mod tests {
 
     #[test]
     fn a_path_is_in_the_root_and_a_place_in_its_packs_folder() {
-        let pack = PackFolder {
-            release: "@kit/notes@1.0.0".parse().expect("a release"),
-            dir: PathBuf::from("/site/node_modules/@kit/notes"),
-            key: None,
-            integrity: None,
-        };
+        let pack = PackFolder::new(
+            "@kit/notes@1.0.0".parse().expect("a release"),
+            PathBuf::from("/site/node_modules/@kit/notes"),
+        );
         let places = Places::new(Path::new("/site"), [&pack]);
         assert_eq!(
             places.path_of("posts/a.comp.md"),

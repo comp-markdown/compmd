@@ -67,12 +67,7 @@ impl Subscriber for Recording {
 fn each_stage_is_a_span_with_the_diagnostics_it_found() {
     let recording = Recording::default();
     tracing::subscriber::with_default(recording.clone(), || {
-        let context = RenderContext {
-            now: 0,
-            tz: "UTC".into(),
-            time: Rc::new(()),
-            inputs: serde_json::Map::new(),
-        };
+        let context = RenderContext::new(0, "UTC", Rc::new(()));
         let _expanded = Processor::new("a.comp.md", "Hello {{nobody}}.\n")
             .parse(&ParseOptions::default())
             .resolve((), (), &Ambient::default())

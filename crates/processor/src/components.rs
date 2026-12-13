@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 /// The components a processed document can name, and the names it uses that stand for none.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Components {
     /// The components by the file that defines them: the document first, then the files it imports in written
     /// order (those an import leads to further, in the order they were loaded), then the packs the processor
@@ -23,6 +24,7 @@ pub struct Components {
 
 /// The components one file defines.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Group {
     /// The file, as diagnostics name it; `None` for the processed document.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -36,6 +38,7 @@ pub struct Group {
 /// A component the document can name.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct ListedComponent {
     /// The name the document gives it.
     pub name: String,
@@ -56,6 +59,7 @@ pub struct ListedComponent {
 
 /// A name the document uses, and where.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct NameUse {
     /// The name.
     pub name: String,

@@ -53,6 +53,7 @@ impl MetadataPath {
 
 /// Why a path or a key can't be found or renamed.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PathError {
     /// Not a metadata path: `md`, then two names or more, each a CEL identifier.
     NotAPath(String),
@@ -79,6 +80,7 @@ impl std::error::Error for PathError {}
 /// Where a key is read, in code points of the document's text, as the trees and [`TextEdit`] count them: the first
 /// code point and the one after the last.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub struct KeyRead {
     /// The first code point.
     pub start: usize,
@@ -88,6 +90,7 @@ pub struct KeyRead {
 
 /// Every place a document reads a path's key.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PathReferences {
     /// The reads of the key, each where its name is written: a selection by dot (`md.doc.due_date`, in
     /// `has(md.doc.due_date)` too), or the text of a string literal indexing the path (`md.doc["due_date"]`). In the
@@ -100,6 +103,7 @@ pub struct PathReferences {
 
 /// The edits that rename a path's key, and what may read it that they can't rename.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct KeyRename {
     /// The edits, each over a read's name only, in the order they are written; applied from the last, or all at once.
     pub edits: Vec<TextEdit>,

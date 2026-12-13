@@ -68,10 +68,7 @@ impl HostPacks {
     /// aren't reported, as on the page's path.
     #[must_use]
     pub fn ambient(&self) -> Ambient {
-        Ambient {
-            packs: self.bundle.manifest().ambient.clone(),
-            report: false,
-        }
+        Ambient::new(self.bundle.manifest().ambient.clone())
     }
 }
 
@@ -83,10 +80,9 @@ impl Packs for HostPacks {
             .packs
             .iter()
             .filter(|bundled| bundled.release.pack == *pack)
-            .map(|bundled| Release {
-                version: bundled.release.version.clone(),
-                integrity: bundled.integrity.clone(),
-                broken: None,
+            .map(|bundled| {
+                Release::new(bundled.release.version.clone())
+                    .with_integrity(bundled.integrity.clone())
             });
         let mut releases: Vec<Release> = bundled.collect();
         for stored in self.store.releases(pack) {
@@ -94,11 +90,9 @@ impl Packs for HostPacks {
                 .iter()
                 .any(|release| release.version == stored.release.version)
             {
-                releases.push(Release {
-                    version: stored.release.version,
-                    integrity: Some(stored.integrity),
-                    broken: None,
-                });
+                releases.push(
+                    Release::new(stored.release.version).with_integrity(Some(stored.integrity)),
+                );
             }
         }
         releases

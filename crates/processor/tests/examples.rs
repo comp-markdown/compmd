@@ -8,12 +8,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 fn context() -> RenderContext {
-    RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    }
+    RenderContext::new(0, "UTC", Rc::new(()))
 }
 
 fn process(text: &str, options: &Options) -> Processor<compmd::processor::Expanded> {
@@ -127,13 +122,11 @@ fn an_examples_components_are_its_own_numbered_by_it() {
 #[test]
 fn origins_and_diagnostics_are_at_their_places_in_the_document() {
     let text = "Intro.\n\n> ```compmd {render=output}\n> # Title\n> {{md.doc.missing}}\n> ```\n";
-    let processor = process(
-        text,
-        &Options {
-            origins: true,
-            ..Options::default()
-        },
-    );
+    let processor = process(text, &{
+        let mut options = Options::default();
+        options.origins = true;
+        options
+    });
     let found: Vec<(&str, usize, usize)> = processor
         .diagnostics()
         .iter()

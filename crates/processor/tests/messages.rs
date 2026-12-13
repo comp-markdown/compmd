@@ -10,10 +10,7 @@ use std::collections::HashMap;
 
 /// The diagnostics of validating `text`.
 fn validated(text: &str) -> Vec<Diagnostic> {
-    let ambient = Ambient {
-        packs: Vec::new(),
-        report: false,
-    };
+    let ambient = Ambient::new(Vec::new());
     Processor::new("input.comp.md", text)
         .parse(&ParseOptions::default())
         .resolve(

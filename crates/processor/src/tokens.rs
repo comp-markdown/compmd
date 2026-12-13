@@ -14,6 +14,7 @@ use serde::Serialize;
 /// punctuation a grammar's colours are enough for (brackets, braces, `=`), aren't tokens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
 pub enum TokenKind {
     /// A component line's marker and its form's sign: `:::`, `::`, an inline component's `:`, a closer's `/`, a
     /// continuation's `+`, a slot's `#`.
@@ -90,6 +91,7 @@ impl TokenKind {
 /// A span of CompMD's syntax: what it is and where. A token is on one line; its range's columns count code points, its
 /// end is past its last code point.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct SyntaxToken {
     /// What it is.
     pub kind: TokenKind,
@@ -97,6 +99,18 @@ pub struct SyntaxToken {
     pub range: Range,
     /// For a component's name, that it stands for no component the document can use (F002).
     pub unknown: bool,
+}
+
+impl SyntaxToken {
+    /// A token of `kind` at `range`, not marked unknown.
+    #[must_use]
+    pub fn new(kind: TokenKind, range: Range) -> Self {
+        Self {
+            kind,
+            range,
+            unknown: false,
+        }
+    }
 }
 
 /// The tokens of `document`, in the order they start.

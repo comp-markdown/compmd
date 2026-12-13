@@ -13,6 +13,7 @@ use serde::Serialize;
 /// A param of the fixed vocabulary, and what it takes.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct KnownParam {
     /// The param's key.
     pub name: String,
@@ -49,6 +50,7 @@ impl KnownParam {
 
 /// The fixed vocabulary, in the order the spec lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Vocabulary {
     /// The common params, which style a component's box (spec §9.2).
     pub common: Vec<KnownParam>,

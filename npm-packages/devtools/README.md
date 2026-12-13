@@ -155,6 +155,15 @@ The inspector's browser tests are `@compmd/vite`'s, on its example's dev server,
 
 The build is rolldown's, not Vite's: Vite's library build marks a worker's URL to be ignored, which a host's bundler then never builds.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/devtools`: the editor and the inspector (`mountDevtools`), the preview (`mountPreview`) and the host styles' list.
+- `@compmd/devtools/testing`: what a host's tests use to check its documents as the tools process them.
+- `@compmd/devtools/vite`: `hostStyles`, the Vite plugin that serves the host styles and writes them in a build.
+- `@compmd/devtools/host-styles/*`: the host styles' stylesheets, `<id>.css`.
+
 ## License
 
 [Apache 2.0](https://github.com/comp-markdown/compmd/blob/main/npm-packages/devtools/LICENSE). Copyright © 2026 Hakan Serce.

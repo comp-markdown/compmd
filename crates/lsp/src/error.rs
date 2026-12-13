@@ -2,6 +2,7 @@
 
 /// Why the server stopped: the connection failed, or the client's `initialize` wasn't LSP's.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum ServerError {
     /// The connection to the client failed.
     #[error(transparent)]

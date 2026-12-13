@@ -7,6 +7,7 @@ use std::ops::Range;
 
 /// A field an expression selects by dot under a path: `title` in `md.doc.title`, or in `has(md.doc.title)`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Selection {
     /// The field's name.
     pub name: String,
@@ -16,6 +17,7 @@ pub struct Selection {
 
 /// An index an expression takes of a path: `md.doc["title"]`, or `md.doc[name]`, whose key is computed.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Indexing {
     /// The key, when the index is a string literal; `None` for one computed when the expression runs.
     pub key: Option<String>,

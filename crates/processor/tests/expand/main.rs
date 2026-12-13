@@ -57,27 +57,21 @@ fn render(input: &str, setup: Setup) -> RenderOutcome {
         .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
         .collect();
     files.insert("input.comp.md".into(), input.to_string());
-    let kit = LoadedRelease {
-        release: Release {
-            version: Version::new(1, 0, 0),
-            integrity: None,
-            broken: None,
-        },
-        files: setup
+    let kit = LoadedRelease::new(
+        Release::new(Version::new(1, 0, 0)),
+        setup
             .kit
             .iter()
             .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
             .collect(),
-    };
+    );
     let packs = HashMap::from([("@acme/kit".to_string(), vec![kit])]);
     let web: HashMap<String, RemoteResponse> = setup
         .web
         .iter()
         .map(|(url, text, content_type)| {
-            let fetched = RemoteResponse {
-                text: (*text).to_string(),
-                content_type: content_type.map(str::to_string),
-            };
+            let fetched =
+                RemoteResponse::new((*text).to_string(), content_type.map(str::to_string));
             ((*url).to_string(), fetched)
         })
         .collect();
@@ -91,11 +85,10 @@ fn render(input: &str, setup: Setup) -> RenderOutcome {
         .iter()
         .map(|origin| (*origin).to_string())
         .collect();
-    let context = RenderContext {
-        now: 1_792_576_800 * 1_000_000_000,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: setup.inputs.as_object().cloned().unwrap_or_default(),
+    let context = {
+        let mut context = RenderContext::new(1_792_576_800 * 1_000_000_000, "UTC", Rc::new(()));
+        context.inputs = setup.inputs.as_object().cloned().unwrap_or_default();
+        context
     };
     let parsed = Processor::new("input.comp.md", input).parse(&ParseOptions::default());
     let parsed = match case_types(&setup.objects) {
@@ -127,12 +120,7 @@ fn render(input: &str, setup: Setup) -> RenderOutcome {
 
 /// A render context with no time, the UTC zone and no inputs, for the tests that run the stages themselves.
 fn context() -> RenderContext {
-    RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    }
+    RenderContext::new(0, "UTC", Rc::new(()))
 }
 
 /// The text of a tree, its text nodes in order, joined by `|` between blocks.

@@ -4,15 +4,15 @@ use super::{generated, updated};
 use crate::features::code_actions::signatures::declarations::PropDeclarations;
 
 fn prop(name: &str, kind: Option<PropType>) -> Prop {
-    Prop {
-        name: name.into(),
-        kind,
-        ..Prop::default()
+    {
+        let mut prop = Prop::new(name);
+        prop.kind = kind;
+        prop
     }
 }
 
 fn declared(props: Vec<Prop>) -> PropDeclarations {
-    PropDeclarations::of(&Props { props, rest: false })
+    PropDeclarations::of(&Props::new(props, false))
 }
 
 /// `body` brought up to date with `props`, the component taking others when `rest`, its slots now `slots`.

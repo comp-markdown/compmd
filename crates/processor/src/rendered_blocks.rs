@@ -12,6 +12,7 @@ use serde::Serialize;
 /// A code block a code renderer renders, whatever its `render` shows: its text is in the renderer's language either
 /// way.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct RenderedBlock {
     /// Its language, its fence's as written (`mermaid`): one its renderer `renders`.
     pub language: String,

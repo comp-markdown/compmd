@@ -20,6 +20,7 @@ pub use crate::parse::frontmatter::Format as Syntax;
 /// assert_eq!(written.key_lines["/md/lang"], 4);
 /// ```
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct WrittenFrontmatter {
     /// What it is written in.
     pub syntax: Syntax,

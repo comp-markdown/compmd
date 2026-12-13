@@ -8,6 +8,7 @@ use std::fmt;
 
 /// The type of a field of a host's object type, without its `?`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FieldType {
     /// Text.
     String,
@@ -35,6 +36,7 @@ pub enum FieldType {
 
 /// A field's type as written, `number?` or `list<Book>`, read.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct WrittenType {
     /// The type.
     pub field_type: FieldType,

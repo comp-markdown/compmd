@@ -6,6 +6,7 @@ use serde::{Serialize, Serializer};
 
 /// An interpolation, `{{path}}`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Interpolation {
     /// The names joined by `.`, as written.
     pub path: String,
@@ -29,6 +30,7 @@ pub enum StringPart {
 /// A container, `::: name {params}` … `::: /name`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Container {
     /// The component's name.
     pub name: String,
@@ -55,6 +57,7 @@ pub struct Container {
 /// A named slot of a container.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(tag = "type", rename = "componentSlot")]
+#[non_exhaustive]
 pub struct Slot {
     /// The slot's name.
     pub name: String,
@@ -67,6 +70,7 @@ pub struct Slot {
 
 /// A leaf or an inline component.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Leaf {
     /// The component's name.
     pub name: String,
@@ -84,6 +88,7 @@ pub struct Leaf {
 
 /// A param as written (spec §12.1).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Param {
     /// The key; `None` for a class or an id.
     pub key: Option<String>,
@@ -97,6 +102,7 @@ pub struct Param {
 
 /// A param's value as written, by its kind (spec §3.1, §12.1).
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum ParamValue {
     /// `icon=rocket`: the text, typed by the signature later.
     Bare(String),

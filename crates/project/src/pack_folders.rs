@@ -164,10 +164,8 @@ impl<F: ProjectFiles> Packs for PackFolders<F> {
     fn releases(&self, pack: &PackName) -> Vec<Release> {
         self.releases_found()
             .filter(|found| found.release.pack == *pack)
-            .map(|found| Release {
-                version: found.release.version.clone(),
-                integrity: found.integrity.clone(),
-                broken: None,
+            .map(|found| {
+                Release::new(found.release.version.clone()).with_integrity(found.integrity.clone())
             })
             .collect()
     }

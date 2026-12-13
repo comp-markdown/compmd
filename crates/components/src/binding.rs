@@ -21,10 +21,7 @@ pub(crate) fn props_of(
     if let Some(typed) =
         annotation.and_then(|annotation| members_of(program, &annotation.type_annotation))
     {
-        return Some(Props {
-            props: with_defaults(typed, object),
-            rest: false,
-        });
+        return Some(Props::new(with_defaults(typed, object), false));
     }
     let object = object?;
     let props: Option<Vec<Prop>> = object
@@ -34,16 +31,13 @@ pub(crate) fn props_of(
             let name = (!property.computed)
                 .then(|| key_name(&property.key))
                 .flatten()?;
-            Some(Prop {
-                name,
-                ..Prop::default()
-            })
+            Some(Prop::new(name))
         })
         .collect();
-    Some(Props {
-        props: with_defaults(props?, Some(object)),
-        rest: object.rest.is_some(),
-    })
+    Some(Props::new(
+        with_defaults(props?, Some(object)),
+        object.rest.is_some(),
+    ))
 }
 
 /// `props` with the defaults `object` destructures them with.

@@ -112,13 +112,14 @@ fn what_the_hints_show_is_their_labels_in_written_order() {
 
 #[test]
 fn an_interpolation_or_an_expression_ends_at_its_closing_token() {
-    let token = |kind, line, column, end: Option<usize>| SyntaxToken {
-        kind,
-        range: compmd::diagnostic::Range {
-            start: Location::new(line, column),
-            end: end.map(|end| Location::new(line, end)),
-        },
-        unknown: false,
+    let token = |kind, line, column, end: Option<usize>| {
+        SyntaxToken::new(
+            kind,
+            compmd::diagnostic::Range {
+                start: Location::new(line, column),
+                end: end.map(|end| Location::new(line, end)),
+            },
+        )
     };
     let tokens = [
         token(TokenKind::InterpolationBrace, 1, 1, Some(3)),

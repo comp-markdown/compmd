@@ -10,6 +10,7 @@ use crate::config::{Config, Origins};
 
 /// A configuration as the processor takes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TranslatedConfig {
     /// The packs' trust, what may be imported, and what is denied or left out.
     pub policy: Policy,
@@ -59,14 +60,13 @@ impl Config {
         {
             ambient.push(basics);
         }
+        let mut policy = Policy::default();
+        policy.packs = packs;
+        policy.imports = self.imports;
+        policy.deny.clone_from(&self.deny);
+        policy.refused.clone_from(refused);
         TranslatedConfig {
-            policy: Policy {
-                packs,
-                imports: self.imports,
-                deny: self.deny.clone(),
-                refused: refused.clone(),
-                ..Policy::default()
-            },
+            policy,
             ambient,
             allowed_origins: self.origins.clone(),
         }

@@ -137,6 +137,13 @@ graph LR; Draft --> Review --> Published
 A post about CompMD shows CompMD and what it makes the same way, with ```` ```compmd {render=both} ````: the block is
 a document of its own, whose inputs the reader can change.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/blog`: what the command is built from (building, serving and writing the blog, its posts and configuration), for a site that builds its blog in its own build.
+- `cblo`: the command; its commands and flags are part of the surface, as its `--help` lists them. `compmd-blog` is the same command.
+
 ## Licence
 
 Apache 2.0.

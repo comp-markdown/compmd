@@ -16,7 +16,7 @@
 //!
 //! impl Packs for Kit {
 //!     fn releases(&self, pack: &PackName) -> Vec<Release> {
-//!         let kit = Release { version: Version::new(1, 0, 0), integrity: None, broken: None };
+//!         let kit = Release::new(Version::new(1, 0, 0));
 //!         if *pack == "@acme/kit" { vec![kit] } else { Vec::new() }
 //!     }
 //!
@@ -82,6 +82,7 @@ pub trait Packs {
 
 /// A release a pack source holds and offers, as [`Packs::known`] lists it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct KnownPack {
     /// The release, `@acme/kit@1.4.2`.
     pub release: ReleaseId,
@@ -144,6 +145,7 @@ pub trait Time {
 
 /// A release of a pack, as a registry lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
 pub struct Release {
     /// Its version.
     pub version: Version,
@@ -156,9 +158,37 @@ pub struct Release {
     pub broken: Option<String>,
 }
 
+impl Release {
+    /// The release `version`, with no integrity and not broken; set [`integrity`](Self::integrity) when the registry
+    /// publishes one.
+    #[must_use]
+    pub fn new(version: Version) -> Self {
+        Self {
+            version,
+            integrity: None,
+            broken: None,
+        }
+    }
+
+    /// It with the integrity hash the registry publishes, `integrity`.
+    #[must_use]
+    pub fn with_integrity(self, integrity: Option<Integrity>) -> Self {
+        Self { integrity, ..self }
+    }
+}
+
+impl LoadedRelease {
+    /// `release`, with its `files` by path.
+    #[must_use]
+    pub fn new(release: Release, files: HashMap<String, String>) -> Self {
+        Self { release, files }
+    }
+}
+
 /// A release of a pack with all its files, as an in-memory host holds it: `HashMap<String, Vec<LoadedRelease>>` is a
 /// registry of packs by name.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
 pub struct LoadedRelease {
     /// The release.
     #[serde(flatten)]
@@ -170,6 +200,7 @@ pub struct LoadedRelease {
 /// What a render needs that the host hasn't given, for it to get before it processes or loads: each once, in the
 /// order they are first written.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct MissingResources {
     /// The `https:` URLs [`Fetch`] will be asked for, their values filled in.
     pub remote: Vec<String>,
@@ -189,6 +220,7 @@ pub struct MissingResources {
 /// What a render treated as pending (spec §6.4, §8.6): of what it needed, what the host said it was still getting,
 /// for a host's UI ("loading 1 pack"). Each once, in the order they are first written.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct PendingResources {
     /// The packs.
     pub packs: Vec<PackName>,
@@ -201,6 +233,7 @@ pub struct PendingResources {
 /// What a host keys its cached copy of a data import's source by (spec §8.6): the source's final URL or path, its
 /// inputs filled in, so a copy is reused only for the same values.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct CacheKey {
     /// The import's name, its `as`: `sales` for `md.data.sales`.
     #[serde(rename = "as")]
@@ -212,6 +245,7 @@ pub struct CacheKey {
 
 /// A pack import, or a library a pack names, that [`Packs`] has no release for.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[non_exhaustive]
 pub struct NeededPack {
     /// The pack, `@acme/kit`.
     pub pack: PackName,
@@ -227,6 +261,19 @@ pub struct NeededPack {
     pub library: bool,
 }
 
+impl NeededPack {
+    /// An import of `pack` at `range`, pinning no integrity: what a host asking for a pack names.
+    #[must_use]
+    pub fn new(pack: PackName, range: impl Into<String>) -> Self {
+        Self {
+            pack,
+            range: range.into(),
+            integrity: None,
+            library: false,
+        }
+    }
+}
+
 /// The newest of the versions a range takes, as the processor reads an import's: a host that fetches the packs
 /// [`MissingResources`] lists picks a version with this, so the processor takes the release it was given. It is `compmd-pack`'s,
 /// which hosts that don't link the processor have too.
@@ -235,11 +282,23 @@ pub use compmd_pack::newest_matching;
 /// What a remote source gave.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct RemoteResponse {
     /// The body, as text.
     pub text: String,
     /// The `Content-Type` header, which decides the format; without one, the URL's extension does.
     pub content_type: Option<String>,
+}
+
+impl RemoteResponse {
+    /// A body, `text`, with its `Content-Type` header, if it had one.
+    #[must_use]
+    pub fn new(text: impl Into<String>, content_type: Option<String>) -> Self {
+        Self {
+            text: text.into(),
+            content_type,
+        }
+    }
 }
 
 /// No files.

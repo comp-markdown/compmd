@@ -155,6 +155,10 @@ A GFM table is read from the processor's tree, so its cells are where GFM puts t
 - **On type:** a `|` typed in a table aligns it; a newline, the table on the line it ended. `tables.alignOnType` switches it off, `tables.alignOnFormat` the formatting's.
 - **Code actions**, at the cursor's cell, each leaving the table aligned: *Insert a row above* or *below* (not above the header), *Delete the row* (a body row), *Insert a column before* or *after*, *Delete the column* (when there is another), *Move the column left* or *right*, *Align the column left*, *center* or *right*, *Remove the column's alignment*. None of a row's on the delimiter row. A column's change gives every row a cell in each column first, and an empty cell at a row's end gets a pipe there.
 
+## Stable surface
+
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the `compmd-lsp` command, with the protocol, the requests of its own and the settings this README describes, and for a program that runs the server itself, `serve` and `ServerError`. Anything its API documentation doesn't show is internal.
+
 ## Status
 
 Released with CompMD's packages at the same version, and published on crates.io as `compmd-lsp`.

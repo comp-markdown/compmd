@@ -19,13 +19,11 @@ fn limited(input: &str, options: expand::Options) -> RenderOutcome {
 fn the_node_limit_stops_templates_and_invocations() {
     let input = "```compmd component=pair\n---\nA\n\nB\n```\n\n::: each {in=([1, 2, 3]) as=i}\n:: pair[P]\n::: /each\n\n```compmd component=wide\nparams:\n  rows: array\n  as: name\nslots:\n  default: {each: rows, as: as}\n---\n{{md.slot}}\n```\n\n::: wide {rows=([1, 2, 3]) as=r}\nRow {{r}}\n::: /wide\n";
     let nodes = |limit| {
-        limited(
-            input,
-            expand::Options {
-                limit,
-                ..expand::Options::default()
-            },
-        )
+        limited(input, {
+            let mut options = expand::Options::default();
+            options.limit = limit;
+            options
+        })
     };
     let rendered = nodes(4);
     assert_eq!(rendered.found, [at("F034", 9, 1)]);
@@ -48,9 +46,10 @@ fn nested_loops_that_make_nothing_end_at_the_work_limit() {
         "::: /each\n".repeat(5)
     );
     // A lower limit than the processor's keeps the test fast; the conformance case crosses the processor's.
-    let options = expand::Options {
-        work: 10_000,
-        ..expand::Options::default()
+    let options = {
+        let mut options = expand::Options::default();
+        options.work = 10_000;
+        options
     };
     let rendered = limited(&input, options);
     assert_eq!(
@@ -79,9 +78,10 @@ fn doubling(levels: usize) -> String {
 
 #[test]
 fn a_doubling_chain_of_definitions_ends_at_the_work_limit() {
-    let options = expand::Options {
-        work: 10_000,
-        ..expand::Options::default()
+    let options = {
+        let mut options = expand::Options::default();
+        options.work = 10_000;
+        options
     };
     let rendered = limited(&doubling(30), options.clone());
     let codes: Vec<&str> = rendered
@@ -108,13 +108,11 @@ fn examples_count_toward_their_document_s_limits() {
         example.repeat(3)
     );
     let work = |work| {
-        limited(
-            &input,
-            expand::Options {
-                work,
-                ..expand::Options::default()
-            },
-        )
+        limited(&input, {
+            let mut options = expand::Options::default();
+            options.work = work;
+            options
+        })
     };
     // Twelve units for the examples and three for the document's own: with ten, the third example crosses the
     // limit, and the document's `each` has nothing left.

@@ -113,6 +113,13 @@ pnpm lint            # eslint and the type check
 
 The browser tests drive the installed Chrome and Playwright's WebKit (`pnpm exec playwright install webkit`). The tests' tarballs are written by `pnpm pack` from the packs in `test/fixtures/packs/`: after changing one, `pnpm --dir test/fixtures/packs/<pack> pack --pack-destination test/fixtures/tarballs`.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/registry`: `resolvePacks`, the registries, the proxy, the caches, and the functions that read a pack index.
+- `@compmd/registry/node`: `toNodeListener`, a fetch handler such as the proxy served by Node's `http`.
+
 ## License
 
 [Apache 2.0](https://github.com/comp-markdown/compmd/blob/main/LICENSE-CODE). Copyright © 2026 Hakan Serce.

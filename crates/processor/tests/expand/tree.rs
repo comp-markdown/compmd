@@ -68,9 +68,10 @@ fn every_mdast_node_keeps_its_shape() {
 #[test]
 fn origins_cover_every_node_and_what_recovery_closed() {
     let input = "```compmd component=card\nslots: [default, foot]\n---\n{{md.slot}}\n\n{{md.slot.foot}}\n```\n\n# Title\n\n- item with `code`\n\n> quote\n\n::: card\nBody.\n:: #foot\nFoot.\n";
-    let options = expand::Options {
-        origins: true,
-        ..expand::Options::default()
+    let options = {
+        let mut options = expand::Options::default();
+        options.origins = true;
+        options
     };
     let rendered = render(
         input,

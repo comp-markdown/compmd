@@ -46,9 +46,10 @@ pub(crate) fn legend() -> SemanticTokensLegend {
     }
 }
 
-/// The LSP type of `kind`, as `syntax/tokens.json`'s `semantic` names it.
-pub(crate) fn type_of(kind: TokenKind) -> SemanticTokenType {
-    match kind {
+/// The LSP type of `kind`, as `syntax/tokens.json`'s `semantic` names it; `None` for a kind this server doesn't
+/// know, which it leaves unhighlighted.
+pub(crate) fn type_of(kind: TokenKind) -> Option<SemanticTokenType> {
+    let token_type = match kind {
         TokenKind::ComponentMarker | TokenKind::ExpressionParen | TokenKind::InterpolationBrace => {
             SemanticTokenType::OPERATOR
         }
@@ -62,17 +63,18 @@ pub(crate) fn type_of(kind: TokenKind) -> SemanticTokenType {
         TokenKind::ParamString | TokenKind::ParamBare => SemanticTokenType::STRING,
         TokenKind::InterpolationPath => SemanticTokenType::VARIABLE,
         TokenKind::FrontmatterKey => SemanticTokenType::NAMESPACE,
-    }
+        _ => return None,
+    };
+    Some(token_type)
 }
 
-/// The index of `kind`'s type in the legend.
-fn index_of(kind: TokenKind) -> u32 {
-    let token_type = type_of(kind);
+/// The index of `kind`'s type in the legend; `None` for a kind this server doesn't know.
+fn index_of(kind: TokenKind) -> Option<u32> {
+    let token_type = type_of(kind)?;
     TYPES
         .iter()
         .position(|known| *known == token_type)
         .and_then(|index| u32::try_from(index).ok())
-        .unwrap_or(0)
 }
 
 /// `tokens` of the document whose text is `text`, those starting in `range` when one is given, as LSP encodes them:
@@ -93,6 +95,9 @@ pub(crate) fn encode(
         if range.is_some_and(|range| start < range.start || start >= range.end) {
             continue;
         }
+        let Some(token_type) = index_of(token.kind) else {
+            continue;
+        };
         let delta_line = start.line - previous.line;
         data.push(SemanticToken {
             delta_line,
@@ -102,7 +107,7 @@ pub(crate) fn encode(
                 start.character
             },
             length: end.character - start.character,
-            token_type: index_of(token.kind),
+            token_type,
             token_modifiers_bitset: u32::from(token.unknown),
         });
         previous = start;

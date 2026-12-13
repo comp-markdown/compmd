@@ -48,12 +48,11 @@ impl Default for Host {
             allowed_origins: Vec::new(),
             remote: Rc::new(()),
             data: Rc::new(()),
-            context: RenderContext {
-                now: parse_time("2026-11-02T08:50:00Z").expect("a time"),
-                tz: "UTC".into(),
-                time: Rc::new(Zones),
-                inputs: serde_json::Map::new(),
-            },
+            context: RenderContext::new(
+                parse_time("2026-11-02T08:50:00Z").expect("a time"),
+                "UTC",
+                Rc::new(Zones),
+            ),
         }
     }
 }
@@ -120,17 +119,15 @@ fn release(name: &str, version: &str, document: &str, manifest: Value) -> Loaded
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '/')
         .collect();
-    LoadedRelease {
-        release: Release {
-            version: Version::parse(version).expect("a version"),
-            integrity: Some(format!("sha512-{digest}").parse().expect("an integrity")),
-            broken: None,
-        },
-        files: HashMap::from([
+    LoadedRelease::new(
+        Release::new(Version::parse(version).expect("a version")).with_integrity(Some(
+            format!("sha512-{digest}").parse().expect("an integrity"),
+        )),
+        HashMap::from([
             ("package.json".to_string(), package.to_string()),
             ("index.comp.md".to_string(), document.to_string()),
         ]),
-    }
+    )
 }
 
 /// A pack's document that exports one `compmd` component, `card`, showing `text`.

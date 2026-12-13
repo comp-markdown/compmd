@@ -29,14 +29,9 @@ fn prose_has_no_hover() {
 
 #[test]
 fn a_hint_with_neither_a_subject_nor_a_diagnostic_has_no_hover() {
-    let hint = PositionalHint {
-        range: compmd::diagnostic::Range {
-            start: compmd::diagnostic::Location::new(1, 1),
-            end: None,
-        },
-        subject: None,
-        completions: Vec::new(),
-        diagnostics: Vec::new(),
-    };
+    let hint = PositionalHint::new(compmd::diagnostic::Range {
+        start: compmd::diagnostic::Location::new(1, 1),
+        end: None,
+    });
     assert_eq!(hover(&hint, "Text.\n", Encoding::Utf16), None);
 }

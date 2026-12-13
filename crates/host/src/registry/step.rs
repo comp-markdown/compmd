@@ -20,6 +20,7 @@ pub type StepId = u64;
 /// A pack an import, or a pack's `peerDependencies`, names that the request has no release of: what the processor's
 /// `sources` lists (`NeededPack`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct MissingPack {
     /// The pack.
     pub pack: PackName,
@@ -33,9 +34,36 @@ pub struct MissingPack {
     pub library: bool,
 }
 
+impl MissingPack {
+    /// `pack` at `range` (`*` for any version), with no integrity pinned and not a library.
+    #[must_use]
+    pub fn new(pack: PackName, range: impl Into<String>) -> Self {
+        Self {
+            pack,
+            range: range.into(),
+            integrity: None,
+            library: false,
+        }
+    }
+}
+
+/// The pack the processor lists as needed (`MissingResources::packs`), as the registry rules take it.
+#[cfg(feature = "processor")]
+impl From<compmd::host::NeededPack> for MissingPack {
+    fn from(needed: compmd::host::NeededPack) -> Self {
+        Self {
+            pack: needed.pack,
+            range: needed.range,
+            integrity: needed.integrity,
+            library: needed.library,
+        }
+    }
+}
+
 /// A release as a host's cache keeps it: its pack, version and tarball's integrity, so one pack's files are never
 /// given as another's, whatever integrity an import pins (audit S4).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct KeptRelease {
     /// The pack.
     pub pack: PackName,
@@ -54,6 +82,7 @@ impl KeptRelease {
 
 /// A release's checked files: its text, which the processor reads, and the rest as bytes, its images among them.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Files {
     /// The UTF-8 files, by path in the package.
     pub text: BTreeMap<String, String>,
@@ -82,6 +111,7 @@ impl Files {
 /// A pack's versions as a host's cache keeps them, and whether the list is fresh enough to use without asking the
 /// registry: the host's clock says.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct KeptVersions {
     /// The versions.
     pub versions: Vec<VersionInfo>,
@@ -97,6 +127,7 @@ pub struct KeptVersions {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
+#[non_exhaustive]
 pub enum Step {
     /// Add `releases` to the request's packs and `refused` to its policy's, then ask the processor which packs the
     /// request still imports that it has no release of (`sources`): [`Answer::Missing`].
@@ -194,6 +225,7 @@ impl Step {
     rename_all = "camelCase",
     rename_all_fields = "camelCase"
 )]
+#[non_exhaustive]
 pub enum Answer {
     /// The packs the request still imports that it has no release of.
     Missing {

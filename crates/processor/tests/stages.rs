@@ -21,17 +21,13 @@ impl With for Packs {
     fn with(mut self, pack: &str, version: &str, files: &[(&str, &str)]) -> Self {
         self.entry(pack.to_string())
             .or_default()
-            .push(LoadedRelease {
-                release: Release {
-                    version: Version::parse(version).expect("a version"),
-                    integrity: None,
-                    broken: None,
-                },
-                files: files
+            .push(LoadedRelease::new(
+                Release::new(Version::parse(version).expect("a version")),
+                files
                     .iter()
                     .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
                     .collect(),
-            });
+            ));
         self
     }
 }
@@ -45,13 +41,12 @@ fn run(files: &[(&str, &str)], packs: &Packs, ambient: &[&str]) -> StageFindings
         .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
         .collect();
     let text = files["input.comp.md"].clone();
-    let ambient = Ambient {
-        packs: ambient
+    let ambient = Ambient::new(
+        ambient
             .iter()
             .map(|pack| pack.parse().expect("a pack's name"))
             .collect(),
-        report: false,
-    };
+    );
     let validated = Processor::new("input.comp.md", text)
         .parse(&ParseOptions::default())
         .resolve(files, packs.clone(), &ambient)
@@ -393,9 +388,10 @@ fn a_pack_without_exports_exports_nothing() {
 
 #[test]
 fn an_empty_registry_has_no_packs() {
-    let ambient = Ambient {
-        packs: vec!["@host/c".parse().expect("a pack's name")],
-        report: true,
+    let ambient = {
+        let mut ambient = Ambient::new(vec!["@host/c".parse().expect("a pack's name")]);
+        ambient.report = true;
+        ambient
     };
     let text = "---\nmd:\n  import:\n    - from: \"@acme/kit@1\"\n      names: [chip]\n---\n";
     let resolved = Processor::new("a.comp.md", text)

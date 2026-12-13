@@ -17,11 +17,14 @@ const SALES: &str = r#"[{"region": "eu", "amount": 120}, {"region": "us", "amoun
 /// The document, processed with `inputs` on 2026-10-21.
 fn processed(inputs: &serde_json::Value) -> Processor<Expanded> {
     let files = HashMap::from([("sales.json".to_string(), SALES.to_string())]);
-    let context = RenderContext {
-        now: parse_time("2026-10-21T09:00:00Z").expect("a time"),
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: inputs.as_object().cloned().unwrap_or_default(),
+    let context = {
+        let mut context = RenderContext::new(
+            parse_time("2026-10-21T09:00:00Z").expect("a time"),
+            "UTC",
+            Rc::new(()),
+        );
+        context.inputs = inputs.as_object().cloned().unwrap_or_default();
+        context
     };
     Processor::new("sales.comp.md", DOCUMENT)
         .parse(&ParseOptions::default())

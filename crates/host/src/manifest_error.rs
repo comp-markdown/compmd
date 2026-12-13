@@ -2,6 +2,7 @@
 
 /// What is wrong with a `manifest.json`.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ManifestError {
     /// It isn't the manifest's JSON, or a name, path or integrity in it isn't one.
     #[error("the bundle's manifest can't be read: {0}")]

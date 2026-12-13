@@ -3,8 +3,6 @@
 
 use super::*;
 use compmd::host::{NeededPack, newest_matching};
-use compmd::processor::LibraryModule;
-use std::collections::BTreeMap;
 
 #[test]
 fn a_document_imports_a_pack_the_host_gives_and_uses_its_components() {
@@ -74,10 +72,7 @@ fn an_ambient_packs_components_are_given_only_to_a_document_that_uses_them() {
         js_pack("chart")
     );
     let host = Host {
-        ambient: Ambient {
-            packs: vec!["@site/kit".parse().expect("a name")],
-            report: false,
-        },
+        ambient: Ambient::new(vec!["@site/kit".parse().expect("a name")]),
         ..Host::default().with("@site/kit", release("@site/kit", "1.0.0", &two, json!({})))
     };
     let names = |text: &str| -> Vec<String> {
@@ -101,15 +96,7 @@ fn a_missing_pack_is_listed_for_the_host_to_get_and_the_document_processed_again
     let host = Host::default();
     let first = host.validate(&text);
     let needed = first.sources(&host.context).packs;
-    assert_eq!(
-        needed,
-        [NeededPack {
-            pack: "@acme/kit".parse().expect("a name"),
-            range: "^1.1".into(),
-            integrity: None,
-            library: false
-        }]
-    );
+    assert_eq!(listed(&needed), [("@acme/kit", "^1.1", None, false)]);
     // The host's registry has these versions; it takes the one the processor would.
     let versions = ["1.0.0", "1.1.4", "2.0.0"].map(|v| Version::parse(v).expect("a version"));
     let chosen = newest_matching(&needed[0].range, &versions).expect("a version");
@@ -229,13 +216,8 @@ fn a_library_pack_a_pack_names_is_listed_then_given_to_its_components() {
     let text = importing(&["@acme/bars@1"], ":: bars[Bars]\n");
     let first = host.validate(&text);
     assert_eq!(
-        first.sources(&host.context).packs,
-        [NeededPack {
-            pack: "@kit/d3".parse().expect("a name"),
-            range: "^7".into(),
-            integrity: None,
-            library: true
-        }]
+        listed(&first.sources(&host.context).packs),
+        [("@kit/d3", "^7", None, true)]
     );
     assert_eq!(codes(&first), ["W121"], "until the host gets it");
     let mut d3 = release(
@@ -251,12 +233,25 @@ fn a_library_pack_a_pack_names_is_listed_then_given_to_its_components() {
     let again = host.with("@kit/d3", d3).process(&text);
     assert_eq!(diagnostics(&again), Vec::<String>::new());
     let [bars] = again.host_components().try_into().expect("one component");
-    let module = LibraryModule {
-        place: "@kit/d3@7.9.0/dist/d3.js".parse().expect("a place"),
-        libraries: BTreeMap::new(),
-    };
-    assert_eq!(
-        bars.libraries,
-        BTreeMap::from([("@kit/d3".to_string(), module)])
-    );
+    let [(name, module)] = Vec::from_iter(bars.libraries)
+        .try_into()
+        .expect("one library");
+    assert_eq!(name, "@kit/d3");
+    assert_eq!(module.place.to_string(), "@kit/d3@7.9.0/dist/d3.js");
+    assert!(module.libraries.is_empty());
+}
+
+/// The packs `needed` lists, each as its name, range, pinned integrity and whether it is a library.
+fn listed(needed: &[NeededPack]) -> Vec<(&str, &str, Option<String>, bool)> {
+    needed
+        .iter()
+        .map(|pack| {
+            (
+                pack.pack.as_str(),
+                pack.range.as_str(),
+                pack.integrity.as_ref().map(ToString::to_string),
+                pack.library,
+            )
+        })
+        .collect()
 }

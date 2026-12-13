@@ -13,13 +13,11 @@ fn md_today_is_the_date_where_the_document_is_read() {
     };
     assert_eq!(today(&Host::default()), "2026-11-02");
     // At 20:30 UTC it is still the 2nd in UTC, and already the 3rd in Tokyo.
-    let evening = |tz: &str| Host {
-        context: RenderContext {
-            tz: tz.into(),
-            now: parse_time("2026-11-02T20:30:00Z").expect("a time"),
-            ..Host::default().context
-        },
-        ..Host::default()
+    let evening = |tz: &str| {
+        let mut host = Host::default();
+        host.context.tz = tz.into();
+        host.context.now = parse_time("2026-11-02T20:30:00Z").expect("a time");
+        host
     };
     assert_eq!(today(&evening("UTC")), "2026-11-02");
     assert_eq!(today(&evening("Asia/Tokyo")), "2026-11-03");
@@ -28,12 +26,10 @@ fn md_today_is_the_date_where_the_document_is_read() {
 #[test]
 fn an_inputs_value_from_the_host_is_used_and_one_of_the_wrong_type_isnt() {
     let text = "---\nmd:\n  inputs:\n    region: eu | us = eu\n---\n\n{{md.input.region}}\n";
-    let given = |value: Value| Host {
-        context: RenderContext {
-            inputs: serde_json::Map::from_iter([("region".to_string(), value)]),
-            ..Host::default().context
-        },
-        ..Host::default()
+    let given = |value: Value| {
+        let mut host = Host::default();
+        host.context.inputs = serde_json::Map::from_iter([("region".to_string(), value)]);
+        host
     };
     assert_eq!(shown(&given(json!("us")).process(text)), "us");
     assert_eq!(shown(&given(json!(42)).process(text)), "eu", "its default");

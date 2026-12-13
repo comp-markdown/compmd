@@ -20,6 +20,7 @@ pub struct Client {
 
 /// A registry's answer to a request for a pack's metadata.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Metadata {
     /// Its status: 404 when it doesn't have the pack.
     pub status: u16,

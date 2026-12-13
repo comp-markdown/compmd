@@ -30,6 +30,7 @@ const RUNTIME_PACKAGES: [&str; 4] = ["react", "react-dom", "preact", "svelte"];
 /// How far a pack's code is trusted (spec §15).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "level", rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum Trust {
     /// A sandbox that sees only the host contract, with no network: the default.
     #[default]
@@ -60,6 +61,7 @@ pub enum Imports {
 
 /// A pack the host denies, as its own policy: all its versions, or those in `version`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Deny {
     /// The pack.
     pub pack: PackName,
@@ -70,8 +72,21 @@ pub struct Deny {
     pub reason: String,
 }
 
+impl Deny {
+    /// `pack` denied in all its versions, for `reason`; set [`version`](Self::version) to deny only some.
+    #[must_use]
+    pub fn new(pack: PackName, reason: impl Into<String>) -> Self {
+        Self {
+            pack,
+            version: None,
+            reason: reason.into(),
+        }
+    }
+}
+
 /// A runtime or library the host provides component code (spec §7.6): its npm name and the version it has.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Library {
     /// The npm name, `svelte` or `d3`.
     pub name: String,
@@ -82,6 +97,7 @@ pub struct Library {
 /// The host's configuration of packs. The default allows any pack, in the strict sandbox. It is written as it is read,
 /// so a host hands it on to another processor (a language server's preview, to the page's).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Policy {
     /// The packs the configuration lists, each with its trust level; any other is strict.
     #[serde(default)]

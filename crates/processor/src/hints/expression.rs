@@ -12,6 +12,7 @@ use serde::Serialize;
 
 /// What a step of a path names.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct NameHint {
     /// The step, as written.
     pub name: String,

@@ -52,9 +52,10 @@ fn a_document_s_diagnostics_are_where_they_are_whatever_its_line_endings() {
 #[test]
 fn a_hosts_metadata_is_a_document_without_frontmatter_s_frontmatter() {
     let host = Host {
-        parse: ParseOptions {
-            metadata: Some(json!({ "title": "From the host" })),
-            ..ParseOptions::default()
+        parse: {
+            let mut parse_options = ParseOptions::default();
+            parse_options.metadata = Some(json!({ "title": "From the host" }));
+            parse_options
         },
         ..Host::default()
     };
@@ -66,11 +67,11 @@ fn a_hosts_metadata_is_a_document_without_frontmatter_s_frontmatter() {
 #[test]
 fn a_hosts_metadata_gives_every_md_key_a_frontmatter_would_imports_too() {
     let host = Host {
-        parse: ParseOptions {
-            metadata: Some(
-                json!({ "md": { "import": [{ "from": "@acme/kit@1", "names": "*" }] } }),
-            ),
-            ..ParseOptions::default()
+        parse: {
+            let mut parse_options = ParseOptions::default();
+            parse_options.metadata =
+                Some(json!({ "md": { "import": [{ "from": "@acme/kit@1", "names": "*" }] } }));
+            parse_options
         },
         ..Host::default().with(
             "@acme/kit",
@@ -85,9 +86,10 @@ fn a_hosts_metadata_gives_every_md_key_a_frontmatter_would_imports_too() {
 #[test]
 fn what_is_wrong_in_a_hosts_metadata_is_reported_at_line_1_since_it_isnt_in_the_text() {
     let host = Host {
-        parse: ParseOptions {
-            metadata: Some(json!({ "md": { "imports": [] } })),
-            ..ParseOptions::default()
+        parse: {
+            let mut parse_options = ParseOptions::default();
+            parse_options.metadata = Some(json!({ "md": { "imports": [] } }));
+            parse_options
         },
         ..Host::default()
     };
@@ -109,9 +111,10 @@ fn what_is_wrong_in_a_hosts_metadata_is_reported_at_line_1_since_it_isnt_in_the_
 #[test]
 fn a_hosts_metadata_for_a_document_with_frontmatter_is_ignored_with_w115() {
     let host = Host {
-        parse: ParseOptions {
-            metadata: Some(json!({ "title": "From the host" })),
-            ..ParseOptions::default()
+        parse: {
+            let mut parse_options = ParseOptions::default();
+            parse_options.metadata = Some(json!({ "title": "From the host" }));
+            parse_options
         },
         ..Host::default()
     };
@@ -124,9 +127,10 @@ fn a_hosts_metadata_for_a_document_with_frontmatter_is_ignored_with_w115() {
 fn a_name_from_an_ambient_pack_is_used_silently_unless_the_host_asks_for_w113() {
     let ambient = release("@host/c", "1.0.0", &card_pack("A card."), json!({}));
     let host = |report: bool| Host {
-        ambient: Ambient {
-            packs: vec!["@host/c".parse().expect("a name")],
-            report,
+        ambient: {
+            let mut ambient = Ambient::new(vec!["@host/c".parse().expect("a name")]);
+            ambient.report = report;
+            ambient
         },
         ..Host::default().with("@host/c", ambient.clone())
     };

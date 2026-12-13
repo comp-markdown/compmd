@@ -26,6 +26,14 @@
 //! import { sandbox } from "virtual:compmd";
 //! const view = createSandbox({ ...sandbox, page: "host" }).open(container, { components });
 //! ```
+//!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): [`init`], [`include_bundle!`],
+//! [`embedded`], [`CompmdExt`] and [`Compmd`]; with the `build` feature, the [`build`] module and [`BuildError`]; and
+//! [`compmd_host`], re-exported. Anything this documentation doesn't show is internal.
+//!
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 
 #[cfg(feature = "build")]
 pub mod build;

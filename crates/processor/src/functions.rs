@@ -36,6 +36,7 @@ use serde_json::{Map, Value as Json};
 
 /// A function an expression can call.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Function {
     /// How it is called: `md.currency`, `size`, `contains` (a method, `s.contains(…)`), `map` (a macro).
     pub name: String,
@@ -54,6 +55,7 @@ pub struct Function {
 /// Where a function comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[non_exhaustive]
 pub enum Kind {
     /// One of CompMD's, called `md.<name>(…)`.
     Md,
@@ -70,6 +72,7 @@ pub enum Kind {
 
 /// One way to call a function.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Signature {
     /// The type of the value it is called on, for a method: `string`, `list(string)`; `None` for a function.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -84,6 +87,7 @@ pub struct Signature {
 
 /// A param of a signature.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Param {
     /// Its name: the spec's, for the `md.` functions.
     pub name: String,
@@ -94,6 +98,7 @@ pub struct Param {
 
 /// A call of a function, and what it gives at a render at 2026-10-21T10:00:00Z, in UTC, in English.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Example {
     /// The expression.
     pub expression: String,

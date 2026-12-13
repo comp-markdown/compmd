@@ -20,6 +20,18 @@
 //! # Ok::<(), compmd_project::ProjectError>(())
 //! ```
 //!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): [`root_of`]; the configuration
+//! ([`config_of`], [`read_config`], [`holds_config`], [`Config`] and what it holds, [`TranslatedConfig`]); the packs
+//! ([`PackFolders`], [`PackFolder`], [`integrities`], [`lock_file_of`], [`Integrities`]); the files ([`ProjectFiles`],
+//! [`DiskFiles`]); and the errors [`ConfigError`] and [`ProjectError`]. Anything this documentation doesn't show is
+//! internal.
+//!
+//! Its types that a minor version may add to are `#[non_exhaustive]`: a caller makes one with its constructor or
+//! `default()` and sets the fields it needs, and a `match` on such an enum has a `_` arm.
+//!
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 //! [the Vite plugin]: https://github.com/comp-markdown/compmd/blob/main/docs/vite.md
 

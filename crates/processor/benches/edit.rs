@@ -43,14 +43,10 @@ fn packs() -> HashMap<String, Vec<LoadedRelease>> {
         .collect();
     HashMap::from([(
         "@preview/charts".to_string(),
-        vec![LoadedRelease {
-            release: Release {
-                version: "1.0.0".parse().expect("a version"),
-                integrity: None,
-                broken: None,
-            },
+        vec![LoadedRelease::new(
+            Release::new("1.0.0".parse().expect("a version")),
             files,
-        }],
+        )],
     )])
 }
 
@@ -172,16 +168,8 @@ fn measured(
 
 fn edits(c: &mut Criterion) {
     let packs = Rc::new(packs());
-    let ambient = Ambient {
-        packs: vec!["@preview/charts".parse().expect("a pack's name")],
-        report: false,
-    };
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::default(),
-    };
+    let ambient = Ambient::new(vec!["@preview/charts".parse().expect("a pack's name")]);
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     for (size, text) in documents() {
         let files = Rc::new(HashMap::from([("notes.comp.md".to_string(), text.clone())]));
         let process = || {

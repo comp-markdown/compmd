@@ -38,6 +38,7 @@ use std::rc::Rc;
 
 /// What a parse needs besides the text.
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct ParseOptions {
     /// Metadata a host keeps apart from the text, equivalent to frontmatter (spec §2.1). A document with its own
     /// frontmatter uses only that, and W115 reports the metadata as ignored.

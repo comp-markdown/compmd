@@ -10,6 +10,10 @@ The names [CompMD](https://compmd.dev/) packs and their files are known by (spec
 
 The processor (`compmd`, which re-exports it as `compmd::pack`) and `compmd-host` both use it, so these mean one thing everywhere. In JSON each is what the spec writes: a name, a path and an integrity are strings, and a place is `{"pack", "version", "path"}`.
 
+## Stable surface
+
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the names (`PackName`, `ReleaseId`, `FilePath`, `Place`, and `Integrity` with its `Algorithm`), the error `InvalidInput`, and `range` and `newest_matching`. Anything its API documentation doesn't show is internal.
+
 ## Status
 
 Released with CompMD's packages at the same version.

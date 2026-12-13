@@ -9,6 +9,7 @@ use serde::{Serialize, Serializer};
 /// A function fence, ```` ```compmd function=name ````, or a function signature, with `signature` after the name
 /// (spec §7.9).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct FunctionDefinition {
     /// The function's name, from `function=`, as written: whether it is one is checked when the document is resolved.
     pub name: String,
@@ -47,6 +48,7 @@ pub(crate) struct FunctionPlaces {
 
 /// A function's header (spec §7.9): `{params, returns, doc}` in JSON, `doc` null unless given.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct FunctionSignature {
     /// The declared params, in written order.
     pub params: Vec<FunctionParam>,
@@ -65,6 +67,7 @@ pub struct FunctionSignature {
 
 /// A declared param of a function (spec §7.9): a declaration of spec §7.3, whose type may also be one of CEL's.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct FunctionParam {
     /// The param's name.
     pub name: String,
@@ -104,6 +107,7 @@ impl Serialize for CelTypeName {
 /// `list<T>` (`{"list": T}` in JSON) or `map<T>`, a map from strings (`{"map": T}`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
+#[non_exhaustive]
 pub enum FunctionType {
     /// A type of spec §7.3, or a name that is no type, as written.
     Declared(DeclaredType),

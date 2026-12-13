@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 /// A release for the request's packs, as the processor takes one (`PackRelease`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Release {
     /// Its version.
     pub version: Version,
@@ -23,9 +24,23 @@ pub struct Release {
     pub broken: Option<String>,
 }
 
+impl Release {
+    /// The release `version` with `files`, no integrity and not broken.
+    #[must_use]
+    pub fn new(version: Version, files: BTreeMap<String, String>) -> Self {
+        Self {
+            version,
+            integrity: None,
+            files,
+            broken: None,
+        }
+    }
+}
+
 /// A file a frame may load, an image or a font's file, with its media type.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct FrameFile {
     /// `image/svg+xml`, `font/woff2`.
     pub media_type: String,
@@ -35,6 +50,7 @@ pub struct FrameFile {
 
 /// Something that couldn't be got, for the host's logs; the document is told by the processor's diagnostics.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Problem {
     /// The pack.
     pub pack: PackName,
@@ -42,8 +58,20 @@ pub struct Problem {
     pub message: String,
 }
 
+impl Problem {
+    /// What happened to `pack`.
+    #[must_use]
+    pub fn new(pack: PackName, message: impl Into<String>) -> Self {
+        Self {
+            pack,
+            message: message.into(),
+        }
+    }
+}
+
 /// What a resolution gave.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct ResolvedPacks {
     /// Every release it added, by pack.
     pub releases: BTreeMap<PackName, Vec<Release>>,

@@ -31,6 +31,13 @@ this package's version, as the two are released together.
 - **0.9.0:** the same as 0.8.0, writing a blog on `@compmd/blog` 0.9.0.
 - **0.8.0:** the first version. (`0.0.0` is a placeholder with no code.)
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/create-blog`: `createBlog`, which writes a new blog into a folder, and the functions it is made of.
+- `create-blog`: the command `npm create @compmd/blog` runs; its flags are part of the surface, as its `--help` lists them.
+
 ## Licence
 
 Apache 2.0.

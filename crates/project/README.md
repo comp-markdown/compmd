@@ -8,6 +8,10 @@ Reading a [CompMD](https://compmd.dev/) project as its hosts do, one implementat
 
 The crate does no I/O of its own: it reads through `ProjectFiles`, which `DiskFiles` implements with `std::fs`.
 
+## Stable surface
+
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): `root_of`; the configuration (`config_of`, `read_config`, `holds_config`, `Config` and what it holds, `TranslatedConfig`); the packs (`PackFolders`, `PackFolder`, `integrities`, `lock_file_of`, `Integrities`); the files (`ProjectFiles`, `DiskFiles`); and the errors `ConfigError` and `ProjectError`. Anything its API documentation doesn't show is internal. Its types that a minor version may add to are `#[non_exhaustive]`: a caller makes one with its constructor or `default()` and sets the fields it needs, and a `match` on such an enum has a `_` arm.
+
 ## Status
 
 Released with CompMD's packages at the same version.

@@ -17,7 +17,7 @@
 //!
 //! let text = "---\nteam: [Ana, Kenji]\n---\n\n::: each {in=(md.doc.team) as=p join=inline sep=\", \"}\n{{p}}\n::: /each\n";
 //! let files: HashMap<String, String> = HashMap::new();
-//! let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+//! let context = RenderContext::new(0, "UTC", Rc::new(()));
 //! let processor = Processor::new("team.comp.md", text)
 //!     .parse(&ParseOptions::default())
 //!     .resolve(files, (), &Ambient::default())
@@ -200,6 +200,7 @@ pub struct Expanded {
 /// After the first expansion it replaces an empty tree: `from` and `to` are 0, and `nodes` is the whole tree. After a
 /// reload, it replaces the whole tree before it.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub struct Splice {
     /// The first top-level node replaced.
     pub from: usize,
@@ -328,7 +329,7 @@ impl Processor<Parsed> {
     ///
     /// impl ComponentProps for Labelled {
     ///     fn props(&self, _language: Language, _code: &str) -> Option<Props> {
-    ///         Some(Props { props: vec![Prop { name: "label".into(), ..Prop::default() }], rest: false })
+    ///         Some(Props::new(vec![Prop::new("label")], false))
     ///     }
     /// }
     ///
@@ -534,13 +535,13 @@ impl Processor<Validated> {
     /// use std::rc::Rc;
     ///
     /// let text = "---\nmd:\n  import:\n    - from: \"@kit/mermaid@1\"\n      names: [diagram]\n---\n";
-    /// let context = RenderContext { now: 0, tz: "UTC".into(), time: Rc::new(()), inputs: Default::default() };
+    /// let context = RenderContext::new(0, "UTC", Rc::new(()));
     /// let validated = Processor::new("a.comp.md", text)
     ///     .parse(&ParseOptions::default())
     ///     .resolve((), (), &Ambient::default())
     ///     .validate(&[]);
     /// let needed = validated.sources(&context);
-    /// assert_eq!(needed.packs, [NeededPack { pack: "@kit/mermaid".parse()?, range: "1".into(), integrity: None, library: false }]);
+    /// assert_eq!(needed.packs, [NeededPack::new("@kit/mermaid".parse()?, "1")]);
     /// # Ok::<(), compmd::pack::InvalidInput>(())
     /// ```
     #[must_use]

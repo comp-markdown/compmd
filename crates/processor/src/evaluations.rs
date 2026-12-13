@@ -13,6 +13,7 @@ use std::collections::HashMap;
 
 /// An interpolation or an expression param of the processed document, as the last render evaluated it.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub struct Evaluation {
     /// Where it is written: an interpolation's path, past `{{` and the spaces after it; an expression param's `(`.
     pub at: Location,
@@ -23,6 +24,14 @@ pub struct Evaluation {
     /// `each` or a template slot around it, each invocation of the definition it is in, and each breakpoint a
     /// responsive body evaluates an expression at (spec §9.3).
     pub count: usize,
+}
+
+impl Evaluation {
+    /// What is written `at` a place, evaluated `count` times, its first evaluation giving `value`.
+    #[must_use]
+    pub fn new(at: Location, value: Option<Value>, count: usize) -> Self {
+        Self { at, value, count }
+    }
 }
 
 /// The evaluations of a part of a render, by where each is written.

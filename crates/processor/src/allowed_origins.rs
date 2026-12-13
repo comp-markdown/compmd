@@ -13,6 +13,7 @@
 /// assert!(!AllowedOrigins::default().allows("https://api.example.com"));
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AllowedOrigins {
     /// The origins named, each `https://host[:port]`; none by default.
     Listed(Vec<String>),

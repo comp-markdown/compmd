@@ -263,12 +263,7 @@ fn spliced(
     options: &Options,
     edits: &[TextEdit],
 ) -> Vec<((usize, usize, usize), Vec<String>)> {
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::default(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     let process = |text: &str| {
         Processor::new("a.comp.md", text)
             .parse(&ParseOptions::default())
@@ -353,9 +348,10 @@ fn a_heading_whose_anchor_an_edit_before_it_changes_is_replaced() {
 fn an_edit_that_crosses_the_node_limit_expands_what_follows_it_again() {
     let text = "::: each {in=([1, 2]) as=i}\n{{i}}\n::: /each\n\nAfter.\n\n::: each {in=([1, 2]) as=i}\n{{i}}\n::: /each\n";
     let list = text.find("2]").expect("the first list");
-    let options = Options {
-        limit: 12,
-        ..Options::default()
+    let options = {
+        let mut options = Options::default();
+        options.limit = 12;
+        options
     };
     let splices = spliced(
         text,
@@ -381,9 +377,10 @@ fn an_edit_that_crosses_the_node_limit_expands_what_follows_it_again() {
 #[test]
 fn the_origins_after_an_edit_move_with_their_slots() {
     let text = "Intro.\n\n```jsx component=card\nexport default () => null;\n```\n\n::: card\nBody.\n:: #footer\nEnd.\n::: /card\n";
-    let options = Options {
-        origins: true,
-        ..Options::default()
+    let options = {
+        let mut options = Options::default();
+        options.origins = true;
+        options
     };
     let splices = spliced(text, &options, &[typed(5, "\n\nMore")]);
     assert_eq!(splices[0].0, (0, 1, 2), "the paragraph became two");
@@ -422,9 +419,10 @@ fn a_signature_fences_refused_param_stays_refused_after_edits_around_it() {
     let fallback = text.find("site").expect("the fallback") + 1;
     spliced(
         text,
-        &Options {
-            origins: true,
-            ..Options::default()
+        &{
+            let mut options = Options::default();
+            options.origins = true;
+            options
         },
         &[typed(fence, "\n"), typed(fallback, ":")],
     );
@@ -432,12 +430,7 @@ fn a_signature_fences_refused_param_stays_refused_after_edits_around_it() {
 
 #[test]
 fn an_edit_past_the_end_appends() {
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::default(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     let processor = Processor::new("a.comp.md", "\u{feff}One.\n")
         .parse(&ParseOptions::default())
         .resolve((), (), &Ambient::default())
@@ -455,17 +448,13 @@ fn an_edit_past_the_end_appends() {
 
 #[test]
 fn a_markdown_file_becomes_compmd_when_an_edit_writes_its_md_key_and_plain_again_without() {
-    let context = RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::default(),
-    };
+    let context = RenderContext::new(0, "UTC", Rc::new(()));
     let text = "---\ntitle: A\n---\n::: box\nText.\n::: /box\n";
     let processor = Processor::new("notes.md", text)
-        .parse(&ParseOptions {
-            plain_markdown: true,
-            ..ParseOptions::default()
+        .parse(&{
+            let mut parse_options = ParseOptions::default();
+            parse_options.plain_markdown = true;
+            parse_options
         })
         .resolve((), (), &Ambient::default())
         .validate(&[])

@@ -306,13 +306,7 @@ fn a_file_param_of_a_document_in_no_folder_offers_no_file() {
 
 #[test]
 fn a_completion_is_a_function_on_a_function_and_text_on_nothing() {
-    let plain = compmd::hints::Completion {
-        label: "x".into(),
-        text: "x".into(),
-        detail: None,
-        doc: None,
-        function: None,
-    };
+    let plain = compmd::hints::Completion::new("x", None);
     let function = Subject::Function {
         name: "nowhere".into(),
         function: None,

@@ -7,6 +7,7 @@ use serde::Serialize;
 
 /// A reference whose label no definition of the document defines: it is text, not a link.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct UnresolvedReference {
     /// Its label, as written.
     pub label: String,

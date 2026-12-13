@@ -26,6 +26,7 @@ use std::rc::Rc;
 /// The root of an expanded tree.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(tag = "type", rename = "root")]
+#[non_exhaustive]
 pub struct Root {
     /// The document's content.
     pub children: Vec<Node>,
@@ -57,6 +58,7 @@ pub struct Root {
 
 /// An example of a component another document defines (spec §7.3): its source, and its expanded root.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct ComponentExample {
     /// The example's source, as its signature writes it.
     pub source: String,
@@ -66,6 +68,7 @@ pub struct ComponentExample {
 
 /// A font of a document's own that the expanded tree uses (spec §12.3): a `font-family` param names it by `family`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct Font {
     /// Its one name in the tree.
     pub family: String,
@@ -77,6 +80,7 @@ pub struct Font {
 
 /// A file of a font, resolved as a destination is (spec §8.6).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct FontFile {
     /// Its URL: a path relative to the processed document, or, for a pack's file, its place.
     pub url: String,
@@ -138,6 +142,7 @@ impl Serialize for Inputs {
 
 /// An input of the document (spec §8.7), as input components read it.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Input {
     /// Its name.
     #[serde(skip)]
@@ -154,6 +159,7 @@ pub struct Input {
 
 /// A node of the expanded tree.
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Node {
     /// What the node is.
     #[serde(flatten)]
@@ -176,6 +182,7 @@ impl Node {
 /// What an expanded node is, serialized with its `type`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
+#[non_exhaustive]
 pub enum Content {
     /// A block quote.
     Blockquote(Blockquote<Node>),
@@ -337,6 +344,7 @@ fn instances_mut(instances: Option<&mut [Instance]>) -> impl Iterator<Item = &mu
 
 /// A component container the processor renders.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Container {
     /// The component's name: `box`, or the host-language component's.
     pub name: String,
@@ -354,6 +362,7 @@ pub struct Container {
 /// A named slot of a component container.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(tag = "type", rename = "componentSlot")]
+#[non_exhaustive]
 pub struct Slot {
     /// The slot's name.
     pub name: String,
@@ -369,6 +378,7 @@ pub struct Slot {
 
 /// A template slot's content for one element (spec §7.5).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Instance {
     /// The element.
     pub value: Value,
@@ -378,6 +388,7 @@ pub struct Instance {
 
 /// A code block; one a code renderer renders names it, with its params, and its text alternative (spec §7.7, §12.3).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Code {
     /// The first word of the info string.
     pub lang: Option<String>,
@@ -404,6 +415,7 @@ pub struct Code {
 
 /// The code renderer of a code block, with its params, the block's text as `code` (spec §7.7).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct CodeRendererUse {
     /// The component's name, as the document gives it.
     pub name: String,
@@ -413,6 +425,7 @@ pub struct CodeRendererUse {
 
 /// A leaf or an inline component the processor renders.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Leaf {
     /// The component's name.
     pub name: String,
@@ -424,6 +437,7 @@ pub struct Leaf {
 
 /// A use of a component whose pack is pending (spec §4.5, §12.3).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct PendingUse {
     /// The component's name, as the document gives it.
     pub name: String,
@@ -435,6 +449,7 @@ pub struct PendingUse {
 
 /// An evaluated param (spec §12.3).
 #[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Param {
     /// The key; `class` for all the classes, `id` for `#name`.
     pub key: String,
@@ -453,6 +468,7 @@ pub struct Param {
 /// The range of the processed document that made an expanded node, and how many nodes before it in the same list
 /// have the same range (spec §12.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[non_exhaustive]
 pub struct Origin {
     /// Where the range starts.
     pub start: Point,

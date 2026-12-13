@@ -32,14 +32,13 @@ impl DocumentProcessor for CompmdProcessor {
             Some(types) => parsed.declaring(types),
             None => parsed,
         };
+        let mut options = ExpandOptions::default();
+        options.origins = true;
         parsed
             .resolve_with(files, packs, &ambient, &policy)
             .validate(allowed)
             .load(context, (), ())
-            .expand(&ExpandOptions {
-                origins: true,
-                ..ExpandOptions::default()
-            })
+            .expand(&options)
     }
 
     fn edit(&self, processor: Processor<Expanded>, edit: &TextEdit) -> Processor<Expanded> {

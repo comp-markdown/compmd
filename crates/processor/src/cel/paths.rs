@@ -8,6 +8,7 @@ use std::ops::Range;
 
 /// A path an expression reads under a root: its segments, from the root down, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ReadPath {
     /// Each step from the root; none when the root itself is read whole.
     pub segments: Vec<Segment>,
@@ -15,6 +16,7 @@ pub struct ReadPath {
 
 /// One step of a [`ReadPath`].
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Segment {
     /// A field, by its name: `.title`, `.?title`, `has(x.title)`, or a string literal index, `["title"]`.
     Field {
@@ -41,6 +43,7 @@ pub enum Segment {
 
 /// How a [`Segment::Field`] is written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FieldBy {
     /// After a dot: `.title`, `.?title`, `has(x.title)`.
     Dot,

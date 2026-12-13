@@ -16,6 +16,14 @@
 //! assert_eq!(integrity.to_string(), "sha512-9c1fQe0=");
 //! # Ok::<(), compmd_pack::InvalidInput>(())
 //! ```
+//!
+//! # Stable surface
+//!
+//! What the crate keeps from one minor version to the next ([compatibility]): the names ([`PackName`], [`ReleaseId`],
+//! [`FilePath`], [`Place`], and [`Integrity`] with its [`Algorithm`]), the error [`InvalidInput`], and [`range`] and
+//! [`newest_matching`]. Anything this documentation doesn't show is internal.
+//!
+//! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
 
 mod algorithm;
 mod file_path;

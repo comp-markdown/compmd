@@ -11,6 +11,7 @@ use crate::project_files::ProjectFiles;
 
 /// A pack found in the project.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PackFolder {
     /// Its name and version, from its `package.json`.
     pub release: ReleaseId,
@@ -20,6 +21,19 @@ pub struct PackFolder {
     pub key: Option<String>,
     /// The integrity the registry published for it, from the lock file, for an installed pack.
     pub integrity: Option<Integrity>,
+}
+
+impl PackFolder {
+    /// The pack `release` whose files are in `dir`, listed by no key and with no integrity.
+    #[must_use]
+    pub fn new(release: ReleaseId, dir: PathBuf) -> Self {
+        Self {
+            release,
+            dir,
+            key: None,
+            integrity: None,
+        }
+    }
 }
 
 /// The `package.json` at `dir`, when there is one and it is a JSON object.

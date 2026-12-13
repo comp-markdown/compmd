@@ -170,7 +170,7 @@ fn described(
         Some(Subject::Syntax { .. }) => {
             syntax(completion).unwrap_or((CompletionItemKind::OPERATOR, None))
         }
-        None => (CompletionItemKind::TEXT, None),
+        _ => (CompletionItemKind::TEXT, None),
     }
 }
 
@@ -180,6 +180,7 @@ fn syntax(completion: &Completion) -> Option<(CompletionItemKind, Option<String>
     let kind = match entry.kind {
         compmd::syntax::SyntaxKind::Operator => CompletionItemKind::OPERATOR,
         compmd::syntax::SyntaxKind::Literal => CompletionItemKind::VALUE,
+        _ => CompletionItemKind::TEXT,
     };
     Some((kind, Some(markdown::syntax(&entry))))
 }

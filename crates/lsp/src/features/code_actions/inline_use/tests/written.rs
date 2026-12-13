@@ -17,7 +17,10 @@ fn what_an_argument_or_a_default_writes() {
         after.ends_with("\nHi {{md.doc.title}} true {\"a\":1} Ann {{ md.doc.title }} {{unclosed\n"),
         "{after}"
     );
-    assert_eq!(value_text(&ParamValue::Class("wide".into())), "wide");
+    assert_eq!(
+        value_text(&ParamValue::Class("wide".into())).as_deref(),
+        Some("wide")
+    );
 }
 
 #[test]

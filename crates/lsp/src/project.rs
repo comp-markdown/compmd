@@ -57,19 +57,10 @@ fn registry_options(config: &Config, own: &str) -> Options {
     let max_pack_size = config
         .max_pack_size
         .map_or(DEFAULT_MAX_PACK_SIZE, |size| size as u64);
-    let deny = config
-        .deny
-        .iter()
-        .map(|deny| DeniedPack {
-            pack: deny.pack.clone(),
-            version: deny.version.as_ref().map(ToString::to_string),
-        })
-        .collect();
-    Options {
-        registries,
-        max_pack_size,
-        deny,
-    }
+    let mut options = Options::new(registries);
+    options.max_pack_size = max_pack_size;
+    options.deny = config.deny.iter().map(DeniedPack::from).collect();
+    options
 }
 
 impl Project {

@@ -191,6 +191,18 @@ const view = createSandbox({ ...sandbox, page: "host", modules: (place) => resol
 
 On the dev server it opens the [Developer Tools' inspector](https://github.com/comp-markdown/compmd/blob/main/npm-packages/devtools/README.md#the-inspector) under its page, on its view: a build leaves it out, since it is imported only in the dev server's mode. Its config lists `@compmd/devtools` in `optimizeDeps.exclude`, so Vite builds the inspector's workers. The tests check the inspector on the dev server, in Chrome and WebKit, in both page modes.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/vite`: the plugin, `compmd`, with `buildBundle`, `cspFor` and the configuration it reads.
+- `@compmd/vite/config`: the configuration read and translated without Vite or Node (`readConfig`, `policyOf`).
+- `@compmd/vite/pack-folder`: a pack's folder read in Node, as the plugin and `@compmd/pack` read it.
+- `@compmd/vite/react`: the React binding for trusted React components, which `virtual:compmd` imports.
+- `@compmd/vite/svelte`: the Svelte binding for trusted Svelte components, which `virtual:compmd` imports.
+- `@compmd/vite/client`: the types of `virtual:compmd`, for `compilerOptions.types`.
+- `@compmd/vite/compmd.config.schema.json`: a JSON Schema of `compmd.config.json`, for its `$schema`.
+
 ## License
 
 Apache 2.0.

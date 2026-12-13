@@ -101,15 +101,15 @@ fn props_of_members(members: &[TSSignature<'_>]) -> Option<Vec<Prop>> {
     members
         .iter()
         .map(|member| match member {
-            TSSignature::TSPropertySignature(property) if !property.computed => Some(Prop {
-                name: key_name(&property.key)?,
-                kind: property
+            TSSignature::TSPropertySignature(property) if !property.computed => {
+                let mut prop = Prop::new(key_name(&property.key)?);
+                prop.kind = property
                     .type_annotation
                     .as_ref()
-                    .and_then(|annotation| type_of(&annotation.type_annotation)),
-                optional: property.optional,
-                default: None,
-            }),
+                    .and_then(|annotation| type_of(&annotation.type_annotation));
+                prop.optional = property.optional;
+                Some(prop)
+            }
             _ => None,
         })
         .collect()

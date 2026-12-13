@@ -1,6 +1,6 @@
 # compmd-macros
 
-The [`compmd`](https://crates.io/crates/compmd) crate's own macros, for its use only. In development.
+The [`compmd`](https://crates.io/crates/compmd) crate's own macros, for its use only. They are not part of any crate's stable surface, and may change in any release ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): a program uses `compmd`, never this crate.
 
 `#[library]` writes a family of CompMD's expression functions (spec §8.2): the `md.` functions, or those the profile takes from CEL. Each function is one variant of an enum, with everything about it beside it:
 

@@ -100,9 +100,10 @@ struct ParsedCase {
 fn parse_case(dir: &Path, case: &Value) -> ParsedCase {
     let input = fs::read_to_string(dir.join("input.comp.md")).expect("input.comp.md");
     let context = read_json(&dir.join("context.json")).unwrap_or(Value::Null);
-    let options = ParseOptions {
-        metadata: context.get("metadata").cloned(),
-        ..ParseOptions::default()
+    let options = {
+        let mut parse_options = ParseOptions::default();
+        parse_options.metadata = context.get("metadata").cloned();
+        parse_options
     };
     let parsed = Processor::new("input.comp.md", input).parse(&options);
     let tree = serde_json::to_value(parsed.tree()).expect("the tree serializes");

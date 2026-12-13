@@ -41,6 +41,7 @@ pub(crate) fn syntax_labelled(label: &str) -> Option<Syntax> {
             && match entry.kind {
                 SyntaxKind::Operator => entry.id == label,
                 SyntaxKind::Literal => entry.written.first().is_some_and(|form| form == label),
+                _ => false,
             }
     })
 }

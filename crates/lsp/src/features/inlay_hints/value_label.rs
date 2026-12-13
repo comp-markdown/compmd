@@ -97,11 +97,7 @@ mod tests {
     use super::*;
 
     fn evaluated(value: Option<Value>, count: usize) -> Evaluation {
-        Evaluation {
-            at: Location::new(1, 1),
-            value,
-            count,
-        }
+        Evaluation::new(Location::new(1, 1), value, count)
     }
 
     fn label(value: &serde_json::Value) -> ValueLabel {

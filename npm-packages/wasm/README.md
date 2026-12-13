@@ -206,6 +206,15 @@ The module is 808 KB gzipped, against a budget of 1 MB. Times, p95:
 
 The budgets for `process` are one frame (16 ms) from key press to paint for a short document and 50 ms for a long one, less the renderer's 2 ms. A keystroke's budget is the target of incremental processing. Measured on 2026-10-29 on an Apple M4, after the positional hints; loading the module takes 10 to 15 ms.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/processor`: the processor (`init`, `process`, `sources`, `OpenDocument`, `OpenDocumentJson`, `PureExpression`) and the parse tree's types.
+- `@compmd/processor/compmd_wasm_bg.wasm`: the processor's WebAssembly module, for a bundler or server that needs its URL.
+- `@compmd/processor/components`: the component reader, `readProps`, a module of its own.
+- `@compmd/processor/compmd_components_wasm_bg.wasm`: the component reader's WebAssembly module, for a bundler or server that needs its URL.
+
 ## License
 
 [Apache 2.0](https://github.com/comp-markdown/compmd/blob/main/LICENSE-CODE). Copyright © 2026 Hakan Serce.

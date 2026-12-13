@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 /// The type of an expression or a variable.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum Type {
     /// `int`: integer literals, `size()`, `md.loop` fields, `md.daysBetween`, list indexes.
     Int,

@@ -9,6 +9,10 @@ compmd-lsp --stdio
 
 npm installs the binary for your platform beside it, from one of its optional dependencies: `@compmd/lsp-<os>-<cpu>` for macOS, Linux and Windows on arm64 and x64. Elsewhere, `cargo install compmd-lsp` builds it. The binaries are on each GitHub release too, with their SHA-256 sums.
 
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the command it installs, `compmd-lsp`, with its flags (`--stdio`), and the language server protocol it speaks: the features above, with the settings and the requests of its own that [the crate's README](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md) describes. It has no `exports`: its files, and the binary packages it installs from, are internal.
+
 ## Status
 
 Released with CompMD's packages at the same version.

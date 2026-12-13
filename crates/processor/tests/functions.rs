@@ -8,12 +8,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 fn context() -> RenderContext {
-    RenderContext {
-        now: 0,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    }
+    RenderContext::new(0, "UTC", Rc::new(()))
 }
 
 /// A function fence: `name`, its header and its body.

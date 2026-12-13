@@ -355,3 +355,14 @@ use.destroy();
 
 - **Unit tests** next to the code, in Node: the protocol's ends, its schema, the policies, the images the host's page gives a page frame, the highlighter (every language's grammar loads and draws with the JavaScript engine), compiling, the components a frame loads, a component's imports of library packs, `host` across a port and in the host's page, alike, a trusted use's own `host`, the observer, the reports a parent takes and the bound on what it keeps.
 - **[`test/`](https://github.com/comp-markdown/compmd/tree/main/npm-packages/sandbox/test)**, in Chrome and WebKit, with the frame documents served from a server of their own and probes that record every request: what a strict frame can't reach (T1 to T5), a permissive frame's origins and what it can't nest (T1, T6), a frame that ignores all but its parent (T7), built modules and their hashes (T8), built modules the host's page holds, a pack's source compiled ahead (JSX, and Svelte with its styles), the bundle under the adapter's origin, the hosting check on a host that keeps the contract and on hosts that each break one rule, library packs (one instance per version in a frame), a frame that hangs (T9, Chrome), one document's frames apart from another's (T4), both page modes, a host's page that is itself in a sandboxed frame, a document's images in both modes, where the page came from in both modes (boxes, `reveal`, clicks only once asked), code blocks highlighted in both modes, light and dark, a code renderer's fallback among them, and the observer: the whole tree in both modes, a forged report (O6), an unasked one (O4, O7), a flood (O2), and the same messages with and without it (O3).
+
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/sandbox`: what a host's page uses: `createSandbox` and its views, `HostRuntime`, `loadData` and the image gate.
+- `@compmd/sandbox/protocol`: the frame protocol alone, with no DOM: its messages and each end's rules over a port.
+- `@compmd/sandbox/build`: building the frame documents and the libraries they offer, at build time in Node (`buildFrames`, `buildLibraries`).
+- `@compmd/sandbox/check`: the hosting check every host runs, `runCheck`.
+- `@compmd/sandbox/grammar`: CompMD's TextMate grammar and GitHub's themes, for a host's own Shiki.
+- `@compmd/sandbox/protocol.schema.json`: a JSON Schema of the protocol's messages, for an implementation in another language or runtime.

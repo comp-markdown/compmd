@@ -239,42 +239,21 @@ impl<'a> Inlining<'a> {
             .iter()
             .map(|param| param.name.as_str())
             .collect();
-        if used
-            .params()
-            .iter()
-            .any(|param| matches!(param.value, ParamValue::Expr(_)))
-        {
-            return Err(
-                "an argument is an expression, which its body would read in another scope"
-                    .to_owned(),
-            );
-        }
-        if body.contains("md.slots") {
-            return Err("its body reads `md.slots`, which only an invocation has".to_owned());
-        }
-        if body.contains("component=") {
-            return Err("its body has definitions of its own".to_owned());
-        }
-        if source.imported && body.contains("md.doc") {
-            return Err("its body reads its own document (`md.doc`)".to_owned());
-        }
-        if expressions(&body)
-            .any(|expression| declared.iter().any(|name| has_word(expression, name)))
-        {
-            return Err("its body uses a param in an expression".to_owned());
+        if let Some(refusal) = refusal(used, source, &body, &declared) {
+            return Err(refusal.to_owned());
         }
         let argument = |name: &str| -> String {
             used.params()
                 .iter()
                 .find(|param| param.key.as_deref() == Some(name) && param.breakpoint.is_none())
-                .map(|param| value_text(&param.value))
+                .and_then(|param| value_text(&param.value))
                 .or_else(|| {
                     signature
                         .params
                         .iter()
                         .find(|param| param.name == name)
                         .and_then(|param| param.default.as_ref())
-                        .map(default_text)
+                        .and_then(default_text)
                 })
                 .unwrap_or_default()
         };
@@ -400,6 +379,42 @@ impl<'a> Inlining<'a> {
     }
 }
 
+/// Why `used`, with the `body` of `source` that declares the params `declared`, can't be inlined as it is written;
+/// `None` when nothing in it stops it.
+fn refusal(
+    used: &Use<'_>,
+    source: &DefinitionSource,
+    body: &str,
+    declared: &[&str],
+) -> Option<&'static str> {
+    let params = used.params();
+    if params
+        .iter()
+        .any(|param| matches!(param.value, ParamValue::Expr(_)))
+    {
+        return Some("an argument is an expression, which its body would read in another scope");
+    }
+    if body.contains("md.slots") {
+        return Some("its body reads `md.slots`, which only an invocation has");
+    }
+    if body.contains("component=") {
+        return Some("its body has definitions of its own");
+    }
+    if source.imported && body.contains("md.doc") {
+        return Some("its body reads its own document (`md.doc`)");
+    }
+    if expressions(body).any(|expression| declared.iter().any(|name| has_word(expression, name))) {
+        return Some("its body uses a param in an expression");
+    }
+    if params
+        .iter()
+        .any(|param| value_text(&param.value).is_none())
+    {
+        return Some("a param is written in a form this server doesn't know");
+    }
+    None
+}
+
 /// The expressions of `body`'s param lists, `key=(…)`, without their parentheses.
 fn expressions(body: &str) -> impl Iterator<Item = &str> {
     body.match_indices("=(").filter_map(|(at, _)| {
@@ -449,9 +464,9 @@ fn interpolated(body: &str, replace: impl Fn(&str) -> Option<String>) -> String 
     out
 }
 
-/// A param value's text, as an interpolation shows it.
-fn value_text(value: &ParamValue) -> String {
-    match value {
+/// A param value's text, as an interpolation shows it; `None` for a form of value this server doesn't know.
+fn value_text(value: &ParamValue) -> Option<String> {
+    let text = match value {
         ParamValue::Bare(text) | ParamValue::Json(text) | ParamValue::Expr(text) => text.clone(),
         ParamValue::String(parts) => parts
             .iter()
@@ -464,16 +479,20 @@ fn value_text(value: &ParamValue) -> String {
             .collect(),
         ParamValue::Flag => "true".to_owned(),
         ParamValue::Class(name) | ParamValue::Id(name) => name.clone(),
-    }
+        _ => return None,
+    };
+    Some(text)
 }
 
-/// A default's text, as an interpolation shows it.
-fn default_text(default: &DefaultValue) -> String {
+/// A default's text, as an interpolation shows it; `None` for a form of value this server doesn't know.
+fn default_text(default: &DefaultValue) -> Option<String> {
     match default {
         DefaultValue::Param(value) => value_text(value),
-        DefaultValue::Yaml(value) => value
-            .as_str()
-            .map_or_else(|| value.to_string(), str::to_owned),
+        DefaultValue::Yaml(value) => Some(
+            value
+                .as_str()
+                .map_or_else(|| value.to_string(), str::to_owned),
+        ),
     }
 }
 

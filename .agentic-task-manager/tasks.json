@@ -1253,11 +1253,11 @@
       "description": "Found in an earlier scan of the repository (2026-11-06): two of its checks couldn't be done well by reading files one by one.\n\n## What is left\n- **Unused dependencies** in the `package.json` files of npm-packages/create-pack, devtools, editor, editor/packs/minimermaid, pack, registry, render, sandbox, vite and wasm, compmd-packs/mermaid, guides, website and website/app, and in the `Cargo.toml` files of `processor` and `wasm`. (The root `package.json` has none.)\n- **Unused TypeScript exports**: exported functions, classes and types that nothing imports and that aren't part of a package's public entry. (Rust needs no such check: clippy's `dead_code` already fails on unused crate-private items.)\n\n## Why it needs a decision\nBoth need a tool that sees the whole repository: [knip](https://knip.dev) for the TypeScript packages, [cargo-machete](https://github.com/bnjbvr/cargo-machete) or `cargo udeps` for the crates. Running one, even once through `pnpm dlx`, runs code from outside the repository, which the session's permissions refused. To decide:\n1. Add knip (and cargo-machete) as dev tools, perhaps run in `cargo make ci` so the debt doesn't come back; or\n2. Run them once by hand, outside an agent session, and file what they find; or\n3. Drop the check.\n\n## Then\nRemove what is unused, with no change in behaviour; `cargo make ci` and `pnpm -r lint` green.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-12T08:55:39Z",
+      "updated_at": "2026-12-13T08:46:40Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -1268,7 +1268,28 @@
           "from": "2026-12-12T08:55:39Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-13T08:43:14Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-13T08:44:28Z",
+          "kind": "note",
+          "text": "Decided with the maintainer (2026-12-13): knip 6.55.0 as a pinned root devDependency and cargo-machete 0.10.1 in tools/versions.yml, both run by cargo make ci, with ignore lists in the repository.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T08:46:40Z",
+          "kind": "note",
+          "text": "Skipped: The maintainer skipped it (2026-12-13): not worth the risk yet. A first run showed most of knip’s findings would be packs and entry points a document or a frame uses at runtime, without an import. cargo-machete found no unused crate dependency.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "skipped_at": "2026-12-13T08:46:40Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68e49113138d",
@@ -22059,17 +22080,16 @@
       "description": "Step 5 of [Release 1.0.0](docs/release-1.0.md#steps), decision 8.\n\n## Change\n- `compmd-macros` `#[doc(hidden)]` where it is re-exported, and its README says it is for the processor's use only.\n- `#[non_exhaustive]` on the public enums and structs that a minor version may add to (diagnostics, errors, options, catalog entries); the code that builds them changed to match.\n- Each crate's crate docs and README, and each npm package's README, name its stable entry points: for a package the `exports` entry points and the types they export, for a crate its documented entry points.\n\nAfter CMD-461 and CMD-6, which rename and remove first.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
-        "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466",
-        "01a1ebb5-4120-7007-85a3-68e3a6c54ad2"
+        "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466"
       ],
       "files": [
         "crates/",
         "npm-packages/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-13T08:46:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22079,7 +22099,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 698
+      "number": 698,
+      "started_at": "2026-12-13T08:46:52Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a269d0-260e-774d-989d-45f0f7a757e0",
@@ -22311,11 +22337,11 @@
         "01a266ea-dbd7-7548-b683-b7401d41b658",
         "01a20dee-1db3-729d-b1b4-0cff65157842",
         "01a21e87-bc3d-77aa-9f4b-0fe88d8e5466",
-        "01a1ebb5-4120-7007-85a3-68e3a6c54ad2",
         "01a2695a-913c-72f3-be8f-560a42516a98",
         "01a26cad-27fa-708e-b290-1477387bebd1",
         "01a26cad-289d-7182-87c2-6ab431cf064c",
-        "01a26d08-ab20-75d1-9214-941b42e93291"
+        "01a26d08-ab20-75d1-9214-941b42e93291",
+        "01a26e59-455c-709e-ab6c-8f9165d5d966"
       ],
       "files": [
         "Cargo.toml",
@@ -22324,7 +22350,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T07:55:33Z",
+      "updated_at": "2026-12-13T08:46:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22341,6 +22367,12 @@
           "at": "2026-12-13T07:55:33Z",
           "kind": "note",
           "text": "CMD-710 changes what @compmd/devtools ships: mountPreview’s events is optional (a document of its own, opened once from request), inspector: false shows the page alone, and resolve gives its relative destinations’ addresses. Its README’s version entry says so at the release.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T08:10:15Z",
+          "kind": "note",
+          "text": "CMD-713 for the notes: compmd-host and @compmd/host serve every frames build the manifest names (moreFrames), and @compmd/vite writes them. Breaking for a hand-written Bundle: frameFile(path, hash), and route takes the hashes.",
           "by": "claude:310896f7"
         }
       ]
@@ -22927,14 +22959,14 @@
       "description": "Found while building the conformance page (CMD-710).\n\n## What happens\nWith pages of their own configurations ([the design](docs/vite-per-page-config.md)), the plugin builds the frames once for each distinct `libraries` (`npm-packages/vite/src/bundle.ts`, `writeFrames`), into `frames/<hash>/` side by side, and each page's `virtual:compmd` names its own hash. In development the plugin serves the bundle through the serving contract's `respond` (`npm-packages/vite/src/plugin.ts`, `configureServer`), which answers only the manifest's one `frames.hash` (`crates/host/src/respond.rs`). A page whose configuration lists other libraries than the one the manifest was written for asks for its frames' hash and gets 404: its components never draw.\n\n## Reproduced\nIn `website/`, a page configuration with no `libraries` while the root's lists three: `frames/285222f21364c110/` and `frames/9d27cd8da09d7099/` are both in `node_modules/.vite/compmd-bundle/`, the manifest names the second, and `GET /compmd/frames/285222f21364c110/strict.html` is 404 every time. The built site isn't affected: its static host serves every folder.\n\n## Then\nThe dev server serves every frames build the configurations made (and the preview server likewise, if it is affected), with a test of two configurations with different libraries in the plugin's tests, and in the example app's browser tests if they can show it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/vite/src/plugin.ts",
         "npm-packages/vite/src/plugin.test.ts"
       ],
       "created_at": "2026-12-13T07:41:13Z",
-      "updated_at": "2026-12-13T08:02:48Z",
+      "updated_at": "2026-12-13T08:41:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22957,8 +22989,47 @@
           "kind": "note",
           "text": "Maintainer’s decision (2026-12-13): the manifest names every frames build the bundle holds, and compmd-host’s respond serves any of them, so the dev server, out and every host serve each configuration’s frames. A change to the manifest format and docs/hosting.md’s serving contract.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T08:10:08Z",
+          "kind": "review",
+          "text": "CR-483: Every frames build named in the manifest and served",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T08:41:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-483 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T08:41:52Z",
+          "kind": "outcome",
+          "text": "Every frames build is named in the manifest (moreFrames) and served by compmd-host and @compmd/host. @compmd/vite writes them. CR-483 approved.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "commit": "394edc2941c300c195ecb9225290650e5d224e13",
+      "code_reviews": [
+        {
+          "id": "01a26e73-bc36-7783-8953-48e87ee9233e",
+          "ref": "CR-483"
+        }
+      ],
+      "review_requested_at": "2026-12-13T08:10:08Z",
+      "reviews": [
+        {
+          "from": "2026-12-13T08:10:08Z",
+          "to": "2026-12-13T08:41:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T08:41:52Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

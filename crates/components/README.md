@@ -20,6 +20,10 @@ let resolved = Processor::new("a.comp.md", text)
 
 `@compmd/processor/components` is the same reader as WebAssembly.
 
+## Stable surface
+
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): `ComponentReader`, the processor's `ComponentProps` for JSX, TSX and Svelte 5. Which props it reads from a component may grow in a minor version, as it learns to read more of what a source states. Anything its API documentation doesn't show is internal.
+
 ## Status
 
 Released with CompMD's packages at the same version.

@@ -6,6 +6,7 @@ use serde::Serialize;
 
 /// A `file` or `url` param's marks in the expanded tree, beside its value, the destination resolved.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct ParamDestination {
     /// `file` or `url`.
     pub destination: DestinationKind,

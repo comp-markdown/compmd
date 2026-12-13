@@ -6,6 +6,7 @@ use crate::tree::{Declaration, DeclaredType, TypeName};
 
 /// A `file` param's `accept`, as its declaration writes it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct FileHint {
     /// The media types (`image/*`, `application/pdf`) and extensions (`.gp5`) the component takes; empty when it takes
     /// any file.

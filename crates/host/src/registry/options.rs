@@ -10,6 +10,7 @@ pub const DEFAULT_MAX_PACK_SIZE: u64 = 10_000_000;
 
 /// A pack the host's policy denies, all versions or those in `version`, as its configuration's `deny` writes it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct DeniedPack {
     /// The pack.
     pub pack: PackName,
@@ -18,9 +19,21 @@ pub struct DeniedPack {
     pub version: Option<String>,
 }
 
+/// The pack a host's policy denies (`compmd::policy::Deny`), as the registry rules take it.
+#[cfg(feature = "processor")]
+impl From<&compmd::policy::Deny> for DeniedPack {
+    fn from(deny: &compmd::policy::Deny) -> Self {
+        Self {
+            pack: deny.pack.clone(),
+            version: deny.version.as_ref().map(ToString::to_string),
+        }
+    }
+}
+
 /// A host's settings for resolving.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Options {
     /// The registries by scope, `@kit`, with `*` for every other scope, each a URL ending in `/`.
     pub registries: BTreeMap<String, String>,

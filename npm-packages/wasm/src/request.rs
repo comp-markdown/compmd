@@ -231,10 +231,8 @@ impl Request {
             .get(&self.path)
             .cloned()
             .ok_or_else(|| Error::NoDocument(self.path.clone()))?;
-        let ambient = Ambient {
-            packs: self.ambient,
-            report: self.report_ambient,
-        };
+        let mut ambient = Ambient::new(self.ambient);
+        ambient.report = self.report_ambient;
         let PendingSources {
             packs: pending_packs,
             remote: pending_remote,
@@ -244,11 +242,10 @@ impl Request {
             held: self.packs,
             pending: pending_packs,
         };
+        let mut parse_options = ParseOptions::default();
+        parse_options.plain_markdown = self.plain_markdown;
         let parsed = Processor::new(self.path, text.as_str())
-            .parse(&ParseOptions {
-                plain_markdown: self.plain_markdown,
-                ..ParseOptions::default()
-            })
+            .parse(&parse_options)
             .analysing(reader);
         let parsed = match types {
             Some(types) => parsed.declaring(types),
@@ -257,15 +254,17 @@ impl Request {
         let validated = parsed
             .resolve_with(self.files, packs, &ambient, &self.policy)
             .validate(&self.allowed_origins);
+        let mut context = RenderContext::new(self.now, self.tz, time);
+        context.inputs = self.inputs;
+        let mut options = Options::default();
+        options.origins = self.tool.origins;
+        options.mode = self.mode;
+        options.definition_examples = self.tool.definition_examples;
+        options.component_examples = self.tool.component_examples;
         Ok(PreparedRequest {
             text,
             validated,
-            context: RenderContext {
-                now: self.now,
-                tz: self.tz,
-                time,
-                inputs: self.inputs,
-            },
+            context,
             remote: WithPending {
                 held: self.remote,
                 pending: pending_remote,
@@ -277,13 +276,7 @@ impl Request {
                 },
                 objects,
             },
-            options: Options {
-                origins: self.tool.origins,
-                mode: self.mode,
-                definition_examples: self.tool.definition_examples,
-                component_examples: self.tool.component_examples,
-                ..Options::default()
-            },
+            options,
             example_inputs: self.example_inputs,
         })
     }

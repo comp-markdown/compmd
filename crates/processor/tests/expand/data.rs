@@ -38,9 +38,10 @@ fn a_failed_fetch_is_f026_in_either_mode_and_fails_only_strict_processing() {
     let input = "---\nmd:\n  data:\n    - from: https://api.example.com/gone.json\n      as: gone\n---\n\n[{{md.data.gone}}]\n";
     let setup = |mode| Setup {
         allowed: vec!["https://api.example.com"],
-        options: expand::Options {
-            mode,
-            ..expand::Options::default()
+        options: {
+            let mut options = expand::Options::default();
+            options.mode = mode;
+            options
         },
         ..Setup::default()
     };
@@ -112,19 +113,18 @@ fn each_source_is_needed_once_at_its_first_place() {
             ..Setup::default()
         },
     );
+    let sources = rendered.sources;
     assert_eq!(
-        rendered.sources,
-        MissingResources {
-            remote: vec![
-                "https://api.example.com/b.json".into(),
-                "https://api.example.com/a.json".into(),
-            ],
-            host: vec!["tasks".into()],
-            // Its origin isn't allowed (F028): a host may ask the reader about it.
-            disallowed: vec!["https://new.example.org/c.json".into()],
-            packs: Vec::new(),
-        }
+        sources.remote,
+        [
+            "https://api.example.com/b.json",
+            "https://api.example.com/a.json"
+        ]
     );
+    assert_eq!(sources.host, ["tasks"]);
+    // Its origin isn't allowed (F028): a host may ask the reader about it.
+    assert_eq!(sources.disallowed, ["https://new.example.org/c.json"]);
+    assert_eq!(sources.packs, []);
 }
 
 #[test]
@@ -171,19 +171,17 @@ fn data_comes_from_packs_urls_and_hosts() {
             at("F026", 28, 13),
         ]
     );
+    let sources = &rendered.sources;
     assert_eq!(
-        rendered.sources,
-        MissingResources {
-            remote: vec![
-                "https://api.example.com/s?r=eu".into(),
-                "https://api.example.com/plain".into(),
-                "https://api.example.com/gone".into(),
-            ],
-            host: vec!["tasks".into(), "none".into()],
-            disallowed: Vec::new(),
-            packs: Vec::new(),
-        }
+        sources.remote,
+        [
+            "https://api.example.com/s?r=eu",
+            "https://api.example.com/plain",
+            "https://api.example.com/gone",
+        ]
     );
+    assert_eq!(sources.host, ["tasks", "none"]);
+    assert!(sources.disallowed.is_empty() && sources.packs.is_empty());
     assert_eq!(text(&rendered.tree), "* 5 cached host s");
     assert!(
         rendered

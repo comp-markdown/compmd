@@ -23,12 +23,7 @@ pub fn processed(
     ambient: &Ambient,
     policy: &Policy,
 ) -> Value {
-    let context = RenderContext {
-        now,
-        tz: "UTC".into(),
-        time: Rc::new(()),
-        inputs: serde_json::Map::new(),
-    };
+    let context = RenderContext::new(now, "UTC", Rc::new(()));
     let processor = Processor::new("document.comp.md", DOCUMENT)
         .parse(&ParseOptions::default())
         .resolve_with((), packs, ambient, policy)

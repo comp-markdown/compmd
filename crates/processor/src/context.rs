@@ -13,6 +13,7 @@ use std::rc::Rc;
 /// The render time, the processor's time zone, the host's time zone offsets and the input values one render uses.
 /// The same context gives the same expanded tree.
 #[derive(Clone)]
+#[non_exhaustive]
 pub struct RenderContext {
     /// The render time, in nanoseconds since 1970-01-01T00:00:00Z: what `md.now()` and `md.today()` give.
     pub now: i128,
@@ -45,6 +46,26 @@ const DEFAULT_LANG: &str = "en";
 const DEFAULT_VERSION: &str = "1";
 
 impl RenderContext {
+    /// A render at `now` (nanoseconds since 1970-01-01T00:00:00Z) in the time zone `tz`, with `time`'s offsets and
+    /// no input values; set [`inputs`](Self::inputs) to give some.
+    ///
+    /// ```
+    /// use std::rc::Rc;
+    /// use compmd::context::RenderContext;
+    ///
+    /// let mut context = RenderContext::new(0, "UTC", Rc::new(()));
+    /// context.inputs.insert("week".into(), 42.into());
+    /// ```
+    #[must_use]
+    pub fn new(now: i128, tz: impl Into<String>, time: Rc<dyn Time>) -> Self {
+        Self {
+            now,
+            tz: tz.into(),
+            time,
+            inputs: Map::new(),
+        }
+    }
+
     /// The `md.` functions for expressions written in a document with `settings`: its language, and its time zone
     /// or the processor's.
     pub(crate) fn functions(&self, settings: &Settings) -> Md<'_> {

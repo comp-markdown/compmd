@@ -20,35 +20,26 @@ fn svelte(code: &str) -> Option<Props> {
 }
 
 fn prop(name: &str) -> Prop {
-    Prop {
-        name: name.into(),
-        ..Prop::default()
-    }
+    Prop::new(name)
 }
 
 fn typed(name: &str, kind: PropType) -> Prop {
-    Prop {
-        name: name.into(),
-        kind: Some(kind),
-        ..Prop::default()
-    }
+    let mut prop = Prop::new(name);
+    prop.kind = Some(kind);
+    prop
 }
 
 /// `prop`, which may be left out.
-fn optional(prop: Prop) -> Prop {
-    Prop {
-        optional: true,
-        ..prop
-    }
+fn optional(mut prop: Prop) -> Prop {
+    prop.optional = true;
+    prop
 }
 
 /// `prop`, with `value` its default.
-fn defaulting(prop: Prop, value: Value) -> Prop {
-    Prop {
-        optional: true,
-        default: Some(value),
-        ..prop
-    }
+fn defaulting(mut prop: Prop, value: Value) -> Prop {
+    prop.optional = true;
+    prop.default = Some(value);
+    prop
 }
 
 fn names(props: Option<Props>) -> Option<Vec<String>> {

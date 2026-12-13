@@ -23,6 +23,10 @@ let response = respond(&bundle, &store, &request); // for a request on the adapt
 
 Adapters: [`tauri-plugin-compmd`](https://github.com/comp-markdown/compmd/blob/main/crates/tauri/README.md) for Tauri.
 
+## Stable surface
+
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the bundle (`Bundle`, `Manifest`, `Frames`, `BundledPack`, `Library`, `Trust`, `FetchedBy`, `BundleError`, `ManifestError`), the serving contract (`respond`, `refused`, `route`, `Refusal`, `served_headers`, `refusal_headers`, `content_type`), the store (`Store`, `FolderStore`, `NoStore`, `StoredRelease`), with the `processor` feature `HostPacks` and `ChainedPacks`, with the `registry` feature the `registry` module, and `pack`. Anything its API documentation doesn't show is internal. Its option and output types that a minor version may add to are `#[non_exhaustive]`: a caller makes one with its constructor or `default()` and sets the fields it needs, and a `match` on such an enum has a `_` arm.
+
 ## Status
 
 Released with CompMD's packages at the same version.

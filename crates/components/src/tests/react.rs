@@ -9,10 +9,10 @@ fn reads_the_names_a_default_export_destructures_and_a_rest() {
             "export default function Badge({ label, tone = 'info', ...more }) { return null; }",
             false
         ),
-        Some(Props {
-            props: vec![prop("label"), defaulting(prop("tone"), "info".into())],
-            rest: true
-        })
+        Some(Props::new(
+            vec![prop("label"), defaulting(prop("tone"), "info".into())],
+            true
+        ))
     );
     assert_eq!(
         react("export default () => null;", false),

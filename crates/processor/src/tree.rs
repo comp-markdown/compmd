@@ -57,6 +57,7 @@ pub(crate) fn start_of(position: Option<Position>) -> Location {
 /// The root of a document tree.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(tag = "type", rename = "root")]
+#[non_exhaustive]
 pub struct Root {
     /// The document's blocks.
     pub children: Vec<Node>,
@@ -68,6 +69,7 @@ pub struct Root {
 /// A node of the document tree, serialized with its `type`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
+#[non_exhaustive]
 pub enum Node {
     /// A block quote; a GitHub alert when `alert` is set (spec §2.3).
     Blockquote(Blockquote),
@@ -218,6 +220,7 @@ impl Node {
 /// A node with children and nothing else. Like every mdast node with children, it is generic over its children's
 /// type, so the expanded tree (spec §12.3) shares it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Parent<N = Node> {
     /// The node's content.
     pub children: Vec<N>,
@@ -228,6 +231,7 @@ pub struct Parent<N = Node> {
 
 /// A node with a text value and nothing else.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Literal {
     /// The text.
     pub value: String,
@@ -238,6 +242,7 @@ pub struct Literal {
 
 /// A node with no content.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Void {
     /// Where the node is.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -246,6 +251,7 @@ pub struct Void {
 
 /// A block quote.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Blockquote<N = Node> {
     /// The quote's content, without an alert's `[!TYPE]` line.
     pub children: Vec<N>,
@@ -275,6 +281,7 @@ pub enum Alert {
 
 /// A code block.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Code {
     /// The first word of the info string.
     pub lang: Option<String>,
@@ -306,6 +313,7 @@ pub(crate) struct Info {
 
 /// Display math.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Math {
     /// What follows `$$` on the opening line.
     pub meta: Option<String>,
@@ -318,6 +326,7 @@ pub struct Math {
 
 /// A heading.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Heading<N = Node> {
     /// The level, 1 to 6: as written in the parse tree, computed in the expanded tree (spec §7.2).
     pub depth: u8,
@@ -330,6 +339,7 @@ pub struct Heading<N = Node> {
 
 /// A list.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct List<N = Node> {
     /// Whether the list is numbered.
     pub ordered: bool,
@@ -346,6 +356,7 @@ pub struct List<N = Node> {
 
 /// An item of a list.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct ListItem<N = Node> {
     /// Whether blank lines separate its children.
     pub spread: bool,
@@ -360,6 +371,7 @@ pub struct ListItem<N = Node> {
 
 /// A GFM table.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Table<N = Node> {
     /// Each column's alignment, `None` when it has none.
     pub align: Vec<Option<Align>>,
@@ -385,6 +397,7 @@ pub enum Align {
 /// A link.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Link<N = Node> {
     /// The link text.
     pub children: Vec<N>,
@@ -407,6 +420,7 @@ pub struct Link<N = Node> {
 /// An image.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct Image {
     /// The alternative text.
     pub alt: String,
@@ -432,6 +446,7 @@ pub struct Image {
 /// A link reference definition.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct LinkDefinition {
     /// The normalized label that references match.
     pub identifier: String,
@@ -466,6 +481,7 @@ pub enum ReferenceType {
 /// A link by reference.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct LinkReference<N = Node> {
     /// The link text.
     pub children: Vec<N>,
@@ -484,6 +500,7 @@ pub struct LinkReference<N = Node> {
 /// An image by reference.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct ImageReference {
     /// The alternative text.
     pub alt: String,
@@ -501,6 +518,7 @@ pub struct ImageReference {
 
 /// A footnote definition.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct FootnoteDefinition<N = Node> {
     /// The normalized label.
     pub identifier: String,
@@ -516,6 +534,7 @@ pub struct FootnoteDefinition<N = Node> {
 
 /// A footnote reference.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Reference {
     /// The normalized label.
     pub identifier: String,
@@ -529,6 +548,7 @@ pub struct Reference {
 
 /// The frontmatter, YAML ([`Node::Yaml`]) or TOML ([`Node::Toml`]).
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct Yaml {
     /// The frontmatter's text.
     pub value: String,
@@ -543,6 +563,7 @@ pub struct Yaml {
 
 /// A wiki link.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct WikiLink {
     /// The page it links to.
     pub target: String,

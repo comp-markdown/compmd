@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 /// Where a name comes from, highest priority first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Level {
     /// A definition fence of the document.
     Local,
@@ -22,6 +23,7 @@ pub enum Level {
 
 /// What a name stands for.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Binding {
     /// A component, from this level.
     Component(ComponentId, Level),

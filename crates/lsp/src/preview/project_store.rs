@@ -58,11 +58,11 @@ mod tests {
             std::env::temp_dir().join(format!("compmd-lsp-project-store-{}", std::process::id()));
         fs::create_dir_all(dir.join("dist")).expect("a folder");
         fs::write(dir.join("dist/notes.js"), b"export {}").expect("written");
-        let found = |integrity: Option<&str>, version: &str| PackFolder {
-            release: format!("@kit/notes@{version}").parse().expect("a release"),
-            dir: dir.clone(),
-            key: None,
-            integrity: integrity.map(|integrity| integrity.parse().expect("an integrity")),
+        let found = |integrity: Option<&str>, version: &str| {
+            let release = format!("@kit/notes@{version}").parse().expect("a release");
+            let mut pack = PackFolder::new(release, dir.clone());
+            pack.integrity = integrity.map(|integrity| integrity.parse().expect("an integrity"));
+            pack
         };
         let store = ProjectStore::new(vec![
             found(Some("sha512-abc"), "1.0.0"),

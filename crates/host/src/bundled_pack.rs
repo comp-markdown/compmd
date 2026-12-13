@@ -9,6 +9,7 @@ use crate::trust::Trust;
 
 /// A pack the bundle holds. In JSON its release is flat: `{"pack", "version", "integrity", "trust", "modules"}`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[non_exhaustive]
 pub struct BundledPack {
     /// The release.
     #[serde(flatten)]

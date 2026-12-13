@@ -5,7 +5,6 @@
 use super::*;
 use crate::common;
 use compmd::policy::{Policy, Trust};
-use compmd::processor::Module;
 use compmd::tree::Print;
 use serde_json::json;
 
@@ -43,13 +42,7 @@ fn host_components_come_with_their_code_from_fences_files_and_packs() {
 
 #[test]
 fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust() {
-    let kit = LoadedRelease {
-        release: Release {
-            version: Version::new(1, 2, 0),
-            integrity: Some("sha512-KIT".parse().expect("an integrity")),
-            broken: None,
-        },
-        files: HashMap::from([
+    let kit = LoadedRelease::new(Release::new(Version::new(1, 2, 0)).with_integrity(Some("sha512-KIT".parse().expect("an integrity"))), HashMap::from([
             (
                 "package.json".to_string(),
                 r#"{"name": "@acme/maps", "version": "1.2.0"}"#.to_string(),
@@ -60,8 +53,7 @@ fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust
             ),
             ("map.js".to_string(), "export default () => {};".to_string()),
             ("Pin.jsx".to_string(), "export default () => null;".to_string()),
-        ]),
-    };
+        ]));
     let packs = HashMap::from([("@acme/maps".to_string(), vec![kit])]);
     let input = "---\nmd:\n  import:\n    - from: \"@acme/maps@1\"\n      names: [map, pin]\n---\n\n```jsx component=own\nexport default () => null;\n```\n\n```compmd component=own signature\nparams: {}\n```\n\n:: map[Map]\n\n:: pin[Pin]\n\n:: own[Own]\n";
     let policy: Policy = serde_json::from_value(json!({ "packs": {
@@ -87,12 +79,16 @@ fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust
         (map.name.as_str(), map.code.as_str(), &map.trust),
         ("map", "", &permissive)
     );
+    let module = map.module.as_ref().expect("a built module");
     assert_eq!(
-        map.module,
-        Some(Module {
-            place: "@acme/maps@1.2.0/map.js".parse().expect("a place"),
-            integrity: Some("sha512-KIT".parse().expect("an integrity")),
-        })
+        (
+            module.place.to_string(),
+            module.integrity.as_ref().map(ToString::to_string)
+        ),
+        (
+            "@acme/maps@1.2.0/map.js".to_owned(),
+            Some("sha512-KIT".to_owned())
+        )
     );
     assert_eq!(
         (pin.code.as_str(), &pin.module, &pin.trust),
@@ -138,13 +134,7 @@ fn a_packs_built_module_comes_by_its_place_and_components_have_their_packs_trust
 
 #[test]
 fn a_component_the_host_implements_is_listed_with_its_packs_trust_and_no_code() {
-    let app = LoadedRelease {
-        release: Release {
-            version: Version::new(1, 0, 0),
-            integrity: None,
-            broken: None,
-        },
-        files: HashMap::from([
+    let app = LoadedRelease::new(Release::new(Version::new(1, 0, 0)), HashMap::from([
             (
                 "package.json".to_string(),
                 r#"{"name": "@acme/app", "version": "1.0.0"}"#.to_string(),
@@ -153,13 +143,9 @@ fn a_component_the_host_implements_is_listed_with_its_packs_trust_and_no_code() 
                 "index.comp.md".to_string(),
                 "---\nmd:\n  export:\n    pack: \"@acme/app\"\n    version: \"1.0.0\"\n    names: \"*\"\n---\n\n```compmd component=item-header signature\nparams:\n  item: string?\nprint: fallback\n```\n\n```compmd component=unused signature\nparams: {}\n```\n".to_string(),
             ),
-        ]),
-    };
+        ]));
     let packs = HashMap::from([("@acme/app".to_string(), vec![app])]);
-    let ambient = Ambient {
-        packs: vec!["@acme/app".parse().expect("a pack name")],
-        report: false,
-    };
+    let ambient = Ambient::new(vec!["@acme/app".parse().expect("a pack name")]);
     let policy: Policy =
         serde_json::from_value(json!({ "packs": { "@acme/app": { "level": "trusted" } } }))
             .expect("a policy");
@@ -184,10 +170,7 @@ fn a_component_the_host_implements_is_listed_with_its_packs_trust_and_no_code() 
 
 #[test]
 fn a_basic_is_listed_trusted_with_no_code_when_the_host_lists_its_built_in_pack() {
-    let ambient = Ambient {
-        packs: vec![compmd::BASICS.parse().expect("a pack name")],
-        report: false,
-    };
+    let ambient = Ambient::new(vec![compmd::BASICS.parse().expect("a pack name")]);
     // No policy names the pack: the processor builds it in, so it is the host's own code (spec §6.4).
     let input = "::: foldable {summary=\"Tide tables\"}\nHigh water at 06:12.\n::: /foldable\n";
     let expanded = Processor::new("input.comp.md", input)

@@ -38,3 +38,13 @@ It shares its version with the other `@compmd` packages ([how releases work](htt
 - **0.10.0:** the same as 0.9.0.
 - **0.9.0:** the same as 0.8.0.
 - **0.8.0:** the first version: `respond`, `compmd-host`'s decision as WebAssembly, with `init` and `initSync`, and `@compmd/host/node`'s `folderBundle`. (`0.0.0` is a placeholder with no code.)
+
+## Stable surface
+
+What this package keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): the entry points below, and the functions and types each exports, as its type declarations list them. Anything else, its files outside `exports` included, is internal.
+
+- `@compmd/host`: `respond`, the serving contract over the Fetch API, with `init` and `initSync` and the `Bundle` and `Store` it reads.
+- `@compmd/host/node`: the same in Node, which loads the WebAssembly from its file, with `folderBundle`.
+- `@compmd/host/project`: a project read as `compmd-project` reads it: its configuration, its packs, its lock file.
+- `@compmd/host/registry`: the registry rules' `Resolution` as `compmd-host` decides it, for `@compmd/registry`.
+- `@compmd/host/compmd_host_wasm_bg.wasm`: the WebAssembly module, for a bundler or server that needs its URL.

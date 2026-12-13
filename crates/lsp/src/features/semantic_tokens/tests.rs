@@ -50,7 +50,7 @@ fn each_kind_has_the_type_the_shared_names_give_it() {
     for kind in TokenKind::ALL {
         assert_eq!(
             names[kind.name()]["semantic"].as_str(),
-            Some(type_of(kind).as_str()),
+            type_of(kind).as_ref().map(SemanticTokenType::as_str),
             "{}",
             kind.name()
         );

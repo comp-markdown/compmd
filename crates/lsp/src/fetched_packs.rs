@@ -37,16 +37,13 @@ fn key_of(needed: &NeededPack) -> String {
 
 /// A release the registry rules gave, as the processor holds one.
 pub(crate) fn loaded(release: compmd_host::registry::Release) -> LoadedRelease {
-    LoadedRelease {
-        release: Release {
-            version: release.version,
-            integrity: release
-                .integrity
-                .and_then(|integrity| integrity.parse().ok()),
-            broken: release.broken,
-        },
-        files: release.files.into_iter().collect(),
-    }
+    let mut held = Release::new(release.version).with_integrity(
+        release
+            .integrity
+            .and_then(|integrity| integrity.parse().ok()),
+    );
+    held.broken = release.broken;
+    LoadedRelease::new(held, release.files.into_iter().collect())
 }
 
 impl FetchedPacks {
@@ -74,14 +71,7 @@ impl FetchedPacks {
                 .or_default() += 1;
         }
         self.update_pending();
-        new.into_iter()
-            .map(|needed| MissingPack {
-                pack: needed.pack,
-                range: needed.range,
-                integrity: needed.integrity,
-                library: needed.library,
-            })
-            .collect()
+        new.into_iter().map(MissingPack::from).collect()
     }
 
     /// What an ask for `packs` got: its releases are held, its refusals kept, and the packs no longer on their way.
