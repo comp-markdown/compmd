@@ -1,6 +1,6 @@
 # Embeds under the host's policy: a player page
 
-**Status: proposed (CMD-723, 2026-12-14), for the maintainer to decide on; nothing built.** How a host whose page has the
+**Status: accepted (CR-498, 2026-12-14), option B, the spike next (CMD-734); nothing built.** How a host whose page has the
 policy CompMD gives it (`cspFor`) shows a provider's player, which today it can't. A change to [embeds](embeds.md),
 decisions 1 and 3, keeping [the sandbox](running-components-in-the-sandbox.md)'s decision 10 and [hosting](hosting.md)'s
 decisions 10 and 11 as they are.
