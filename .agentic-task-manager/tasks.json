@@ -24365,14 +24365,14 @@
       "description": "CI run 49261528707 (main, 204792a) failed in `npm-packages/vite/test/example.test.ts`, *is previewed with the contract's headers*: `fetch` to `127.0.0.1:4196` got `ECONNREFUSED`.\n\n## Cause\n`exampleConfig` (`test/example-config.ts`) gave `vite preview` no host, so it listened on `localhost`, which the Linux runner resolves to `::1` first: IPv6 alone. The test fetches `127.0.0.1` (since CMD-736, 4f73428), where nothing listened. Locally `localhost` is `127.0.0.1`, so it passed. The test file's own comment states the rule; `registry.test.ts` follows it.\n\n## Fix\nThe preview listens on `127.0.0.1`, and the browsers open that address too.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/vite/test/example-config.ts",
         "npm-packages/vite/test/example.test.ts"
       ],
       "created_at": "2026-12-14T10:21:41Z",
-      "updated_at": "2026-12-14T10:21:44Z",
+      "updated_at": "2026-12-14T10:21:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24388,7 +24388,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "41f2c61777d2e2002d16c51f74843fbe50322892",
+      "code_reviews": [
+        {
+          "id": "01a27412-b541-718b-8ace-81c7146d980b",
+          "ref": "CR-514"
+        }
+      ],
+      "review_requested_at": "2026-12-14T10:21:52Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T10:21:52Z",
+          "kind": "review",
+          "text": "CR-514: The Vite example preview listens on 127.0.0.1, which the test fetches (CI run 49261528707)",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
