@@ -1,5 +1,6 @@
 // Checks the built site in Chrome (the installed one, through Playwright), as GitHub Pages will serve it: `pnpm check`
-// after `pnpm build`. It fails on the first problem it finds, saying what it was.
+// after `pnpm build`. It fails on the first problem it finds, saying what it was. Every request outside the site is
+// answered by the check itself, empty, so no page depends on another service: an embed's provider, giscus, a font.
 //
 // - Every page, light and dark, at a desktop's and a phone's width: no page errors, no failed requests, nothing wider
 //   than the window, its footer pinned to the window's bottom; and each painted styled before any script runs.
@@ -31,8 +32,10 @@ import { createServer } from "node:http";
 import { join, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { chromium, type Browser, type Page } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "playwright-core";
 import { bookOf, writtenOf } from "../build/guide.ts";
+import { outsideAnswer } from "../build/outside-answer.ts";
+import { RequestLog } from "../build/request-log.ts";
 import { serveFolder } from "../build/static.ts";
 import { specPages } from "../build/versions.ts";
 import { guidePdf } from "../src/site.ts";
@@ -63,17 +66,37 @@ const BUDGET_KB = 100;
 /** A post's: its examples highlighted at build time, each token with its colours, and the blog's own script. */
 const POST_BUDGET_KB = 150;
 const BUDGET_PAINT_MS = 1000;
+/** How long a page's network may take to go quiet: Playwright's default timeout, written out for the report's window. */
+const QUIET_MS = 30_000;
 
 function assertCondition(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
+/**
+ * Answers every request of `context` outside the site, empty ({@link outsideAnswer}), its frames' and workers' too,
+ * so no page waits on another service: the embeds' providers, giscus for the blog's comments (whose script the check
+ * still sees asked for), fonts.
+ */
+async function answerOutside(context: BrowserContext): Promise<void> {
+  await context.route(
+    (url) => url.origin !== new URL(ROOT).origin,
+    (route) => route.fulfill(outsideAnswer(route.request().resourceType())),
+  );
+}
+
+/** A page of a context of its own, its requests outside the site answered by the check. */
+async function sitePage(browser: Browser, options: BrowserContextOptions): Promise<Page> {
+  const context = await browser.newContext(options);
+  await answerOutside(context);
+  const page = await context.newPage();
+  page.on("close", () => void context.close());
+  return page;
+}
+
 /** A page that records its errors and failed requests. */
-async function openPage(browser: Browser, path: string, options: { width: number; height: number; scheme?: "light" | "dark" }): Promise<{ page: Page; problems: string[]; pending: Set<string> }> {
-  const page = await browser.newPage({ viewport: { width: options.width, height: options.height }, colorScheme: options.scheme ?? "light" });
-  // The blog's comments are giscus's, a service of its own: its script is answered here, empty, so the check sees it
-  // asked for and never depends on giscus, nor on a post's discussion existing yet.
-  await page.route("https://giscus.app/**", (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
+async function openPage(browser: Browser, path: string, options: { width: number; height: number; scheme?: "light" | "dark" }): Promise<{ page: Page; problems: string[]; requests: RequestLog }> {
+  const page = await sitePage(browser, { viewport: { width: options.width, height: options.height }, colorScheme: options.scheme ?? "light" });
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
   page.on("console", (message) => {
@@ -82,13 +105,22 @@ async function openPage(browser: Browser, path: string, options: { width: number
   page.on("response", (response) => {
     if (response.status() >= 400) problems.push(`${String(response.status())} for ${response.url()}`);
   });
-  // The requests not answered yet, so a page whose network never goes quiet says which keep it busy.
-  const pending = new Set<string>();
-  page.on("request", (request) => pending.add(request.url()));
-  page.on("requestfinished", (request) => pending.delete(request.url()));
-  page.on("requestfailed", (request) => pending.delete(request.url()));
+  // Every request of the page's context, its workers' too, so a page whose network never goes quiet says what kept it
+  // busy (CMD-721).
+  const requests = new RequestLog();
+  const context = page.context();
+  context.on("request", (request) => {
+    const worker = request.serviceWorker();
+    requests.started(request, { url: request.url(), type: request.resourceType(), from: worker ? `service worker ${worker.url()}` : request.frame().url() || "a frame not loaded yet" });
+  });
+  context.on("requestfinished", (request) => {
+    requests.ended(request);
+  });
+  context.on("requestfailed", (request) => {
+    requests.ended(request);
+  });
   await page.goto(ROOT + path);
-  return { page, problems, pending };
+  return { page, problems, requests };
 }
 
 /**
@@ -109,9 +141,9 @@ async function everyPage(browser: Browser): Promise<void> {
   for (const path of PAGES) {
     for (const view of VIEWS) {
       for (const scheme of ["light", "dark"] as const) {
-        const { page, problems, pending } = await openPage(browser, path, { ...view, scheme });
-        await page.waitForLoadState("networkidle").catch((error: unknown) => {
-          throw new Error(`/${path} (${view.name}, ${scheme})'s network never went quiet, its requests still open: ${[...pending].join(", ") || "none"}`, { cause: error });
+        const { page, problems, requests } = await openPage(browser, path, { ...view, scheme });
+        await page.waitForLoadState("networkidle", { timeout: QUIET_MS }).catch((error: unknown) => {
+          throw new Error(`/${path} (${view.name}, ${scheme})'s network never went quiet in ${String(QUIET_MS)} ms\n${requests.report(QUIET_MS)}`, { cause: error });
         });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assertCondition(problems.length === 0, `/${path} (${view.name}, ${scheme}): ${problems.join("; ")}`);
@@ -127,7 +159,7 @@ async function everyPage(browser: Browser): Promise<void> {
 /** Every page paints styled from its HTML alone, its stylesheets inlined, so a link followed shows no unstyled page. */
 async function firstPaint(browser: Browser): Promise<void> {
   for (const path of PAGES) {
-    const page = await browser.newPage({ javaScriptEnabled: false, colorScheme: "light" });
+    const page = await sitePage(browser, { javaScriptEnabled: false, colorScheme: "light" });
     await page.goto(ROOT + path);
     const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     assertCondition(background === "rgb(233, 237, 241)", `/${path} paints unstyled before its script runs (its background is ${background})`);
@@ -426,7 +458,7 @@ async function readingPlaces(browser: Browser): Promise<void> {
   for (const view of VIEWS) {
     const places: [string, Place][] = [];
     for (const path of READING_PAGES) {
-      const page = await browser.newPage({ viewport: { width: view.width, height: view.height } });
+      const page = await sitePage(browser, { viewport: { width: view.width, height: view.height } });
       await page.goto(ROOT + path);
       await page.locator("main.reading > .text h1").first().waitFor();
       const place = await page.evaluate(() => {
@@ -559,6 +591,7 @@ async function paint(browser: Browser): Promise<number> {
   const runs: number[] = [];
   for (let run = 0; run < 5; run++) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+    await answerOutside(context);
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.enable");

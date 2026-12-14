@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 721,
+    "next_number": 722,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22705,7 +22705,7 @@
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T03:50:45Z",
+      "updated_at": "2026-12-14T04:35:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22717,6 +22717,51 @@
       "sprint": "Release 1.0.0",
       "number": 720,
       "started_at": "2026-12-14T03:50:45Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "db6df8e86d69b5f761dd1dda708f881d2d20d262",
+      "notes": [
+        {
+          "at": "2026-12-14T04:35:01Z",
+          "kind": "note",
+          "text": "Pushed db6df8e with spec-v1.1. The Pages run failed in the site check (CMD-721, a failure seen twice whose cause isn’t known), so the v1.1.0 tag waits for it: a flaky check blocks a release.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a272d5-1879-72f9-8b20-9b6942493e17",
+      "name": "The site check: a page’s network never went quiet with no request open, again (Pages run 49212220313)",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci",
+        "website"
+      ],
+      "description": "Pages run 49212220313 (commit db6df8e8) failed in `website/scripts/check.ts`: `/blog/embeds-in-compmd/` (desktop, light)'s `page.waitForLoadState(\"networkidle\")` timed out after 30 s, and the requests it named as still open were none. The second time: CMD-680 added that list after Pages run 48757302797, whose page wasn't named.\n\nThe cause isn't known. What is known: the list keys requests by URL, so a URL asked for twice is dropped from it when the first answer comes, while the second is still open; and it hears only the page's own `request` events.\n\n## First\nDiagnostics that can't say *none* while something is open: each request kept as itself, not its URL, with when it started, its frame and its resource type; and the context's requests too (workers). Then the cause, once a log names it, is fixed, not waited out.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "website/scripts/check.ts"
+      ],
+      "created_at": "2026-12-14T04:34:57Z",
+      "updated_at": "2026-12-14T04:36:28Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T04:34:57Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 721,
+      "started_at": "2026-12-14T04:36:28Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
