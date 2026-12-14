@@ -1,6 +1,6 @@
 // The spec's revisions (spec §1, docs/releases.md, decision 1): a change to the spec or its companion goes under
-// `### Unreleased` in the changelog, which makes the spec dirty; `cut` makes the next revision of it, `1.0-draft.N`,
-// and tags it; `check` fails while the spec is dirty, which a push to `main` and a release may not be.
+// `### Unreleased` in the changelog, which makes the spec dirty; `cut` makes the next revision of it, `1.1-draft.N`,
+// or with `--release` the next release, `1.1`, and tags it; `check` fails while the spec is dirty, which a push to `main` and a release may not be.
 //
 //   node tools/spec-revision/spec-revision.ts cut      # cargo make spec-revision
 //   node tools/spec-revision/spec-revision.ts check    # cargo make spec-check
@@ -55,15 +55,12 @@ export function nextRevision(revision: string): string {
   return `${major}.${String(Number(minor) + 1)}-draft.1`;
 }
 
-/**
- * The release a draft leads to: `1.0` for `1.0-draft.14`.
- *
- * @throws Error when `revision` is a release already.
- */
+/** The release after `revision`: the one a draft leads to, `1.0` for `1.0-draft.14`, or after a release the next minor version, `1.1` for `1.0`. */
 export function releaseOf(revision: string): string {
   const draft = /^(\d+\.\d+)-draft\.\d+$/.exec(revision);
-  if (!draft?.[1]) throw new Error(`the spec is ${revision}, a release already: a release is cut from a draft`);
-  return draft[1];
+  if (draft?.[1]) return draft[1];
+  const [major = "1", minor = "0"] = revision.split(".");
+  return `${major}.${String(Number(minor) + 1)}`;
 }
 
 /** A revision's tag: `spec-v1.0-draft.13`. */
@@ -115,14 +112,32 @@ export function releaseText(files: Files, revision: string): Files {
   };
 }
 
+/** The spec's first sentence once a version of it is published. */
+const PUBLISHED = /^This is version \d+\.\d+ of CompMD\./m;
+
+/**
+ * The files with the spec's first sentence naming a minor release, `revision` (`1.1`): the draft wording went with
+ * its major version's first release.
+ *
+ * @throws Error when the sentence isn't there.
+ */
+export function minorReleaseText(files: Files, revision: string): Files {
+  if (!PUBLISHED.test(files.spec)) throw new Error(`a minor release changes the spec's "This is version … of CompMD.", but it isn't there`);
+  return { ...files, spec: files.spec.replace(PUBLISHED, `This is version ${revision} of CompMD.`) };
+}
+
+/** The files worded as the release `revision`: a major version's first release (`1.0`) takes the draft wording away, a later one names itself. */
+const releaseWording = (files: Files, revision: string): Files => (revision.endsWith(".0") ? releaseText(files, revision) : minorReleaseText(files, revision));
+
 /**
  * The files with the next revision cut on `date` (`YYYY-MM-DD`): the changelog's `### Unreleased` becomes the
  * revision's heading, the spec's header names it with the date, and the companion's names it too, with its own date
- * and revision when `companionChanged`. The next revision is the next draft, or with `release` the release the draft
- * leads to (`1.0`), whose draft wording goes as well ({@link releaseText}).
+ * and revision when `companionChanged`. The next revision is the next draft, or with `release` the next release
+ * ({@link releaseOf}): `1.0` from a draft, whose draft wording goes as well ({@link releaseText}), or a minor version,
+ * `1.1`, which the spec's first sentence names ({@link minorReleaseText}).
  *
- * @throws Error when the changelog has nothing unreleased, a header isn't as expected, or `release` and the spec is
- * a release already or its draft wording isn't all there.
+ * @throws Error when the changelog has nothing unreleased, a header isn't as expected, or `release` and the wording
+ * it changes isn't all there.
  */
 export function cut(files: Files, date: string, companionChanged: boolean, release = false): Files & { revision: string } {
   if (!unreleasedOf(files.changelog)) throw new Error(`${CHANGELOG} has nothing under "${UNRELEASED}": write the changes there first`);
@@ -130,7 +145,7 @@ export function cut(files: Files, date: string, companionChanged: boolean, relea
   if (current === undefined) throw new Error(`${SPEC}'s header names no revision`);
   if (!COMPANION_HEADER.test(files.companion)) throw new Error(`${COMPANION}'s header isn't "**Version …, with the spec. Last changed …, in ….**"`);
   const revision = release ? releaseOf(current) : nextRevision(current);
-  const worded = release ? releaseText(files, revision) : files;
+  const worded = release ? releaseWording(files, revision) : files;
   const companion = worded.companion.replace(COMPANION_HEADER, (_, _version: string, changed: string, changedIn: string) =>
     companionChanged ? `**Version ${revision}, with the spec. Last changed ${date}, in ${revision}.**` : `**Version ${revision}, with the spec. Last changed ${changed}, in ${changedIn}.**`,
   );

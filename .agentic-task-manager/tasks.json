@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 719,
+    "next_number": 721,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22636,18 +22636,19 @@
       "description": "Step 11 of [Release 1.0.0](docs/release-1.0.md#steps), decision 11.\n\nEach of the 38 packs in `compmd-packs/` gets its next version (each keeps its own), with `\"compmd\": { \"spec\": \"1.0\" }`, built and tested on 1.0.0; released in one batch after CompMD's ([RELEASING.md](RELEASING.md), *The release task*), the index updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77",
         "01a26284-de6a-75cf-8d59-66e45e726026",
         "01a26d04-0a75-77d0-9823-5320a854af6a",
-        "01a271a9-b032-7531-b6a3-86427e576778"
+        "01a271a9-b032-7531-b6a3-86427e576778",
+        "01a272a8-126d-74ac-a7be-f6e5fdd84fb2"
       ],
       "files": [
         "compmd-packs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-13T23:07:58Z",
+      "updated_at": "2026-12-14T03:45:56Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22658,12 +22659,53 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 704,
-      "started_at": "2026-12-13T22:39:05Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      }
+      "commit": "432b00d042a0f91f093aafa6665d9fc866832743",
+      "code_reviews": [
+        {
+          "id": "01a271ba-19f2-746f-b1c7-5f413e8d071e",
+          "ref": "CR-494"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-13T23:25:51Z",
+          "kind": "review",
+          "text": "CR-494: Every pack at its spec-1.0 version, imports at @1",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T23:28:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-494 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T03:45:51Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-14T03:45:56Z",
+          "kind": "note",
+          "text": "The dry run (--without-compmd) passed 36 packs: chord-shapes and guitar-player fail npm’s @compmd/pack 1.0.0 library-version check. Decided 2026-12-14: spec 1.1 and CompMD 1.1.0 first (CMD-720), then all 38 packs.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T23:25:51Z",
+          "to": "2026-12-13T23:28:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-13T23:29:02Z",
+          "to": "2026-12-13T23:29:02Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a269d0-260e-774d-989d-45f6b7dbbc27",
@@ -23627,7 +23669,7 @@
       "description": "Decided with the maintainer on 2026-12-13, while moving the packs to 1.0.0 (CMD-704): a library pack’s version is its owner’s to choose, not its library’s.\n\n## Change\n- **The companion** (`spec/compmd-registry-v1.md`, section 5): the SHOULD that a library pack takes the library’s version as its own goes; it SHOULD name the library and the version it holds (its README). A changelog entry under `### Unreleased`, and the revision cut before the push.\n- **`@compmd/pack`**: the build no longer writes the library’s version into `package.json`, and the check no longer fails when they differ (`build.ts`, `check.ts`, their tests).\n- **The docs that teach it**: `docs/create-pack.md`, `npm-packages/pack/README.md`, the Developer’s Guide (chapters 15 and 17), the two library packs’ READMEs.\n\nThen CMD-704 moves chord-shapes to 1.0.0 (its peers in chord and chord-sheet to `^1.0.0`) and guitar-player to 1.10.0.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-registry-v1.md",
@@ -23644,7 +23686,7 @@
         "compmd-packs/guitar-player/README.md"
       ],
       "created_at": "2026-12-13T23:07:55Z",
-      "updated_at": "2026-12-13T23:17:03Z",
+      "updated_at": "2026-12-13T23:29:02Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23661,7 +23703,116 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "71c6cdf11b07ab01b661ca5a014fb4a1a0cbad09"
+      "commit": "71c6cdf11b07ab01b661ca5a014fb4a1a0cbad09",
+      "code_reviews": [
+        {
+          "id": "01a271b9-f714-74e2-a62b-95e78df389e6",
+          "ref": "CR-493"
+        }
+      ],
+      "review_requested_at": "2026-12-13T23:25:42Z",
+      "notes": [
+        {
+          "at": "2026-12-13T23:25:42Z",
+          "kind": "review",
+          "text": "CR-493: A library pack’s version is its author’s: companion §5, the pack tool and the docs",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-13T23:28:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-493 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-13T23:29:02Z",
+          "kind": "outcome",
+          "text": "A library pack’s version is its author’s: companion §5 under Unreleased, the pack tool no longer writes or checks it, create-pack and the docs follow. CR-493 approved. The spec revision is cut with the next push.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-13T23:25:42Z",
+          "to": "2026-12-13T23:28:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-13T23:29:02Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a272a8-126d-74ac-a7be-f6e44365480a",
+      "name": "The spec's release cut makes a minor release after a published version: 1.0 to 1.1",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "spec"
+      ],
+      "description": "`cargo make spec-revision --release` cuts a release only from a draft, and needs the draft wording (the titles' \"(draft)\", \"This is a working draft of CompMD version 1.\"), which the 1.0 release took out. So there is no way from 1.0 to 1.1, which CMD-718's companion change needs (decided 2026-12-14: spec 1.1, then CompMD 1.1.0, then the packs).\n\n## Change\nIn `tools/spec-revision/spec-revision.ts`: `--release` on a published version (`1.0`) cuts the next minor version (`1.1`): the headers, the changelog's heading, and the spec's first sentence, `This is version 1.1 of CompMD.` A release from a draft stays as it is.\n\n## Docs\n`RELEASING.md` (*The spec*) and `docs/releases.md` say how a minor version is released.\n\n## Tests\n`tools/spec-revision/spec-revision.test.ts`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "tools/spec-revision/spec-revision.ts",
+        "tools/spec-revision/spec-revision.test.ts",
+        "RELEASING.md",
+        "docs/releases.md"
+      ],
+      "created_at": "2026-12-14T03:45:47Z",
+      "updated_at": "2026-12-14T03:45:51Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T03:45:47Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 719,
+      "started_at": "2026-12-14T03:45:51Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a272a8-126d-74ac-a7be-f6e5fdd84fb2",
+      "name": "The spec's version 1.1, then CompMD 1.1.0 implementing it",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "The release of CMD-718's change (a library pack's version is its owner's), which `release-packs` needs before it can release chord-shapes 1.0.0 and guitar-player 1.10.0: it checks packs with the latest `@compmd/pack` on npm.\n\n1. Cut the spec's 1.1 (`cargo make spec-revision --release`), with the maintainer's go to push it.\n2. CompMD 1.1.0 implementing 1.1 ([RELEASING.md](RELEASING.md), *The implementation*): every package's version and `SPEC_VERSION`, tagged `v1.1.0`, approved by the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a272a8-126d-74ac-a7be-f6e44365480a",
+        "01a271a9-b032-7531-b6a3-86427e576778"
+      ],
+      "files": [],
+      "created_at": "2026-12-14T03:45:47Z",
+      "updated_at": "2026-12-14T03:45:47Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T03:45:47Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 720
     }
   ]
 }

@@ -197,11 +197,12 @@ and the same for `@comp-markdown/wireframe`. A new trusted publisher that hasn't
 2. Cut the release, then push it with its tag:
 
    ```sh
-   cargo make spec-revision --release   # 1.0: the headers, the changelog's heading, the draft wording, a commit and the tag spec-v1.0
+   cargo make spec-revision --release   # the next release: the headers, the changelog's heading, the wording, a commit and the tag
    git push --follow-tags
    ```
 
-3. The push of the commit to `main` runs the Pages workflow, which fetches every tag and deploys the site with the version at `/spec/1.0/`, frozen. The tag itself starts no run. `/spec/` shows the latest release, and `/spec/draft/` the draft.
+   From a draft of 1.0 it cuts `1.0` and takes the draft wording away. From `1.0`, or from a draft `1.1-draft.N`, it cuts the next minor version, `1.1`, and the spec's first sentence names it: "This is version 1.1 of CompMD."
+3. The push of the commit to `main` runs the Pages workflow, which fetches every tag and deploys the site with the version at `/spec/1.1/`, frozen. The tag itself starts no run. `/spec/` shows the latest release, and `/spec/draft/` the draft.
 
 **A draft's revision** (`1.0-draft.N`, spec §1), before a push of spec changes: their changelog entries are under `### Unreleased`, then
 

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { CHANGELOG, COMPANION, cut, cutRevision, localDay, nextRevision, problems, releaseOf, releaseText, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
+import { CHANGELOG, COMPANION, cut, cutRevision, localDay, minorReleaseText, nextRevision, problems, releaseOf, releaseText, revisionOf, SPEC, unreleasedOf, type Files, type Git, type Repository } from "./spec-revision.ts";
 
 const FILES: Files = {
   spec: "# CompMD Specification v1 (draft)\n\n**Version 1.0-draft.13. Last changed 2026-11-17.** Every change is in the changelog.\n\n## 1. Status\n\nThis is a working draft of CompMD version 1. It specifies document format only.\n",
@@ -24,9 +24,11 @@ describe("revisionOf and nextRevision", () => {
     assert.equal(nextRevision("1.0"), "1.1-draft.1");
   });
 
-  it("give the release a draft leads to, and refuse a release", () => {
+  it("give the release a draft leads to, and after a release the next minor version", () => {
     assert.equal(releaseOf("1.0-draft.13"), "1.0");
-    assert.throws(() => releaseOf("1.0"), /a release already/);
+    assert.equal(releaseOf("1.1-draft.2"), "1.1");
+    assert.equal(releaseOf("1.0"), "1.1");
+    assert.equal(releaseOf("1.9"), "1.10");
   });
 });
 
@@ -86,6 +88,26 @@ describe("cut", () => {
     const companion = FILES.companion.replace(" (draft)", "");
     const changelog = FILES.changelog.replace("## Version 1 (draft)", "## Version 1");
     assert.throws(() => releaseText({ ...FILES, companion, changelog }, "1.0"), /some isn't there: companion: the title's "\(draft\)"; changelog: "## Version … \(draft\)"$/);
+  });
+
+  it("cuts a minor release, 1.1, from the release before it or from its draft, the spec's first sentence naming it", () => {
+    const published = cut(FILES, "2027-01-04", false, true);
+    const unreleased = published.changelog.replace("## Version 1\n\n", "## Version 1\n\n### Unreleased\n\n- **Another (§3).** Said.\n\n");
+    const minor = cut({ ...published, changelog: unreleased }, "2027-03-01", true, true);
+    assert.equal(minor.revision, "1.1");
+    assert.equal(minor.spec, "# CompMD Specification v1\n\n**Version 1.1. Last changed 2027-03-01.** Every change is in the changelog.\n\n## 1. Status\n\nThis is version 1.1 of CompMD. It specifies document format only.\n");
+    assert.equal(minor.companion, "# CompMD packs on a registry, version 1\n\n**Version 1.1, with the spec. Last changed 2027-03-01, in 1.1.**\n");
+    assert.match(minor.changelog, /\n## Version 1\n\n### 1\.1, 2027-03-01\n\n- \*\*Another/);
+    const draft = cut({ ...published, changelog: unreleased }, "2027-02-01", false);
+    assert.equal(draft.revision, "1.1-draft.1");
+    const fromDraft = cut({ ...draft, changelog: unreleased }, "2027-03-01", false, true);
+    assert.equal(fromDraft.revision, "1.1");
+    assert.match(fromDraft.spec, /This is version 1\.1 of CompMD\./);
+  });
+
+  it("refuses a minor release whose spec doesn't say which version it is", () => {
+    const published = cut(FILES, "2027-01-04", false, true);
+    assert.throws(() => minorReleaseText({ ...published, spec: published.spec.replace("This is version 1.0 of CompMD.", "Hello.") }, "1.1"), /"This is version … of CompMD\.", but it isn't there/);
   });
 
   it("leaves none of the draft wording in the spec as it is, version 1 being released", () => {
