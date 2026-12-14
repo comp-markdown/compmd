@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 725,
+    "next_number": 734,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22833,7 +22833,7 @@
         "docs/retrospectives/release-1.0.md"
       ],
       "created_at": "2026-12-14T05:51:59Z",
-      "updated_at": "2026-12-14T06:07:07Z",
+      "updated_at": "2026-12-14T06:07:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22850,7 +22850,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "d7e10f017f7e3cc8da24c56116348799dc36d008",
+      "commit": "225b1560164ec74e1fac8f0afb9d16e59e5f8857",
       "code_reviews": [
         {
           "id": "01a2731f-4111-71a2-ad4f-9e39f49b230e",
@@ -22951,6 +22951,276 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 724
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3bfac92edf35",
+      "name": "Every browser test that clicks in a component’s frame clicks with clickIn",
+      "type": "test",
+      "priority": "P0",
+      "labels": [
+        "testing",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. Chrome can route a click into a component’s frame to the page under it just after the frame moved ([the Playwright guide](docs/code/playwright.md), *Waiting*), and the conformance page test did that (CMD-724).\n\n## Change\nFind every browser test in the repository (website, packages, packs, guides) that clicks, taps or presses in a component’s frame with Playwright’s own `click()`, and move it to `clickIn` (`@compmd/pack/test-page`), or a helper of the same kind where `clickIn` doesn’t reach. List what was found in the commit.\n\n## Not\nCMD-724’s own test, which it fixes.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a27329-33ba-7407-8476-ecd85d7fafd3"
+      ],
+      "files": [],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 725
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3bfbeed4aebc",
+      "name": "Every browser test answers the outside requests its page makes",
+      "type": "test",
+      "priority": "P0",
+      "labels": [
+        "testing",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. The site check failed because its pages loaded 47 outside origins live (CMD-721). A test that reaches the outside network passes or fails with services it doesn’t control.\n\n## Change\nFind every browser test whose page can reach an origin outside the test’s own servers (embeds, remote images, registries, fonts), and answer those requests in the test, as the site check does (`website/build/outside-answer.ts`). A request the test didn’t expect fails the test, naming it. List what was found in the commit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 726
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3bfc8c5736ff",
+      "name": "Browser tests can’t click plainly in a component’s frame or reach the outside network: a lint or a shared helper",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "testing",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the rule that would have prevented the conformance failure was written in the Playwright guide, and a test was written and approved without it. A rule is enforced by code where it can be.\n\n## First\nPropose to the maintainer which: a lint rule (ESLint, on test files) refusing `click()` on a locator inside a component’s frame, or one shared test setup that every browser test goes through, which answers outside requests and offers only `clickIn` for frames; or both. Then build what is agreed, and say it in `docs/code/playwright.md`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2732b-afbe-757d-a530-3bfac92edf35",
+        "01a2732b-afbe-757d-a530-3bfbeed4aebc"
+      ],
+      "files": [],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 727
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3bfda5c463b5",
+      "name": "Code review asks which guide rules apply to the change, and whether it follows them",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the conformance test and its fix (CMD-717) were reviewed as diffs, and the guide’s rules (`clickIn`, no raised timeout) weren’t seen.\n\n## Change\nIn AGENTS.md (*Tasks and reviews*): a review’s summary names the rules of `docs/code/` that apply to the change and says how it follows each; a change to a test names the Playwright guide’s. Agreed with the maintainer before it goes in.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "AGENTS.md"
+      ],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 728
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3bfee6d15ca8",
+      "name": "The spec version CompMD implements read from SPEC_VERSION everywhere, or checked against it",
+      "type": "refactor",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: CompMD 1.1.0’s version took five CI runs, each finding another copy of `1.0`.\n\n## Change\nEvery copy of the spec version CompMD implements (`@compmd/processor`’s `SPEC_VERSION`, create-pack’s templates and `docs/create-pack.md`, the READMEs, the test messages) generated from `compmd::SPEC_VERSION`, or checked against it by a test that names the file. The `SPEC_VERSION` doctest names no number. `SpecVersion::IMPLEMENTED` is already read from it (CMD-720).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a272a8-126d-74ac-a7be-f6e5fdd84fb2"
+      ],
+      "files": [],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 729
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3bff1a9e2d64",
+      "name": "A pre-release check that names every place a release changes, at once",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: each place a release changes was found by a full `cargo make ci`, one run each.\n\n## Change\nA quick command (`cargo make release-check <version>` or the like, seconds, no build) that lists every file still at the old version or spec version (packages, crates, lockfiles, `SPEC_VERSION` and its copies, READMEs, templates), all at once. RELEASING.md runs it before the version commit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2732b-afbe-757d-a530-3bfee6d15ca8"
+      ],
+      "files": [
+        "RELEASING.md",
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 730
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3c007c3e84a9",
+      "name": "RELEASING.md: the dry runs are a step before any tag, which can’t be skipped",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R4: the release workflow’s dry run was skipped before `v1.1.0`, and `release-packs`’ dependence on the released tool was found only at the packs.\n\n## Change\nRELEASING.md: the release workflow’s dry run (`gh workflow run release.yml --ref main`) and `release-packs --dry-run` pass on the commit to be tagged before the tag, and the release task’s note names both runs. Whether the release workflow can refuse a tag without them is proposed to the maintainer, not changed here.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 731
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3c0169659eb8",
+      "name": "RELEASING.md: a release, once started, takes no new spec or release-tool change without the maintainer’s decision",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R4: CMD-718 changed the companion and the pack tool in the middle of the packs’ release, which then needed spec 1.1, CompMD 1.1.0 and a spec tool change.\n\n## Change\nRELEASING.md: once a release has started (its first version commit), a change to the spec, the companion or a release tool waits for the next release, unless the maintainer decides otherwise; and then the release order it needs is traced and written in the release task first.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 732
+    },
+    {
+      "id": "01a2732b-afbe-757d-a530-3c02f2f85762",
+      "name": "AGENTS.md: a second failure in the same piece of work stops it for an analysis before another fix",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R5: a day of failures met one at a time, each fixed where it showed and the whole suite run again to find the next.\n\n## Change\nAGENTS.md (*How to work*): when a second failure shows in the same piece of work, the work stops; the failures are analysed together (their evidence, a cause each fix names) and told to the maintainer before another fix. A fix names the evidence that shows its cause.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "AGENTS.md"
+      ],
+      "created_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:09:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:09:32Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 733
     }
   ]
 }

@@ -12,11 +12,11 @@ None yet. The root causes, for the maintainer to decide on, with what is left to
 
 | | Root cause | Status (2026-12-14) | Failures it caused | Tasks so far, and their status |
 |---|---|---|---|---|
-| R1 | **Browser checks depend on what the test doesn't control**: live outside services, and Chrome's routing of a click into a frame of another process | **Partly fixed:** the site check (CMD-721). **Needs further investigation:** the conformance test (CMD-724) | the site check (twice), the conformance page test (twice, the second blocking `v1.1.0`) | CMD-721 (done): the site check answers every outside request itself. CMD-717 (done): raised the conformance test's timeout, which treated the symptom. CMD-724 (to do): the release run's conformance failure, diagnostics first; created only now, though AGENTS.md asks for a task when a failure shows |
-| R2 | **What was learnt is written as prose, not enforced**: the rules that would have prevented R1 existed, and a test and a fix were written and approved without them | **Partly planned:** the guide's rule (CMD-688). **Open, no task:** enforcing rules by code or in review, waiting for the maintainer's decision on the proposals | the conformance page test's fix (CMD-717), the Packs 5 actions still open | CMD-688 (to do, in Packs 6): the Playwright guide's rule from Packs 5 |
-| R3 | **One fact, the spec version, written in seven places**, only some tied by tests | **Partly fixed:** `IMPLEMENTED` (CMD-720). **Open, no task:** the other copies | five CI runs for CompMD 1.1.0's version | CMD-720 (in progress): `IMPLEMENTED` read from `SPEC_VERSION` |
-| R4 | **Release paths nobody had walked before they were needed**, and a change decided in the middle of the release that needed them | **Partly fixed:** the spec tool's minor release (CMD-719). **Open, no task:** rehearsing a release, and freezing one | the pack release refused (CMD-704), the spec tool's missing minor release (CMD-719), CompMD 1.1.0 and spec 1.1 added to the release | CMD-719 (done): the spec tool's minor release. CMD-720 (in progress): spec 1.1 and CompMD 1.1.0, its release run failed. CMD-704 (to do): the packs, waiting for CMD-720 |
-| R5 | **The way of working: each failure fixed where it showed, the whole suite rerun to find the next**, with no point at which to stop and look | **Open, no task:** a stop rule, waiting for the maintainer's decision | the hours: about ten local `cargo make ci` runs of 15 to 25 minutes, and four CI and release runs | CMD-722 (in review): this analysis |
+| R1 | **Browser checks depend on what the test doesn't control**: live outside services, and Chrome's routing of a click into a frame of another process | **Partly fixed:** the site check (CMD-721). **Needs further investigation:** the conformance test (CMD-724). **Planned:** `clickIn` everywhere (CMD-725), outside requests answered (CMD-726) | the site check (twice), the conformance page test (twice, the second blocking `v1.1.0`) | CMD-721 (done): the site check answers every outside request itself. CMD-717 (done): raised the conformance test's timeout, which treated the symptom. CMD-724 (to do): the release run's conformance failure, diagnostics first; created only now, though AGENTS.md asks for a task when a failure shows |
+| R2 | **What was learnt is written as prose, not enforced**: the rules that would have prevented R1 existed, and a test and a fix were written and approved without them | **Planned:** the guide's rule (CMD-688), a lint or shared helper (CMD-727), a line in review (CMD-728) | the conformance page test's fix (CMD-717), the Packs 5 actions still open | CMD-688 (to do, in Packs 6): the Playwright guide's rule from Packs 5 |
+| R3 | **One fact, the spec version, written in seven places**, only some tied by tests | **Partly fixed:** `IMPLEMENTED` (CMD-720). **Planned:** the other copies (CMD-729), a pre-release check (CMD-730) | five CI runs for CompMD 1.1.0's version | CMD-720 (in progress): `IMPLEMENTED` read from `SPEC_VERSION` |
+| R4 | **Release paths nobody had walked before they were needed**, and a change decided in the middle of the release that needed them | **Partly fixed:** the spec tool's minor release (CMD-719). **Planned:** the dry runs before a tag (CMD-731), a release freeze (CMD-732) | the pack release refused (CMD-704), the spec tool's missing minor release (CMD-719), CompMD 1.1.0 and spec 1.1 added to the release | CMD-719 (done): the spec tool's minor release. CMD-720 (in progress): spec 1.1 and CompMD 1.1.0, its release run failed. CMD-704 (to do): the packs, waiting for CMD-720 |
+| R5 | **The way of working: each failure fixed where it showed, the whole suite rerun to find the next**, with no point at which to stop and look | **Planned:** a stop rule (CMD-733) | the hours: about ten local `cargo make ci` runs of 15 to 25 minutes, and four CI and release runs | CMD-722 (in review): this analysis |
 
 ## What failed
 
@@ -173,38 +173,38 @@ Proposals, to decide with the maintainer; each would become a task.
 
 ## Action items
 
-Everything left to fix this fully, in the order proposed: the causes first, then the release they stopped. An item
-without a task gets one once the maintainer agrees to it.
+Everything left to fix this fully, in the order proposed: the causes first, then the release they stopped. Each has a task
+in the sprint Release 1.0.0, created on the maintainer's word in this review.
 
 **R1: tests that control what they depend on**
 - [x] The site check answers every request outside the site itself (CMD-721)
 - [ ] The conformance test's failure diagnosed: diagnostics that say where the click landed and what `readerClickIn`
   saw, the cause found and fixed, and the 30 s timeout CMD-717 raised put back (CMD-724)
-- [ ] Every browser test that clicks in a component's frame found by a search, and moved to `clickIn` (no task)
-- [ ] Every browser test checked for outside requests it doesn't answer itself (no task)
+- [ ] Every browser test that clicks in a component's frame found by a search, and moved to `clickIn` (CMD-725)
+- [ ] Every browser test checked for outside requests it doesn't answer itself (CMD-726)
 
 **R2: rules enforced, not only written**
 - [ ] The Playwright guide's rule from Packs 5: wait for the state checked, read in one `evaluate` (CMD-688, in Packs 6;
   proposed for this sprint)
 - [ ] A lint, or a shared website test helper, that refuses a plain `click()` in a component's frame and an unanswered
-  outside request (no task)
-- [ ] A line in the review: which guide rules apply to the change, and does it follow them (no task)
+  outside request (CMD-727)
+- [ ] A line in the review: which guide rules apply to the change, and does it follow them (CMD-728)
 
 **R3: each release fact in one place**
 - [x] `SpecVersion::IMPLEMENTED` read from `SPEC_VERSION` (CMD-720, committed, not released)
 - [ ] The other copies of the spec version generated from `SPEC_VERSION` or checked against it, and the doctest naming
-  no number (no task)
-- [ ] One pre-release check that names every place a release changes, at once (no task)
+  no number (CMD-729)
+- [ ] One pre-release check that names every place a release changes, at once (CMD-730)
 
 **R4: release paths walked before they are needed**
 - [x] The spec tool cuts a minor release after a published one (CMD-719)
 - [ ] RELEASING.md: the release workflow's dry run and `release-packs --dry-run` before any tag, as a step that can't
-  be skipped (no task)
+  be skipped (CMD-731)
 - [ ] RELEASING.md: a release, once started, takes no new spec or release-tool change without the maintainer's
-  decision, its release order traced first (no task)
+  decision, its release order traced first (CMD-732)
 
 **R5: a point at which to stop**
-- [ ] AGENTS.md: a second failure in the same piece of work stops it for an analysis before another fix (no task)
+- [ ] AGENTS.md: a second failure in the same piece of work stops it for an analysis before another fix (CMD-733)
 
 **The release itself, once the above that blocks it is done**
 - [ ] CompMD 1.1.0: the release redone from a commit with CMD-724 fixed, after the dry run, then approved
