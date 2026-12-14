@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 751,
+    "next_number": 752,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24975,6 +24975,42 @@
       "updated_by": "claude:310896f7",
       "with": "user",
       "number": 750
+    },
+    {
+      "id": "01a276cb-83a5-7039-8205-6e97795de92d",
+      "name": "compmd-ts-mode's CI: a docstring wider than 80 characters fails the byte-compile",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "CI run 49415061811 in `comp-markdown/compmd-ts-mode`, the push of 1.0.0 (CMD-747), failed MELPA's checks in Emacs 30.1 and 31.1: `compmd-ts-mode.el:190:9: Error: defvar ‘compmd-ts--range-settings’ docstring wider than 80 characters`.\n\n## Cause\nThe docstring's first line, \"The grammars' injections: each block's inlines, and each expression's and function body's CEL.\", is 96 characters. It came in with CMD-603 (function definitions), which wasn't pushed to the mode's repository until 1.0.0, so MELPA's checks hadn't run on it. Emacs isn't installed on the maintainer's machine, so the lint can't run there before a push.\n\n## Change\n- The docstring as a short first sentence, then the rest on a line of its own, each under 80 characters.\n- Pushed to `comp-markdown/compmd-ts-mode` with the maintainer's go, and its CI green. `v1.0.0` there names the commit that passes.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el"
+      ],
+      "created_at": "2026-12-14T23:02:58Z",
+      "updated_at": "2026-12-14T23:03:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T23:02:58Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 751,
+      "started_at": "2026-12-14T23:03:01Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

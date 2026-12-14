@@ -209,7 +209,8 @@ The captures of the grammars' own `highlights.scm', as Emacs's faces.")
    :host 'compmd-inline
    :local t
    '((expression_code) @cel))
-  "The grammars' injections: each block's inlines, and each expression's and function body's CEL.")
+  "The grammars' injections.
+Each block's inlines, and each expression's and function body's CEL.")
 
 ;;; Navigation
 
