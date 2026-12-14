@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 745,
+    "next_number": 750,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21497,7 +21497,7 @@
       "description": "Step 11 of [Release 1.0.0](docs/release-1.0.md#steps), decision 11.\n\nEach of the 38 packs in `compmd-packs/` gets its next version (each keeps its own), with `\"compmd\": { \"spec\": \"1.0\" }`, built and tested on 1.0.0; released in one batch after CompMD's ([RELEASING.md](RELEASING.md), *The release task*), the index updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77",
         "01a26284-de6a-75cf-8d59-66e45e726026",
@@ -21509,7 +21509,7 @@
         "compmd-packs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T03:45:56Z",
+      "updated_at": "2026-12-14T19:02:03Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21525,6 +21525,10 @@
         {
           "id": "01a271ba-19f2-746f-b1c7-5f413e8d071e",
           "ref": "CR-494"
+        },
+        {
+          "id": "01a275ee-be3c-711a-8fba-4e87ca1f5e1e",
+          "ref": "CR-516"
         }
       ],
       "notes": [
@@ -21550,12 +21554,47 @@
           "kind": "note",
           "text": "The dry run (--without-compmd) passed 36 packs: chord-shapes and guitar-player fail npm’s @compmd/pack 1.0.0 library-version check. Decided 2026-12-14: spec 1.1 and CompMD 1.1.0 first (CMD-720), then all 38 packs.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T18:21:39Z",
+          "kind": "note",
+          "text": "All 38 packs tagged at 58e36ec5 and pushed, after the dry run passed against CompMD 1.1.0. release-packs.yml run 49358536152 stages them, for the maintainer to approve with cargo make approve-packs. Then the index listing.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T19:01:41Z",
+          "kind": "answer",
+          "text": "All 38 packs are on npm (release-packs --dry-run: nothing to release), and the index builder picks them up hourly. The code was reviewed in CR-494, and the release added no change. Mark it done? → Send it to review.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T19:01:50Z",
+          "kind": "review",
+          "text": "CR-516: The 38 packs released on CompMD 1.1.0",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T19:01:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-516 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T19:02:03Z",
+          "kind": "outcome",
+          "text": "CR-516 approved. All 38 packs released on CompMD 1.1.0, npm has every version, the index picks them up hourly.",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
         {
           "from": "2026-12-13T23:25:51Z",
           "to": "2026-12-13T23:28:25Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-14T19:01:50Z",
+          "to": "2026-12-14T19:01:57Z",
           "outcome": "approved"
         }
       ],
@@ -21565,8 +21604,33 @@
           "to": "2026-12-13T23:29:02Z",
           "outcome": "lapsed",
           "by": "claude:310896f7"
+        },
+        {
+          "from": "2026-12-14T18:21:39Z",
+          "to": "2026-12-14T19:00:53Z",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-14T19:00:53Z",
+          "to": "2026-12-14T19:01:41Z",
+          "on": "user"
+        }
+      ],
+      "started_at": "2026-12-14T19:01:46Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "review_requested_at": "2026-12-14T19:01:50Z",
+      "completed_at": "2026-12-14T19:02:03Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a269d0-260e-774d-989d-45f6b7dbbc27",
@@ -21577,19 +21641,20 @@
         "release",
         "editors"
       ],
-      "description": "Step 12 of [Release 1.0.0](docs/release-1.0.md#steps).\n\nThe extension's next version, 0.1.5, with the 1.1.0 language server (CMD-720 sets `compmdLsp` to 1.1.0: CompMD 1.1.0 came out right after 1.0.0, for the companion's 1.1), its README's version lines updated; released as [RELEASING.md](RELEASING.md) says for the extension.\n",
+      "description": "Step 12 of [Release 1.0.0](docs/release-1.0.md#steps).\n\nThe extension's 1.0.0 (decided by the maintainer on 2026-12-14: the editors and the grammars go to 1.0.0 with CompMD 1.x; it was 0.1.5, never released), with the 1.1.0 language server (`compmdLsp`, set by CMD-720) and the TextMate grammar of the grammars' 1.0.0 (CMD-745: its build takes `grammars/compmd-grammars/textmate/`).\n\n- `editors/vscode/package.json` at 1.0.0, its README's version lines updated, its tests green.\n- The dry run of `release-vscode.yml`, then the tag `vscode-v1.0.0` with the maintainer's go, released as [RELEASING.md](RELEASING.md) says for the extension.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77",
-        "01a272a8-126d-74ac-a7be-f6e5fdd84fb2"
+        "01a272a8-126d-74ac-a7be-f6e5fdd84fb2",
+        "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
       "files": [
         "editors/vscode/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T03:51:59Z",
+      "updated_at": "2026-12-14T21:34:14Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21599,7 +21664,29 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 705
+      "number": 705,
+      "attempts": [
+        {
+          "from": "2026-12-14T19:00:57Z",
+          "to": "2026-12-14T19:08:11Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-14T19:08:11Z",
+          "kind": "handoff",
+          "text": "Back to to do: it now waits for the grammars’ 1.0.0 (CMD-745), and goes out as 1.0.0, not 0.1.5. Its dry run 49367307661 passed at 0.1.5, so it runs again at 1.0.0. No tag was made.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-14T21:33:46Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "39c1c184434c4031f517f96b2960b7685b27d884"
     },
     {
       "id": "01a269d0-260e-774d-989d-45f789a22458",
@@ -21613,7 +21700,7 @@
       "description": "Step 13 of [Release 1.0.0](docs/release-1.0.md#steps), decision 6.\n\nThe registration of `compmd` in IANA's Markdown Variants registry (RFC 7764, spec §1), its text drafted in `docs/` from RFC 7764's template, for the maintainer to submit under their name. After the release.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77"
       ],
@@ -21621,7 +21708,7 @@
         "docs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T17:41:20Z",
+      "updated_at": "2026-12-14T18:18:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21658,6 +21745,18 @@
           "kind": "note",
           "text": "Submitted through IANA’s form on 2026-12-14, with the fields up to the spec’s address, without the registration’s template fields. They go to IANA in reply to its email, or in a second request.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T18:17:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-513 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T18:18:47Z",
+          "kind": "outcome",
+          "text": "CR-513 approved. The request went to IANA on 2026-12-14 without the template fields, which follow in reply to IANA’s email. Once registered, the spec’s §2 table and this document’s status change, as docs/iana-registration.md says.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-14T10:08:16Z",
@@ -21674,7 +21773,19 @@
         }
       ],
       "review_requested_at": "2026-12-14T10:09:43Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-14T10:09:43Z",
+          "to": "2026-12-14T18:17:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T18:18:47Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a26cad-27fa-708e-b290-1477387bebd1",
@@ -22740,7 +22851,7 @@
       "description": "The release of CMD-718's change (a library pack's version is its owner's), which `release-packs` needs before it can release chord-shapes 1.0.0 and guitar-player 1.10.0: it checks packs with the latest `@compmd/pack` on npm.\n\n1. Cut the spec's 1.1 (`cargo make spec-revision --release`), with the maintainer's go to push it.\n2. CompMD 1.1.0 implementing 1.1 ([RELEASING.md](RELEASING.md), *The implementation*): every package's version and `SPEC_VERSION`, tagged `v1.1.0`, approved by the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a272a8-126d-74ac-a7be-f6e44365480a",
         "01a271a9-b032-7531-b6a3-86427e576778",
@@ -22750,7 +22861,7 @@
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T18:16:42Z",
+      "updated_at": "2026-12-14T18:18:41Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22797,6 +22908,18 @@
           "kind": "review",
           "text": "CR-515: The spec’s 1.1 and CompMD 1.1.0, released",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T18:17:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-515 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T18:18:41Z",
+          "kind": "outcome",
+          "text": "CompMD 1.1.0 is out: npm latest 1.1.0, crates.io 1.1.0, GitHub release v1.1.0. CR-515 approved. The packs’ dry run passed against it, and the 38 packs were tagged and released by release-packs.yml run 49358536152.",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -22820,7 +22943,19 @@
         }
       ],
       "review_requested_at": "2026-12-14T18:16:42Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-14T18:16:42Z",
+          "to": "2026-12-14T18:17:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T18:18:41Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a272d5-1879-72f9-8b20-9b6942493e17",
@@ -24475,6 +24610,273 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a275f4-626e-739e-a3ef-a00d7366d16e",
+      "name": "The grammars 1.0.0: tree-sitter-compmd, @compmd/lezer and @compmd/textmate",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Decided by the maintainer on 2026-12-14: the editors and the grammars go to 1.0.0 with CompMD 1.x.\n\n## Change\n- In `comp-markdown/compmd-grammars` (the submodule `grammars/compmd-grammars/`), the version 1.0.0 in the five files its README's *Releases* names, in one commit with the parsers generated again, as that README says.\n- Released by its tag `v1.0.0`, as that README says, with the maintainer's go to push and their approval of what its workflow stages.\n- Here: the submodule moved to the release's commit (the grammars pushed first), and Helix's drafts (`editors/helix/languages.toml`, `editors/helix/README.md`) at the release `v1.0.0`, `rev` its commit.\n\n## Check\n`tree-sitter-compmd` 1.0.0 on npm and crates.io, `@compmd/lezer` and `@compmd/textmate` 1.0.0 on npm, each `latest`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "grammars/compmd-grammars",
+        "editors/helix/languages.toml",
+        "editors/helix/README.md"
+      ],
+      "created_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T21:33:42Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T19:07:59Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 745,
+      "started_at": "2026-12-14T19:10:02Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a27679-2c92-7792-bea0-bc0bed20f3cd",
+          "ref": "CR-518"
+        }
+      ],
+      "review_requested_at": "2026-12-14T21:33:02Z",
+      "notes": [
+        {
+          "at": "2026-12-14T21:33:02Z",
+          "kind": "review",
+          "text": "CR-518: The grammars 1.0.0, released and moved to",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T21:33:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-518 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T21:33:42Z",
+          "kind": "outcome",
+          "text": "Grammars 1.0.0 released: tree-sitter-compmd, @compmd/lezer and @compmd/textmate latest at 1.0.0 on npm, the crate on crates.io from run 49384277961. Submodule and Helix drafts at e3872e4 (4eaad113). CR-518 approved.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T21:33:02Z",
+          "to": "2026-12-14T21:33:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T21:33:42Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a275f4-626e-739e-a3ef-a00e01da8445",
+      "name": "The Zed extension 1.0.0",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\n## Change\n- `editors/zed/extension.toml` and `editors/zed/Cargo.toml` at version 1.0.0; the three grammars' `rev` at the grammars' release `v1.0.0` (its comment too); the language server it fetches at CompMD 1.1.0, if it names a version.\n- Its README's version lines brought up to date; its tests and checks green.\n- Published as [its README](editors/zed/README.md#publishing) says: the folder's history split out and pushed to `comp-markdown/zed-compmd` with the maintainer's go; the registry's pull request to `zed-industries/extensions` is the maintainer's step.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a275f4-626e-739e-a3ef-a00d7366d16e"
+      ],
+      "files": [
+        "editors/zed/extension.toml",
+        "editors/zed/Cargo.toml",
+        "editors/zed/README.md"
+      ],
+      "created_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T19:07:59Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T19:07:59Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 746
+    },
+    {
+      "id": "01a275f4-626e-739e-a3ef-a00fd74f032f",
+      "name": "The Emacs mode compmd-ts-mode 1.0.0, with language server 1.1.0",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\nThe mode installs language server 0.14.0 today (`compmd-ts-lsp-version`, `editors/emacs/compmd-ts-mode.el`), while CompMD is at 1.1.0.\n\n## Change\n- `compmd-ts-mode.el`'s `Version:` header 1.0.0, and `compmd-ts-lsp-version` 1.1.0; any grammar version it names at the grammars' `v1.0.0`.\n- Its README's version lines brought up to date; `test/lint.el` and its tests green.\n- Published as [its README](editors/emacs/README.md) says: the folder pushed as its own repository with the maintainer's go. MELPA doesn't list it yet (checked 2026-12-14).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a275f4-626e-739e-a3ef-a00d7366d16e"
+      ],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T19:07:59Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T19:07:59Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 747
+    },
+    {
+      "id": "01a275f4-626e-739e-a3ef-a0103b753620",
+      "name": "compmd.nvim 1.0.0, its upstream drafts at the grammars 1.0.0 and @compmd/lsp 1.1.0",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\nThe plugin has no version of its own: plugin managers install `comp-markdown/compmd.nvim` at a commit. Its drafts for upstream name old versions: nvim-treesitter's the grammars at v0.3.0, mason-registry's `@compmd/lsp` 0.15.0.\n\n## Change\n- `editors/neovim/upstream/`: the grammars at `v1.0.0`, `@compmd/lsp` at 1.1.0; [its README](editors/neovim/README.md#upstream)'s lines with them, and its other version lines brought up to date; its checks green.\n- The folder's history pushed to `comp-markdown/compmd.nvim` with the maintainer's go, and tagged `v1.0.0` there, so 1.0.0 names a commit as the other editors' do.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a275f4-626e-739e-a3ef-a00d7366d16e"
+      ],
+      "files": [
+        "editors/neovim/upstream/",
+        "editors/neovim/README.md"
+      ],
+      "created_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T19:07:59Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T19:07:59Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 748
+    },
+    {
+      "id": "01a275f6-1919-705e-9508-55b2c3857999",
+      "name": "Blog post: CompMD 1.0",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "blog"
+      ],
+      "description": "A very short post on the blog (`website/blog/posts/`), asked for by the maintainer on 2026-12-14: what happened, and nothing more.\n\n## What it says\n- CompMD 1.0: the spec's 1.0, cut on 2026-12-13, and CompMD 1.0.0 implementing it, the same day; the spec's 1.1 and CompMD 1.1.0 the next day (CMD-720).\n- What is out at 1.x: the npm packages and the crates (1.1.0), the 38 packs (1.0.0, guitar-player 1.10.0), and the editors and grammars as they come out at 1.0.0 (CMD-745 to CMD-748, CMD-705).\n- Where to start: links to the spec, the guides and the component index.\n\n## How\n- A post like the others in `website/blog/posts/`: `compmd-1-0.comp.md`, its frontmatter as theirs, a short paragraph or two and the list.\n- Every fact checked against npm, crates.io and the repository before it is written, none from memory.\n- `cargo make site` green; the post read with the maintainer before it goes live (`with: user`).\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_review",
+      "dependencies": [
+        "01a269d0-260e-774d-989d-45f6b7dbbc27",
+        "01a275f4-626e-739e-a3ef-a00e01da8445",
+        "01a275f4-626e-739e-a3ef-a00fd74f032f",
+        "01a275f4-626e-739e-a3ef-a0103b753620"
+      ],
+      "files": [
+        "website/blog/posts/compmd-1-0.comp.md"
+      ],
+      "created_at": "2026-12-14T19:09:52Z",
+      "updated_at": "2026-12-14T22:14:28Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T19:09:52Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "review": "async",
+      "number": 749,
+      "notes": [
+        {
+          "at": "2026-12-14T19:09:58Z",
+          "kind": "outcome",
+          "text": "A record: 1.0.0 was released on 2026-12-13.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T19:22:39Z",
+          "kind": "note",
+          "text": "Reopened: Misread: the maintainer asked for a short blog post about the 1.0.0 release, not a record task.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T19:38:06Z",
+          "kind": "review",
+          "text": "CR-517: Blog post: CompMD 1.0",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T22:14:28Z",
+          "kind": "note",
+          "text": "Taken out on the maintainer’s word (8a688c07): the post is written again as the release’s last item, once the editors are out (CMD-705, CMD-746 to CMD-748). CR-517 holds the earlier drafts, their voice, timeline and social card.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-14T19:09:54Z",
+          "to": "2026-12-14T19:09:58Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "with": "user",
+      "started_at": "2026-12-14T19:32:01Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "f5845411bbf0d0da8676ba99adec0a3a3ec03a40",
+      "code_reviews": [
+        {
+          "id": "01a2760f-f1a6-71a5-8306-f2d94e86403a",
+          "ref": "CR-517"
+        }
+      ],
+      "review_requested_at": "2026-12-14T19:38:06Z",
+      "review_state": "waiting"
     }
   ]
 }
