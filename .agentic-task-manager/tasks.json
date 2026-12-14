@@ -24740,7 +24740,7 @@
       "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\n## Change\n- `editors/zed/extension.toml` and `editors/zed/Cargo.toml` at version 1.0.0; the three grammars' `rev` at the grammars' release `v1.0.0` (its comment too); the language server it fetches at CompMD 1.1.0, if it names a version.\n- Its README's version lines brought up to date; its tests and checks green.\n- Published as [its README](editors/zed/README.md#publishing) says: the folder's history split out and pushed to `comp-markdown/zed-compmd` with the maintainer's go; the registry's pull request to `zed-industries/extensions` is the maintainer's step.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
@@ -24750,7 +24750,7 @@
         "editors/zed/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T22:52:58Z",
+      "updated_at": "2026-12-14T23:05:02Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24775,8 +24775,46 @@
           "kind": "note",
           "text": "The registry’s pull request to zed-industries/extensions is out of this task, on the maintainer’s word: CMD-750, in the backlog.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:03:12Z",
+          "kind": "review",
+          "text": "CR-520: The Zed extension 1.0.0, published to zed-compmd",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:04:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-520 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T23:05:02Z",
+          "kind": "outcome",
+          "text": "Zed extension 1.0.0 on the grammars 1.0.0, pushed to comp-markdown/zed-compmd (09bd26a3) and tagged v1.0.0. The registry listing is CMD-750. CR-520 approved.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "code_reviews": [
+        {
+          "id": "01a276cb-ba1a-7626-8023-c8c2e77d26a0",
+          "ref": "CR-520"
+        }
+      ],
+      "review_requested_at": "2026-12-14T23:03:12Z",
+      "reviews": [
+        {
+          "from": "2026-12-14T23:03:12Z",
+          "to": "2026-12-14T23:04:57Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T23:05:02Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a275f4-626e-739e-a3ef-a00fd74f032f",
@@ -24831,7 +24869,7 @@
       "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\nThe plugin has no version of its own: plugin managers install `comp-markdown/compmd.nvim` at a commit. Its drafts for upstream name old versions: nvim-treesitter's the grammars at v0.3.0, mason-registry's `@compmd/lsp` 0.15.0.\n\n## Change\n- `editors/neovim/upstream/`: the grammars at `v1.0.0`, `@compmd/lsp` at 1.1.0; [its README](editors/neovim/README.md#upstream)'s lines with them, and its other version lines brought up to date; its checks green.\n- The folder's history pushed to `comp-markdown/compmd.nvim` with the maintainer's go, and tagged `v1.0.0` there, so 1.0.0 names a commit as the other editors' do.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
@@ -24840,7 +24878,7 @@
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T22:53:42Z",
+      "updated_at": "2026-12-14T23:05:09Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24858,7 +24896,47 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "67a497f4127bb1f1fdedc020cca1cd60baef6208"
+      "commit": "67a497f4127bb1f1fdedc020cca1cd60baef6208",
+      "code_reviews": [
+        {
+          "id": "01a276cb-bbc9-704c-a83d-8430e8ab3ef6",
+          "ref": "CR-521"
+        }
+      ],
+      "review_requested_at": "2026-12-14T23:03:13Z",
+      "notes": [
+        {
+          "at": "2026-12-14T23:03:13Z",
+          "kind": "review",
+          "text": "CR-521: compmd.nvim 1.0.0: drafts at grammars 1.0.0 and lsp 1.1.0, published",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:05:04Z",
+          "kind": "note",
+          "text": "Approved: in CR-521 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T23:05:09Z",
+          "kind": "outcome",
+          "text": "compmd.nvim 1.0.0: upstream drafts at grammars v1.0.0 and @compmd/lsp 1.1.0, pushed to comp-markdown/compmd.nvim (9797c779, CI green) and tagged v1.0.0. CR-521 approved.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T23:03:13Z",
+          "to": "2026-12-14T23:05:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T23:05:09Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a275f6-1919-705e-9508-55b2c3857999",
@@ -24883,7 +24961,7 @@
         "website/blog/posts/compmd-1-0.comp.md"
       ],
       "created_at": "2026-12-14T19:09:52Z",
-      "updated_at": "2026-12-14T22:54:48Z",
+      "updated_at": "2026-12-14T23:07:02Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24924,6 +25002,12 @@
           "at": "2026-12-14T22:54:48Z",
           "kind": "note",
           "text": "For the rewrite, from CR-517 c1: the packs line names the Component Index with them (Our 38 packs and the Component Index).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:07:02Z",
+          "kind": "note",
+          "text": "For the rewrite, from CR-517 c3: leave out the paragraph on CompMD 1.1 coming a day later (round 2, lines 26–27).",
           "by": "claude:310896f7"
         }
       ],
@@ -25010,7 +25094,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "6e55bfc9822da88e6a3fcbec6304cebab2eeacd0"
     }
   ]
 }
