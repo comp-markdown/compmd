@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-13T05:21:08Z",
+    "archived_at": "2026-12-14T03:50:40Z",
     "format": 2
   },
   "tasks": [
@@ -27927,6 +27927,1145 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a1f87e-62f3-721c-a878-aef58a5a1477",
+      "name": "Blog: CompMD in Vim, Helix and Emacs",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "A post on writing CompMD in Neovim, Helix and Emacs: what the language server gives (diagnostics, hints, completions), the tree-sitter highlighting, the browser preview beside the editor, and how to install each, with screenshots. Written as a CompMD document in `website/blog/posts/`, in plain wording, drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f7e63b4bc7",
+        "01a1ebb5-4120-7007-85a3-68f88dfb60a2",
+        "01a1ebb5-4120-7007-85a3-68fa0ba359f5"
+      ],
+      "files": [
+        "website/blog/"
+      ],
+      "created_at": "2026-11-20T10:26:34Z",
+      "updated_at": "2026-11-30T01:36:27Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-20T10:26:34Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 340,
+      "blocks": [
+        {
+          "from": "2026-11-27T01:13:37Z",
+          "to": "2026-11-30T00:23:27Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-27T01:13:13Z",
+          "to": "2026-11-27T01:13:37Z",
+          "by": "claude:89a77ee9"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-30T00:23:27Z",
+          "kind": "answer",
+          "text": "Screenshots: should I make them (Neovim, Helix and Emacs in a terminal, captured headlessly from the checks’ setup), or will you take them in your own setup (LazyVim and the others)? → I make them, in the user’s own setups: LazyVim, Doom Emacs and Helix (user, 2026-11-29).; Should the post say what is next, the drawing and Markdown support approved in docs/editor-rendering.md (CMD-438 to CMD-448), or only what ships now? → The user’s draft says what is next itself (VS Code, Zed, the TextMate grammar, the server’s refactorings, templates and formatting).; Its install steps name compmd.nvim, @compmd/lsp and the grammars as released: publish it with the first release, or before it, with steps from a checkout? → With 0.14: the steps name the released compmd.nvim, compmd-ts-mode, @compmd/lsp and the grammars.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:24:07Z",
+          "kind": "review",
+          "text": "CR-229: Blog: CompMD is coming to your editor",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:36:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-229 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T01:36:27Z",
+          "kind": "outcome",
+          "text": "Post written from the user’s draft, with screenshots, figures and logos; draft flag off, published with the 0.14 push (CR-229 approved)",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-11-30T00:23:27Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "d91f48dc37d7bdb140df2a9ee11a128f56195206",
+      "code_reviews": [
+        {
+          "id": "01a22a0d-585d-7156-8309-8c968b030cab",
+          "ref": "CR-229"
+        }
+      ],
+      "review_requested_at": "2026-11-30T01:24:07Z",
+      "reviews": [
+        {
+          "from": "2026-11-30T01:24:07Z",
+          "to": "2026-11-30T01:36:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T01:36:27Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a21a7e-adcc-7418-a299-82702ad5985d",
+      "name": "compmd-ts-mode: the renderer",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "T8 of [a document drawn in the editor](docs/editor-rendering.md): overlays and text properties for the six primitives (decision 2's Emacs column), revealing by `cursor-sensor-functions`, a face per style (headings larger in the GUI), and a minor mode for markdown-mode and markdown-ts-mode buffers. Its check in `--batch` and `emacs -nw`. The README's Markdown section (decision 13).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a21a7e-adcc-7418-a299-826ac0eefec8",
+        "01a21a7e-adcc-7418-a299-826bffb4fd3e",
+        "01a21a97-12bc-7798-a919-fabc731db0e7"
+      ],
+      "files": [
+        "editors/emacs/"
+      ],
+      "created_at": "2026-11-27T00:53:59Z",
+      "updated_at": "2026-11-29T15:15:40Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-27T00:53:59Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 445,
+      "started_at": "2026-11-29T00:57:31Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "c6f4b6c0f15f8bdfa2ff8828b53388a5456fefcd",
+      "code_reviews": [
+        {
+          "id": "01a224d8-ced5-77eb-8c64-b974a83cf215",
+          "ref": "CR-213"
+        }
+      ],
+      "review_requested_at": "2026-11-29T01:08:38Z",
+      "notes": [
+        {
+          "at": "2026-11-29T01:08:38Z",
+          "kind": "review",
+          "text": "CR-213: compmd-ts-mode: the renderer",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T15:15:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-213 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T15:15:40Z",
+          "kind": "outcome",
+          "text": "The Emacs renderer: all seven primitives, the window sent for wide tables, the covered lines recorded with each drawn plan; CR-213 approved",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T01:08:38Z",
+          "to": "2026-11-29T15:15:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T15:15:40Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a21a97-12bc-7798-a919-fabd653a3e87",
+      "name": "Publish compmd.nvim",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "The publishing part of CMD-431 (asked by the user, 2026-11-27): `editors/neovim/` pushed to [`comp-markdown/compmd.nvim`](https://github.com/comp-markdown/compmd.nvim), created and empty, after the release, whose `compmd-lsp` its README installs.\n\n- The folder's history split out (`git subtree split --prefix=editors/neovim`) and pushed as the repository's `main`.\n- The plugin's CI there: `test/check.lua` against the plugin as installed, with nvim-treesitter's `main` and `compmd-lsp` from the release.\n- `editors/neovim/README.md` here says where the plugin is published and how a change here reaches it.\n\nEach push with the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a21a97-12bc-7798-a919-fabc731db0e7",
+        "01a216fa-ddc3-72da-9a02-e6cb78f699bf",
+        "01a225bb-048b-7760-a8c4-0bfb95569463"
+      ],
+      "files": [
+        "editors/neovim/"
+      ],
+      "created_at": "2026-11-27T01:20:38Z",
+      "updated_at": "2026-11-29T19:00:33Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-27T01:20:38Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 450,
+      "started_at": "2026-11-29T16:20:26Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "f96065214bbe993294a1a339345b24123f3ef977",
+      "code_reviews": [
+        {
+          "id": "01a224db-b205-7118-a14c-23ad7d242ea3",
+          "ref": "CR-214"
+        },
+        {
+          "id": "01a228ae-2911-7592-8755-fa60423052f7",
+          "ref": "CR-223"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T01:11:47Z",
+          "kind": "review",
+          "text": "CR-214: Publish compmd.nvim: its CI and README",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T05:12:02Z",
+          "kind": "note",
+          "text": "Approved: in CR-214 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T19:00:32Z",
+          "kind": "review",
+          "text": "CR-223: compmd.nvim published",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:00:32Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:00:33Z",
+          "kind": "outcome",
+          "text": "compmd.nvim published to comp-markdown/compmd.nvim, CI green against compmd-lsp 0.13.0; reviewed in CR-214 and CR-223",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T01:11:47Z",
+          "to": "2026-11-29T05:12:02Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T19:00:32Z",
+          "to": "2026-11-29T19:00:32Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-29T19:00:32Z",
+      "completed_at": "2026-11-29T19:00:33Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a21a97-12bc-7798-a919-fabe646aa4bb",
+      "name": "Publish compmd-ts-mode",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "The publishing part of CMD-434 (asked by the user, 2026-11-27): `editors/emacs/` pushed to [`comp-markdown/compmd-ts-mode`](https://github.com/comp-markdown/compmd-ts-mode), created and empty, after the release.\n\n- The folder's history split out (`git subtree split --prefix=editors/emacs`) and pushed as the repository's `main`, with the CI workflow CMD-434 prepares, green there.\n- The MELPA submission is CMD-481 (split out, 2026-11-29): MELPA takes no pull request an agent opens.\n\nEach push with the maintainer's go.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a21a97-12bc-7798-a919-fabc731db0e7",
+        "01a2191d-6d4c-72b9-b9d9-b7683718cc5a",
+        "01a21a7e-adcc-7418-a299-82702ad5985d",
+        "01a225bb-048b-7760-a8c4-0bfb95569463"
+      ],
+      "files": [
+        "editors/emacs/"
+      ],
+      "created_at": "2026-11-27T01:20:38Z",
+      "updated_at": "2026-11-29T17:52:18Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-27T01:20:38Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 451,
+      "notes": [
+        {
+          "at": "2026-11-29T01:12:27Z",
+          "kind": "note",
+          "text": "MELPA CONTRIBUTING.org (2026-11-29): a package written with AI help adds an Assisted-by line, AGENT:MODEL, under each file’s Author line; MELPA’s stance on AI-generated packages is under review. Also: one recipe per PR from a fork of melpa/melpa, tested with make recipes/compmd-ts-mode; faces should inherit rather than override (the headings set a larger :height in a graphical frame, decision 10).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T01:15:34Z",
+          "kind": "answer",
+          "text": "Push editors/emacs to comp-markdown/compmd-ts-mode once CR-213 is approved? → Yes: push it once CR-213 is approved.; MELPA asks for an Assisted-by line naming the AI in each file header. Add it and submit to MELPA, or hold the MELPA submission? → Add the Assisted-by line to each file header, and submit to MELPA.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T15:15:50Z",
+          "kind": "note",
+          "text": "CR-213 approved (2026-11-29). Held for 0.13.0 (CMD-480): the package’s CI tests against the released compmd-lsp, and its check expects 0.13.0’s padded tables; compmd-ts-lsp-version is 0.13.0, which downloads nothing until the release. After it: split editors/emacs, push to comp-markdown/compmd-ts-mode, then the MELPA PR.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:23:28Z",
+          "kind": "note",
+          "text": "Pushed editors/emacs to comp-markdown/compmd-ts-mode main (31accfa, 2026-11-29). MELPA: its AGENTS.md says it accepts no LLM-generated contributions and asks agents not to open PRs on the user’s behalf, so the recipe PR is the maintainer’s own; the local build packaged it (the badge failed only for a missing font).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:36:51Z",
+          "kind": "note",
+          "text": "The MELPA submission is split out as its own task (asked by the user, 2026-11-29); this task is the publishing to comp-markdown/compmd-ts-mode and its CI.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:38:00Z",
+          "kind": "answer",
+          "text": "Waiting for CR-213: once it is approved, the folder is split and pushed, then the MELPA recipe is built and submitted. → Unblocked: CR-213 approved, 0.13.0 released, the package pushed to comp-markdown/compmd-ts-mode; the MELPA part is CMD-481.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T17:47:52Z",
+          "kind": "review",
+          "text": "CR-220: compmd-ts-mode published, and its CI on Emacs 30 and 31",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T17:52:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-220 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T17:52:18Z",
+          "kind": "outcome",
+          "text": "compmd-ts-mode published to comp-markdown/compmd-ts-mode (bbc602c), CI green on Emacs 30.1 and 31.1; reviewed in CR-220; MELPA is CMD-481",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-11-29T01:12:28Z",
+          "to": "2026-11-29T01:15:34Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-29T01:16:08Z",
+          "to": "2026-11-29T16:38:00Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-29T01:11:53Z",
+          "to": "2026-11-29T01:12:28Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T01:15:55Z",
+          "to": "2026-11-29T01:16:08Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "7a6ae9d7158a9fe701c820f4fcc2e754a9539164",
+      "started_at": "2026-11-29T16:38:00Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a2286b-a311-739a-b980-38f0f622ce0a",
+          "ref": "CR-220"
+        }
+      ],
+      "review_requested_at": "2026-11-29T17:47:52Z",
+      "reviews": [
+        {
+          "from": "2026-11-29T17:47:52Z",
+          "to": "2026-11-29T17:52:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T17:52:18Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a224df-5118-70c3-bfcf-2112de47f8bd",
+      "name": "Guides: a chapter on configuring and using editors for CompMD",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-29): a new chapter in both guides on how to configure and use an editor for CompMD.\n\n## The Author's Guide (`guides/authors/`)\nFor a writer: which editors CompMD works in and how far ([editor support](docs/editor-support.md), [a document drawn in the editor](docs/editor-rendering.md), decision 10), installing each (Neovim's `compmd.nvim`, Emacs's `compmd-ts-mode`, Helix's entries) with the language server, and what writing looks like there: highlighting, diagnostics and their fixes, completion, hover, the drawing and the raw text on the cursor's line, tables aligned as typed, links and headings, the preview (*Open preview*), and Markdown files (decision 13). Short, with the commands a writer types.\n\n## The Developer's Guide (`guides/developers/`)\nFor a developer: the language server (`compmd-lsp`, its install routes), its settings in each editor (`compmd` namespace: `packs`, `preview`, `render`, `markdown`, `tables`, `links`), the project root (`compmd.config.json`), the drawing protocol (`compmd/drawing` and its primitives) for an editor that wants to draw, and how the packages are checked.\n\n## Placement\nEach chapter where it reads best in its guide's order, the guides' READMEs and the website's navigation updated, links between chapters renumbered if a number moves. The guides' examples are tested: any example in these chapters goes through the guides' test.\n\n`cargo make site` after the change.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "guides/authors/",
+        "guides/developers/",
+        "guides/authors/README.md",
+        "guides/developers/README.md"
+      ],
+      "created_at": "2026-11-29T01:15:44Z",
+      "updated_at": "2026-11-29T15:11:00Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T01:15:44Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 475,
+      "started_at": "2026-11-29T01:16:08Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "6321c4e33c7b72bd319b632727aa72de4a7923c0",
+      "code_reviews": [
+        {
+          "id": "01a224e7-4ad0-73ed-860a-b014394ca8f3",
+          "ref": "CR-215"
+        }
+      ],
+      "review_requested_at": "2026-11-29T01:24:27Z",
+      "notes": [
+        {
+          "at": "2026-11-29T01:24:27Z",
+          "kind": "review",
+          "text": "CR-215: Guides: a chapter on editors in each",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T15:10:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-215 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T15:11:00Z",
+          "kind": "outcome",
+          "text": "A chapter per editor in both guides (Neovim, Emacs, Helix: quick setup, how to use, configuration) and the Developer’s Guide’s chapter on the language server and its protocol; CR-215 approved",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T01:24:27Z",
+          "to": "2026-11-29T15:10:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T15:11:00Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22504-efc7-756f-89d9-faa36308196d",
+      "name": "Release the grammars: tree-sitter-compmd and @compmd/lezer",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "Asked by the user (2026-11-29): nothing of `comp-markdown/compmd-grammars` is published yet, though [editor support](docs/editor-support.md), decision 10, says the tree-sitter grammar is published as `tree-sitter-compmd` on npm and crates.io (with the bindings `tree-sitter generate` writes) and the Lezer grammar as `@compmd/lezer` on npm. The repository has no tags and no release workflow; no task had it. Helix's upstream entry (CMD-433) waits for a released grammar, and `@compmd/lezer` can't be used outside the repository until it is on npm.\n\n## Change, in `grammars/compmd-grammars/`\n- **A release workflow**, as this repository's `release.yml` is: on a tag, its CI's checks, then the packages packed by a job with no write permission and staged on npm with trusted publishing for the maintainer to approve (`npm stage`), and the crate published on crates.io from an environment the maintainer approves. A dry run by hand on a branch.\n- **The placeholders** (`0.0.0`, with their trusted publishers) for each new npm package and crate, created by the maintainer before the first release, as `cargo make release-placeholders` does here.\n- **Versions**: the grammars' own, in their `package.json` and `Cargo.toml`; the release's tag and how a version moves written in the grammars' README (a release per grammar, or one for all: settled with the user).\n- **`tree-sitter-cel`**: whether it is published too, as the CEL grammar CompMD's injections name, or stays in the repository: a question for the user.\n- This repository's [releases](docs/releases.md) and [editor support](docs/editor-support.md) say where the grammars are released.\n\nEvery push, tag and publish with the maintainer's go. The TextMate grammar (`@compmd/textmate`) is CMD-21's, released the same way once it exists.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a224fa-4085-7208-917a-ecf773780ec5"
+      ],
+      "files": [
+        "grammars/compmd-grammars/",
+        "docs/releases.md",
+        "docs/editor-support.md"
+      ],
+      "created_at": "2026-11-29T01:56:50Z",
+      "updated_at": "2026-11-29T18:59:46Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T01:56:50Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 478,
+      "blocks": [
+        {
+          "from": "2026-11-29T04:14:50Z",
+          "to": "2026-11-29T04:16:06Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-29T04:21:37Z",
+          "to": "2026-11-29T04:53:56Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-11-29T15:16:40Z",
+          "to": "2026-11-29T16:37:46Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-29T04:10:01Z",
+          "to": "2026-11-29T04:14:50Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T04:16:08Z",
+          "to": "2026-11-29T04:21:37Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-11-29T15:16:36Z",
+          "to": "2026-11-29T15:16:40Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T04:16:06Z",
+          "kind": "answer",
+          "text": "Versions: one tag (v0.1.0) releasing tree-sitter-compmd and @compmd/lezer together (recommended), or a tag per grammar (tree-sitter-v…, lezer-v…)? → One tag, v<version>, releases both packages at one version.; Node: ship prebuilt binaries (macOS, Linux, Windows) and the .wasm files with tree-sitter-compmd (recommended), or compile on install only? → Not answered yet: asked again; the workflow is written so prebuilds can be added.; Placeholders: let release-placeholders take a repository and workflow per package, so it makes all three (npm tree-sitter-compmd, @compmd/lezer, the tree-sitter-compmd crate) with the grammars repository as trusted publisher (recommended), or create them by hand? → Yes: release-placeholders takes a repository and workflow per package and makes all three.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T04:53:56Z",
+          "kind": "answer",
+          "text": "Node prebuilds for tree-sitter-compmd: npm 11 no longer runs install scripts unless the user approves them, so without prebuilt binaries a plain npm install of tree-sitter-compmd fails on import (checked: install scripts skipped, node-gyp-build finds no build). Add prebuilds (macOS, Linux, Windows, x64 and arm64, by prebuildify in the release workflow) and the three .wasm files to the package (recommended), or release without them? → Yes: prebuilds (macOS, Linux, Windows; x64 and arm64) and the three .wasm files go in tree-sitter-compmd.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T04:56:12Z",
+          "kind": "review",
+          "text": "CR-217: Release the grammars: one tag, prebuilds and wasm, placeholders",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T15:16:29Z",
+          "kind": "note",
+          "text": "Approved: in CR-217 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T16:37:46Z",
+          "kind": "answer",
+          "text": "The release itself, each step yours or with your go: (1) push compmd-grammars (3af94ee, 4ef2cc4) and run the dry run, gh workflow run release.yml in that repository; (2) you run cargo make release-placeholders tree-sitter-compmd @compmd/lezer and set the crate’s trusted publisher on crates.io; (3) you create the environment crates-io in compmd-grammars, with you as its reviewer; (4) tag v0.1.0 there within 2 days, then approve the staged packages and the crate. → Done by the maintainer and with their go: compmd-grammars pushed, the dry run green, the placeholders (tree-sitter-compmd npm and crate, @compmd/lezer) and the crates-io environment made, v0.1.0 tagged; tree-sitter-compmd 0.1.0 approved; the staging job re-run for @compmd/lezer.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:59:45Z",
+          "kind": "review",
+          "text": "CR-222: The grammars released at v0.1.0",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:59:46Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:59:46Z",
+          "kind": "outcome",
+          "text": "Grammars released at v0.1.0: tree-sitter-compmd 0.1.0 on npm (prebuilds, .wasm) and crates.io, @compmd/lezer 0.1.0 on npm; reviewed in CR-217 and CR-222; the 0.0.0 placeholders stay",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "879bf70416b6356d5f48ef3c39c50948cf46e379",
+      "code_reviews": [
+        {
+          "id": "01a225a9-2833-74e4-9d5c-5efaa3cc40f7",
+          "ref": "CR-217"
+        },
+        {
+          "id": "01a228ad-72f0-7251-8be3-53b2f01493f5",
+          "ref": "CR-222"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T04:56:12Z",
+          "to": "2026-11-29T15:16:29Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T18:59:45Z",
+          "to": "2026-11-29T18:59:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "started_at": "2026-11-29T16:37:46Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-11-29T18:59:45Z",
+      "completed_at": "2026-11-29T18:59:46Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22583-3637-7272-b54f-09aa84e98c24",
+      "name": "Component docs in the editor: text in the signature, examples rendered and tested",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "lsp",
+        "packs"
+      ],
+      "description": "A component's documentation shows in the editor (hover, completion, signature help) with full text and examples, written once in the component's signature. Today a pack's hover shows little more than the signature's types.\n\n## Settled with the maintainer (2026-11-28)\n\n- **The text lives in the signature**: a `doc` on the component's signature, and a `doc` on each param and slot, Markdown.\n- **Examples are rendered and tested**: each example is CompMD source in the signature; the editor shows it, its rendering is checked, and a test runs every example of every pack.\n- **Scope**: CompMD's own packs (`compmd-packs/`) and the pack template (`create-pack`), so a new pack starts with its docs and an example.\n\n## Steps\n\n1. **The spec** (`spec/compmd-spec-v1.md`, the signature's section): `doc` on a signature, a param and a slot, and the examples' form; changelog entry under `### Unreleased` and conformance cases. Proposed to the maintainer first: no code before their go.\n2. **The processor**: reads and checks the new keys, exposes them on the signature.\n3. **The language server** (`crates/lsp/src/features/hover.rs`, `completion.rs`, `signature_help.rs`): hover on a component shows its `doc` and examples; completion items and signature help show the component's, param's and slot's `doc`.\n4. **The packs**: every pack in `compmd-packs/` documents its components, params and slots, with at least one example each, in prose people write.\n5. **The pack template** (`npm-packages/create-pack`): the generated component has a `doc` and an example; `docs/create-pack.md` and `docs/writing-a-pack.md` say how to write them.\n6. **The tests**: a test runs each pack's examples through the processor and checks they render without diagnostics; the server's tests cover hover, completion and signature help with docs.\n\n## Done when\n\nHovering `card` in Neovim or Emacs shows its description, its params and slots with their docs, and a rendered example; `cargo make ci` is green.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/lsp/src/features/hover.rs",
+        "crates/lsp/src/features/completion.rs",
+        "crates/lsp/src/features/signature_help.rs",
+        "npm-packages/create-pack/src/create.ts",
+        "docs/create-pack.md",
+        "docs/writing-a-pack.md"
+      ],
+      "created_at": "2026-11-29T04:14:45Z",
+      "updated_at": "2026-11-29T18:57:22Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T04:14:45Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 479,
+      "started_at": "2026-11-29T16:31:12Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "4317778bb1c59eabe371d777576ebc05609ad32f",
+      "code_reviews": [
+        {
+          "id": "01a2281f-8f84-7748-8294-bb5b9b8d0ba9",
+          "ref": "CR-219"
+        },
+        {
+          "id": "01a22876-8b22-7282-b070-d6ab8f3e2115",
+          "ref": "CR-221"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T16:24:46Z",
+          "kind": "review",
+          "text": "CR-219: Component docs in the signature: the proposal",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:31:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-219 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T17:59:47Z",
+          "kind": "review",
+          "text": "CR-221: Component docs in the signature: spec, processor, server, packs and the pack build",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:57:16Z",
+          "kind": "note",
+          "text": "Approved",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T18:57:22Z",
+          "kind": "outcome",
+          "text": "Component docs in the signature: spec (1.0-draft.23), processor, server, Developer Tools, all eleven packs documented, compmd-pack build runs the examples; reviewed in CR-221; follow-ups CMD-482, CMD-483",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T16:24:46Z",
+          "to": "2026-11-29T16:31:03Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T17:59:47Z",
+          "to": "2026-11-29T18:57:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-29T17:59:47Z",
+      "completed_at": "2026-11-29T18:57:22Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a225bb-048b-7760-a8c4-0bfb95569463",
+      "name": "Release compmd 0.13",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "Asked by the user (2026-11-29): the release that brings the drawing as render-markdown draws (CMD-476: tables padded, `concealsMarkdown`, container lines left to wrap) to the released `compmd-lsp`, which the editor plugins install. `v0.12.0` was tagged before it. As [releases](docs/releases.md) says (*A release, step by step*) and RELEASING.md lists:\n\n- The spec is clean (`cargo make spec-check`): no revision to cut.\n- `0.13.0` in every package's `package.json` and every crate's `Cargo.toml` (with their dependencies on each other), the READMEs that name the version, and `compmd-ts-lsp-version` in `editors/emacs/compmd-ts-mode.el` with its check; `cargo make ci` green, `cargo make linux` too.\n- `main` pushed (its unreviewed commits, CMD-445's and CMD-475's, with the maintainer's go), then the tag `v0.13.0`; the release workflow stages the npm packages, publishes the crates once the maintainer approves `crates-io`, and puts the six binaries on the GitHub release.\n- The maintainer approves the staged versions (`cargo make approve-release`).\n- After it: CMD-450's push of compmd.nvim with CMD-476's commit, whose CI tests against the released server.\n\nEach push and tag with the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a224fa-4085-7208-917a-ecf773780ec5"
+      ],
+      "files": [
+        "Cargo.toml",
+        "crates/",
+        "npm-packages/",
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/test/check.el"
+      ],
+      "created_at": "2026-11-29T05:15:43Z",
+      "updated_at": "2026-11-29T16:20:10Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T05:15:43Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 480,
+      "commit": "0d54f6717719b187aae1841016122787e7e5b639",
+      "blocks": [
+        {
+          "from": "2026-11-29T06:32:28Z",
+          "to": "2026-11-29T16:17:03Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-11-29T05:15:46Z",
+          "to": "2026-11-29T06:32:28Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T16:17:03Z",
+          "kind": "answer",
+          "text": "Push and tag: 0.13.0 is committed (0d54f67), cargo make ci green. Push main (with the grammars repository first, 3af94ee and 4ef2cc4), then tag v0.13.0? main also carries the unapproved CMD-445 (CR-213), CMD-475 (CR-215) and CMD-478 (CR-217) commits. → Go: pushed and tagged v0.13.0 (2026-11-29).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:17:13Z",
+          "kind": "review",
+          "text": "CR-218: Release compmd 0.13",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T16:20:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-218 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T16:20:10Z",
+          "kind": "outcome",
+          "text": "compmd 0.13.0 released: npm, crates.io and the GitHub release with the six compmd-lsp binaries; CR-218 approved",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-11-29T16:17:04Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a22818-a470-71a7-a318-311b8b4c497f",
+          "ref": "CR-218"
+        }
+      ],
+      "review_requested_at": "2026-11-29T16:17:13Z",
+      "reviews": [
+        {
+          "from": "2026-11-29T16:17:13Z",
+          "to": "2026-11-29T16:20:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T16:20:10Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2286c-e0fd-7266-b541-f39d9499361a",
+      "name": "Show a signature's examples rendered in the preview and the Developer Tools",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "lsp",
+        "packs"
+      ],
+      "description": "Follow-up of CMD-479 ([component docs](docs/component-docs.md), decision 3: *rendered*, and CR-219: the rendering is left to the preview). A signature's examples are processed with their document (spec §7.3), so their diagnostics are reported, but the expanded tree has no place for them: a definition is left out of it (spec §12.3), and so are its examples' roots.\n\n## To settle with the maintainer first\n\n- Where a tool gets an example's rendering: the expanded tree (a list of the document's documented components, each with its examples' roots), or an API of the processor's (`examples_of(component)`), which the preview and the Developer Tools call.\n- What the preview shows: a pack's document with each definition's examples, source then rendering, as its page; and the Developer Tools' components view.\n\n## Then\n\nThe spec change if the tree changes (§12.3, the schema, conformance), the processor, the preview and the Developer Tools, with their tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a22583-3637-7272-b54f-09aa84e98c24"
+      ],
+      "files": [],
+      "created_at": "2026-11-29T17:49:13Z",
+      "updated_at": "2026-11-29T19:52:25Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T17:49:13Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 482,
+      "started_at": "2026-11-29T19:08:56Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "aeb9d332337a7225832f37581f3b0dd96e705b4f",
+      "code_reviews": [
+        {
+          "id": "01a228b3-2ad5-756d-a80a-7c2ad0d8615c",
+          "ref": "CR-224"
+        },
+        {
+          "id": "01a228c7-a4ee-76b4-8024-9548519d2d09",
+          "ref": "CR-225"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T19:06:00Z",
+          "kind": "review",
+          "text": "CR-224: Examples rendered: the design",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:08:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-224 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T19:28:22Z",
+          "kind": "review",
+          "text": "CR-225: Examples rendered in the preview and the Developer Tools",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T19:52:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-225 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T19:52:25Z",
+          "kind": "outcome",
+          "text": "Examples rendered in the preview and the Developer Tools (CR-225 approved)",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T19:06:00Z",
+          "to": "2026-11-29T19:08:46Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T19:28:22Z",
+          "to": "2026-11-29T19:52:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-29T19:28:22Z",
+      "completed_at": "2026-11-29T19:52:25Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2286c-e0fd-7266-b541-f39ee0a91d01",
+      "name": "Document the built-in components in the processor",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "lsp"
+      ],
+      "description": "Follow-up of CMD-479 ([component docs](docs/component-docs.md), decision 5): the built-in components (`box`, `grid`, `row`, `if`, `each`, `value`, the input components, …) documented by the processor itself, as its expression functions are (`compmd::functions::all()`): a `doc` for each, its params' and slots' docs, and an example, so a hover on `box` shows them as it shows a pack's `card`. Their signatures are `@compmd/core`'s (`crates/processor/src/core.comp.md`), so the docs are written there, and a test checks every built-in has them.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a22583-3637-7272-b54f-09aa84e98c24"
+      ],
+      "files": [],
+      "created_at": "2026-11-29T17:49:13Z",
+      "updated_at": "2026-11-29T20:46:33Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 483,
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T19:53:38Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "attempts": [
+        {
+          "from": "2026-11-29T19:55:33Z",
+          "to": "2026-11-29T19:57:08Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T19:57:08Z",
+          "kind": "handoff",
+          "text": "Paused for the 0.14 release (user, 2026-11-29). Nothing changed yet. Found: once core’s signatures have examples, `component_examples::any` is true for nearly every document, so with `definitionExamples` (the preview, the Developer Tools) each edit expands the whole document and processes the built-ins’ examples again (`processor/edit.rs`, `lists_examples`). Settle with the user whether core’s examples are listed in `componentExamples` before writing the docs.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T20:20:03Z",
+          "kind": "review",
+          "text": "CR-226: The built-ins documented; the examples option split in two",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T20:46:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-226 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T20:46:33Z",
+          "kind": "outcome",
+          "text": "Built-ins documented in core.comp.md; definitionExamples and componentExamples split (CR-226 approved)",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-11-29T19:57:56Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "fe0d19b81bbaa42d79a5b57b14983b9b60f461d5",
+      "code_reviews": [
+        {
+          "id": "01a228f6-f8bc-7157-8164-2c1edbbe59f5",
+          "ref": "CR-226"
+        }
+      ],
+      "review_requested_at": "2026-11-29T20:20:03Z",
+      "reviews": [
+        {
+          "from": "2026-11-29T20:20:03Z",
+          "to": "2026-11-29T20:46:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-29T20:46:33Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22922-d025-7027-9fbf-293e788a82f4",
+      "name": "An expression's read paths, through comprehension variables",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "From the inbox (IN-7), for 0.14 (user, 2026-11-29: before the release).\n\nA host can't learn which paths an expression reads through a comprehension's variable. `compmd::cel::Program::selections(path)` and `indexings(path)` cover dots and string indexes under a fixed path such as `md.doc`; in `md.doc.tasks.map(t, t.hours)` they don't say that `t.hours` reads `hours` of the elements of `md.doc.tasks`, and a nested or shadowing comprehension makes guessing unsafe.\n\nA host whose records hold records wants to rename the fields an expression reads wherever they are read, read only the paths it reads, as deep as written (`md.doc.book.author.name`, `md.doc.tasks[*].hours`), and type nested records only along them.\n\n## Work\n\n- A design first (`docs/`), its decisions settled with the user: the API's shape (a new `Program::paths(root)` or `selections` extended), the segments (a field by dot or string index, an element by index, an iteration), what a path is (as deep as written; a comprehension's range when its variable is read), what passes a path through (`filter`, nested and shadowing comprehensions), and whether `check` takes record types lazily.\n- The API, its tests (nested, shadowed, filtered, optional, indexed), its docs, and the WebAssembly package's if it gives the API there.\n- The 0.14 READMEs' entries say so.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/cel.rs",
+        "crates/processor/src/cel/selections.rs",
+        "docs/"
+      ],
+      "created_at": "2026-11-29T21:07:57Z",
+      "updated_at": "2026-11-29T21:36:26Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-29T21:07:57Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 485,
+      "from": [
+        "IN-7"
+      ],
+      "started_at": "2026-11-29T21:15:32Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "0164310995e2aeae58a7d4ea54ce5475f882ed58",
+      "code_reviews": [
+        {
+          "id": "01a22923-eccb-736d-bd03-795e62e0f4c5",
+          "ref": "CR-227"
+        },
+        {
+          "id": "01a22935-a2c9-776e-925a-dccfe05f34ce",
+          "ref": "CR-228"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-11-29T21:09:10Z",
+          "kind": "review",
+          "text": "CR-227: Design: an expression’s read paths",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T21:15:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-227 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T21:28:30Z",
+          "kind": "review",
+          "text": "CR-228: Program::paths: an expression’s read paths",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-29T21:36:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-228 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-29T21:36:26Z",
+          "kind": "outcome",
+          "text": "Program::paths, read paths through comprehension variables and filter (CR-227 design, CR-228 code approved)",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-11-29T21:09:10Z",
+          "to": "2026-11-29T21:15:17Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-11-29T21:28:30Z",
+          "to": "2026-11-29T21:36:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-11-29T21:28:30Z",
+      "completed_at": "2026-11-29T21:36:26Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22a1d-8821-73d1-a1b6-4097ae749c68",
+      "name": "CEL in the Lezer grammar: expressions parsed and highlighted",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-30), in parallel with the 0.14 release.\n\n`@compmd/lezer` (`grammars/compmd-grammars/lezer/`) reads an expression param `(…)` as one opaque `ParamExpression` span and an interpolation `{{…}}` as a path: nothing in an expression is parsed or highlighted, and CEL's triple-quoted and raw strings aren't told apart, so a `)` in one can end the expression (the README's limits). The tree-sitter grammar injects `tree-sitter-cel` there; CodeMirror pages (the playground, the Developer Tools) have nothing.\n\n## The CEL parser that wasn't moved\n\nA CEL expression parser was written for the grammar as commit `ffba24a` (\"a CEL expression parser\", 2026-11-24) in a copy of `lezer-compmd` kept in another project, and never pushed to `comp-markdown/lezer-compmd`, which was moved into `compmd-grammars` (CMD-437) and archived. It is the only part of that repository not moved: every other file of its `main` is in `lezer/`, and the other differences are what `compmd-grammars` changed since.\n\nThe commit: `celParser`, which parses a text that is one CEL expression, in CompMD's profile (spec §8.2), into a Lezer tree, a `CelInvalid` node for what is wrong or missing, so an expression being typed always has a tree; expression params in a document hold the same nodes. `cel-tokens.ts`, `cel-parser.ts`, `cel-parse.ts` and their tests, with changes to `compmd.ts`, `component-parts.ts`, `highlighting.ts`, `index.ts`, `nodes.ts` and the README.\n\n## Work\n\n- Port the commit onto `lezer/` as it is now (the shared `syntax/`, `syntax.ts`, `definition.ts`), the CEL nodes' tags from `syntax/tokens.json` where it has them (the tree-sitter `cel` grammar's captures), so CEL is coloured as in the other editors.\n- CEL's string forms (triple-quoted, raw) parsed, so the README's limit goes.\n- Tests: the commit's, the shared test set's expression spans, and an expression param and an interpolation in a document.\n- Push `compmd-grammars` before the commit here that points to it, with the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "grammars/compmd-grammars/lezer/src/",
+        "grammars/compmd-grammars/lezer/README.md"
+      ],
+      "created_at": "2026-11-30T01:41:48Z",
+      "updated_at": "2026-11-30T01:48:44Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 1: Neovim, Helix and Emacs",
+          "from": "2026-11-30T01:41:48Z"
+        }
+      ],
+      "sprint": "Editors 1: Neovim, Helix and Emacs",
+      "number": 487,
+      "started_at": "2026-11-30T01:41:56Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "5bb44a444eece274544f00acbbeadabeb1abed14",
+      "notes": [
+        {
+          "at": "2026-11-30T01:46:24Z",
+          "kind": "note",
+          "text": "Correction: nothing in this repository uses `@compmd/lezer` (the Developer Tools and the playground highlight otherwise); it is the grammar published for any CodeMirror page. The CEL work is compmd-grammars `ceaea10`, pointed to by `5bb44a4`.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:46:25Z",
+          "kind": "review",
+          "text": "CR-230: CEL in the Lezer grammar",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-11-30T01:47:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-230 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-11-30T01:48:44Z",
+          "kind": "outcome",
+          "text": "CEL in `@compmd/lezer` (compmd-grammars `ceaea10`); CR-230 approved. The grammars push waits for the release push.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "code_reviews": [
+        {
+          "id": "01a22a21-c1cc-758d-83cb-fa3b483d70e4",
+          "ref": "CR-230"
+        }
+      ],
+      "review_requested_at": "2026-11-30T01:46:25Z",
+      "reviews": [
+        {
+          "from": "2026-11-30T01:46:25Z",
+          "to": "2026-11-30T01:47:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-11-30T01:48:44Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
