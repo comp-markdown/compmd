@@ -8,7 +8,7 @@ maintainer from it.
 
 ## Decisions
 
-None yet. The root causes, for the maintainer to decide on:
+None yet. The root causes, for the maintainer to decide on, with what is left to do under [Action items](#action-items):
 
 | | Root cause | Status (2026-12-14) | Failures it caused | Tasks so far, and their status |
 |---|---|---|---|---|
@@ -170,6 +170,47 @@ Proposals, to decide with the maintainer; each would become a task.
   release-tool change once it has started, unless the maintainer decides it, with its release order traced first.
 - **R5.** A stop rule: a second failure in the same piece of work stops it for an analysis like this one, before
   another fix.
+
+## Action items
+
+Everything left to fix this fully, in the order proposed: the causes first, then the release they stopped. An item
+without a task gets one once the maintainer agrees to it.
+
+**R1: tests that control what they depend on**
+- [x] The site check answers every request outside the site itself (CMD-721)
+- [ ] The conformance test's failure diagnosed: diagnostics that say where the click landed and what `readerClickIn`
+  saw, the cause found and fixed, and the 30 s timeout CMD-717 raised put back (CMD-724)
+- [ ] Every browser test that clicks in a component's frame found by a search, and moved to `clickIn` (no task)
+- [ ] Every browser test checked for outside requests it doesn't answer itself (no task)
+
+**R2: rules enforced, not only written**
+- [ ] The Playwright guide's rule from Packs 5: wait for the state checked, read in one `evaluate` (CMD-688, in Packs 6;
+  proposed for this sprint)
+- [ ] A lint, or a shared website test helper, that refuses a plain `click()` in a component's frame and an unanswered
+  outside request (no task)
+- [ ] A line in the review: which guide rules apply to the change, and does it follow them (no task)
+
+**R3: each release fact in one place**
+- [x] `SpecVersion::IMPLEMENTED` read from `SPEC_VERSION` (CMD-720, committed, not released)
+- [ ] The other copies of the spec version generated from `SPEC_VERSION` or checked against it, and the doctest naming
+  no number (no task)
+- [ ] One pre-release check that names every place a release changes, at once (no task)
+
+**R4: release paths walked before they are needed**
+- [x] The spec tool cuts a minor release after a published one (CMD-719)
+- [ ] RELEASING.md: the release workflow's dry run and `release-packs --dry-run` before any tag, as a step that can't
+  be skipped (no task)
+- [ ] RELEASING.md: a release, once started, takes no new spec or release-tool change without the maintainer's
+  decision, its release order traced first (no task)
+
+**R5: a point at which to stop**
+- [ ] AGENTS.md: a second failure in the same piece of work stops it for an analysis before another fix (no task)
+
+**The release itself, once the above that blocks it is done**
+- [ ] CompMD 1.1.0: the release redone from a commit with CMD-724 fixed, after the dry run, then approved
+  (`approve-release`, crates) (CMD-720)
+- [ ] Every pack released on CompMD 1.1.0 with its spec version (CMD-704)
+- [ ] The VS Code extension with the 1.1.0 language server (CMD-705)
 
 ## What worked
 
