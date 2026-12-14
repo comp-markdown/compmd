@@ -23522,7 +23522,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T06:18:34Z",
-      "updated_at": "2026-12-14T06:59:33Z",
+      "updated_at": "2026-12-14T07:30:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23539,7 +23539,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "fc91c1ae8cbae26ed56456519632575587ecfbc9",
+      "commit": "da1e4e9b28f6659a858d4f59e46668cd4441b01c",
       "code_reviews": [
         {
           "id": "01a27359-7aa5-753a-a0b9-172e63ddd9e8",
