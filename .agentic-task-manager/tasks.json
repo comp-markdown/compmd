@@ -22718,11 +22718,12 @@
         "01a272a8-126d-74ac-a7be-f6e44365480a",
         "01a271a9-b032-7531-b6a3-86427e576778",
         "01a2732b-afbe-757d-a530-3bfac92edf35",
-        "01a2737e-85a5-72bb-ab79-31f55711a1d1"
+        "01a2737e-85a5-72bb-ab79-31f55711a1d1",
+        "01a2737e-85a5-72bb-ab79-31f6e796d7d6"
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T08:02:08Z",
+      "updated_at": "2026-12-14T09:07:41Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23159,11 +23160,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. The site check failed because its pages loaded 47 outside origins live (CMD-721). A test that reaches the outside network passes or fails with services it doesn’t control.\n\n## Change\nFind every browser test whose page can reach an origin outside the test’s own servers (embeds, remote images, registries, fonts), and answer those requests in the test, as the site check does (`website/build/outside-answer.ts`). A request the test didn’t expect fails the test, naming it. List what was found in the commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:29:14Z",
+      "updated_at": "2026-12-14T09:08:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23187,7 +23188,13 @@
           "text": "Inventory (read-only): no browser test reaches an outside origin live today. The embed, devtools, playground npm, components and conformance tests answer theirs with route. About 12 files (vite example, blog live and reload, guides part 2 and 3, website dev, playground) are safe only by their content, with no guard. tools/packs/take-previews.ts and settle-times.ts go out live, but aren’t tests.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "Where should the outside-request guard live: a private workspace package such as tools/browser-test, never published (recommended), or @compmd/pack/test-page, which is published, so it means a CompMD release mid-release, and the Vite and blog packages can’t depend on it without a cycle?",
+        "Should tools/packs/take-previews.ts and settle-times.ts answer outside requests themselves instead of loading the real players live? They aren’t tests."
+      ],
+      "blocked_at": "2026-12-14T09:08:04Z"
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfc8c5736ff",
@@ -23308,13 +23315,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: CompMD 1.1.0’s version took five CI runs, each finding another copy of `1.0`.\n\n## Change\nEvery copy of the spec version CompMD implements (`@compmd/processor`’s `SPEC_VERSION`, create-pack’s templates and `docs/create-pack.md`, the READMEs, the test messages) generated from `compmd::SPEC_VERSION`, or checked against it by a test that names the file. The `SPEC_VERSION` doctest names no number. `SpecVersion::IMPLEMENTED` is already read from it (CMD-720).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
-      "dependencies": [
-        "01a272a8-126d-74ac-a7be-f6e5fdd84fb2"
-      ],
+      "status": "in_progress",
+      "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T09:09:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23324,7 +23329,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 729
+      "number": 729,
+      "started_at": "2026-12-14T09:09:16Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bff1a9e2d64",
@@ -23338,16 +23349,14 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: each place a release changes was found by a full `cargo make ci`, one run each.\n\n## Change\nA quick command (`cargo make release-check <version>` or the like, seconds, no build) that lists every file still at the old version or spec version (packages, crates, lockfiles, `SPEC_VERSION` and its copies, READMEs, templates), all at once. RELEASING.md runs it before the version commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
-      "dependencies": [
-        "01a2732b-afbe-757d-a530-3bfee6d15ca8"
-      ],
+      "status": "in_progress",
+      "dependencies": [],
       "files": [
         "RELEASING.md",
         "Makefile.toml"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T09:09:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23357,7 +23366,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 730
+      "number": 730,
+      "started_at": "2026-12-14T09:09:16Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3c007c3e84a9",
@@ -23895,7 +23910,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T09:01:47Z",
+      "updated_at": "2026-12-14T09:08:05Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23912,14 +23927,40 @@
           "kind": "note",
           "text": "From CMD-735 (CR-506): decision 3 of docs/embeds-under-the-host-policy.md to say the player page’s policy is a meta tag in the page, and its server only leaves out the sandbox header, not a header policy of its own.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:06:08Z",
+          "kind": "review",
+          "text": "CR-508: The designs and the Developer’s Guide say how player.html is built and served",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:08:00Z",
+          "kind": "note",
+          "text": "Approved: in CR-508 (round 1)",
+          "by": "Hakan Serce"
         }
       ],
-      "started_at": "2026-12-14T09:01:47Z",
+      "started_at": "2026-12-14T09:08:05Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "211da186ac346d88c26ee85be6d1d29942aafb08",
+      "code_reviews": [
+        {
+          "id": "01a273cd-5d95-749b-b824-1f12103b540d",
+          "ref": "CR-508"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T09:06:08Z",
+          "to": "2026-12-14T09:08:00Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a2738b-abab-75b1-8a51-09585e325c8c",

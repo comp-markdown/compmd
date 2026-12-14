@@ -254,7 +254,8 @@ describe("a library pack", () => {
     const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as { version: string; peerDependencies?: Record<string, string>; compmd: unknown };
     expect(manifest.version).toBe("0.1.0");
     expect(manifest.peerDependencies).toEqual({ react: "^19.3.0" });
-    expect(manifest.compmd).toEqual({ library: "dist/index.js", spec: "1.1" });
+    const template = JSON.parse(readFileSync(join(import.meta.dirname, "../template/library/package.json"), "utf8")) as { compmd: unknown };
+    expect(manifest.compmd).toEqual(template.compmd);
   });
 });
 
