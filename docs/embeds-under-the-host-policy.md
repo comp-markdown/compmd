@@ -1,6 +1,6 @@
 # Embeds under the host's policy: a player page
 
-**Status: accepted (CR-498, 2026-12-14), option B; checked by the spike (CMD-734, [What was checked](#what-was-checked)), which changed decision 3 (no `sandbox` in the player page's header); its recommendation, to build it in three tasks ([Implementation plan](#implementation-plan)), waits for the maintainer; nothing built.** How a host whose page has the
+**Status: accepted (CR-498, 2026-12-14), option B; checked by the spike (CMD-734, [What was checked](#what-was-checked)), which changed decision 3 (no `sandbox` in the player page's header); to be built in three tasks in the sprint Release 1.0.0, CMD-735 to CMD-737 ([Implementation plan](#implementation-plan)); nothing built yet.** How a host whose page has the
 policy CompMD gives it (`cspFor`) shows a provider's player, which today it can't. A change to [embeds](embeds.md),
 decisions 1 and 3, keeping [the sandbox](running-components-in-the-sandbox.md)'s decision 10 and [hosting](hosting.md)'s
 decisions 10 and 11 as they are.
@@ -192,11 +192,11 @@ found or explained by its browser tests before it ships, and the hosting guide s
 No new component and no pack change: the ten embed packs call `context.frame` as now. What changes is CompMD's own
 code: one new file in the frames' bundle, `player.html`, and the code that makes and serves it. Three tasks.
 
-| # | Task | Changes | New |
+| Task | Name | Changes | New |
 |---|---|---|---|
-| 1 | Embeds under the host’s policy: the sandbox frames a provider’s page through player.html | `src/player-frame.ts`: frames `player.html` and posts it `{ url, allow }`, in place of framing the provider's page. `scripts/frames.ts`: builds `player.html` into the bundle. `src/check/contract.ts` and `src/check/check.ts`: `player.html`'s own headers, and the check checks them. Tests: `test/provider-pages.test.ts`, two frames down, and the spike's P1, P2 and navigation checks, in Chrome and WebKit, the console clean but for Chrome's warning on one origin (WebKit's style sheet line found or explained here) | `src/player/` (the page's script and style sheet) |
-| 2 | Embeds under the host’s policy: every server sends player.html its own headers | `npm-packages/vite/src/headers.ts` (dev, preview, `_headers`), `crates/host/src/headers.rs` (`respond`), `npm-packages/host-js/src/lib.rs`, `npm-packages/blog/src/serve.ts`, `crates/tauri/`; each one's tests, and the language server's preview test (`crates/lsp/src/preview/tests/page.rs`: it serves the frames through `respond`, so it needs no code change) | none |
-| 3 | Embeds under the host’s policy: the designs and the Developer’s Guide say how player.html is served | [embeds](embeds.md) decisions 1 and 3; [hosting](hosting.md): a page on the frames' origin takes input only from its parent; the Developer's Guide, chapter 11 (*Serving `compmd/`*, *Host mode*) and chapter 18 (*The server*, *The hosting check*, *Frames a host builds itself*) | none |
+| CMD-735 | Embeds under the host’s policy: the sandbox frames a provider’s page through player.html | `src/player-frame.ts`: frames `player.html` and posts it `{ url, allow }`, in place of framing the provider's page. `scripts/frames.ts`: builds `player.html` into the bundle. `src/check/contract.ts` and `src/check/check.ts`: `player.html`'s own headers, and the check checks them. Tests: `test/provider-pages.test.ts`, two frames down, and the spike's P1, P2 and navigation checks, in Chrome and WebKit, the console clean but for Chrome's warning on one origin (WebKit's style sheet line found or explained here) | `src/player/` (the page's script and style sheet) |
+| CMD-736 | Embeds under the host’s policy: every server sends player.html its own headers | `npm-packages/vite/src/headers.ts` (dev, preview, `_headers`), `crates/host/src/headers.rs` (`respond`), `npm-packages/host-js/src/lib.rs`, `npm-packages/blog/src/serve.ts`, `crates/tauri/`; each one's tests, and the language server's preview test (`crates/lsp/src/preview/tests/page.rs`: it serves the frames through `respond`, so it needs no code change) | none |
+| CMD-737 | Embeds under the host’s policy: the designs and the Developer’s Guide say how player.html is served | [embeds](embeds.md) decisions 1 and 3; [hosting](hosting.md): a page on the frames' origin takes input only from its parent; the Developer's Guide, chapter 11 (*Serving `compmd/`*, *Host mode*) and chapter 18 (*The server*, *The hosting check*, *Frames a host builds itself*) | none |
 
 ## Not in this design
 

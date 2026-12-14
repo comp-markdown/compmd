@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 735,
+    "next_number": 738,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23522,7 +23522,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T06:18:34Z",
-      "updated_at": "2026-12-14T07:36:47Z",
+      "updated_at": "2026-12-14T07:38:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23539,7 +23539,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "43793960cdb6ddc9c9608245149313e87886d5d9",
+      "commit": "46d2e1509ed10f48a6dfb95c5347a5c3de994639",
       "code_reviews": [
         {
           "id": "01a27359-7aa5-753a-a0b9-172e63ddd9e8",
@@ -23556,6 +23556,112 @@
           "by": "claude:310896f7"
         }
       ]
+    },
+    {
+      "id": "01a2737e-85a5-72bb-ab79-31f55711a1d1",
+      "name": "Embeds under the host’s policy: the sandbox frames a provider’s page through player.html",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "embeds"
+      ],
+      "description": "Row 1 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan), decisions 1 to 5 as the spike (CMD-734) left them.\n\n## Change\n- `npm-packages/sandbox/src/player-frame.ts`: the host's page frames `player.html` from the frames' origin, with the player's `sandbox` flags and `allow` (decision 3), and posts it `{ url, allow }` once it has loaded, in place of framing the provider's page.\n- New `npm-packages/sandbox/src/player/`: the player page's script and style sheet. It takes one message, only from `window.parent` (`event.source`), only once, and frames that `url` with that `allow` (decision 2). Nothing from its own URL.\n- `npm-packages/sandbox/scripts/frames.ts`: builds `player.html` into the frames' bundle.\n- `npm-packages/sandbox/src/check/contract.ts`, `check.ts`: `player.html`'s own headers (decision 3: no `sandbox`, `default-src 'none'`, script and style from the frames' origin, `frame-src` the schemes a host may frame), and `runCheck` checks them.\n\n## Tests\n- `test/provider-pages.test.ts`, in Chrome and WebKit: the provider's page two frames down, as its checks are now.\n- The spike's checks: a frame that navigates itself to `player.html` frames nothing (P1); a sibling's message is refused (P2); a frame's navigation elsewhere is refused by the host's `frame-src`.\n- The console clean but for Chrome's warning on one origin (P4). WebKit's \"Refused to apply a stylesheet\" line (the design's *What was checked*) found and fixed, or explained.\n- `runCheck`'s unit tests: `player.html` served with the frames' `sandbox` fails the check.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/player-frame.ts",
+        "npm-packages/sandbox/src/player/",
+        "npm-packages/sandbox/scripts/frames.ts",
+        "npm-packages/sandbox/src/check/contract.ts",
+        "npm-packages/sandbox/src/check/check.ts",
+        "npm-packages/sandbox/test/provider-pages.test.ts"
+      ],
+      "created_at": "2026-12-14T07:40:01Z",
+      "updated_at": "2026-12-14T07:40:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T07:40:01Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 735
+    },
+    {
+      "id": "01a2737e-85a5-72bb-ab79-31f6e796d7d6",
+      "name": "Embeds under the host’s policy: every server sends player.html its own headers",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "embeds"
+      ],
+      "description": "Row 2 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan). Every server sends the frames' bundle with the contract's headers today; `player.html` gets its own (from the first task's `contract.ts`).\n\n## Change\n- `npm-packages/vite/src/headers.ts`: the dev server, `vite preview` and the `_headers` file.\n- `crates/host/src/headers.rs` (`respond`) and `npm-packages/host-js/src/lib.rs`.\n- `npm-packages/blog/src/serve.ts`.\n- `crates/tauri/`.\n\n## Tests\nEach server's own tests, as they check the contract's headers now, and the language server's preview test (`crates/lsp/src/preview/tests/page.rs`), which serves the frames through `respond` and needs no code change. `cargo make ci` and `cargo make tauri-check`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2737e-85a5-72bb-ab79-31f55711a1d1"
+      ],
+      "files": [
+        "npm-packages/vite/src/headers.ts",
+        "crates/host/src/headers.rs",
+        "npm-packages/host-js/src/lib.rs",
+        "npm-packages/blog/src/serve.ts",
+        "crates/tauri/src/tests.rs",
+        "crates/lsp/src/preview/tests/page.rs"
+      ],
+      "created_at": "2026-12-14T07:40:01Z",
+      "updated_at": "2026-12-14T07:40:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T07:40:01Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 736
+    },
+    {
+      "id": "01a2737e-85a5-72bb-ab79-31f792d361dc",
+      "name": "Embeds under the host’s policy: the designs and the Developer’s Guide say how player.html is served",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "embeds"
+      ],
+      "description": "Row 3 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan).\n\n## Change\n- `docs/embeds.md`: decisions 1 and 3, the provider's page framed by the player page.\n- `docs/hosting.md`: a page on the frames' origin takes its input only from its parent, never its URL.\n- `guides/developers/11-the-sandbox-closer.md`: *Serving `compmd/`* (`player.html` and its own policy, Chrome's warning on one origin) and *Host mode* (what a provider sees as the referrer).\n- `guides/developers/18-other-hosts.md`: *The server* and *The hosting check* (`player.html`'s headers), *Frames a host builds itself* (a page on the frames' origin takes its input only from its parent).\n- `docs/embeds-under-the-host-policy.md`: status, built.\n\n## Tests\nThe guides' tested examples, `cargo make site`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2737e-85a5-72bb-ab79-31f55711a1d1",
+        "01a2737e-85a5-72bb-ab79-31f6e796d7d6"
+      ],
+      "files": [
+        "docs/embeds.md",
+        "docs/hosting.md",
+        "guides/developers/11-the-sandbox-closer.md",
+        "guides/developers/18-other-hosts.md",
+        "docs/embeds-under-the-host-policy.md"
+      ],
+      "created_at": "2026-12-14T07:40:01Z",
+      "updated_at": "2026-12-14T07:40:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T07:40:01Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 737
     }
   ]
 }
