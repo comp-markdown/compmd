@@ -6,5 +6,5 @@
     "lib": ["es2024"],
     "types": ["node"]
   },
-  "include": ["*.ts", "../spec-revision/*.ts", "../pack-index/*.ts", "../editor-versions/*.ts", "../reference-renderers/*.ts"]
+  "include": ["*.ts", "../spec-revision/*.ts", "../pack-index/*.ts", "../editor-versions/*.ts", "../reference-renderers/*.ts", "../release-check/*.ts"]
 }
