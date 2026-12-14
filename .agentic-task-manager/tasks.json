@@ -24761,7 +24761,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T22:52:45Z",
+      "updated_at": "2026-12-14T22:53:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24778,7 +24778,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "103c8bf5ea70a5112107bb6af7bde483340f6a56"
     },
     {
       "id": "01a275f4-626e-739e-a3ef-a0103b753620",
@@ -24792,7 +24793,7 @@
       "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\nThe plugin has no version of its own: plugin managers install `comp-markdown/compmd.nvim` at a commit. Its drafts for upstream name old versions: nvim-treesitter's the grammars at v0.3.0, mason-registry's `@compmd/lsp` 0.15.0.\n\n## Change\n- `editors/neovim/upstream/`: the grammars at `v1.0.0`, `@compmd/lsp` at 1.1.0; [its README](editors/neovim/README.md#upstream)'s lines with them, and its other version lines brought up to date; its checks green.\n- The folder's history pushed to `comp-markdown/compmd.nvim` with the maintainer's go, and tagged `v1.0.0` there, so 1.0.0 names a commit as the other editors' do.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
@@ -24801,7 +24802,7 @@
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T22:53:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24812,7 +24813,13 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 748
+      "number": 748,
+      "started_at": "2026-12-14T22:53:25Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a275f6-1919-705e-9508-55b2c3857999",
