@@ -22833,7 +22833,7 @@
         "docs/retrospectives/release-1.0.md"
       ],
       "created_at": "2026-12-14T05:51:59Z",
-      "updated_at": "2026-12-14T06:07:58Z",
+      "updated_at": "2026-12-14T06:09:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22850,7 +22850,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "225b1560164ec74e1fac8f0afb9d16e59e5f8857",
+      "commit": "aa1e3bfeb7172bd0daefd5dda6183c93c9050f42",
       "code_reviews": [
         {
           "id": "01a2731f-4111-71a2-ad4f-9e39f49b230e",

@@ -30,8 +30,11 @@ decisions 10 and 11 as they are.
    origin works.** On one origin the player page is of the host's page's origin, with `allow-scripts` and
    `allow-same-origin`: it could reach the host's page. It runs only CompMD's few lines, which take nothing but the
    parent's message, so that is the cost of a bug in them, not a way in for a pack (below, P4).
-6. **The spec doesn't change.** Spec §7.4 says the processor shows the page in the box, and §15 what a sandbox
-   guarantees; neither says how the frame is made.
+6. **The spec keeps its rules; one sentence is clarified.** Spec §7.4 says the processor shows the page in the box, and
+   §15 that the processor makes the page's frame outside the component's sandbox: the player page is the processor's.
+   §15 also says "the host's page sends it the referrer only as its origin", and under B the provider sees the player
+   page's origin, the frames': the sentence becomes "the page gets the referrer only as an origin, the host page's or
+   the processor's own", with its changelog entry, and the spec revision cut with the maintainer's go (Options, P6).
 
 ## The problem
 
@@ -52,16 +55,16 @@ the sandbox exists for, can't have both: found there (2026-12-14), and the reaso
 
 ## Options
 
-| | Option | The host's `frame-src` | Strict confirmed pages | What a component can send, and where |
-|---|---|---|---|---|
-| A | **The host lists the providers' origins** in its page's policy, and `runCheck` allows them | the frames' origin and every origin a permissive pack's `network` names | can't work under a policy without `https:` | any component can navigate its own frame to any listed origin, with data in its URL: to a named provider, readable only where an attacker can see that provider's requests (an open redirect, pages users host on it); to `https:` or a Mastodon server, anywhere |
-| B | **A player page between them** (proposed) | the frames' origin, unchanged | work, at any `https:` address the reader confirms | nothing new: a frame that navigates itself reaches the frames' origin only, the host's own server, as today |
-| C | **The player in a window of its own**, opened on the reader's click | unchanged | work | nothing new; but no player in the document, the embeds' point, and a window for each |
-| D | **The `csp` attribute or a fenced frame** | | | Chrome only; neither keeps a frame's own navigations from its parent's `frame-src` |
+| | Option | The host's `frame-src` | Strict confirmed pages | What a component can send, and where | Spec changes |
+|---|---|---|---|---|---|
+| A | **The host lists the providers' origins** in its page's policy, and `runCheck` allows them | the frames' origin and every origin a permissive pack's `network` names | can't work under a policy without `https:` | any component can navigate its own frame to any listed origin, with data in its URL: to a named provider, readable only where an attacker can see that provider's requests (an open redirect, pages users host on it); to `https:` or a Mastodon server, anywhere | **Breaks §15:** a strict component would reach the network (rule 2) and navigate (rule 4). Conforming would need those rules weakened, which takes away what strict means |
+| B | **A player page between them** (proposed) | the frames' origin, unchanged | work, at any `https:` address the reader confirms | nothing new: a frame that navigates itself reaches the frames' origin only, the host's own server, as today | **One sentence clarified, no rule changed.** §15 (*A page in a component's box*): "the host's page sends it the referrer only as its origin" becomes "the page gets the referrer only as an origin, the host page's or the processor's own" (P6). The rest holds as written: the processor makes the frame outside the component's sandbox, and the provider's page can't reach the host's page |
+| C | **The player in a window of its own**, opened on the reader's click | unchanged | work | nothing new; but no player in the document, the embeds' point, and a window for each | **§7.4 and §15 change:** both say the page shows in the component's box, in its place |
+| D | **The `csp` attribute or a fenced frame** | | | Chrome only; neither keeps a frame's own navigations from its parent's `frame-src` | none, but it doesn't meet the need |
 
 A costs nothing to build and takes the confinement away exactly where the host listed most; C and D don't meet the need.
 B is the usual answer (a page of the site's own in between, as sites that show others' content do) and keeps every rule
-as it is.
+as it is. A is not only a risk: a processor doing it doesn't conform to §15.
 
 ## How it works
 
