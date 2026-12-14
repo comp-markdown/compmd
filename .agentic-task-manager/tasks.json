@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 722,
+    "next_number": 723,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22705,7 +22705,7 @@
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T04:35:01Z",
+      "updated_at": "2026-12-14T05:12:22Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22729,6 +22729,12 @@
           "kind": "note",
           "text": "Pushed db6df8e with spec-v1.1. The Pages run failed in the site check (CMD-721, a failure seen twice whose cause isn’t known), so the v1.1.0 tag waits for it: a flaky check blocks a release.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T05:12:22Z",
+          "kind": "note",
+          "text": "Tagged v1.1.0 at 54624a6 (CI, Tauri and Pages green), release run 49217616801. The spec’s 1.1 is live at /spec/1.1/.",
+          "by": "claude:310896f7"
         }
       ]
     },
@@ -22744,13 +22750,13 @@
       "description": "Pages run 49212220313 (commit db6df8e8) failed in `website/scripts/check.ts`: `/blog/embeds-in-compmd/` (desktop, light)'s `page.waitForLoadState(\"networkidle\")` timed out after 30 s, and the requests it named as still open were none. The second time: CMD-680 added that list after Pages run 48757302797, whose page wasn't named.\n\nThe cause isn't known. What is known: the list keys requests by URL, so a URL asked for twice is dropped from it when the first answer comes, while the second is still open; and it hears only the page's own `request` events.\n\n## First\nDiagnostics that can't say *none* while something is open: each request kept as itself, not its URL, with when it started, its frame and its resource type; and the context's requests too (workers). Then the cause, once a log names it, is fixed, not waited out.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/scripts/check.ts"
       ],
       "created_at": "2026-12-14T04:34:57Z",
-      "updated_at": "2026-12-14T04:36:28Z",
+      "updated_at": "2026-12-14T05:01:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22762,6 +22768,83 @@
       "sprint": "Release 1.0.0",
       "number": 721,
       "started_at": "2026-12-14T04:36:28Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "54624a68fa4e349f030388cad2c9de619962f543",
+      "code_reviews": [
+        {
+          "id": "01a272e4-b6c8-7123-970b-3e3e846a7034",
+          "ref": "CR-496"
+        }
+      ],
+      "review_requested_at": "2026-12-14T04:52:01Z",
+      "notes": [
+        {
+          "at": "2026-12-14T04:52:01Z",
+          "kind": "review",
+          "text": "CR-496: The site check stubs every outside origin, and names what keeps a page busy",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T04:52:45Z",
+          "kind": "note",
+          "text": "Approved: in CR-496 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T05:01:58Z",
+          "kind": "outcome",
+          "text": "Approved in CR-496. The site check answers every request outside the site itself, and names what keeps a page busy. Pages run 49215323826 on 54624a6 passed.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T04:52:01Z",
+          "to": "2026-12-14T04:52:45Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T05:01:58Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a2731b-9d36-7425-97c4-459075f71524",
+      "name": "Root cause analysis of Release 1.0.0’s run of failures (2026-12-13 to 14): five whys, from the logs and the tasks",
+      "type": "docs",
+      "priority": "P0",
+      "labels": [
+        "retrospective",
+        "release"
+      ],
+      "description": "From 2026-12-13 to 2026-12-14 one failure followed another: CI and Pages runs failing (CMD-715, CMD-716, CMD-717, CMD-721), the pack release refused by the released pack tool (CMD-704, CMD-718), the spec tool unable to cut 1.1 (CMD-719), three CI runs each finding another copy of the spec version (CMD-720), and the `v1.1.0` release run failing in the conformance page test. The maintainer stopped the piecemeal fixes (2026-12-14): first a proper analysis.\n\n## Change\nA report, `docs/retrospectives/release-1.0.md`: each failure with its evidence (the runs’ logs, the tasks’ notes, the code it ran through), a five whys for each root cause, what links them to [the Packs 5 retrospective](docs/retrospectives/packs-5.md)’s findings, and what would remove each cause. No code changes: the fixes are decided with the maintainer from the report.\n\nReviewed with the maintainer as a code review of the document.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/retrospectives/release-1.0.md"
+      ],
+      "created_at": "2026-12-14T05:51:59Z",
+      "updated_at": "2026-12-14T05:52:02Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T05:51:59Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 722,
+      "started_at": "2026-12-14T05:52:02Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
