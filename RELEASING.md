@@ -35,6 +35,7 @@ A release publishes only packages that npm and this repository's workflow alread
 - If the fork changed since its last release: its version in `crates/markdown-rs/Cargo.toml` (on its `compmd` branch), and the same version in the `compmd-markdown` dependency of `crates/processor/Cargo.toml` and `crates/markdown-rs/mdast_util_to_markdown/Cargo.toml`.
 - Push: the fork first, then this repository.
 - CI is green on the pushed commit: the Linux checks run there, not locally ([CI](docs/ci.md), decision 12).
+- **Both dry runs pass on the pushed commit, and are never skipped:** the release's (`gh workflow run release.yml --ref main`, below) and the packs' (`cargo make release-packs --dry-run`, run again now, since the version commit changed what the packs are checked against). The release task's note names both runs before the tag. `v1.1.0` was tagged without the release's dry run, and its run failed in the `build` job the dry run runs ([Release 1.0's retrospective](docs/retrospectives/release-1.0.md), R4).
 
 ### 2. Tag, the workflow stages on npm, and the author approves
 
@@ -51,7 +52,7 @@ The release workflow:
 
 **Two jobs, so the build never holds the token** (audit S25). Steps 1 to 3 are the `build` job, which has no `id-token`: it runs every dependency's install and build scripts and the tests, so it never gets what proves to npm that it is this workflow. It uploads the tarballs, with `order`, the order to stage them in. Step 4 is the `stage` job, with `id-token: write`: it checks nothing out, installs nothing but npm, uses no cache, downloads the tarballs and stages them. A version counts as on npm when `npm view <name>@<version> version` prints that version. The packages are listed once, in `PACKAGES` at the top of `release.yml`, in the order above. `release-packs.yml` has the same two jobs.
 
-**A dry run of the release**, before a tag: `gh workflow run release.yml --ref main`. It runs the Tauri check and the `build` job as a tag would, with the version of `npm-packages/render/package.json` as the release's, then `npm publish --dry-run` for each tarball in the `stage` job, so nothing is staged; the `crates` job doesn't run.
+**A dry run of the release**, before every tag (step 1): `gh workflow run release.yml --ref main`. It runs the Tauri check and the `build` job as a tag would, with the version of `npm-packages/render/package.json` as the release's, then `npm publish --dry-run` for each tarball in the `stage` job, so nothing is staged; the `crates` job doesn't run.
 
 A staged version isn't installable until the author approves it, with two-factor authentication. **`cargo make approve-release`** does it: it lists what npm has staged of the `@compmd/` packages as checkboxes, every version waiting for you chosen, and Enter approves the chosen ones in the order they were staged, so a package is never on npm before those it depends on, with one one-time code (npm asks for a new one when it expires; with a security key, press Enter at the code). `--dry-run` lists them and approves nothing. By hand, on npmjs.com, or `(cd ~ && npm stage list --json)` then `(cd ~ && npm stage approve <stage-id>)` for each, in that order. One that is wrong is rejected (`npm stage reject <stage-id>`) and its fix released as the next version.
 
