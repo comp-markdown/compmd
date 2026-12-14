@@ -10,13 +10,13 @@ maintainer from it.
 
 None yet. The root causes, for the maintainer to decide on:
 
-| | Root cause | Failures it caused |
-|---|---|---|
-| R1 | **Browser checks depend on what the test doesn't control**: live outside services, and Chrome's routing of a click into a frame of another process | the site check (twice), the conformance page test (twice, the second blocking `v1.1.0`) |
-| R2 | **What was learnt is written as prose, not enforced**: the rules that would have prevented R1 existed, and a test and a fix were written and approved without them | the conformance page test's fix (CMD-717), the Packs 5 actions still open |
-| R3 | **One fact, the spec version, written in seven places**, only some tied by tests | five CI runs for CompMD 1.1.0's version |
-| R4 | **Release paths nobody had walked before they were needed**, and a change decided in the middle of the release that needed them | the pack release refused (CMD-704), the spec tool's missing minor release (CMD-719), CompMD 1.1.0 and spec 1.1 added to the release |
-| R5 | **The way of working: each failure fixed where it showed, the whole suite rerun to find the next**, with no point at which to stop and look | the hours: about ten local `cargo make ci` runs of 15 to 25 minutes, and four CI and release runs |
+| | Root cause | Failures it caused | Tasks so far, and their status (2026-12-14) |
+|---|---|---|---|
+| R1 | **Browser checks depend on what the test doesn't control**: live outside services, and Chrome's routing of a click into a frame of another process | the site check (twice), the conformance page test (twice, the second blocking `v1.1.0`) | CMD-721 (done): the site check answers every outside request itself. CMD-717 (done): raised the conformance test's timeout, which treated the symptom. **None** for the release run's conformance failure, which should have had one when it showed (AGENTS.md) |
+| R2 | **What was learnt is written as prose, not enforced**: the rules that would have prevented R1 existed, and a test and a fix were written and approved without them | the conformance page test's fix (CMD-717), the Packs 5 actions still open | CMD-688 (to do, in Packs 6): the Playwright guide's rule from Packs 5. **None** for enforcing rules by code or in review |
+| R3 | **One fact, the spec version, written in seven places**, only some tied by tests | five CI runs for CompMD 1.1.0's version | CMD-720 (in progress): `IMPLEMENTED` read from `SPEC_VERSION`. **None** for the other copies |
+| R4 | **Release paths nobody had walked before they were needed**, and a change decided in the middle of the release that needed them | the pack release refused (CMD-704), the spec tool's missing minor release (CMD-719), CompMD 1.1.0 and spec 1.1 added to the release | CMD-719 (done): the spec tool's minor release. CMD-720 (in progress): spec 1.1 and CompMD 1.1.0, its release run failed. CMD-704 (to do): the packs, waiting for CMD-720. **None** for rehearsing a release or freezing one |
+| R5 | **The way of working: each failure fixed where it showed, the whole suite rerun to find the next**, with no point at which to stop and look | the hours: about ten local `cargo make ci` runs of 15 to 25 minutes, and four CI and release runs | CMD-722 (in review): this analysis. **None** for a stop rule |
 
 ## What failed
 
@@ -34,7 +34,7 @@ In order, with the evidence for each.
 | 12-14 03:45 | Releasing CompMD first needs the spec released (CMD-718 changed the companion), and `spec-revision --release` cuts a release only from a draft: no way from 1.0 to 1.1 | `releaseOf` threw "a release is cut from a draft" | CMD-719 |
 | 12-14 04:00 | CompMD 1.1.0's version: `cargo make ci` failed on the `SPEC_VERSION` doctest (`starts_with("1.0")`), then on create-pack's templates (`"spec": "1.0"`), then on W110 "this processor implements 1.0" from a second constant, `SpecVersion::IMPLEMENTED`, then on formatting | five local runs | CMD-720 |
 | 12-14 04:25 | Pages on db6df8e: the site check's `networkidle` timed out on `/blog/embeds-in-compmd/`, its open requests "none" | run 49212220313; a local run reproduced it: never quiet in 60 s, 47 outside origins (Vimeo's video segments, Sentry and Tag Manager beacons, SoundCloud, Spotify, Instagram, Mastodon, X, Bluesky, YouTube), and the providers' own console errors (Mastodon's 55, Instagram's and SoundCloud's 5) | CMD-721 |
-| 12-14 05:12 | The `v1.1.0` release run: `build` failed in `cargo make ci`, the same conformance page test, in Chrome, at the new 30 s | run 49217616801; nothing was staged or published | — |
+| 12-14 05:12 | The `v1.1.0` release run: `build` failed in `cargo make ci`, the same conformance page test, in Chrome, at the new 30 s | run 49217616801; nothing was staged or published | none yet |
 
 The release run's timings show where it hung. In Chrome: *the page opened* 205 ms, *a frame with a table's link* 560 ms,
 *the frame scrolled into view* 42 ms, *the link clicked and its tab opened* 29,191 ms. That line was printed at
