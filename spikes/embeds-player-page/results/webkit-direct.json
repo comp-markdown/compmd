@@ -1,0 +1,186 @@
+{
+  "youtube": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://www.youtube-nocookie.com",
+      "referrer": "http://localhost:4811/",
+      "elements": 130,
+      "text": 89,
+      "fullscreenEnabled": true
+    },
+    "played": "playing",
+    "log": [],
+    "console": [
+      "info: Successfully preconnected to https://i.ytimg.com/"
+    ]
+  },
+  "vimeo": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://player.vimeo.com",
+      "referrer": "http://localhost:4811/",
+      "elements": 36,
+      "text": 0,
+      "fullscreenEnabled": true
+    },
+    "played": "not playing 8 s after the click",
+    "log": [
+      "message \"{\\\"event\\\":\\\"ready\\\"}\"",
+      "message {\"event\":\"error\",\"data\":{\"message\":\"An error occurred during playback.\",\"name\":\"PlaybackError\"}}"
+    ],
+    "console": [
+      "warning: window.styleMedia is a deprecated draft version of window.matchMedia API, and it will be removed in the future.",
+      "pageerror: /player.vimeo.com\" from accessing a frame with origin \"http://localhost:4811\".  The frame requesting access has a protocol of \"https\", the frame being accessed has a protocol of \"http\". Protocols must match.\n",
+      "warning: window.styleMedia is a deprecated draft version of window.matchMedia API, and it will be removed in the future.",
+      "info: Successfully preconnected to https://lensflare.vimeo.com/",
+      "info: Successfully preconnected to https://arclight.vimeo.com/",
+      "info: Successfully preconnected to https://f.vimeocdn.com/",
+      "info: Successfully preconnected to https://i.vimeocdn.com/",
+      "pageerror: undefined is not an object (evaluating 'i().displayList')",
+      "pageerror: undefined is not an object (evaluating 'e.displayList')"
+    ]
+  },
+  "spotify": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://open.spotify.com",
+      "referrer": "http://localhost:4811/",
+      "elements": 115,
+      "text": 60,
+      "fullscreenEnabled": true
+    },
+    "log": [
+      "message {\"type\":\"ready\"}"
+    ],
+    "console": []
+  },
+  "soundcloud": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://w.soundcloud.com",
+      "referrer": "http://localhost:4811/",
+      "elements": 169,
+      "text": 93,
+      "fullscreenEnabled": true
+    },
+    "log": [
+      "message \"{\\\"widgetId\\\":\\\"widget_1797231426022\\\",\\\"method\\\":\\\"ready\\\",\\\"value\\\":null}\""
+    ],
+    "console": [
+      "endGroup: Error",
+      "log: SoundCloud Embed Player (api-web)"
+    ]
+  },
+  "codepen": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://codepen.io",
+      "referrer": "http://localhost:4811/",
+      "elements": 850,
+      "text": 57,
+      "fullscreenEnabled": false
+    },
+    "log": [],
+    "console": [
+      "warning: window.styleMedia is a deprecated draft version of window.matchMedia API, and it will be removed in the future.",
+      "pageerror: /codepen.io'.",
+      "clear: ",
+      "pageerror: /codepen.io'."
+    ]
+  },
+  "bluesky": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://embed.bsky.app",
+      "referrer": "http://localhost:4811/",
+      "elements": 66,
+      "text": 247,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"height\":862.25,\"id\":null}"
+    ],
+    "console": [
+      "info: Successfully preconnected to https://public.api.bsky.app/",
+      "pageerror: /embed.bsky.app'."
+    ]
+  },
+  "x": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://platform.twitter.com",
+      "referrer": "http://localhost:4811/",
+      "elements": 121,
+      "text": 117,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"twttr.embed\":{\"jsonrpc\":\"2.0\",\"method\":\"twttr.private.initialized\",\"id\":\"embed-0\",\"params\":[{\"iframe_version\":\"3f8c13b4620b8:1779816981886\",\"data\":{\"tweet_id\":\"20\"}}]}}",
+      "message {\"twttr.embed\":{\"jsonrpc\":\"2.0\",\"method\":\"twttr.private.results\",\"id\":\"embed-0\",\"params\":[{\"data\":{\"tweet_id\":\"20\"}}]}}",
+      "message {\"twttr.embed\":{\"jsonrpc\":\"2.0\",\"method\":\"twttr.private.resize\",\"id\":\"embed-0\",\"params\":[{\"width\":550,\"height\":225,\"data\":{\"tweet_id\":\"20\"}}]}}",
+      "message {\"twttr.embed\":{\"jsonrpc\":\"2.0\",\"method\":\"twttr.private.rendered\",\"id\":\"embed-0\",\"params\":[{\"data\":{\"tweet_id\":\"20\"}}]}}"
+    ],
+    "console": [
+      "pageerror: /platform.twitter.com'."
+    ]
+  },
+  "instagram": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://www.instagram.com",
+      "referrer": "http://localhost:4811/",
+      "elements": 136,
+      "text": 149,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message \"{\\\"details\\\":{},\\\"type\\\":\\\"LOADING\\\"}\"",
+      "message \"{\\\"details\\\":{\\\"height\\\":848},\\\"type\\\":\\\"MEASURE\\\"}\"",
+      "message \"{\\\"details\\\":{\\\"styles\\\":[[\\\"boxShadow\\\",\\\"none\\\"],[\\\"border\\\",\\\"1px solid #dbdbdb\\\"],[\\\"margin\\\",\\\"0px 0px 12px\\\"]]},\\\"type\\\":\\\"MOUNTED\\\"}\"",
+      "message \"{\\\"details\\\":{\\\"height\\\":848},\\\"type\\\":\\\"MEASURE\\\"}\""
+    ],
+    "console": [
+      "pageerror: /www.instagram.com'."
+    ]
+  },
+  "mastodon": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://mastodon.social",
+      "referrer": "http://localhost:4811/",
+      "elements": 204,
+      "text": 671,
+      "fullscreenEnabled": false
+    },
+    "log": [],
+    "console": [
+      "pageerror: /mastodon.social'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "page": {
+    "framed": true,
+    "parent": "http://localhost:4811/host.html?frames=direct",
+    "read": {
+      "origin": "https://compmd.dev",
+      "referrer": "http://localhost:4811/",
+      "elements": 551,
+      "text": 12288,
+      "fullscreenEnabled": false
+    },
+    "log": [],
+    "console": [
+      "warning: goatcounter: not counting because of: frame",
+      "pageerror: /compmd.dev'."
+    ]
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "navigationElsewhere": {
+    "refused": true,
+    "frameUrl": "http://localhost:4812/component.html",
+    "log": [
+      "refused frame-src https://example.com"
+    ],
+    "console": [
+      "error: Refused to load https://example.com/?data=secret because it does not appear in the frame-src directive of the Content Security Policy."
+    ]
+  },
+  "navigationToPlayerPage": {
+    "loaded": true,
+    "origin": "null",
+    "childFrames": [],
+    "log": [],
+    "console": []
+  },
+  "siblingMessage": {
+    "refused": true,
+    "childFrames": [],
+    "log": [
+      "message {\"player\":\"refused a message not from its parent\",\"data\":{\"url\":\"https://example.com/?data=secret\",\"allow\":[]}}"
+    ],
+    "console": []
+  },
+  "youtube": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://www.youtube-nocookie.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 130,
+      "text": 89,
+      "fullscreenEnabled": true
+    },
+    "played": "playing",
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://www.youtube-nocookie.com/embed/M7lc1UVf-VE\"}"
+    ],
+    "console": [
+      "info: Successfully preconnected to https://i.ytimg.com/",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "vimeo": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://player.vimeo.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 36,
+      "text": 0,
+      "fullscreenEnabled": true
+    },
+    "played": "not playing 8 s after the click",
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://player.vimeo.com/video/76979871?dnt=1\"}"
+    ],
+    "console": [
+      "info: Successfully preconnected to https://i.vimeocdn.com/",
+      "info: Successfully preconnected to https://arclight.vimeo.com/",
+      "info: Successfully preconnected to https://lensflare.vimeo.com/",
+      "warning: window.styleMedia is a deprecated draft version of window.matchMedia API, and it will be removed in the future.",
+      "pageerror: /player.vimeo.com\" from accessing a frame with origin \"http://localhost:4812\".  The frame requesting access has a protocol of \"https\", the frame being accessed has a protocol of \"http\". Protocols must match.\n",
+      "warning: window.styleMedia is a deprecated draft version of window.matchMedia API, and it will be removed in the future.",
+      "info: Successfully preconnected to https://f.vimeocdn.com/",
+      "pageerror: undefined is not an object (evaluating 'i().displayList')",
+      "pageerror: undefined is not an object (evaluating 'e.displayList')",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "spotify": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://open.spotify.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 115,
+      "text": 60,
+      "fullscreenEnabled": true
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT\"}"
+    ],
+    "console": [
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "soundcloud": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://w.soundcloud.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 169,
+      "text": 93,
+      "fullscreenEnabled": true
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fforss%2Fflickermood\"}"
+    ],
+    "console": [
+      "endGroup: Error",
+      "log: SoundCloud Embed Player (api-web)",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "codepen": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://codepen.io",
+      "referrer": "http://localhost:4812/",
+      "elements": 850,
+      "text": 57,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://codepen.io/Mamboleoo/embed/XWJPxpZ?default-tab=result\"}"
+    ],
+    "console": [
+      "warning: window.styleMedia is a deprecated draft version of window.matchMedia API, and it will be removed in the future.",
+      "pageerror: /codepen.io'.",
+      "clear: ",
+      "pageerror: /codepen.io'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "bluesky": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://embed.bsky.app",
+      "referrer": "http://localhost:4812/",
+      "elements": 66,
+      "text": 247,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://embed.bsky.app/embed/did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3n4dlnvtgi22g\"}"
+    ],
+    "console": [
+      "info: Successfully preconnected to https://public.api.bsky.app/",
+      "pageerror: /embed.bsky.app'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "x": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://platform.twitter.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 121,
+      "text": 117,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://platform.twitter.com/embed/Tweet.html?id=20&dnt=true\"}"
+    ],
+    "console": [
+      "pageerror: /platform.twitter.com'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "instagram": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://www.instagram.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 136,
+      "text": 149,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://www.instagram.com/p/BsOGulcndj-/embed/\"}"
+    ],
+    "console": [
+      "pageerror: /www.instagram.com'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "mastodon": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://mastodon.social",
+      "referrer": "http://localhost:4812/",
+      "elements": 204,
+      "text": 671,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://mastodon.social/@Mastodon/117762358651459689/embed\"}"
+    ],
+    "console": [
+      "pageerror: /mastodon.social'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  },
+  "page": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://compmd.dev",
+      "referrer": "http://localhost:4812/",
+      "elements": 551,
+      "text": 12288,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://compmd.dev/\"}"
+    ],
+    "console": [
+      "warning: goatcounter: not counting because of: frame",
+      "pageerror: /compmd.dev'.",
+      "error: Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy."
+    ]
+  }
+}

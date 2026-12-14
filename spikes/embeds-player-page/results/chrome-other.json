@@ -1,0 +1,256 @@
+{
+  "navigationElsewhere": {
+    "refused": true,
+    "frameUrl": "http://localhost:4812/component.html",
+    "log": [
+      "refused frame-src https://example.com"
+    ],
+    "console": [
+      "error: Framing 'https://example.com/' violates the following Content Security Policy directive: \"frame-src http://localhost:4812/\". The request has been blocked.\n"
+    ]
+  },
+  "navigationToPlayerPage": {
+    "loaded": true,
+    "origin": "null",
+    "childFrames": [],
+    "log": [],
+    "console": []
+  },
+  "siblingMessage": {
+    "refused": true,
+    "childFrames": [],
+    "log": [
+      "message {\"player\":\"refused a message not from its parent\",\"data\":{\"url\":\"https://example.com/?data=secret\",\"allow\":[]}}"
+    ],
+    "console": []
+  },
+  "youtube": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://www.youtube-nocookie.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 129,
+      "text": 129,
+      "fullscreenEnabled": true
+    },
+    "played": "playing",
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://www.youtube-nocookie.com/embed/M7lc1UVf-VE\"}"
+    ],
+    "console": [
+      "warning: Unrecognized feature: 'web-share'.",
+      "warning: No available adapters.",
+      "error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "vimeo": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://player.vimeo.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 249,
+      "text": 121,
+      "fullscreenEnabled": true
+    },
+    "played": "playing",
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://player.vimeo.com/video/76979871?dnt=1\"}"
+    ],
+    "console": [
+      "warning: Unrecognized feature: 'web-share'."
+    ]
+  },
+  "spotify": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://open.spotify.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 115,
+      "text": 59,
+      "fullscreenEnabled": true
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT\"}"
+    ],
+    "console": [
+      "warning: Unrecognized feature: 'web-share'."
+    ]
+  },
+  "soundcloud": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://w.soundcloud.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 169,
+      "text": 94,
+      "fullscreenEnabled": true
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fforss%2Fflickermood\"}"
+    ],
+    "console": [
+      "warning: Unrecognized feature: 'web-share'.",
+      "debug:  ",
+      "endGroup: Error",
+      "error: Permissions policy violation: unload is not allowed in this document.",
+      "log: SoundCloud Embed Player (api-web)"
+    ]
+  },
+  "codepen": {
+    "framed": false,
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://codepen.io/Mamboleoo/embed/XWJPxpZ?default-tab=result\"}"
+    ],
+    "console": [
+      "error: Failed to load resource: the server responded with a status of 403 ()",
+      "error: Refused to display 'https://codepen.io/' in a frame because it set 'X-Frame-Options' to 'sameorigin'."
+    ]
+  },
+  "bluesky": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://embed.bsky.app",
+      "referrer": "http://localhost:4812/",
+      "elements": 66,
+      "text": 247,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://embed.bsky.app/embed/did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3n4dlnvtgi22g\"}"
+    ],
+    "console": []
+  },
+  "x": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://platform.twitter.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 121,
+      "text": 117,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://platform.twitter.com/embed/Tweet.html?id=20&dnt=true\"}"
+    ],
+    "console": []
+  },
+  "instagram": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://www.instagram.com",
+      "referrer": "http://localhost:4812/",
+      "elements": 136,
+      "text": 193,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://www.instagram.com/p/BsOGulcndj-/embed/\"}"
+    ],
+    "console": [
+      "warning: Error with Permissions-Policy header: Unrecognized feature: 'attribution-reporting'.",
+      "warning: Error with Permissions-Policy header: Unrecognized feature: 'bluetooth'.",
+      "warning: Error with Permissions-Policy header: Unrecognized feature: 'interest-cohort'.",
+      "warning: Error with Permissions-Policy header: Unrecognized feature: 'shared-storage'.",
+      "warning: Error with Permissions-Policy header: Unrecognized feature: 'shared-storage-select-url'.",
+      "error: Permissions policy violation: unload is not allowed in this document.",
+      "error: Permissions policy violation: unload is not allowed in this document.",
+      "error: Permissions policy violation: unload is not allowed in this document.",
+      "error: Permissions policy violation: unload is not allowed in this document."
+    ]
+  },
+  "mastodon": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://mastodon.social",
+      "referrer": "http://localhost:4812/",
+      "elements": 203,
+      "text": 672,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://mastodon.social/@Mastodon/117762358651459689/embed\"}"
+    ],
+    "console": [
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character.",
+      "error: Error parsing 'integrity' attribute ('true'). The hash algorithm must be one of 'sha256', 'sha384', 'sha512', or 'ed25519', followed by a '-' character."
+    ]
+  },
+  "page": {
+    "framed": true,
+    "parent": "http://localhost:4812/player.html",
+    "read": {
+      "origin": "https://compmd.dev",
+      "referrer": "http://localhost:4812/",
+      "elements": 551,
+      "text": 12302,
+      "fullscreenEnabled": false
+    },
+    "log": [
+      "message {\"player\":\"framed\",\"url\":\"https://compmd.dev/\"}"
+    ],
+    "console": [
+      "warning: goatcounter: not counting because of: frame"
+    ]
+  }
+}

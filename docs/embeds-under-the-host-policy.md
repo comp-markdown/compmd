@@ -1,6 +1,6 @@
 # Embeds under the host's policy: a player page
 
-**Status: accepted (CR-498, 2026-12-14), option B, the spike next (CMD-734); nothing built.** How a host whose page has the
+**Status: accepted (CR-498, 2026-12-14), option B; checked by the spike (CMD-734, [What was checked](#what-was-checked)), which changed decision 3 (no `sandbox` in the player page's header); its recommendation, to build it, waits for the maintainer; nothing built.** How a host whose page has the
 policy CompMD gives it (`cspFor`) shows a provider's player, which today it can't. A change to [embeds](embeds.md),
 decisions 1 and 3, keeping [the sandbox](running-components-in-the-sandbox.md)'s decision 10 and [hosting](hosting.md)'s
 decisions 10 and 11 as they are.
@@ -21,8 +21,12 @@ decisions 10 and 11 as they are.
    (`allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation`) and the player's
    `allow`, since a nested frame gets at most what its parent has: with the frames' `allow-scripts` alone, the provider's
    page would have an opaque origin and draw nothing ([embeds](embeds.md), decision 1). `respond` serves it with headers
-   of its own: `Content-Security-Policy` with the same `sandbox`, `default-src 'none'`, its script by hash, and
-   `frame-src` the schemes the host may frame (`https:`, and `http:` for a permissive pack given an `http:` origin).
+   of its own, not the frames' `sandbox allow-scripts`, which would make it opaque: `Content-Security-Policy` with
+   `default-src 'none'`, its script and its style sheet from the frames' origin, and `frame-src` the schemes the host may
+   frame (`https:`, and `http:` for a permissive pack given an `http:` origin). **No `sandbox` in the header** (changed by
+   the spike, CMD-734): WebKit refuses `allow-presentation` there with an error, and a header can't ask what the browser
+   knows as the attribute's `supports` does; the `iframe`'s flags apply, and the page opened on its own has no parent to
+   send it an address, so it frames nothing.
 4. **Its policy is not the guard; the host's checks are.** A provider's page isn't under the player page's policy (a
    policy doesn't pass to a frame of another origin), and it has no data of the reader's but its address, which the host
    allowed. So `frame-src https:` there gives nothing away: what keeps an address the host didn't allow out is decision 2.
@@ -129,6 +133,59 @@ What it gives, at the least:
   `respond` and each adapter (`@compmd/vite` and its `_headers`, the Tauri plugin), the check (`runCheck`), the hosting
   guide and [embeds](embeds.md), each with its tests, and CompMD's release task.
 - **The harness**, kept in `spikes/embeds-player-page/` with a README saying how to run it.
+
+## What was checked
+
+The spike (CMD-734, 2026-12-14), in [`spikes/embeds-player-page/`](../spikes/embeds-player-page/README.md): the installed
+Chrome and Playwright's WebKit, headless, one page at a time, each provider's real player at the address its pack asks
+for. Three setups: the frames on the host's own origin (*one origin*), on a second origin (*second origin*, another port
+of `localhost`: another origin, the same site), and the control, a host's page with no policy framing the provider's page
+itself, as the sandbox does today (*today*). Each run's output is in `results/` (its screenshots, which show the providers' content, are not committed).
+
+**The host's policy and the threats**, the same in both browsers and both setups:
+
+| Item | What happened |
+|---|---|
+| 2: a component's frame navigates itself to another origin | refused by the host's `frame-src` (Chrome: "Framing … violates … frame-src"; WebKit: "Refused to load … frame-src"); the frame stays at its own document |
+| 2: the host's page loads `player.html` | loaded, under `frame-src` of the frames' origin alone |
+| P1: a component's frame navigates itself to `player.html?url=…` | it loads, with an opaque origin (`origin` is `"null"`), and frames nothing |
+| P2: a component's frame sends a player page `{ url }` | refused: the player page logs a message not from its parent, and frames nothing |
+| P5 | not run: a sandboxed frame without `allow-top-navigation` can't navigate its parent (the browsers' rule); no provider tried |
+
+**The providers, two frames down**, each the same through the player page, on either origin, as today:
+
+| Provider | Chrome | WebKit |
+|---|---|---|
+| YouTube | draws, plays on the reader's click | draws, plays on the reader's click |
+| Vimeo | draws, plays on the reader's click | draws a still, doesn't play after one click; the same today (Vimeo's own script errors) |
+| Spotify, SoundCloud | draw | draw |
+| CodePen | refused (403, then `X-Frame-Options`); the same today: CodePen refuses headless Chrome ([embeds](embeds.md)) | draws |
+| Bluesky, X, Instagram, Mastodon | draw | draw |
+| A page of any site (`embed-page`, compmd.dev) | draws | draws |
+
+- **Item 4, the referrer (P6):** every provider sees the player page's origin: the host's on one origin, the frames' on a
+  second (`http://localhost:4812/`), the host's today. None refused it. A provider that checks where it is embedded, on a
+  real second site, isn't covered: it would see that site.
+- **Item 4, fullscreen:** `document.fullscreenEnabled` is true in every media player through both frames, in both
+  browsers, so `allow` passes down; false in the posts and pages, which ask for no feature. Expand and zoom act on the
+  outer frame, which the host's page owns as today: not run.
+- **Item 5, the console (P4):** Chrome, on one origin only, logs once per player page "An iframe which has both
+  allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing"; not with a second origin,
+  not in WebKit. WebKit logs once per player page "Refused to apply a stylesheet because its hash, its nonce, or
+  'unsafe-inline' appears in neither the style-src directive nor the default-src directive", with or without the page's
+  own style sheet; not today. Not explained; the player draws, fills its box and plays all the same. The providers' own
+  errors (Mastodon's 55, Instagram's) are the same as today.
+- **Decision 3 changed:** the first run served the player page with the player's `sandbox` in its header, and WebKit
+  refused `allow-presentation` there with an error on every page. Without a `sandbox` in the header, nothing else
+  changed.
+- **Not checked:** play on Spotify, SoundCloud and the posts (they drew; their play isn't a `video` element the spike
+  reads); a real second site, in another process; a custom scheme (a desktop app's), where `'self'` is the case
+  [hosting](hosting.md) decision 3 covers.
+
+**Recommendation: build B, with decision 3 as changed.** The player page keeps the host's `frame-src` and `runCheck` as
+they are, every threat it was checked against held, and every provider shows as it does today, in both browsers. For the
+implementation: the checks must expect Chrome's warning on a host with one origin (P4), WebKit's style sheet line is
+found or explained by its browser tests before it ships, and the hosting guide says what a provider sees as the referrer.
 
 ## Not in this design
 

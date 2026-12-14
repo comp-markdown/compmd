@@ -1990,6 +1990,15 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  spikes/embeds-player-page:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.5
+        version: 26.6.5
+      playwright-core:
+        specifier: 1.64.1
+        version: 1.64.1
+
   spikes/highlight-perf:
     dependencies:
       '@compmd/render':

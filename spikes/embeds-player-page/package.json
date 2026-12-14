@@ -1,0 +1,13 @@
+{
+  "name": "@spike/embeds-player-page",
+  "private": true,
+  "description": "CMD-734's spike: a player page on the frames' origin between the host's page and a provider's player (docs/embeds-under-the-host-policy.md), checked in Chrome and WebKit with each provider's real player. Not part of the packages: no build, lint or test script, so the workspace's runs leave it out.",
+  "type": "module",
+  "scripts": {
+    "check": "node run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "playwright-core": "1.64.1"
+  }
+}
