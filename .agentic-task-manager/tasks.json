@@ -23319,7 +23319,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:09:16Z",
+      "updated_at": "2026-12-14T09:13:14Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23335,7 +23335,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "9238b6000174c92d1272f8bedb1e6b318fe01b62"
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bff1a9e2d64",

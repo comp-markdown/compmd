@@ -14,7 +14,7 @@ None yet. The root causes, for the maintainer to decide on, with what is left to
 |---|---|---|---|---|
 | R1 | **Browser checks depend on what the test doesn't control**: live outside services, and Chrome's routing of a click into a frame of another process | **Partly fixed:** the site check (CMD-721). **Needs further investigation:** the conformance test (CMD-724). **Planned:** `clickIn` everywhere (CMD-725), outside requests answered (CMD-726) | the site check (twice), the conformance page test (twice, the second blocking `v1.1.0`) | CMD-721 (done): the site check answers every outside request itself. CMD-717 (done): raised the conformance test's timeout, which treated the symptom. CMD-724 (to do): the release run's conformance failure, diagnostics first; created only now, though AGENTS.md asks for a task when a failure shows |
 | R2 | **What was learnt is written as prose, not enforced**: the rules that would have prevented R1 existed, and a test and a fix were written and approved without them | **Planned:** the guide's rule (CMD-688), a lint or shared helper (CMD-727), a line in review (CMD-728) | the conformance page test's fix (CMD-717), the Packs 5 actions still open | CMD-688 (to do, in Packs 6): the Playwright guide's rule from Packs 5 |
-| R3 | **One fact, the spec version, written in seven places**, only some tied by tests | **Partly fixed:** `IMPLEMENTED` (CMD-720). **Planned:** the other copies (CMD-729), a pre-release check (CMD-730) | five CI runs for CompMD 1.1.0's version | CMD-720 (in progress): `IMPLEMENTED` read from `SPEC_VERSION` |
+| R3 | **One fact, the spec version, written in seven places**, only some tied by tests | **Fixed:** `IMPLEMENTED` (CMD-720), the other copies checked by one test (CMD-729), a pre-release check, `cargo make release-check` (CMD-730) | five CI runs for CompMD 1.1.0's version | CMD-720 (in progress): `IMPLEMENTED` read from `SPEC_VERSION` |
 | R4 | **Release paths nobody had walked before they were needed**, and a change decided in the middle of the release that needed them | **Partly fixed:** the spec tool's minor release (CMD-719). **Planned:** the dry runs before a tag (CMD-731). **Skipped:** a release freeze (CMD-732) | the pack release refused (CMD-704), the spec tool's missing minor release (CMD-719), CompMD 1.1.0 and spec 1.1 added to the release | CMD-719 (done): the spec tool's minor release. CMD-720 (in progress): spec 1.1 and CompMD 1.1.0, its release run failed. CMD-704 (to do): the packs, waiting for CMD-720 |
 | R5 | **The way of working: each failure fixed where it showed, the whole suite rerun to find the next**, with no point at which to stop and look | **Planned:** a stop rule (CMD-733) | the hours: about ten local `cargo make ci` runs of 15 to 25 minutes, and four CI and release runs | CMD-722 (in review): this analysis |
 
@@ -192,9 +192,9 @@ in the sprint Release 1.0.0, created on the maintainer's word in this review.
 
 **R3: each release fact in one place**
 - [x] `SpecVersion::IMPLEMENTED` read from `SPEC_VERSION` (CMD-720, committed, not released)
-- [ ] The other copies of the spec version generated from `SPEC_VERSION` or checked against it, and the doctest naming
-  no number (CMD-729)
-- [ ] One pre-release check that names every place a release changes, at once (CMD-730)
+- [x] The other copies of the spec version checked against `SPEC_VERSION` by one test that names each file, and the
+  doctest naming no number but the major (CMD-729)
+- [x] One pre-release check that names every place a release changes, at once: `cargo make release-check` (CMD-730)
 
 **R4: release paths walked before they are needed**
 - [x] The spec tool cuts a minor release after a published one (CMD-719)

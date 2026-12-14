@@ -327,7 +327,7 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
 clear = true
 script = [
   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts tools/reference-renderers/*.test.ts",
+  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts tools/reference-renderers/*.test.ts tools/release-check/*.test.ts",
 ]
 
 [tasks.editor-versions]
@@ -347,6 +347,12 @@ description = "Time how fast each of CompMD's own packs' test pages settles, a r
 clear = true
 command = "node"
 args = ["tools/packs/settle-times.ts", "${@}"]
+
+[tasks.release-check]
+description = "Before a release's version commit: every place still at another version than the one given, all at once, in seconds, with no build (RELEASING.md, *Prepare*): the npm packages and the crates, their dependencies on each other, the lockfiles, the extension's compmdLsp, the READMEs' release notes, and, with a spec version given, SPEC_VERSION and every copy of it. `cargo make release-check 1.2.0 1.2`"
+clear = true
+command = "node"
+args = ["tools/release-check/release-check.ts", "${@}"]
 
 [tasks.release-packs]
 description = "Release every pack whose version in compmd-packs/versions.json npm doesn't have (docs/releases.md, decision 8): writes the versions into the packs' files when they differ, stops while CompMD has commits since its last tag (unless `--without-compmd`), refuses a pack the latest CompMD on npm can't process or whose `compmd.spec` it doesn't implement, then, on a yes, tags each `<pack>-v<version>` at main's pushed commit, pushes the tags and runs release-packs.yml once. With `--dry-run`, says what it would do and does nothing"
