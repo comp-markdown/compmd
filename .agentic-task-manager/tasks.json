@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 724,
+    "next_number": 725,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22833,7 +22833,7 @@
         "docs/retrospectives/release-1.0.md"
       ],
       "created_at": "2026-12-14T05:51:59Z",
-      "updated_at": "2026-12-14T05:55:57Z",
+      "updated_at": "2026-12-14T06:04:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22850,7 +22850,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "d0c8661882e5690b37d69eb776d8771aa2f3f4f9",
+      "commit": "467002467d0431726308196c9ab4646f87b14b28",
       "code_reviews": [
         {
           "id": "01a2731f-4111-71a2-ad4f-9e39f49b230e",
@@ -22921,6 +22921,36 @@
           "by": "claude:310896f7"
         }
       ]
+    },
+    {
+      "id": "01a27329-33ba-7407-8476-ecd85d7fafd3",
+      "name": "Release run 49217616801: the conformance page test’s case link opened no tab in Chrome",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci",
+        "website"
+      ],
+      "description": "The `v1.1.0` release run (49217616801, commit 54624a6) failed in `cargo make ci`: `website/conformance/test/page.test.ts`, *links a table’s case to its folder in the repository, in a tab of its own*, in Chrome, timed out at 30 s on the step *the link clicked and its tab opened*. Nothing was published. The same test failed on 7ae20c07 (CMD-717, whose fix raised the timeout) and passed in CI on 54624a6 an hour before: intermittent, so it blocks the release.\n\n## Investigate first\nThe [retrospective](docs/retrospectives/release-1.0.md), R1, names two causes the evidence fits: a plain `click()` just after the frame scrolled, which Chrome can route to the page under the frame ([the Playwright guide](docs/code/playwright.md), *Waiting*, `clickIn`), or the frame’s ask reaching the host’s page before it sees the frame focused (`readerClickIn`). Diagnostics first, so a failure says which: where the click landed, and what `readerClickIn` saw. Reproduce under load only in the CPU-capped container, with the maintainer’s go.\n\n## Then\nThe cause fixed, never waited out, and the timeout CMD-717 raised put back to the guide’s.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/conformance/test/page.test.ts"
+      ],
+      "created_at": "2026-12-14T06:06:49Z",
+      "updated_at": "2026-12-14T06:06:49Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:06:49Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 724
     }
   ]
 }
