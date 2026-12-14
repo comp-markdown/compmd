@@ -23261,14 +23261,14 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the rule that would have prevented the conformance failure was written in the Playwright guide, and a test was written and approved without it. A rule is enforced by code where it can be.\n\n## First\nPropose to the maintainer which: a lint rule (ESLint, on test files) refusing `click()` on a locator inside a component’s frame, or one shared test setup that every browser test goes through, which answers outside requests and offers only `clickIn` for frames; or both. Then build what is agreed, and say it in `docs/code/playwright.md`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2732b-afbe-757d-a530-3bfac92edf35",
         "01a2732b-afbe-757d-a530-3bfbeed4aebc"
       ],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T10:01:09Z",
+      "updated_at": "2026-12-14T10:06:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23291,8 +23291,47 @@
           "kind": "note",
           "text": "Decided with the maintainer: lint rules (no-restricted-syntax in the shared ESLint config) for test files and the pack tools. A browser launch only inside guardOutside, and no plain click() on a chain through frameLocator, contentFrame or a Frame.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T10:06:29Z",
+          "kind": "review",
+          "text": "CR-512: Browser tests held to guardOutside and clickIn by two typed lint rules",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T10:06:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-512 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T10:06:45Z",
+          "kind": "outcome",
+          "text": "Approved in CR-512. Lint passes in every package, the rules’ test and the conformance test pass.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "commit": "aee78eaa227ef8094cf188d7f99afcd4099c07d3",
+      "code_reviews": [
+        {
+          "id": "01a27404-9cc1-7723-9371-acecc460dc28",
+          "ref": "CR-512"
+        }
+      ],
+      "review_requested_at": "2026-12-14T10:06:29Z",
+      "reviews": [
+        {
+          "from": "2026-12-14T10:06:29Z",
+          "to": "2026-12-14T10:06:39Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T10:06:45Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfda5c463b5",
