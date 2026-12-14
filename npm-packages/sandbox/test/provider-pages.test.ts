@@ -9,6 +9,7 @@ import { page } from "vitest/browser";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
 import { PLAYER_SANDBOX } from "../src/player-frame.ts";
 import { clickIn } from "./click-in.ts";
+import { framedPage } from "./framed-page.ts";
 import { allowed, denied, frames, hits, hostSettling, pause, tagged } from "./harness.ts";
 
 const runtimes: HostRuntime[] = [];
@@ -69,6 +70,7 @@ async function mounted(trust: HostComponent["trust"], code: string) {
   if (!component) throw new Error("the use has no frame");
   const play = () => clickIn(page.frameLocator(page.elementLocator(component)).getByText("Play"));
   const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
+  const shown = () => shownIn(pages());
   const notice = () => area.querySelector(".compmd-page-refused");
   /** Clicks "Play" once, a reader's click in the use, and waits until `shown`. */
   const playThenWait = async (shown: () => boolean) => {
@@ -79,23 +81,36 @@ async function mounted(trust: HostComponent["trust"], code: string) {
   const open = () => playThenWait(() => pages().length === 1);
   /** Clicks "Play", and waits for the host's notice. */
   const refused = () => playThenWait(() => notice() !== null);
-  return { area, use, component, play, open, refused, pages, notice };
+  return { area, use, component, play, open, refused, pages, shown, notice };
 }
+
+/** The provider's frame the one player page of `pages` made (`framedPage`). */
+async function shownIn(pages: readonly HTMLIFrameElement[]) {
+  const [player, ...more] = pages;
+  if (!player || more.length > 0) throw new Error(`the box has ${String(pages.length)} player pages, not one`);
+  return framedPage(player);
+}
+
+/** The player page's address, which the host's page frames for every provider's page. */
+const PLAYER = `${frames}player.html`;
 
 describe("a provider's page in a use's box", () => {
   it("is framed for a permissive use on the reader's click, with its own origin, the player's features and no autoplay (T18, T20)", async () => {
     const tag = tagged();
     const url = `${allowed}${tag}/embed`;
-    const { component, open, pages } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, ["fullscreen", "autoplay", "camera"]));
+    const { component, open, pages, shown } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, ["fullscreen", "autoplay", "camera"]));
     await open();
     const [player] = pages();
+    // Both frames have the player's flags and features: a frame inside a frame gets at most what its parent has.
+    // `allow-presentation` only where the browser knows it: Chrome does, WebKit doesn't.
+    const flags = PLAYER_SANDBOX.filter((flag) => document.createElement("iframe").sandbox.supports(flag)).join(" ");
     expect({ src: player?.src, sandbox: player?.getAttribute("sandbox"), allow: player?.getAttribute("allow"), referrer: player?.getAttribute("referrerpolicy") }).toEqual({
-      src: url,
-      // `allow-presentation` only where the browser knows it: Chrome does, WebKit doesn't.
-      sandbox: PLAYER_SANDBOX.filter((flag) => document.createElement("iframe").sandbox.supports(flag)).join(" "),
+      src: PLAYER,
+      sandbox: flags,
       allow: "fullscreen",
       referrer: "strict-origin-when-cross-origin",
     });
+    expect(await shown()).toEqual({ src: url, sandbox: flags, allow: "fullscreen", referrer: "strict-origin-when-cross-origin" });
     expect(component.style.visibility).toBe("hidden");
     await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
   });
@@ -115,7 +130,7 @@ describe("a provider's page in a use's box", () => {
     const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
     await clickIn(page.frameLocator(page.elementLocator(component)).getByText("Play"));
     await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
-    expect(pages()[0]?.src).toBe(url);
+    expect((await shownIn(pages())).src).toBe(url);
   });
 
   it("gives a trusted use's `url` param only once the reader allows its origin: it makes its own frames", async () => {
@@ -143,9 +158,9 @@ describe("a provider's page in a use's box", () => {
   it("is framed for a permissive use as soon as it asks, with no reader's click: the host gave the pack the origin", async () => {
     const tag = tagged();
     const url = `${allowed}${tag}/embed`;
-    const { pages, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, [], true));
+    const { pages, shown, notice } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, [], true));
     await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
-    expect(pages()[0]?.src).toBe(url);
+    expect((await shown()).src).toBe(url);
     expect(notice()).toBeNull();
     await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
   });
@@ -154,9 +169,9 @@ describe("a provider's page in a use's box", () => {
   // patterns match `https:` only, so these check the page's frame on `.invalid` hosts, not its load.
   it("is framed at once for a permissive use given every https: origin, with no reader's click: a blog's own embeds", async () => {
     const url = `https://blog.example.invalid/${tagged()}/post/`;
-    const { pages, notice } = await mounted(permissive(["https:"]), playerCode(url, [], true));
+    const { pages, shown, notice } = await mounted(permissive(["https:"]), playerCode(url, [], true));
     await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
-    expect(pages()[0]?.src).toBe(url);
+    expect((await shown()).src).toBe(url);
     expect(notice()).toBeNull();
   });
 
@@ -171,7 +186,7 @@ describe("a provider's page in a use's box", () => {
     const subdomain = `https://player.example.invalid/${tagged()}/embed`;
     const framed = await mounted(permissive(network), playerCode(subdomain, [], true));
     await expect.poll(() => framed.pages().length, { timeout: 5000 }).toBe(1);
-    expect(framed.pages()[0]?.src).toBe(subdomain);
+    expect((await framed.shown()).src).toBe(subdomain);
     for (const url of [`https://example.invalid/${tagged()}/embed`, `https://example.invalid.evil.invalid/${tagged()}/embed`, `https://evilexample.invalid/${tagged()}/embed`]) {
       const { refused, pages } = await mounted(permissive(network), playerCode(url, []));
       await refused();
@@ -182,7 +197,7 @@ describe("a provider's page in a use's box", () => {
   it("is framed for a strict use only once the reader confirms it on the host's button, its full address shown (T17)", async () => {
     // Only an `https:` page is confirmed, and the tests' server is `http:`: the page's frame is checked, not its load.
     const url = `https://player.invalid/${tagged()}/embed?carried=what-it-was-given`;
-    const { area, pages } = await mounted({ level: "strict" }, playerCode(url, ["fullscreen", "autoplay"], true));
+    const { area, pages, shown } = await mounted({ level: "strict" }, playerCode(url, ["fullscreen", "autoplay"], true));
     const question = () => area.querySelector(".compmd-page-confirmation");
     await expect.poll(question, { timeout: 5000 }).not.toBeNull();
     expect(question()?.querySelector("code")?.textContent).toBe(url);
@@ -193,7 +208,8 @@ describe("a provider's page in a use's box", () => {
     if (!open) throw new Error("the question has no button");
     await page.elementLocator(open).click();
     await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
-    expect({ src: pages()[0]?.src, allow: pages()[0]?.getAttribute("allow") }).toEqual({ src: url, allow: "fullscreen" });
+    expect({ src: pages()[0]?.src, allow: pages()[0]?.getAttribute("allow") }).toEqual({ src: PLAYER, allow: "fullscreen" });
+    expect(await shown()).toEqual(expect.objectContaining({ src: url, allow: "fullscreen" }));
     expect(question()).toBeNull();
   });
 

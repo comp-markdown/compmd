@@ -28,6 +28,15 @@ export function strictPolicy(importMap: string, source?: string | readonly strin
 }
 
 /**
+ * `player.html`'s policy (docs/embeds-under-the-host-policy.md, decision 3): its script from the frames' origin, no
+ * other request, and frames of a web page's address, the provider's page its parent sends it. Its policy isn't the
+ * guard (decision 4): the host's checks of the page are. With `source`, it is named beside `'self'`.
+ */
+export function playerPolicy(source?: string | readonly string[]): string {
+  return withSource(["default-src 'none'", "script-src 'self'", "frame-src https: http:", "base-uri 'none'", "form-action 'none'"].join("; "), source);
+}
+
+/**
  * `permissive.html`'s first policy: as a strict frame's, without the network directives and nested frames, which the
  * frame's second policy gives.
  */

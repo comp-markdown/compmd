@@ -53,6 +53,7 @@ describe("the hosting check", () => {
     expect(report.passed).toEqual(
       expect.arrayContaining([
         "a strict frame loads from the origin",
+        expect.stringMatching(/player\.html` is served with the contract's headers$/),
         "the page's `frame-src` keeps frames to the frames' origin",
         "a strict frame's origin is opaque",
         "a strict frame's `fetch` is refused",
@@ -88,6 +89,11 @@ describe("the hosting check", () => {
     const report = await checked("loose");
     expect(report.ok).toBe(false);
     expect(report.failed.some((failure) => failure.includes("strict.html` is served with the contract's headers: Content-Security-Policy is null"))).toBe(true);
+  }, 30_000);
+
+  it("fails a host that serves the player page sandboxed as the frames are, which leaves a provider's page nothing to draw with", async () => {
+    const report = await checked("boxed");
+    expect(report.failed).toEqual([expect.stringMatching(/player\.html` is served with the contract's headers: Content-Security-Policy is "sandbox allow-scripts", not null$/)]);
   }, 30_000);
 
   it("fails a host that serves what is outside the contract", async () => {

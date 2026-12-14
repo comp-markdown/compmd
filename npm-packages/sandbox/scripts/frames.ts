@@ -33,7 +33,7 @@ await build({
     rolldownOptions: {
       // `highlight.js` and `math.js` are what a host-mode page imports from here, so Shiki and Temml are built once,
       // their chunks shared with the runtime's.
-      input: { runtime: join(ROOT, "src/frame/runtime.ts"), highlight: join(ROOT, "src/highlight/highlight.ts"), math: join(ROOT, "src/math.ts") },
+      input: { runtime: join(ROOT, "src/frame/runtime.ts"), highlight: join(ROOT, "src/highlight/highlight.ts"), math: join(ROOT, "src/math.ts"), player: join(ROOT, "src/player/player.ts") },
       // A page imports `highlight.js` and `math.js` by their exports, which no other entry imports: they stay.
       preserveEntrySignatures: "strict",
       // The runtimes stay imports, for the frame's import map: one React and one Svelte, whatever loads them.

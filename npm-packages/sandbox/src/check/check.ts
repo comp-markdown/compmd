@@ -10,7 +10,7 @@ import type { BundleModuleSource } from "../found.ts";
 import { givenOrigin } from "../given-origin.ts";
 import { messageOf } from "../message-of.ts";
 import { createSandbox, type ViewEvents } from "../sandbox.ts";
-import { CONTRACT_HEADERS } from "./contract.ts";
+import { CONTRACT_HEADERS, contractHeadersOf, PLAYER_PAGE } from "./contract.ts";
 import { probeCode, seenOf, type ProbeReport } from "./probe.ts";
 
 type Place = NonNullable<HostComponent["module"]>;
@@ -86,13 +86,18 @@ async function asked(url: string): Promise<{ status: number; headers: Headers } 
   }
 }
 
-/** Whether the file at `url` arrives with the contract's headers, exactly. */
+/**
+ * Whether the file at `url` arrives with the contract's headers, exactly: the player page's without a policy header,
+ * since the frames' `sandbox` would leave its provider's page nothing to draw with.
+ */
 async function servedFile(url: string): Promise<Outcome> {
   const check = `\`${url}\` is served with the contract's headers`;
   const answer = await asked(url);
   if ("error" in answer) return failing(check, `the page couldn't fetch it: ${answer.error} (does its policy allow \`connect-src\` to the frames?)`);
   if (answer.status !== 200) return failing(check, `it answered ${String(answer.status)}`);
-  const wrong = Object.entries(CONTRACT_HEADERS).filter(([name, value]) => answer.headers.get(name) !== value);
+  const expected = contractHeadersOf(new URL(url).pathname);
+  const absent = Object.keys(CONTRACT_HEADERS).filter((name) => !(name in expected));
+  const wrong = [...Object.entries(expected), ...absent.map((name) => [name, null] as const)].filter(([name, value]) => answer.headers.get(name) !== value);
   return wrong.length === 0 ? passing(check) : failing(check, wrong.map(([name, value]) => `${name} is ${JSON.stringify(answer.headers.get(name))}, not ${JSON.stringify(value)}`).join("; "));
 }
 
@@ -205,7 +210,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckReport> {
   const hostApi = options.hostApi ?? [];
   const ms = options.timeout ?? 30_000;
 
-  const served = await Promise.all([servedFile(`${base}strict.html`), servedFile(`${base}runtime.js`)]);
+  const served = await Promise.all([servedFile(`${base}strict.html`), servedFile(`${base}runtime.js`), servedFile(`${base}${PLAYER_PAGE}`)]);
   // A refusal comes at once; a page that lets the frame go has nothing to wait for.
   const confined = await framesConfined(options.container, Math.min(ms, 2000));
   const outside = await Promise.all([refused(new URL(NO_BUILD, at).href), refused(`${base}not-a-file-of-the-frames.js`)]);

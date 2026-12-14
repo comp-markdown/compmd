@@ -342,6 +342,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     iframe.style.visibility = "hidden";
     sizer.append(element);
   };
+  /** The player page, served with the frames next to the use's frame document. */
+  const player = new URL("player.html", options.url).href;
   return {
     iframe,
     update: (next, nextInputs) => {
@@ -415,7 +417,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       child?.expanded(on);
     },
     showPage: (next) => {
-      cover(playerFrame(document, next, iframe.title));
+      cover(playerFrame(document, next, iframe.title, player));
     },
     showRefusal: () => {
       if (options.fallback) cover(pageRefusedNotice(document, options.fallback));
@@ -423,7 +425,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     confirmPage: (next) => {
       cover(
         pageConfirmation(document, next.url, options.fallback, () => {
-          cover(playerFrame(document, next, iframe.title));
+          cover(playerFrame(document, next, iframe.title, player));
         }),
       );
     },

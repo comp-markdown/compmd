@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { basename, extname, join, normalize } from "node:path";
 import type { TestProject } from "vitest/node";
 import { buildFrames } from "../src/build/frames.ts";
-import { CONTRACT_HEADERS } from "../src/check/contract.ts";
+import { CONTRACT_HEADERS, contractHeadersOf } from "../src/check/contract.ts";
 import { compile } from "../src/frame/compile.ts";
 import { AHEAD_JSX, AHEAD_SVELTE } from "./fixtures/ahead.ts";
 import { CHECK_HASH } from "./fixtures/hosts.ts";
@@ -27,7 +27,7 @@ declare module "vitest" {
     denied: string;
     /**
      * Hosts serving the frames in the bundle's layout, `<host>/frames/${CHECK_HASH}/` and `<host>/packs/`, one per
-     * folder: `good/` serves the contract; `loose/` without its headers; `lax/` answers 200 for any path; `plain/`
+     * folder: `good/` serves the contract; `loose/` without its headers; `boxed/` the player page with the frames'; `lax/` answers 200 for any path; `plain/`
      * has no `highlight.js`; `open/` serves frames whose policy lets them fetch. `good/` serves a `registry/` proxy
      * with `@kit/drawn`; `unrewritten/`, one that leaves the registry's tarball URL.
      */
@@ -94,7 +94,7 @@ function proxyAnswer(host: string, path: string): { body: string; type: string }
  * `packs/` at `packs/`, as its folder says it breaks the contract; `good/` and `unrewritten/` serve `registry/` too.
  */
 function hostsServer(sandbox: string, open: string): Server {
-  const contract = Object.fromEntries(Object.entries(CONTRACT_HEADERS).map(([name, value]) => [name.toLowerCase(), value]));
+  const lowered = (headers: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
   return createServer((request, response) => {
     const [, host = "", ...parts] = new URL(request.url ?? "/", "http://localhost").pathname.split("/");
     const path = parts.join("/");
@@ -104,7 +104,7 @@ function hostsServer(sandbox: string, open: string): Server {
     const refuse = () => response.writeHead(host === "lax" ? 200 : 404, { "access-control-allow-origin": "*", "content-type": "text/plain" }).end("not a file of the frames or packs this host serves");
     const file = path.startsWith(frames) ? join(host === "open" ? open : sandbox, path.slice(frames.length)) : path.startsWith("packs/") ? join(sandbox, path) : undefined;
     if (file === undefined || parts.includes("..") || (host === "plain" && path.endsWith("highlight.js"))) return refuse();
-    const headers = host === "loose" ? { "access-control-allow-origin": "*" } : contract;
+    const headers = host === "loose" ? { "access-control-allow-origin": "*" } : lowered(host === "boxed" ? CONTRACT_HEADERS : contractHeadersOf(path));
     readFile(file).then((body) => response.writeHead(200, { ...headers, "content-type": TYPES[extname(file)] ?? "text/plain" }).end(body), refuse);
   });
 }

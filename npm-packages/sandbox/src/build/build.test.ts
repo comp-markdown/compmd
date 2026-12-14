@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { builtFrames, folder } from "./frames.testing.ts";
 import { buildFrames, buildLibraries, libraryDefinition, packageFolderOf, readLibraries, RUNTIMES } from "./index.ts";
-import { permissivePolicy, strictPolicy } from "./policy.ts";
+import { permissivePolicy, playerPolicy, strictPolicy } from "./policy.ts";
 
 describe("buildFrames", () => {
   it("writes strict.html and permissive.html, each with its policy first and the import map, next to the runtime", async () => {
@@ -22,6 +22,18 @@ describe("buildFrames", () => {
     expect(permissive).toContain(`content="${permissivePolicy(map).replaceAll('"', "&quot;")}"`);
     expect(await readFile(join(out, "runtime.js"), "utf8")).toBe("// the frame runtime\n");
     expect(strict, "no source of its own unless the host names one").not.toContain("data-compmd-source");
+  });
+
+  it("writes player.html with its policy before its script: frames of a web page's address, no other request", async () => {
+    const out = await folder();
+    await buildFrames({ out, from: await builtFrames() });
+    const player = await readFile(join(out, "player.html"), "utf8");
+    expect(player).toContain(`<meta http-equiv="Content-Security-Policy" content="${playerPolicy().replaceAll('"', "&quot;")}" />`);
+    expect(playerPolicy()).toBe("default-src 'none'; script-src 'self'; frame-src https: http:; base-uri 'none'; form-action 'none'");
+    expect(player.indexOf("Content-Security-Policy"), "the policy before its script").toBeLessThan(player.indexOf('<script type="module" src="./player.js">'));
+    const source = "app://localhost/frames/";
+    await buildFrames({ out, from: await builtFrames(), source });
+    expect(await readFile(join(out, "player.html"), "utf8"), "its script on a scheme of the host's own").toContain(`script-src 'self' ${source}`);
   });
 
   it("names where the host serves the frames in both policies, and on each document for a permissive frame's second", async () => {

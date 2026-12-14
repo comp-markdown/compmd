@@ -8,7 +8,7 @@
  * Open, and only then.
  *
  * @example
- * cover(pageConfirmation(document, page.url, fallback, () => cover(playerFrame(document, page, title))));
+ * cover(pageConfirmation(document, page.url, fallback, () => cover(playerFrame(document, page, title, player))));
  */
 export function pageConfirmation(document: Document, url: string, fallback: Element | undefined, open: () => void): HTMLElement {
   const question = document.createElement("div");

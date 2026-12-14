@@ -1,6 +1,6 @@
 // The frame documents a host serves (docs/running-components-in-the-sandbox.md, Q3): `strict.html` and
 // `permissive.html`, each with its policy and the import map, next to the frame runtime and the shared libraries,
-// which the package ships built.
+// which the package ships built; and the player page, `player.html` (docs/embeds-under-the-host-policy.md).
 
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { USE_FRAME_CSS } from "../frame/use-layout.ts";
 import type { Level } from "../protocol/messages.ts";
 import { readLibraries, type BuiltLibrary, type LibraryDefinition } from "./libraries.ts";
-import { permissivePolicy, strictPolicy } from "./policy.ts";
+import { permissivePolicy, playerPolicy, strictPolicy } from "./policy.ts";
 
 /** The file `buildFrames` writes the frames' library definition to. */
 const DEFINITION = "library-definition.json";
@@ -63,6 +63,24 @@ function frameDocument(level: Level, policy: string, importMap: string, source: 
 }
 
 /**
+ * The player page (docs/embeds-under-the-host-policy.md): its policy, then its script, which frames the provider's
+ * page its parent sends it.
+ */
+function playerDocument(policy: string): string {
+  const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="${escape(policy)}" />
+    <script type="module" src="./player.js"></script>
+  </head>
+  <body></body>
+</html>
+`;
+}
+
+/**
  * Writes the frame documents into `options.out`, with the frame runtime and the shared libraries. They work wherever
  * the host serves them: a permissive frame names the `strict.html` next to it in its second policy. It gives the
  * frames' library definition, and writes it there too, for a host that reads it later (`libraryDefinition`).
@@ -81,6 +99,7 @@ export async function buildFrames(options: FramesOptions): Promise<LibraryDefini
   const sources = [source, packs].filter((named) => named !== undefined);
   await writeFile(join(options.out, "strict.html"), frameDocument("strict", strictPolicy(importMap, sources), importMap, source));
   await writeFile(join(options.out, "permissive.html"), frameDocument("permissive", permissivePolicy(importMap, sources), importMap, source));
+  await writeFile(join(options.out, "player.html"), playerDocument(playerPolicy(sources)));
   const definition: LibraryDefinition = { runtimes: await readLibraries(join(from, "libs")), libraries: [...(options.libraries ?? [])] };
   await writeFile(join(options.out, DEFINITION), `${JSON.stringify(definition, null, 2)}\n`);
   return definition;
