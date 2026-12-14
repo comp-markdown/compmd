@@ -1,6 +1,6 @@
 [package]
 name = "zed-compmd"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 description = "CompMD for Zed: the tree-sitter grammars with their queries, and the language server."
 license = "Apache-2.0"

@@ -21654,7 +21654,7 @@
         "editors/vscode/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T21:34:14Z",
+      "updated_at": "2026-12-14T22:15:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21686,7 +21686,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "39c1c184434c4031f517f96b2960b7685b27d884"
+      "commit": "95dcd5e93dab0001f2fe5467953ecde4302b05ab"
     },
     {
       "id": "01a269d0-260e-774d-989d-45f789a22458",
@@ -24702,7 +24702,7 @@
       "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\n## Change\n- `editors/zed/extension.toml` and `editors/zed/Cargo.toml` at version 1.0.0; the three grammars' `rev` at the grammars' release `v1.0.0` (its comment too); the language server it fetches at CompMD 1.1.0, if it names a version.\n- Its README's version lines brought up to date; its tests and checks green.\n- Published as [its README](editors/zed/README.md#publishing) says: the folder's history split out and pushed to `comp-markdown/zed-compmd` with the maintainer's go; the registry's pull request to `zed-industries/extensions` is the maintainer's step.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
@@ -24712,7 +24712,7 @@
         "editors/zed/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T22:52:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24723,7 +24723,13 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 746
+      "number": 746,
+      "started_at": "2026-12-14T22:52:08Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a275f4-626e-739e-a3ef-a00fd74f032f",
