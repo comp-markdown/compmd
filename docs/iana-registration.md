@@ -24,7 +24,9 @@ The form's fields, and what goes in each:
 | What type of assignment/registration are you requesting? | A Markdown variant identifier, First Come First Served. |
 | Which registry are you requesting this assignment/registration be made in? | Markdown Variants (https://www.iana.org/assignments/markdown-variants/) |
 | Why you need it | So that `text/markdown; variant=compmd`, the media type the CompMD specification gives its documents (§2), names a registered variant. |
-| Additional Information (a reference to the specification or RFC) | RFC 7763, section 6.1; the registration below, in the template's fields; the specification at https://compmd.dev/spec/ |
+| Additional Information (a reference to the specification or RFC) | RFC 7763, section 6.1, and the specification at https://compmd.dev/spec/, followed by the whole of *The registration* below, pasted as text, from **Identifier** to **Contact Information** |
+
+The form has no field for a file and none of its own for the registration's template, so the registration goes in *Additional Information*, the form's last free-text field. IANA writes back if it has questions.
 
 RFC 7763 asks that every reference, contact information included, works when the registration is made. The addresses below answered on 2026-12-14; open each again on the day.
 

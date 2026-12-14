@@ -22744,7 +22744,7 @@
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T09:07:41Z",
+      "updated_at": "2026-12-14T15:46:35Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22773,6 +22773,12 @@
           "at": "2026-12-14T05:12:22Z",
           "kind": "note",
           "text": "Tagged v1.1.0 at 54624a6 (CI, Tauri and Pages green), release run 49217616801. The spec’s 1.1 is live at /spec/1.1/.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T15:46:35Z",
+          "kind": "note",
+          "text": "Dry runs on 7329069: release dry run 49268978470 green. The packs’ dry run stopped as RELEASING.md says, since CompMD has 8 commits since v1.1.0: it runs again once 1.1.0 is out. Nothing was published from the failed v1.1.0 run, so on the maintainer’s word the tag moves to 7329069.",
           "by": "claude:310896f7"
         }
       ]
@@ -24365,14 +24371,14 @@
       "description": "CI run 49261528707 (main, 204792a) failed in `npm-packages/vite/test/example.test.ts`, *is previewed with the contract's headers*: `fetch` to `127.0.0.1:4196` got `ECONNREFUSED`.\n\n## Cause\n`exampleConfig` (`test/example-config.ts`) gave `vite preview` no host, so it listened on `localhost`, which the Linux runner resolves to `::1` first: IPv6 alone. The test fetches `127.0.0.1` (since CMD-736, 4f73428), where nothing listened. Locally `localhost` is `127.0.0.1`, so it passed. The test file's own comment states the rule; `registry.test.ts` follows it.\n\n## Fix\nThe preview listens on `127.0.0.1`, and the browsers open that address too.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/vite/test/example-config.ts",
         "npm-packages/vite/test/example.test.ts"
       ],
       "created_at": "2026-12-14T10:21:41Z",
-      "updated_at": "2026-12-14T10:21:52Z",
+      "updated_at": "2026-12-14T10:49:11Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24397,15 +24403,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T10:21:52Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T10:21:52Z",
           "kind": "review",
           "text": "CR-514: The Vite example preview listens on 127.0.0.1, which the test fetches (CI run 49261528707)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T10:23:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-514 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T10:49:11Z",
+          "kind": "outcome",
+          "text": "Approved in CR-514. CI run 49264404695 green on main.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T10:21:52Z",
+          "to": "2026-12-14T10:23:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T10:49:11Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
