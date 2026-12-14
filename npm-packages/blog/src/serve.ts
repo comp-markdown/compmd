@@ -5,7 +5,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { Server, type RequestListener, type ServerResponse } from "node:http";
 import { dirname, join, resolve, sep } from "node:path";
-import { CONTRACT_HEADERS } from "@compmd/vite";
+import { contractHeadersOf } from "@compmd/vite";
 import { blogSources } from "./blog-change.ts";
 import { watchBlog } from "./blog-watch.ts";
 import { ClientCache } from "./client-cache.ts";
@@ -76,7 +76,7 @@ export const isPagePath = (pathname: string): boolean => pathname.endsWith("/") 
  * the headers every host serves them with (docs/hosting.md, decision 8).
  */
 export function sendBlogFile(response: ServerResponse, site: Site, file: string): void {
-  const contract = file.startsWith("compmd/frames/") || file.startsWith("compmd/packs/") ? CONTRACT_HEADERS : {};
+  const contract = file.startsWith("compmd/frames/") || file.startsWith("compmd/packs/") ? contractHeadersOf(file.slice("compmd/".length)) : {};
   sendFile(response, file, site.files.get(file) ?? "", contract);
 }
 

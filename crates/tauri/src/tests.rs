@@ -7,7 +7,7 @@ use super::*;
 
 const HASH: &str = "1df336e75685de8c";
 
-/// A bundle built for `source`, with a frame document and a pack's file.
+/// A bundle built for `source`, with a frame document, the player page and a pack's file.
 pub fn bundle(source: Option<&str>) -> Bundle {
     let source = source.map_or_else(String::new, |source| format!(r#", "source": "{source}""#));
     let manifest = format!(
@@ -18,6 +18,10 @@ pub fn bundle(source: Option<&str>) -> Bundle {
         (
             format!("frames/{HASH}/strict.html"),
             b"<!doctype html>".to_vec(),
+        ),
+        (
+            format!("frames/{HASH}/player.html"),
+            b"<!doctype html><title>player</title>".to_vec(),
         ),
         (
             "packs/@kit/bars@1.0.0/package.json".to_owned(),
@@ -54,6 +58,11 @@ fn the_bundle_is_served_on_its_scheme_through_the_contract() {
         frame.headers()["content-security-policy"],
         "sandbox allow-scripts"
     );
+    // The player page goes without the frames' sandbox, so the provider's page it frames can draw.
+    let player = compmd.respond(&get(&format!("/frames/{HASH}/player.html")));
+    assert_eq!(player.status(), StatusCode::OK);
+    assert!(!player.headers().contains_key("content-security-policy"));
+    assert_eq!(player.headers()["x-content-type-options"], "nosniff");
     let pack = compmd.respond(&get("/packs/@kit/bars@1.0.0/package.json"));
     assert_eq!(pack.status(), StatusCode::OK);
     assert_eq!(

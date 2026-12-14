@@ -6,7 +6,7 @@ import { extname, join } from "node:path";
 import type { PackRelease } from "@compmd/processor";
 import { NpmRegistry, registryProxy } from "@compmd/registry";
 import { toNodeListener } from "@compmd/registry/node";
-import { CONTRACT_HEADERS } from "@compmd/sandbox/check";
+import { contractHeadersOf } from "@compmd/sandbox/check";
 import type { BundledPack, Manifest } from "@compmd/vite";
 import { cspFor, readConfig } from "@compmd/vite/config";
 
@@ -48,7 +48,7 @@ function send(response: ServerResponse, status: number, path: string, body: stri
 
 /**
  * The serving contract: a file of the frames' build, `frames/<hash>/<path>`, or of a bundled pack, `packs/<place>`, with
- * the contract's headers. Anything else, the manifest too, is a 404 a frame's page can read.
+ * the contract's headers (the frames' player page without its `sandbox`). Anything else, the manifest too, is a 404 a frame's page can read.
  */
 function serveBundle(response: ServerResponse, path: string): void {
   const refuse = (why: string) => send(response, 404, ".txt", why, { "access-control-allow-origin": "*" });
@@ -56,7 +56,7 @@ function serveBundle(response: ServerResponse, path: string): void {
   const ours = path.startsWith(`frames/${manifest.frames.hash}/`) || manifest.packs.some(({ pack, version }) => path.startsWith(`packs/${pack}@${version}/`));
   if (!ours) return refuse("not a file of the bundle");
   void readFile(join(bundle, path)).then(
-    (body) => send(response, 200, path, body, CONTRACT_HEADERS),
+    (body) => send(response, 200, path, body, contractHeadersOf(path)),
     () => refuse("no such file in the bundle"),
   );
 }

@@ -8,12 +8,14 @@ import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } 
 import { createServer, preview, type PreviewServer } from "vite";
 import { hashOf } from "@compmd/sandbox/build";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONTRACT_HEADERS } from "../src/headers.ts";
+import { CONTRACT_HEADERS, contractHeadersOf } from "../src/headers.ts";
 import { compmd } from "../src/plugin.ts";
 import { EXAMPLE, exampleConfig, OUT } from "./example-config.ts";
 
 /** The serving contract's headers, by their names as `fetch` gives them. */
-const LOWER_CONTRACT = Object.fromEntries(Object.entries(CONTRACT_HEADERS).map(([name, value]) => [name.toLowerCase(), value]));
+const lowered = (headers: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
+const LOWER_CONTRACT = lowered(CONTRACT_HEADERS);
+const LOWER_PLAYER = lowered(contractHeadersOf("frames/0123456789abcdef/player.html"));
 
 const PORT = 4196;
 const URL_ = `http://localhost:${String(PORT)}/`;
@@ -49,6 +51,13 @@ describe("the example's build", () => {
     // The manifest is the host's, not the page's.
     expect(existsSync(join(OUT, "compmd/manifest.json"))).toBe(false);
     expect(readFileSync(join(OUT, "_headers"), "utf8")).toContain("/compmd/frames/*\n  Content-Security-Policy: sandbox allow-scripts\n");
+  });
+
+  it("is previewed with the contract's headers, the frames' player page without its sandbox", async () => {
+    const frames = `http://${HOST}:${String(PORT)}/compmd/frames/${framesDir().split("/").at(-1) ?? ""}/`;
+    const headersOf = async (file: string) => Object.fromEntries([...(await fetch(`${frames}${file}`)).headers].filter(([name]) => name in LOWER_CONTRACT));
+    expect(await headersOf("strict.html")).toEqual(LOWER_CONTRACT);
+    expect(await headersOf("player.html")).toEqual(LOWER_PLAYER);
   });
 
   it("has the built module, with the hash the app gives", () => {
@@ -144,6 +153,8 @@ describe("the example on the dev server", () => {
       expect(sandbox.frames).toMatch(/^frames\/[0-9a-f]{16}\/$/);
       const response = await fetch(`http://${HOST}:${String(PORT + 1)}${sandbox.origin}${sandbox.frames}strict.html`);
       expect(Object.fromEntries([...response.headers].filter(([name]) => name in LOWER_CONTRACT))).toEqual(LOWER_CONTRACT);
+      const player = await fetch(`http://${HOST}:${String(PORT + 1)}${sandbox.origin}${sandbox.frames}player.html`);
+      expect(Object.fromEntries([...player.headers].filter(([name]) => name in LOWER_CONTRACT)), "the player page without the frames' sandbox").toEqual(LOWER_PLAYER);
       const unserved = ["packs/@example/old@1.0.0/index.comp.md", "manifest.json", `${sandbox.frames}../frames.json`];
       // Refused as every host refuses them (`@compmd/host`'s `respond`): a 404 that says why, readable from any origin.
       for (const path of unserved) {

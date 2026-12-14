@@ -18,7 +18,13 @@ const SERVED: [(&str, &str); 5] = [
     ("cache-control", "max-age=31536000, immutable"),
 ];
 
-/// The headers of the file at `path`, served: its type, by its extension, and those that sandbox it.
+/// The player page's path in a frames' build ([embeds under the host's policy], decision 3).
+///
+/// [embeds under the host's policy]: https://github.com/comp-markdown/compmd/blob/main/docs/embeds-under-the-host-policy.md
+const PLAYER_PAGE: &str = "player.html";
+
+/// The headers of the file at `path`, served: its type, by its extension, and those that sandbox it. A pack's file is
+/// served with these, whatever its name; a frames' build's, with [`frame_headers`].
 ///
 /// ```
 /// let headers = compmd_host::served_headers("strict.html");
@@ -29,6 +35,26 @@ const SERVED: [(&str, &str); 5] = [
 pub fn served_headers(path: &str) -> Vec<(&'static str, &'static str)> {
     let mut headers = vec![("content-type", content_type(path))];
     headers.extend(SERVED);
+    headers
+}
+
+/// The headers of the file at `path` of a frames' build, served: [`served_headers`], but for the player page, which
+/// goes without the `sandbox` policy. That policy would give it an opaque origin, and the provider's page it frames
+/// too, so the provider's player would draw nothing; the page carries its own policy, and the frame the host's page
+/// makes for it has the player's flags.
+///
+/// ```
+/// let player = compmd_host::frame_headers("player.html");
+/// assert!(player.contains(&("x-content-type-options", "nosniff")));
+/// assert!(!player.iter().any(|(name, _)| *name == "content-security-policy"));
+/// assert_eq!(compmd_host::frame_headers("strict.html"), compmd_host::served_headers("strict.html"));
+/// ```
+#[must_use]
+pub fn frame_headers(path: &str) -> Vec<(&'static str, &'static str)> {
+    let mut headers = served_headers(path);
+    if path == PLAYER_PAGE {
+        headers.retain(|(name, _)| *name != "content-security-policy");
+    }
     headers
 }
 

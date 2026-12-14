@@ -1,11 +1,18 @@
 {
-  "description": "The serving contract (docs/hosting.md, decision 8), as requests to `respond` over the bundle in `bundle/` and what each gets. Its manifest names two frames' builds, `frames` and one in `moreFrames`; a third folder under `frames/` it doesn't name. `store: true` answers with the store below too, which holds one pack file the bundle doesn't. Every implementation of `respond` (compmd-host's, @compmd/host's) runs these. A header that is null must be absent. Each path is one a URL parser leaves as it is: the Fetch API resolves `.` parts before a handler sees them, so a case of those is compmd-host's own.",
+  "description": "The serving contract (docs/hosting.md, decision 8), as requests to `respond` over the bundle in `bundle/` and what each gets. Its manifest names two frames' builds, `frames` and one in `moreFrames`; a third folder under `frames/` it doesn't name. `store: true` answers with the store below too, which holds one pack file the bundle doesn't. Every implementation of `respond` (compmd-host's, @compmd/host's) runs these. A header that is null must be absent. A frames' build's `player.html`, and it alone, goes without the `sandbox` (docs/embeds-under-the-host-policy.md, decision 3): a pack's file of that name keeps it. Each path is one a URL parser leaves as it is: the Fetch API resolves `.` parts before a handler sees them, so a case of those is compmd-host's own.",
   "store": {
     "@kit/charts@2.0.0/index.js": "export default 2"
   },
   "headers": {
     "served": {
       "content-security-policy": "sandbox allow-scripts",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "*",
+      "x-content-type-options": "nosniff",
+      "cache-control": "max-age=31536000, immutable"
+    },
+    "player": {
+      "content-security-policy": null,
       "access-control-allow-origin": "*",
       "access-control-expose-headers": "*",
       "x-content-type-options": "nosniff",
@@ -19,6 +26,9 @@
   },
   "cases": [
     { "path": "/frames/1df336e75685de8c/strict.html", "status": 200, "answer": "served", "type": "text/html; charset=utf-8", "body": "<!doctype html>" },
+    { "path": "/frames/1df336e75685de8c/player.html", "status": 200, "answer": "player", "type": "text/html; charset=utf-8", "body": "<!doctype html><title>player</title>" },
+    { "path": "/frames/1df336e75685de8c/chunks/player.html", "status": 200, "answer": "served", "type": "text/html; charset=utf-8", "body": "<!doctype html><title>a chunk</title>" },
+    { "path": "/packs/@kit/mermaid@1.2.0/player.html", "status": 200, "answer": "served", "type": "text/html; charset=utf-8", "body": "<!doctype html><title>a pack's</title>" },
     { "path": "/frames/1df336e75685de8c/chunks/runtime.js?v=1", "status": 200, "answer": "served", "type": "text/javascript; charset=utf-8", "body": "export {}" },
     { "path": "/packs/@kit/mermaid@1.2.0/dist/mermaid.js", "status": 200, "answer": "served", "type": "text/javascript; charset=utf-8", "body": "export default 1" },
     { "path": "/packs/@kit/mermaid@1.2.0/package.json", "status": 200, "answer": "served", "type": "application/json", "body": "{\"name\": \"@kit/mermaid\"}" },

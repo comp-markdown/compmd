@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { execPath } from "node:process";
 import { initSync, process as processDocument, type ObjectField, type PackRelease, type Policy, type Request } from "@compmd/processor";
-import { CONTRACT_HEADERS } from "@compmd/sandbox/check";
+import { CONTRACT_HEADERS, PLAYER_HEADERS } from "@compmd/sandbox/check";
 import { ConfigError, readConfig } from "@compmd/vite/config";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
 import { build } from "vite";
@@ -90,6 +90,10 @@ describe("chapter 18, other hosts", () => {
       expect(served.status, file).toBe(200);
       for (const [name, value] of Object.entries(CONTRACT_HEADERS)) expect(served.headers.get(name), `${file}: ${name}`).toBe(value);
     }
+    const player = await fetch(`${base}/compmd/${frames}player.html`);
+    expect(player.status).toBe(200);
+    for (const [name, value] of Object.entries(PLAYER_HEADERS)) expect(player.headers.get(name), `player.html: ${name}`).toBe(value);
+    expect(player.headers.get("content-security-policy"), "the player page without the frames' sandbox").toBeNull();
     for (const path of ["manifest.json", "frames/0000000000000000/strict.html", `${frames}not-a-file.js`, "packs/@acme/none@1.0.0/index.js", `${frames}%2e%2e/manifest.json`]) {
       const refused = await fetch(`${base}/compmd/${path}`);
       expect(refused.status, path).toBe(404);

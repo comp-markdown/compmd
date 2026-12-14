@@ -23448,13 +23448,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R4: CMD-718 changed the companion and the pack tool in the middle of the packs’ release, which then needed spec 1.1, CompMD 1.1.0 and a spec tool change.\n\n## Change\nRELEASING.md: once a release has started (its first version commit), a change to the spec, the companion or a release tool waits for the next release, unless the maintainer decides otherwise; and then the release order it needs is traced and written in the release task first.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T08:05:54Z",
+      "updated_at": "2026-12-14T08:06:13Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23471,7 +23471,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "6fc30fd28cd9d8e051e21122f38633a355dff895",
+      "commit": "55597f92f91d2ae4878685edf89e25478052fb07",
       "code_reviews": [
         {
           "id": "01a27333-3a38-76e1-8a83-aa5b57d19de6",
@@ -23490,6 +23490,12 @@
           "kind": "rejection",
           "text": "CR-503 round 1: 2 open comments",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T08:06:13Z",
+          "kind": "note",
+          "text": "Skipped: Skipped on the maintainer’s decision in CR-503: a release freeze would slow more changes than it saves. Its paragraph is reverted (55597f9) and the retrospective says so.",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
@@ -23498,7 +23504,8 @@
           "to": "2026-12-14T08:05:25Z",
           "outcome": "changes_requested"
         }
-      ]
+      ],
+      "skipped_at": "2026-12-14T08:06:13Z"
     },
     {
       "id": "01a2732b-afbe-757d-a530-3c02f2f85762",

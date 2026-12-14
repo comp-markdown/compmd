@@ -17,7 +17,7 @@ import { AppError, configOf, loadApp, requestWith, type App, type ServedModule }
 import { addFrames, clearBundle, MANIFEST, manifestOf, moreFramesOf, registriesOf, servedModules, writePacksOf, type BundledFrames, type BundledPack } from "./bundle.ts";
 import type { ReadConfig } from "./config.ts";
 import { configFolderOf, configFolders, type ConfigFolder } from "./configs.ts";
-import { CONTRACT_HEADERS, headersFile, SERVED } from "./headers.ts";
+import { contractHeadersOf, headersFile, SERVED } from "./headers.ts";
 import { messageOf } from "./message-of.ts";
 import { serialized } from "./serial.ts";
 
@@ -182,9 +182,9 @@ function proxying(path: string, proxy: () => Listener | undefined): Connect.Next
 /** Whether `path`, under the bundle's origin, is one the serving contract serves: in `frames/` or `packs/`. */
 const isServed = (path: string): boolean => SERVED.some((folder) => path.startsWith(folder)) && !path.split("/").some((part) => part === "" || part === "." || part === "..");
 
-/** Sets the serving contract's headers (docs/hosting.md, decision 8). */
-function setContractHeaders(response: ServerResponse): void {
-  for (const [name, value] of Object.entries(CONTRACT_HEADERS)) response.setHeader(name, value);
+/** Sets the serving contract's headers of the bundle's file at `path` (docs/hosting.md, decision 8). */
+function setContractHeaders(response: ServerResponse, path: string): void {
+  for (const [name, value] of Object.entries(contractHeadersOf(path))) response.setHeader(name, value);
 }
 
 /** Every file under `dir`, by its `/`-separated path there; none when there is no `dir`. */
@@ -445,7 +445,7 @@ export function compmd(options: CompmdOptions = {}): Plugin {
       server.middlewares.use(proxying(`${prefix}registry/`, () => previewed));
       server.middlewares.use((request, response, next) => {
         const path = new URL(request.url ?? "/", "http://localhost").pathname;
-        if (path.startsWith(prefix) && isServed(path.slice(prefix.length))) setContractHeaders(response);
+        if (path.startsWith(prefix) && isServed(path.slice(prefix.length))) setContractHeaders(response, path.slice(prefix.length));
         next();
       });
     },

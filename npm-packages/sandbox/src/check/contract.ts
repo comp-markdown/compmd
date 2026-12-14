@@ -23,14 +23,20 @@ export const PLAYER_PAGE = "player.html";
  */
 export const PLAYER_HEADERS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(CONTRACT_HEADERS).filter(([name]) => name !== "Content-Security-Policy"));
 
+/** The player page's path in the bundle: in a frames' build, never a pack's file of the same name. */
+const PLAYER_PATH = /^frames\/[^/]+\/player\.html$/;
+
 /**
- * The headers the file at `path` of the bundle is served with: the player page's for `player.html`, the contract's for
- * every other.
+ * The headers the file at `path` of the bundle is served with: the player page's for a frames' build's `player.html`,
+ * the contract's for every other, a pack's `player.html` too, which keeps its `sandbox`.
  *
+ * @param path The file's path in the bundle, as the serving contract names it: `frames/<hash>/<file>` or
+ *   `packs/<place>`, without the host's prefix (`/compmd/`).
  * @example
  * contractHeadersOf("frames/0123456789abcdef/player.html"); // PLAYER_HEADERS
  * contractHeadersOf("frames/0123456789abcdef/strict.html"); // CONTRACT_HEADERS
+ * contractHeadersOf("packs/@kit/bars@1.0.0/player.html"); // CONTRACT_HEADERS
  */
 export function contractHeadersOf(path: string): Readonly<Record<string, string>> {
-  return path === PLAYER_PAGE || path.endsWith(`/${PLAYER_PAGE}`) ? PLAYER_HEADERS : CONTRACT_HEADERS;
+  return PLAYER_PATH.test(path) ? PLAYER_HEADERS : CONTRACT_HEADERS;
 }

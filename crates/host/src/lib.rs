@@ -31,7 +31,7 @@
 //! What the crate keeps from one minor version to the next ([compatibility]): the bundle ([`Bundle`], [`Manifest`],
 //! [`Frames`], [`BundledPack`], [`Library`], [`Trust`], [`FetchedBy`] and their errors [`BundleError`] and
 //! [`ManifestError`]), the serving contract ([`respond`], [`refused`], [`route`], [`Refusal`], [`served_headers`],
-//! [`refusal_headers`], [`content_type`]), the store ([`Store`], [`FolderStore`], [`NoStore`], [`StoredRelease`]),
+//! [`frame_headers`], [`refusal_headers`], [`content_type`]), the store ([`Store`], [`FolderStore`], [`NoStore`], [`StoredRelease`]),
 //! with the `processor` feature [`HostPacks`] and [`ChainedPacks`], with the `registry` feature the [`registry`]
 //! module, and [`pack`]. Anything this documentation doesn't show is internal.
 //!
@@ -81,7 +81,7 @@ pub use fetched_by::FetchedBy;
 pub use folder_store::FolderStore;
 pub use frames::Frames;
 pub use frames_hash::FramesHash;
-pub use headers::{refusal_headers, served_headers};
+pub use headers::{frame_headers, refusal_headers, served_headers};
 pub use library::Library;
 pub use manifest::{FORMAT, Manifest};
 pub use manifest_error::ManifestError;

@@ -15,7 +15,7 @@ mod resolution;
 use std::collections::BTreeMap;
 
 use compmd_host::pack::Place;
-use compmd_host::{Manifest, Refusal, Route, refusal_headers, served_headers};
+use compmd_host::{Manifest, Refusal, Route, frame_headers, refusal_headers, served_headers};
 use serde::Serialize;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -48,7 +48,7 @@ impl From<Route> for Answer {
     fn from(route: Route) -> Self {
         match route {
             Route::Frame { hash, path } => Self::Frame {
-                headers: served_headers(path.as_str()).into_iter().collect(),
+                headers: frame_headers(path.as_str()).into_iter().collect(),
                 hash,
                 path: path.as_str().to_string(),
             },
