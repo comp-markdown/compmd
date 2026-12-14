@@ -23315,11 +23315,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: CompMD 1.1.0’s version took five CI runs, each finding another copy of `1.0`.\n\n## Change\nEvery copy of the spec version CompMD implements (`@compmd/processor`’s `SPEC_VERSION`, create-pack’s templates and `docs/create-pack.md`, the READMEs, the test messages) generated from `compmd::SPEC_VERSION`, or checked against it by a test that names the file. The `SPEC_VERSION` doctest names no number. `SpecVersion::IMPLEMENTED` is already read from it (CMD-720).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:13:14Z",
+      "updated_at": "2026-12-14T09:13:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23336,7 +23336,23 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "9238b6000174c92d1272f8bedb1e6b318fe01b62"
+      "commit": "9238b6000174c92d1272f8bedb1e6b318fe01b62",
+      "code_reviews": [
+        {
+          "id": "01a273d4-57b6-76b6-8b64-3b39b5be8efa",
+          "ref": "CR-509"
+        }
+      ],
+      "review_requested_at": "2026-12-14T09:13:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T09:13:45Z",
+          "kind": "review",
+          "text": "CR-509: The spec version’s copies checked against SPEC_VERSION, and cargo make release-check",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bff1a9e2d64",
@@ -23350,14 +23366,14 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: each place a release changes was found by a full `cargo make ci`, one run each.\n\n## Change\nA quick command (`cargo make release-check <version>` or the like, seconds, no build) that lists every file still at the old version or spec version (packages, crates, lockfiles, `SPEC_VERSION` and its copies, READMEs, templates), all at once. RELEASING.md runs it before the version commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "RELEASING.md",
         "Makefile.toml"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:09:16Z",
+      "updated_at": "2026-12-14T09:13:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23373,7 +23389,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "6c0af90076a45fbdecfb1f2da8571c1dfe2c4dc0",
+      "code_reviews": [
+        {
+          "id": "01a273d4-57b6-76b6-8b64-3b39b5be8efa",
+          "ref": "CR-509"
+        }
+      ],
+      "review_requested_at": "2026-12-14T09:13:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T09:13:45Z",
+          "kind": "review",
+          "text": "CR-509: The spec version’s copies checked against SPEC_VERSION, and cargo make release-check",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3c007c3e84a9",

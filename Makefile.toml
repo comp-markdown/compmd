@@ -349,7 +349,7 @@ command = "node"
 args = ["tools/packs/settle-times.ts", "${@}"]
 
 [tasks.release-check]
-description = "Before a release's version commit: every place still at another version than the one given, all at once, in seconds, with no build (RELEASING.md, *Prepare*): the npm packages and the crates, their dependencies on each other, the lockfiles, the extension's compmdLsp, the READMEs' release notes, and, with a spec version given, SPEC_VERSION and every copy of it. `cargo make release-check 1.2.0 1.2`"
+description = "Before a release's version commit: every place still at another version than the one given, all at once, in seconds, with no build (RELEASING.md, *Prepare*): the npm packages and the crates, their dependencies on each other, the lockfiles, the extension's compmdLsp, the READMEs' release notes, and, with a spec version given, SPEC_VERSION and every copy of it. `cargo make release-check 1.2.0 1.2`. With no argument, as `ci` runs it, every place against the repository's own version and SPEC_VERSION, so a version commit that misses one fails"
 clear = true
 command = "node"
 args = ["tools/release-check/release-check.ts", "${@}"]
@@ -423,4 +423,4 @@ args = ["nextest", "run", "--locked", "-p", "compmd", "--test", "conformance_cov
 [tasks.ci]
 description = "Every check CI runs; coverage runs the unit tests and `integration` the rest, the conformance set's among them, and the documentation examples, on the same build, so neither `test` nor `doctest` runs again"
 clear = true
-dependencies = ["fmt", "clippy", "coverage", "integration", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions"]
+dependencies = ["fmt", "clippy", "coverage", "integration", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions", "release-check"]

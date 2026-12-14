@@ -1,14 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, it } from "node:test";
 import { releaseProblems } from "./release-check.ts";
 import { CRATES, EXTENSION_MANIFEST, LOCKFILES, NPM_PACKAGES } from "./release-versions.ts";
 import { SPEC_SOURCE, SPEC_VERSION_COPIES } from "./spec-version-copies.ts";
-
-const ROOT = join(import.meta.dirname, "../..");
-const readRepository = (file: string) => readFileSync(join(ROOT, file), "utf8");
-const repositoryVersion = (JSON.parse(readRepository("npm-packages/render/package.json")) as { version: string }).version;
 
 /** A repository at `version` and spec `spec`, as the check reads one, with `changes` over it. */
 function repository(version: string, spec: string, changes: Record<string, string> = {}): (file: string) => string {
@@ -38,10 +32,6 @@ function repository(version: string, spec: string, changes: Record<string, strin
 }
 
 describe("the release check", () => {
-  it("finds nothing in this repository at its own version and spec version", () => {
-    assert.deepEqual(releaseProblems(readRepository, repositoryVersion), []);
-  });
-
   it("finds nothing in a repository all at the version", () => {
     assert.deepEqual(releaseProblems(repository("1.2.0", "1.2"), "1.2.0", "1.2"), []);
   });
