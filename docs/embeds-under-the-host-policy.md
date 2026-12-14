@@ -106,8 +106,9 @@ sequenceDiagram
 
 ## To check before building (a spike)
 
-What this design takes from the browsers' rules and hasn't run, in Chrome and WebKit, with each provider's real player
-(as [embeds](embeds.md)' *What was checked* did):
+The spike is CMD-734, once this design is accepted. It checks what this design takes from the browsers' rules and hasn't
+run, in Chrome and WebKit, with each provider's real player (as [embeds](embeds.md)' *What was checked* did), on a host
+with one origin and on one with a second origin for the frames:
 
 1. A provider's page two frames down, under the player's flags at both, draws and plays, for each provider of decision 14
    and `embed-page`.
@@ -117,6 +118,17 @@ What this design takes from the browsers' rules and hasn't run, in Chrome and We
    ignored (P2).
 4. The referrer each provider sees, and whether any refuses it (P6); expand, zoom and fullscreen through two frames.
 5. The console: what Chrome logs for P4, so the checks expect it.
+
+What it gives, at the least:
+
+- **Analysis results**, here: a section *What was checked*, a row for each item, provider and browser, with what happened
+  and its evidence; each threat, P1 to P6, confirmed or not; and what this design got wrong, changed to match, with its
+  status saying so.
+- **A recommendation**: build B as designed, build it changed (how), or not (why), for the maintainer to decide.
+- **The implementation tasks**, once the maintainer decides: at least the sandbox's `playerFrame` and the player page,
+  `respond` and each adapter (`@compmd/vite` and its `_headers`, the Tauri plugin), the check (`runCheck`), the hosting
+  guide and [embeds](embeds.md), each with its tests, and CompMD's release task.
+- **The harness**, kept in `spikes/embeds-player-page/` with a README saying how to run it.
 
 ## Not in this design
 

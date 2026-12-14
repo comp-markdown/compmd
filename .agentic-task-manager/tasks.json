@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 734,
+    "next_number": 735,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23274,13 +23274,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R4: CMD-718 changed the companion and the pack tool in the middle of the packs’ release, which then needed spec 1.1, CompMD 1.1.0 and a spec tool change.\n\n## Change\nRELEASING.md: once a release has started (its first version commit), a change to the spec, the companion or a release tool waits for the next release, unless the maintainer decides otherwise; and then the release order it needs is traced and written in the release task first.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:17:29Z",
+      "updated_at": "2026-12-14T06:17:46Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23296,7 +23296,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "6fc30fd28cd9d8e051e21122f38633a355dff895",
+      "code_reviews": [
+        {
+          "id": "01a27333-3a38-76e1-8a83-aa5b57d19de6",
+          "ref": "CR-503"
+        }
+      ],
+      "review_requested_at": "2026-12-14T06:17:46Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T06:17:46Z",
+          "kind": "review",
+          "text": "CR-503: RELEASING.md: a release, once started, takes no spec, companion or release-tool change",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3c02f2f85762",
@@ -23349,6 +23366,40 @@
           "by": "claude:310896f7"
         }
       ]
+    },
+    {
+      "id": "01a27333-f2ce-7782-88fd-e3815093741d",
+      "name": "Spike: the player page, checked in Chrome and WebKit with each provider’s real player",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "embeds",
+        "security",
+        "spike"
+      ],
+      "description": "The spike of [Embeds under the host’s policy](docs/embeds-under-the-host-policy.md#to-check-before-building-a-spike): what that design takes from the browsers’ rules and hasn’t run.\n\n## The harness\nIn `spikes/embeds-player-page/`, as [embeds](docs/embeds.md)’ *What was checked* was: a host’s page on one origin with `cspFor`’s policy, a sandboxed component frame (`allow-scripts`) as the sandbox makes it, a `player.html` on the frames’ origin served with the design’s headers, and each provider’s real player (YouTube, Vimeo, Spotify, SoundCloud, CodePen, Bluesky, X, Instagram, Mastodon, and a page of any site for `embed-page`), in Chrome and WebKit, with Playwright. Run one page at a time: nothing heavy on the shared machine.\n\n## Checked\nThe design’s five items: the player two frames down draws and plays; the host’s policy still refuses a component frame’s navigation to another origin and loads `player.html`; P1 and P2 (a frame navigating itself to `player.html` gets no address, a sibling’s message is ignored); the referrer each provider sees and whether any refuses it, with expand, zoom and fullscreen through two frames; and what each browser logs in the console (P4). Also on a host with a second origin for the frames.\n\n## Output\n1. **Analysis results**, in the design: a section *What was checked*, one table row per item, provider and browser, with what happened and the evidence (the harness’s output, screenshots where a player draws or not); each threat P1 to P6 confirmed or not; anything the design got wrong, with the design changed to match and its status saying so.\n2. **A recommendation**: build B as designed, build it changed (how), or don’t (why), for the maintainer to decide.\n3. **The implementation tasks**, created once the maintainer decides: at least the sandbox’s `playerFrame` and the player page, `respond` and each adapter (`@compmd/vite`, its `_headers`, the Tauri plugin), the check (`runCheck`), the hosting guide and the embeds design, each with its tests, and CompMD’s release task.\n4. The harness kept in `spikes/embeds-player-page/` with a README saying how to run it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a27325-6cb0-74c6-9b38-0677ddd14e5b"
+      ],
+      "files": [
+        "spikes/embeds-player-page/",
+        "docs/embeds-under-the-host-policy.md"
+      ],
+      "created_at": "2026-12-14T06:18:34Z",
+      "updated_at": "2026-12-14T06:18:34Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:18:34Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 734
     }
   ]
 }
