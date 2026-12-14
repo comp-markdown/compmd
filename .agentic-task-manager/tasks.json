@@ -25078,7 +25078,7 @@
         "editors/emacs/compmd-ts-mode.el"
       ],
       "created_at": "2026-12-14T23:02:58Z",
-      "updated_at": "2026-12-14T23:03:01Z",
+      "updated_at": "2026-12-14T23:13:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25095,7 +25095,15 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "6e55bfc9822da88e6a3fcbec6304cebab2eeacd0"
+      "commit": "606d39e2aa8932311a73b73d0f88ede18c6f1729",
+      "notes": [
+        {
+          "at": "2026-12-14T23:13:42Z",
+          "kind": "note",
+          "text": "Second failure, CI run 49416185048: test/check.el matched the binary name against a fixed 0.14.0, which CMD-747’s 1.1.0 broke. It now builds the pattern from compmd-ts-lsp-version.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a276d3-26f0-7456-a485-52c4e9c98022",
