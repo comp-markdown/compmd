@@ -1,30 +1,36 @@
 # Embeds under the host's policy: a player page
 
-**Status: accepted (CR-498, 2026-12-14), option B; checked by the spike (CMD-734, [What was checked](#what-was-checked)), which changed decision 3 (no `sandbox` in the player page's header); to be built in three tasks in the sprint Release 1.0.0, CMD-735 to CMD-737 ([Implementation plan](#implementation-plan)); nothing built yet.** How a host whose page has the
+**Status: built (CMD-735 to CMD-737, 2026-12-14), option B, accepted in CR-498. The spike (CMD-734, [What was checked](#what-was-checked)) changed decision 3 (no `sandbox` in the player page's header); building it changed decision 2 (the player page asks for the page) and decision 3 (its policy in the page) ([What was built](#what-was-built)).** How a host whose page has the
 policy CompMD gives it (`cspFor`) shows a provider's player, which today it can't. A change to [embeds](embeds.md),
 decisions 1 and 3, keeping [the sandbox](running-components-in-the-sandbox.md)'s decision 10 and [hosting](hosting.md)'s
 decisions 10 and 11 as they are.
 
-## Decisions, proposed
+## Decisions
 
 1. **The host's page frames a player page of CompMD's, and the player page frames the provider's page.** The player page,
    `player.html`, is served with the frames, on the frames' origin, so the host's page's `frame-src` stays the frames'
    origin, as `cspFor` gives it, and `runCheck` stays as it is. A frame that navigates itself still reaches nothing but
    the frames' origin.
 2. **The player page frames only the address its parent sends it, and only from its parent.** It takes no address from
-   its own URL. It listens for one message, `{ url, allow }`, accepted only when its `source` is `window.parent`, and
-   only once; then it makes the provider's frame as the host's page makes it today ([embeds](embeds.md), decision 3:
-   the same `sandbox` flags, `allow`, `referrerpolicy`). The host's page sends it only to a player page it made, after
-   the load it started, and only an address its checks passed (`providerPageOf`, the reader's confirmation): the checks
-   stay where they are, in the host's page.
+   its own URL. Once it listens, it tells its parent so (`{ compmd: "player-ready" }`); it takes one message,
+   `{ url, allow, title }`, accepted only when its `source` is `window.parent`, and only once; then it makes the
+   provider's frame as the host's page made it before ([embeds](embeds.md), decision 3: the same `sandbox` flags,
+   `allow`, `referrerpolicy`). The host's page answers only the word of a player page it made (the word's `source` is
+   that frame's window), once, and sends only an address its checks passed (`providerPageOf`, the reader's
+   confirmation): the checks stay where they are, in the host's page. (Changed in building: the host's page first sent
+   the page on the frame's `load`, which WebKit delivers with the wrong `source` when the frames share the host page's
+   origin; [What was built](#what-was-built).)
 3. **The player page is a frame of the player's flags, not the frames' flags.** Its `iframe` has the player's `sandbox`
    (`allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation`) and the player's
    `allow`, since a nested frame gets at most what its parent has: with the frames' `allow-scripts` alone, the provider's
-   page would have an opaque origin and draw nothing ([embeds](embeds.md), decision 1). `respond` serves it with headers
-   of its own, not the frames' `sandbox allow-scripts`, which would make it opaque: `Content-Security-Policy` with
-   `default-src 'none'`, its script and its style sheet from the frames' origin, and `frame-src` the schemes the host may
-   frame (`https:`, and `http:` for a permissive pack given an `http:` origin). **No `sandbox` in the header** (changed by
-   the spike, CMD-734): WebKit refuses `allow-presentation` there with an error, and a header can't ask what the browser
+   page would have an opaque origin and draw nothing ([embeds](embeds.md), decision 1). Every server sends it the
+   frames' headers without their `Content-Security-Policy`, the `sandbox allow-scripts` that would make it opaque
+   (`frame_headers` in `compmd-host`, `contractHeadersOf` in `@compmd/sandbox/check`). Its policy is in the page, a
+   `<meta>` tag written by the frames' build: `default-src 'none'`, its script from the frames' origin, and
+   `frame-src https: http:`, the schemes a host may frame. It has no style sheet: its script styles the frame it makes.
+   (Changed in building: a policy of its own in the header would need every server, static hosts' `_headers` too, to
+   know the frames' sources; in the page, the build writes it once.) **No `sandbox` at all** (changed by the spike,
+   CMD-734): WebKit refuses `allow-presentation` in a header with an error, and a header can't ask what the browser
    knows as the attribute's `supports` does; the `iframe`'s flags apply, and the page opened on its own has no parent to
    send it an address, so it frames nothing.
 4. **Its policy is not the guard; the host's checks are.** A provider's page isn't under the player page's policy (a
@@ -79,29 +85,34 @@ sequenceDiagram
   participant V as Provider's page
   H->>H: frame(url, allow) from a component: providerPageOf, or the reader's confirmation
   H->>P: iframe src=player.html, the player's sandbox and allow
-  P-->>H: load (the one H started)
-  H->>P: postMessage { url, allow }
+  P->>H: postMessage { compmd: "player-ready" }, once it listens
+  H->>H: source is the frame H made, first word only
+  H->>P: postMessage { url, allow, title }
   P->>P: source is window.parent, first message only
   P->>V: iframe src=url, the player's sandbox, allow, referrerpolicy
 ```
 
-- **The page**: `frames/<hash>/player.html`, with one script: on the first message from `window.parent`, check that `url`
-  is `https:` or `http:` and `allow` a list of the features a player uses, make the frame, and stop listening. A few
-  dozen lines, no imports.
+- **The page**: `frames/<hash>/player.html`, its policy in a `<meta>` tag, with one script (`src/player/player.ts`):
+  it listens, tells its parent, and on the first message from `window.parent` checks that `url` is `https:` or `http:`
+  and `allow` a list of strings, makes the frame, and stops listening.
 - **The host's page** (`player-frame.ts`): `playerFrame` makes the frame of `player.html` instead of the provider's, and
-  sends the page once the frame loads; the rest (the box, the facade, the use changing, expand and zoom) is unchanged,
-  since they act on the outer frame.
-- **`respond` and the adapters** ([hosting](hosting.md), decision 8): `player.html` with its own headers, not the frames'
-  `sandbox allow-scripts`, which would make it opaque; `_headers` for static hosts; the Tauri plugin.
-- **`runCheck`** (decision 11): a check that `player.html` is served with its headers, and that a page it frames has an
-  origin of its own (a page of the check's, on the frames' origin, standing in for a provider: the check reaches no
-  outside site).
+  answers its word with the page (`answerWhenReady`); the rest (the box, the facade, the use changing, expand and zoom)
+  is unchanged, since they act on the outer frame.
+- **`respond` and the adapters** ([hosting](hosting.md), decision 8): `player.html` at the root of the frames' build
+  with the frames' headers but their `Content-Security-Policy` (`frame_headers`); every other file as before, a pack's
+  `player.html` too. Vite's dev server and preview, `cblo dev`, the Tauri plugin and the Developer's Guide's
+  other-hosts server do the same. `_headers` for static hosts ends with a rule for `frames/:hash/player.html` that
+  takes the policy off (`! Content-Security-Policy`), which Cloudflare documents; Netlify documents no such rule, so
+  there the player page keeps the frames' `sandbox` and embeds draw nothing, which the hosting check reports.
+- **`runCheck`** (decision 11): a check that `player.html` is served with the frames' headers but their policy, and
+  that a page it frames has an origin of its own (a page of the check's, on the frames' origin, standing in for a
+  provider: the check reaches no outside site).
 
 ## Threats
 
 | | Threat | What stops it |
 |---|---|---|
-| P1 | A component's frame navigates itself to `player.html`, with data in its URL | The URL goes to the frames' origin, the host's own server, as any self-navigation does today. The page loaded keeps the component's frame's flags, `allow-scripts` alone, so it is opaque; and the host's page never sends it an address: it sends only to a player page it made, after a load it started, and a component frame that loaded anything else is given its own document again (T11). |
+| P1 | A component's frame navigates itself to `player.html`, with data in its URL | The URL goes to the frames' origin, the host's own server, as any self-navigation does today. The page loaded keeps the component's frame's flags, `allow-scripts` alone, so it is opaque; and the host's page never sends it an address: it answers only the word of a player page it made, from that frame's window, and a component frame that loaded anything else is given its own document again (T11). |
 | P2 | A component's frame sends a player page an address | The player page takes a message only from `window.parent`, the host's page. A component's frame is a sibling (or, for strict code, a frame inside one, which can't reach it). |
 | P3 | A player page is given an address the host didn't allow | The host's page sends only what its checks passed, as it frames today; the player page's own check (`https:` or `http:`) is a second line, not the first. |
 | P4 | On a host with one origin, the player page is of the host's page's origin, with scripts and its origin | It can reach the host's page, so a bug in its few lines is a bug in the host's page; it takes nothing but the parent's message. No pack code runs in it, and the provider's page is of another origin. Chrome may warn in the console about a frame with both flags of its parent's origin: the checks must not count that warning as a failure (spike, item 5). A second origin for the frames takes P4 away (decision 5). |
@@ -186,6 +197,31 @@ itself, as the sandbox does today (*today*). Each run's output is in `results/` 
 they are, every threat it was checked against held, and every provider shows as it does today, in both browsers. For the
 implementation: the checks must expect Chrome's warning on a host with one origin (P4), WebKit's style sheet line is
 found or explained by its browser tests before it ships, and the hosting guide says what a provider sees as the referrer.
+
+## What was built
+
+CMD-735 to CMD-737 (2026-12-14), as planned below, with three changes:
+
+- **The player page asks for the page (decision 2).** In WebKit, with the frames on the host page's origin (an app's
+  `/compmd/`, `compmd-pack preview`), a message the host's page posted from the player frame's `load` listener arrived
+  with `event.source` set to the player page's own window, not its parent's, so the player page refused it and drew
+  nothing; Chrome, and both browsers on a second origin, were right. The spike's host page also posted on `load` and drew
+  in WebKit on one origin; what differs between its pages and the sandbox's isn't known, and the handshake doesn't
+  depend on it. Now the player page posts `{ compmd: "player-ready" }` to its parent once it listens, and the host's page
+  answers only that word from the frame it made (`answerWhenReady`), the usual handshake between a page and a frame it
+  loads. The sandbox's browser tests run the host's `playerFrame` on both origins in both browsers; with the old post
+  put back, the shared-origin test fails in WebKit.
+- **Its policy is in the page (decision 3),** a `<meta>` tag, and its servers only leave out the frames' policy.
+- **The checks of the provider's frame** in the embed packs' tests read it inside the player page
+  (`providerFrame` and `providerFrameCount` in `@compmd/pack/test-page`).
+
+What the spike left to find:
+
+- **WebKit's "Refused to apply a stylesheet" line** doesn't show: the built page has no style sheet, and its script
+  styles the frame it makes. The sandbox's browser test of the player page on a second origin finds nothing logged, in
+  Chrome or WebKit.
+- **Chrome's warning on one origin (P4)** still shows. The hosting check doesn't read the console, and the sandbox's
+  console test runs on a second origin.
 
 ## Implementation plan
 

@@ -23756,7 +23756,7 @@
       "description": "Row 2 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan). Every server sends the frames' bundle with the contract's headers today; `player.html` gets its own (from the first task's `contract.ts`).\n\n## Change\n- `npm-packages/vite/src/headers.ts`: the dev server, `vite preview` and the `_headers` file.\n- `crates/host/src/headers.rs` (`respond`) and `npm-packages/host-js/src/lib.rs`.\n- `npm-packages/blog/src/serve.ts`.\n- `crates/tauri/`.\n\n## Tests\nEach server's own tests, as they check the contract's headers now, and the language server's preview test (`crates/lsp/src/preview/tests/page.rs`), which serves the frames through `respond` and needs no code change. `cargo make ci` and `cargo make tauri-check`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2737e-85a5-72bb-ab79-31f55711a1d1"
       ],
@@ -23770,7 +23770,7 @@
         "guides/developers/examples/other-hosts/server.ts"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T08:31:50Z",
+      "updated_at": "2026-12-14T09:01:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23799,9 +23799,27 @@
           "kind": "answer",
           "text": "CMD-735 doesn’t work in WebKit when the frames share the host page’s origin (pack preview, an app’s /compmd/): the message the host posts on the player frame’s load arrives with event.source = the player window itself, so the player page refuses it. Fix A (recommended): a handshake, the player page asks its parent, the host answers only its own frame. Details in the conversation. Go with A? → Go with A (the player page asks its parent, the host answers only its own frame), and fix all the embed packs’ tests.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T08:55:20Z",
+          "kind": "review",
+          "text": "CR-507: Every server sends player.html its own headers, and the player page says it listens before the host sends it the page",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:01:31Z",
+          "kind": "note",
+          "text": "Approved: in CR-507 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T09:01:45Z",
+          "kind": "outcome",
+          "text": "Approved in CR-507. Every server sends the frames’ player.html without the sandbox policy, the player page says it listens before the host sends it the page (the WebKit fix), and the ten embed packs’ tests read the provider’s frame through @compmd/pack/test-page. Netlify’s _headers goes with option A, documented in CMD-737.",
+          "by": "claude:310896f7"
         }
       ],
-      "commit": "4f73428185680a2c47ecdf15688de116fb2caf4e",
+      "commit": "eea97c0e70e1e846511b34f05baa9bf24cad79fb",
       "blocks": [
         {
           "from": "2026-12-14T08:18:11Z",
@@ -23831,6 +23849,26 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a273c3-78ae-74ac-88be-2c60d20ad448",
+          "ref": "CR-507"
+        }
+      ],
+      "review_requested_at": "2026-12-14T08:55:20Z",
+      "reviews": [
+        {
+          "from": "2026-12-14T08:55:20Z",
+          "to": "2026-12-14T09:01:31Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T09:01:45Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
       }
     },
     {
@@ -23844,7 +23882,7 @@
       "description": "Row 3 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan).\n\n## Change\n- `docs/embeds.md`: decisions 1 and 3, the provider's page framed by the player page.\n- `docs/hosting.md`: a page on the frames' origin takes its input only from its parent, never its URL.\n- `guides/developers/11-the-sandbox-closer.md`: *Serving `compmd/`* (`player.html` and its own policy, Chrome's warning on one origin) and *Host mode* (what a provider sees as the referrer).\n- `guides/developers/18-other-hosts.md`: *The server* and *The hosting check* (`player.html`'s headers), *Frames a host builds itself* (a page on the frames' origin takes its input only from its parent).\n- `docs/embeds-under-the-host-policy.md`: status, built.\n\n## Tests\nThe guides' tested examples, `cargo make site`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2737e-85a5-72bb-ab79-31f55711a1d1",
         "01a2737e-85a5-72bb-ab79-31f6e796d7d6"
@@ -23857,7 +23895,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T07:51:32Z",
+      "updated_at": "2026-12-14T09:01:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23875,7 +23913,13 @@
           "text": "From CMD-735 (CR-506): decision 3 of docs/embeds-under-the-host-policy.md to say the player page’s policy is a meta tag in the page, and its server only leaves out the sandbox header, not a header policy of its own.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-14T09:01:47Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2738b-abab-75b1-8a51-09585e325c8c",
