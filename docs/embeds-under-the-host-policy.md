@@ -1,6 +1,6 @@
 # Embeds under the host's policy: a player page
 
-**Status: accepted (CR-498, 2026-12-14), option B; checked by the spike (CMD-734, [What was checked](#what-was-checked)), which changed decision 3 (no `sandbox` in the player page's header); its recommendation, to build it, waits for the maintainer; nothing built.** How a host whose page has the
+**Status: accepted (CR-498, 2026-12-14), option B; checked by the spike (CMD-734, [What was checked](#what-was-checked)), which changed decision 3 (no `sandbox` in the player page's header); its recommendation, to build it in five tasks ([Implementation plan](#implementation-plan)), waits for the maintainer; nothing built.** How a host whose page has the
 policy CompMD gives it (`cspFor`) shows a provider's player, which today it can't. A change to [embeds](embeds.md),
 decisions 1 and 3, keeping [the sandbox](running-components-in-the-sandbox.md)'s decision 10 and [hosting](hosting.md)'s
 decisions 10 and 11 as they are.
@@ -186,6 +186,25 @@ itself, as the sandbox does today (*today*). Each run's output is in `results/` 
 they are, every threat it was checked against held, and every provider shows as it does today, in both browsers. For the
 implementation: the checks must expect Chrome's warning on a host with one origin (P4), WebKit's style sheet line is
 found or explained by its browser tests before it ships, and the hosting guide says what a provider sees as the referrer.
+
+## Implementation plan
+
+Five tasks, in this order, once the recommendation is accepted, and a sixth for the release. Each is reviewed on its
+own; the first three change what CompMD ships. Every file of the bundle is served today with the contract's headers
+(`CONTRACT_HEADERS`: `sandbox allow-scripts` among them), and every server copies them, so the player page's own
+headers (decision 3) reach every server: that is why there are more than one.
+
+| # | Task | What changes | Tests |
+|---|---|---|---|
+| 1 | **The contract: the player page's headers** | `player.html` in the frames' bundle, served with its own `Content-Security-Policy` (decision 3) in place of the contract's, and the rest of the contract's headers; `CONTRACT_HEADERS` says which file gets which; `runCheck` checks `player.html`'s headers as it checks the other files' (decision 1 said `runCheck` stays: its policy check does, its headers check doesn't) | `runCheck`'s unit tests; a host serving the player page with the frames' `sandbox` fails the check |
+| 2 | **Every server sends them** | `@compmd/vite` (dev, preview, `_headers`), `compmd-host`'s `respond` (Rust) and its JavaScript binding, the blog's server, the Tauri plugin | each server's own tests, as they test the contract's headers now; `cargo make ci`, `cargo make tauri-check` |
+| 3 | **The sandbox: the player page and the host's side** | the player page's script and style sheet (decision 2: its parent's one message, only once, `event.source` checked), built into the bundle; the host's runtime frames `player.html` and posts `{ url, allow }` after its load, in place of framing the provider's page (`player-frame.ts`); its flags and `allow` as decision 3 says | the sandbox's browser tests in Chrome and WebKit: `provider-pages` as now, two frames down; the spike's checks ported (P1, P2, a frame's navigation elsewhere refused); no request leaves the machine (CMD-726's guard); the console expected clean but for Chrome's P4 warning on one origin |
+| 4 | **WebKit's style sheet line** | found and fixed, or explained, from task 3's browser test in WebKit, before the release | the test fails on any console error but those two expected |
+| 5 | **The designs and the guides** | [embeds](embeds.md) decisions 1 and 3; [hosting](hosting.md): every file on the frames' origin is sandboxed by its header or takes its input only from its parent, and a second origin hides the host's address from what a component loads; the hosting guide: what a provider sees as the referrer, and Chrome's warning on one origin | the guides' tested examples, `cargo make site` |
+| 6 | **The release** | the next CompMD release's task, which tasks 1 to 3 add themselves to | |
+
+No pack changes: an embed pack asks for a provider's page as it does now (`context.frame`), and the player page is the
+host's. The spec doesn't either (decision 6).
 
 ## Not in this design
 

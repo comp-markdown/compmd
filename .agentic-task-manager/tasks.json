@@ -23059,13 +23059,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. Chrome can route a click into a component’s frame to the page under it just after the frame moved ([the Playwright guide](docs/code/playwright.md), *Waiting*), and the conformance page test did that (CMD-724).\n\n## Change\nFind every browser test in the repository (website, packages, packs, guides) that clicks, taps or presses in a component’s frame with Playwright’s own `click()`, and move it to `clickIn` (`@compmd/pack/test-page`), or a helper of the same kind where `clickIn` doesn’t reach. List what was found in the commit.\n\n## Not\nCMD-724’s own test, which it fixes.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a27329-33ba-7407-8476-ecd85d7fafd3"
       ],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T07:21:33Z",
+      "updated_at": "2026-12-14T07:29:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23081,7 +23081,30 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "93282101feb48f54e849ce831d55ce375538e4eb",
+      "code_reviews": [
+        {
+          "id": "01a27375-418b-741c-ae9f-7e73a24e9ac5",
+          "ref": "CR-505"
+        }
+      ],
+      "review_requested_at": "2026-12-14T07:29:54Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T07:29:54Z",
+          "kind": "review",
+          "text": "CR-505: Every pointer action into a component’s frame waits for the frame to see the pointer",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T07:29:58Z",
+          "kind": "note",
+          "text": "Found 11 plain clicks into frames and one drag, in 6 files: guides part-2 (1), sandbox framed-expand (1), provider-pages (2), files (6), relative-destinations (1), before-after’s drag. All now wait for the frame to see the pointer. The list in full is in CR-505.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfbeed4aebc",
