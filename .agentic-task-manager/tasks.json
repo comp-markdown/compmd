@@ -23105,13 +23105,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the conformance test and its fix (CMD-717) were reviewed as diffs, and the guide’s rules (`clickIn`, no raised timeout) weren’t seen.\n\n## Change\nIn AGENTS.md (*Tasks and reviews*): a review’s summary names the rules of `docs/code/` that apply to the change and says how it follows each; a change to a test names the Playwright guide’s. Agreed with the maintainer before it goes in.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:16:30Z",
+      "updated_at": "2026-12-14T06:16:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23127,7 +23127,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "a2413406ee2806af9c444c8dee62786c450e7c6e",
+      "code_reviews": [
+        {
+          "id": "01a27332-4a04-7315-8bc3-0e436dfeba92",
+          "ref": "CR-500"
+        }
+      ],
+      "review_requested_at": "2026-12-14T06:16:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T06:16:45Z",
+          "kind": "review",
+          "text": "CR-500: AGENTS.md: a review’s summary names the rules that apply, and how the change follows each",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfee6d15ca8",
@@ -23263,13 +23280,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R5: a day of failures met one at a time, each fixed where it showed and the whole suite run again to find the next.\n\n## Change\nAGENTS.md (*How to work*): when a second failure shows in the same piece of work, the work stops; the failures are analysed together (their evidence, a cause each fix names) and told to the maintainer before another fix. A fix names the evidence that shows its cause.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:16:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23279,7 +23296,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 733
+      "number": 733,
+      "started_at": "2026-12-14T06:16:49Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

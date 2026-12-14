@@ -36,6 +36,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 - **Decisions first** in designs and plans: the decisions at the top, new terms defined concretely, then the rest. Test a spec proposal on real example documents and list its gaps up front.
 - **Verify before claiming.** Run the tests and checks; report failures as they are.
 - **A CI failure is a bug when it first shows,** even one that doesn't come back: it gets a task before the work moves on, with diagnostics added when its cause isn't known. A flaky test blocks a release.
+- **A second failure stops the work.** When a second failure (a test, a check, a CI or release run) shows in the same piece of work, stop fixing: analyse the failures together, with their evidence, and tell the maintainer before another fix. A fix names the evidence that shows its cause; a fix for a cause not yet shown (a longer timeout, a retry, a rerun) isn't one.
 - **The machine is shared:** nothing heavy (load, stress runs, long parallel jobs) runs on it without the maintainer's go; load runs in the CPU-capped container.
 - **Stay in scope.** Do what the task asks.
 - **Docs:** plain wording, one edit per change.
