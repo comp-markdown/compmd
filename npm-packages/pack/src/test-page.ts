@@ -43,7 +43,7 @@ export interface PageElements {
  * @example
  * await page.goto(url);
  * await settled(page);
- * await frame.getByRole("button", { name: "Expand" }).click();
+ * await clickIn(frame.getByRole("button", { name: "Play" }));
  */
 export async function settled(page: PageElements): Promise<void> {
   await page.locator("[data-compmd-settled]").waitFor({ state: "attached" });

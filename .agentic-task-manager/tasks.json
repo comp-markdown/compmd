@@ -23513,7 +23513,7 @@
       "description": "The spike of [Embeds under the host’s policy](docs/embeds-under-the-host-policy.md#to-check-before-building-a-spike): what that design takes from the browsers’ rules and hasn’t run.\n\n## The harness\nIn `spikes/embeds-player-page/`, as [embeds](docs/embeds.md)’ *What was checked* was: a host’s page on one origin with `cspFor`’s policy, a sandboxed component frame (`allow-scripts`) as the sandbox makes it, a `player.html` on the frames’ origin served with the design’s headers, and each provider’s real player (YouTube, Vimeo, Spotify, SoundCloud, CodePen, Bluesky, X, Instagram, Mastodon, and a page of any site for `embed-page`), in Chrome and WebKit, with Playwright. Run one page at a time: nothing heavy on the shared machine.\n\n## Checked\nThe design’s five items: the player two frames down draws and plays; the host’s policy still refuses a component frame’s navigation to another origin and loads `player.html`; P1 and P2 (a frame navigating itself to `player.html` gets no address, a sibling’s message is ignored); the referrer each provider sees and whether any refuses it, with expand, zoom and fullscreen through two frames; and what each browser logs in the console (P4). Also on a host with a second origin for the frames.\n\n## Output\n1. **Analysis results**, in the design: a section *What was checked*, one table row per item, provider and browser, with what happened and the evidence (the harness’s output, screenshots where a player draws or not); each threat P1 to P6 confirmed or not; anything the design got wrong, with the design changed to match and its status saying so.\n2. **A recommendation**: build B as designed, build it changed (how), or don’t (why), for the maintainer to decide.\n3. **The implementation tasks**, created once the maintainer decides: at least the sandbox’s `playerFrame` and the player page, `respond` and each adapter (`@compmd/vite`, its `_headers`, the Tauri plugin), the check (`runCheck`), the hosting guide and the embeds design, each with its tests, and CompMD’s release task.\n4. The harness kept in `spikes/embeds-player-page/` with a README saying how to run it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a27325-6cb0-74c6-9b38-0677ddd14e5b"
       ],
@@ -23522,7 +23522,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T06:18:34Z",
-      "updated_at": "2026-12-14T07:38:38Z",
+      "updated_at": "2026-12-14T07:41:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23539,7 +23539,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "46d2e1509ed10f48a6dfb95c5347a5c3de994639",
+      "commit": "678a0c7a7b712ea2beeb34ca0c299e8b5a02ea6b",
       "code_reviews": [
         {
           "id": "01a27359-7aa5-753a-a0b9-172e63ddd9e8",
@@ -23547,15 +23547,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T06:59:33Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T06:59:33Z",
           "kind": "review",
           "text": "CR-504: Spike: the player page holds every threat, and shows every provider as today",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T07:40:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-504 (round 8)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T07:41:29Z",
+          "kind": "outcome",
+          "text": "Approved in CR-504: B holds every threat checked and shows every provider as today in Chrome and WebKit. Decision 3 changed (no sandbox in the player page’s header). Built in CMD-735 to CMD-737.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T06:59:33Z",
+          "to": "2026-12-14T07:40:47Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T07:41:29Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2737e-85a5-72bb-ab79-31f55711a1d1",
@@ -23568,7 +23592,7 @@
       "description": "Row 1 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan), decisions 1 to 5 as the spike (CMD-734) left them.\n\n## Change\n- `npm-packages/sandbox/src/player-frame.ts`: the host's page frames `player.html` from the frames' origin, with the player's `sandbox` flags and `allow` (decision 3), and posts it `{ url, allow }` once it has loaded, in place of framing the provider's page.\n- New `npm-packages/sandbox/src/player/`: the player page's script and style sheet. It takes one message, only from `window.parent` (`event.source`), only once, and frames that `url` with that `allow` (decision 2). Nothing from its own URL.\n- `npm-packages/sandbox/scripts/frames.ts`: builds `player.html` into the frames' bundle.\n- `npm-packages/sandbox/src/check/contract.ts`, `check.ts`: `player.html`'s own headers (decision 3: no `sandbox`, `default-src 'none'`, script and style from the frames' origin, `frame-src` the schemes a host may frame), and `runCheck` checks them.\n\n## Tests\n- `test/provider-pages.test.ts`, in Chrome and WebKit: the provider's page two frames down, as its checks are now.\n- The spike's checks: a frame that navigates itself to `player.html` frames nothing (P1); a sibling's message is refused (P2); a frame's navigation elsewhere is refused by the host's `frame-src`.\n- The console clean but for Chrome's warning on one origin (P4). WebKit's \"Refused to apply a stylesheet\" line (the design's *What was checked*) found and fixed, or explained.\n- `runCheck`'s unit tests: `player.html` served with the frames' `sandbox` fails the check.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/player-frame.ts",
@@ -23579,7 +23603,7 @@
         "npm-packages/sandbox/test/provider-pages.test.ts"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T07:40:01Z",
+      "updated_at": "2026-12-14T07:40:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23589,7 +23613,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 735
+      "number": 735,
+      "started_at": "2026-12-14T07:40:30Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2737e-85a5-72bb-ab79-31f6e796d7d6",
