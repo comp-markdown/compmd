@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 744,
+    "next_number": 745,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21621,7 +21621,7 @@
         "docs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T10:09:43Z",
+      "updated_at": "2026-12-14T10:18:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21660,7 +21660,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "bd7041afca4d895ae3b782afea1cb1922024916d",
+      "commit": "6c706b72eddfc630bcbfaa379899e16c65eb8673",
       "code_reviews": [
         {
           "id": "01a27407-95ea-7625-8a9c-7afde3819d6b",
@@ -24352,6 +24352,43 @@
           "by": "claude:310896f7"
         }
       ]
+    },
+    {
+      "id": "01a27412-88cf-7707-ae14-e6764c63c1f8",
+      "name": "CI run 49261528707: the Vite example's preview listened on localhost, IPv6 alone on the runner, and its fetch to 127.0.0.1 was refused",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "testing",
+        "ci"
+      ],
+      "description": "CI run 49261528707 (main, 204792a) failed in `npm-packages/vite/test/example.test.ts`, *is previewed with the contract's headers*: `fetch` to `127.0.0.1:4196` got `ECONNREFUSED`.\n\n## Cause\n`exampleConfig` (`test/example-config.ts`) gave `vite preview` no host, so it listened on `localhost`, which the Linux runner resolves to `::1` first: IPv6 alone. The test fetches `127.0.0.1` (since CMD-736, 4f73428), where nothing listened. Locally `localhost` is `127.0.0.1`, so it passed. The test file's own comment states the rule; `registry.test.ts` follows it.\n\n## Fix\nThe preview listens on `127.0.0.1`, and the browsers open that address too.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "npm-packages/vite/test/example-config.ts",
+        "npm-packages/vite/test/example.test.ts"
+      ],
+      "created_at": "2026-12-14T10:21:41Z",
+      "updated_at": "2026-12-14T10:21:44Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T10:21:41Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 744,
+      "started_at": "2026-12-14T10:21:44Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

@@ -19,10 +19,11 @@ const LOWER_CONTRACT = lowered(CONTRACT_HEADERS);
 const LOWER_PLAYER = lowered(contractHeadersOf("frames/0123456789abcdef/player.html"));
 
 const PORT = 4196;
-const URL_ = `http://localhost:${String(PORT)}/`;
 // A server Node's `fetch` reaches listens on an address, not `localhost`, which a machine may resolve to `::1` first:
-// it would then listen on IPv6 alone, and the `fetch` reach IPv4, where nothing listens.
+// it would then listen on IPv6 alone, and the `fetch` reach IPv4, where nothing listens (the preview's own, CI run
+// 49261528707: `exampleConfig` listened on `localhost`).
 const HOST = "127.0.0.1";
+const URL_ = `http://${HOST}:${String(PORT)}/`;
 
 let server: PreviewServer;
 
