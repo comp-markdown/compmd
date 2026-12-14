@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 723,
+    "next_number": 724,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22827,13 +22827,13 @@
       "description": "From 2026-12-13 to 2026-12-14 one failure followed another: CI and Pages runs failing (CMD-715, CMD-716, CMD-717, CMD-721), the pack release refused by the released pack tool (CMD-704, CMD-718), the spec tool unable to cut 1.1 (CMD-719), three CI runs each finding another copy of the spec version (CMD-720), and the `v1.1.0` release run failing in the conformance page test. The maintainer stopped the piecemeal fixes (2026-12-14): first a proper analysis.\n\n## Change\nA report, `docs/retrospectives/release-1.0.md`: each failure with its evidence (the runs’ logs, the tasks’ notes, the code it ran through), a five whys for each root cause, what links them to [the Packs 5 retrospective](docs/retrospectives/packs-5.md)’s findings, and what would remove each cause. No code changes: the fixes are decided with the maintainer from the report.\n\nReviewed with the maintainer as a code review of the document.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/retrospectives/release-1.0.md"
       ],
       "created_at": "2026-12-14T05:51:59Z",
-      "updated_at": "2026-12-14T05:52:02Z",
+      "updated_at": "2026-12-14T05:55:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22845,6 +22845,60 @@
       "sprint": "Release 1.0.0",
       "number": 722,
       "started_at": "2026-12-14T05:52:02Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "d0c8661882e5690b37d69eb776d8771aa2f3f4f9",
+      "code_reviews": [
+        {
+          "id": "01a2731f-4111-71a2-ad4f-9e39f49b230e",
+          "ref": "CR-497"
+        }
+      ],
+      "review_requested_at": "2026-12-14T05:55:57Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T05:55:57Z",
+          "kind": "review",
+          "text": "CR-497: Root cause analysis of Release 1.0.0’s run of failures",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a27325-6cb0-74c6-9b38-0677ddd14e5b",
+      "name": "Embeds under the host’s policy: a player page between the host’s page and the provider’s, so frame-src stays the frames’ origin",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "embeds",
+        "security"
+      ],
+      "description": "A host whose page has the policy `cspFor` gives it can’t show a provider’s player: the host’s page makes the player’s frame ([embeds](docs/embeds.md), decision 1), so its `frame-src` must admit the provider’s origin, and `runCheck` fails a page whose `frame-src` admits any origin but the frames’ ([the sandbox](docs/running-components-in-the-sandbox.md), decision 10: a frame that navigates itself could carry data there). A strict use’s confirmed page needs `frame-src https:`, which takes the confinement away entirely. CompMD’s website shows embeds only because it sets no policy. Found by an app that shows documents its users write, which can’t have both.\n\n## First: the design\n`docs/embeds-under-the-host-policy.md`: the options with each one’s risks explained, for the maintainer to decide on; the proposal, a player page on the frames’ origin that frames the provider’s page under a policy of its own, so the host’s `frame-src` and `runCheck` stay as they are. Reviewed with the maintainer before any code.\n\n## Then\nOnce decided, the implementation tasks (sandbox, `respond` and the adapters, the check, the docs) are created from the design.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/embeds-under-the-host-policy.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-14T06:02:42Z",
+      "updated_at": "2026-12-14T06:02:45Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-14T06:02:42Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "number": 723,
+      "started_at": "2026-12-14T06:02:45Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
