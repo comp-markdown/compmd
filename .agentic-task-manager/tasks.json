@@ -21613,7 +21613,7 @@
       "description": "Step 13 of [Release 1.0.0](docs/release-1.0.md#steps), decision 6.\n\nThe registration of `compmd` in IANA's Markdown Variants registry (RFC 7764, spec §1), its text drafted in `docs/` from RFC 7764's template, for the maintainer to submit under their name. After the release.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77"
       ],
@@ -21621,7 +21621,7 @@
         "docs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T10:08:16Z",
+      "updated_at": "2026-12-14T10:09:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21646,6 +21646,12 @@
           "kind": "handoff",
           "text": "Started, nothing written. RFC 7763 §6.1 holds the template (Identifier, Name, Description, Additional Parameters, Fragment Identifiers, References, Contact Information), First Come First Served. The submission route isn’t in the RFC: to check on IANA’s site. Paused for CMD-736.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T10:09:43Z",
+          "kind": "review",
+          "text": "CR-513: The compmd media type: IANA registration text, drafted for the maintainer",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-14T10:08:16Z",
@@ -21653,7 +21659,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "bd7041afca4d895ae3b782afea1cb1922024916d",
+      "code_reviews": [
+        {
+          "id": "01a27407-95ea-7625-8a9c-7afde3819d6b",
+          "ref": "CR-513"
+        }
+      ],
+      "review_requested_at": "2026-12-14T10:09:43Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a26cad-27fa-708e-b290-1477387bebd1",

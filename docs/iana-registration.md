@@ -8,13 +8,25 @@
 2. **A permanent registration, not a provisional one:** version 1 is released (spec 1.0, then 1.1), and a provisional entry expires after three months.
 3. **The identifier is `compmd`,** the media type's value in the spec. It meets RFC 7763's rules: it starts with a letter, holds only letters, and is neither `Standard`, `Common` nor `Markdown`. It can never change, its case included.
 4. **The maintainer submits it under their own name** (*Contact Information* below). Their address is theirs to write, and stays out of this repository.
-5. **The registration names no version of the spec:** like CommonMark's entry, it refers to the latest, and the spec's address stays the same across versions (`compmd.dev/spec/`, each released version also at its own, `compmd.dev/spec/1.0/`).
+5. **The registration means the latest version of the spec:** its first reference is `compmd.dev/spec/`, which always shows the latest, followed by each released version's own address (`compmd.dev/spec/1.0/`, `compmd.dev/spec/1.1/`), as zipdown's entry does.
 
 ## How to submit
 
-Neither the RFC nor the registry's page names a route. IANA takes registrations to its protocol registries through its general request form, [iana.org/form/protocol-assignment](https://www.iana.org/form/protocol-assignment), or by email to `iana@iana.org`. Check the form is still IANA's route when submitting. Name the registry (*Markdown Variants*, RFC 7763), and paste the fields below.
+Through IANA's **General Request for Assignments** form, [iana.org/form/protocol-assignment](https://www.iana.org/form/protocol-assignment). IANA's [Protocol Registration Forms](https://www.iana.org/protocols/apply) page sends every registry without a form of its own there ("If we don't have a registry-specific form, the General Protocol Registration Request Form should be used"), and the Markdown Variants registry has none. Neither RFC 7763 nor the registry's page names another route, and the form's page gives no email address. Checked on 2026-12-14.
 
-RFC 7763 asks that every reference, contact information included, works when the registration is made: open each address below on the day.
+The form's fields, and what goes in each:
+
+| Field | Value |
+| --- | --- |
+| Contact Name | Hakan Serce |
+| Contact Email | the maintainer's address |
+| Request Description | The registration of the Markdown variant `compmd` (CompMD, Component Markdown). |
+| What type of assignment/registration are you requesting? | A Markdown variant identifier, First Come First Served. |
+| Which registry are you requesting this assignment/registration be made in? | Markdown Variants (https://www.iana.org/assignments/markdown-variants/) |
+| Why you need it | So that `text/markdown; variant=compmd`, the media type the CompMD specification gives its documents (§2), names a registered variant. |
+| Additional Information (a reference to the specification or RFC) | RFC 7763, section 6.1; the registration below, in the template's fields; the specification at https://compmd.dev/spec/ |
+
+RFC 7763 asks that every reference, contact information included, works when the registration is made. The addresses below answered on 2026-12-14; open each again on the day.
 
 ## The registration
 
@@ -37,19 +49,17 @@ How it differs from CommonMark and GFM:
 
 The usual file extension is `.comp.md`. The spec is versioned `MAJOR.MINOR`; a minor version only adds, and a document names its version in `md.version` (a document without one is version 1).
 
-**Additional Parameters:** none.
+**Additional Parameters:** None.
 
-**Fragment Identifiers:** none beyond `text/markdown`'s.
+**Fragment Identifiers:** None.
 
-**References:**
+**References:** https://compmd.dev/spec/ (current version); https://compmd.dev/spec/1.1/ (version 1.1); https://compmd.dev/spec/1.0/ (version 1.0); https://github.com/comp-markdown/compmd/blob/main/spec/compmd-spec-v1.md (source)
 
-- The specification: <https://compmd.dev/spec/> (its source: <https://github.com/comp-markdown/compmd/blob/main/spec/compmd-spec-v1.md>)
-- Version 1.0, released: <https://compmd.dev/spec/1.0/>
-- The project: <https://compmd.dev/>
+**Contact Information:** (individual) Hakan Serce, with the maintainer's address, written when submitting. IANA's entry shows it with `&` for `@`, as `Name <user&example.org>`.
 
-**Contact Information:** (individual) Hakan Serce, *the maintainer's address, written when submitting*
+These fields follow the registry's recent entries: [zipdown](https://www.iana.org/assignments/markdown-variants/zipdown) (registered 2026-11-13) lists its references on one line, the current version's address first, then each version's; it and [mdc](https://www.iana.org/assignments/markdown-variants/mdc) (2026-09-24) write "None." for the optional fields, and both describe their variant in a paragraph or more, as this one does.
 
 ## After it is registered
 
 - The spec's §2 table says `compmd` is registered (a change to the spec, with its changelog entry, under the maintainer's go).
-- This document's status says when it was registered, with the entry's address (`https://www.iana.org/assignments/markdown-variants/compmd`).
+- This document's status says when it was registered, with the entry's address. Entries are at `https://www.iana.org/assignments/markdown-variants/<identifier>`, so `compmd`'s will be `https://www.iana.org/assignments/markdown-variants/compmd`, which answered 404 on 2026-12-14: the identifier is free.

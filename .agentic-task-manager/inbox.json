@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 23,
+  "next": 24,
   "items": [
     {
       "id": "IN-8",
@@ -282,6 +282,14 @@
       "created_at": "2026-12-14T08:49:41Z",
       "created_by": "Hakan Serce",
       "updated_at": "2026-12-14T08:49:41Z"
+    },
+    {
+      "id": "IN-23",
+      "text": "Build a CompMD MCP app, so that Claude and ChatGPT can create and render CompMD documents. I want to be able to tell these ai chatbots something like: build a searchable table of last weeks earthquakes in USA with chart visualization in CompMD format using existing CompMD components, and get a compmd document and see it rendered inside the chat.",
+      "state": "created",
+      "created_at": "2026-12-14T10:16:04Z",
+      "created_by": "Hakan Serce",
+      "updated_at": "2026-12-14T10:16:04Z"
     }
   ]
 }
