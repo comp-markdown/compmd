@@ -4,6 +4,7 @@
 // (`route`): a link the reader follows there opens a tab, which the test only reads the address of.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { clickIn } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type Frame, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -30,6 +31,41 @@ async function timed<T>(label: string, step: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Where the clicks a test makes are seen, in the page and in a frame, kept in each for `clicksSeen`. */
+interface ClickLog {
+  clicksSeen?: string[];
+}
+
+/**
+ * Keeps, in `page` and in `frame`, what a click does on its way to a tab: where it lands (the frame, or the page under
+ * it, where Chrome can send a click just after the frame moved), and each `window.open` with whether the page still had
+ * the reader's activation, without which Chrome opens nothing (CMD-724: on CI, a click opened no tab, and nothing said
+ * why).
+ */
+async function watchClicks(page: Page, frame: Frame): Promise<void> {
+  await page.evaluate(() => {
+    const log: string[] = [];
+    (globalThis as ClickLog).clicksSeen = log;
+    document.addEventListener("click", (event) => log.push(`the page got a click on ${(event.target as Element).tagName}`), true);
+    const open = window.open.bind(window);
+    window.open = (...args) => {
+      log.push(`the page opened ${String(args[0])}, its activation ${navigator.userActivation.isActive ? "active" : "gone"}`);
+      return open(...args);
+    };
+  });
+  await frame.evaluate(() => {
+    const log: string[] = [];
+    (globalThis as ClickLog).clicksSeen = log;
+    document.addEventListener("click", (event) => log.push(`the frame got a${event.isTrusted ? "" : "n untrusted"} click on ${(event.target as Element).tagName}`), true);
+  });
+}
+
+/** What `watchClicks` saw, the page's then the frame's. */
+async function clicksSeen(page: Page, frame: Frame): Promise<string[]> {
+  const read = () => (globalThis as ClickLog).clicksSeen ?? [];
+  return [...(await page.evaluate(read)), ...(await frame.evaluate(read).catch(() => ["the frame was gone"]))];
+}
+
 /** The rows of a CSV of the conformance folder, its header left out. */
 const rowsOf = (file: string): number => readFileSync(join(CONFORMANCE, file), "utf8").trimEnd().split("\n").length - 1;
 
@@ -52,7 +88,7 @@ async function frameWith(page: Page, selector: string): Promise<Frame> {
         for (const frame of page.frames()) if ((await frame.locator(selector).count().catch(() => 0)) > 0) found = frame;
         return found !== undefined;
       },
-      { timeout: 8_000 },
+      { timeout: 4_000 },
     )
     .toBe(true);
   return found as Frame;
@@ -99,7 +135,7 @@ describe.each(BROWSERS)("in %s", (name, launch) => {
   it("draws the traceability matrix from the conformance folder's files, with the site's header and no Inspector", async () => {
     const errors: string[] = [];
     const page = await opened(errors);
-    await expect.poll(() => page.getByRole("heading", { name: "Conformance traceability", level: 1 }).count(), { timeout: 8_000 }).toBe(1);
+    await expect.poll(() => page.getByRole("heading", { name: "Conformance traceability", level: 1 }).count(), { timeout: 4_000 }).toBe(1);
     const counts = (subject: string) => page.locator(".traceability p", { hasText: `${subject}: ` }).textContent();
     await expect.poll(() => counts("Sections")).toContain(`Sections: ${String(rowsOf("traceability-sections.csv"))},`);
     expect(await counts("Diagnostic codes")).toContain(`Diagnostic codes: ${String(rowsOf("traceability-codes.csv"))},`);
@@ -115,7 +151,7 @@ describe.each(BROWSERS)("in %s", (name, launch) => {
   it("links the spec to the site's spec page, and the set's README to the repository, in the page's own tab", async () => {
     const page = await opened();
     const spec = page.getByRole("link", { name: "the spec", exact: true });
-    await expect.poll(() => spec.count(), { timeout: 8_000 }).toBe(1);
+    await expect.poll(() => spec.count(), { timeout: 4_000 }).toBe(1);
     expect(await page.getByRole("link", { name: "conformance set", exact: true }).getAttribute("href")).toBe(`${GITHUB}comp-markdown/compmd/blob/main/conformance/README.md`);
     await Promise.all([page.waitForURL(`${ORIGIN}/spec/`, { waitUntil: "commit" }), spec.click()]);
     await page.context().close();
@@ -130,7 +166,14 @@ describe.each(BROWSERS)("in %s", (name, launch) => {
     expect(caseName).toMatch(/^[a-z-]+\/[a-z0-9-]+/);
     // From the page: a browser doesn't paint a frame out of view, so nothing in it would settle to be clicked.
     await timed(step("the frame scrolled into view"), async () => (await frame.frameElement()).scrollIntoViewIfNeeded());
-    const [tab] = await timed(step("the link clicked and its tab opened"), () => Promise.all([page.context().waitForEvent("page"), link.click()]));
+    await watchClicks(page, frame);
+    const tab = await timed(step("the link clicked and its tab opened"), async () => {
+      const opening = page.context().waitForEvent("page", { timeout: 4_000 }).catch(() => undefined);
+      await clickIn(link);
+      const opened = await opening;
+      if (opened === undefined) throw new Error(`No tab opened after the click. Seen: ${(await clicksSeen(page, frame)).join("; ") || "nothing"}.`);
+      return opened;
+    });
     await timed(step("the tab at the case's folder"), () => tab.waitForURL(`${GITHUB}comp-markdown/compmd/blob/main/conformance/${caseName}`));
     await page.context().close();
   });
