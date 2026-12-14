@@ -22904,16 +22904,16 @@
       "description": "A host whose page has the policy `cspFor` gives it can’t show a provider’s player: the host’s page makes the player’s frame ([embeds](docs/embeds.md), decision 1), so its `frame-src` must admit the provider’s origin, and `runCheck` fails a page whose `frame-src` admits any origin but the frames’ ([the sandbox](docs/running-components-in-the-sandbox.md), decision 10: a frame that navigates itself could carry data there). A strict use’s confirmed page needs `frame-src https:`, which takes the confinement away entirely. CompMD’s website shows embeds only because it sets no policy. Found by an app that shows documents its users write, which can’t have both.\n\n## First: the design\n`docs/embeds-under-the-host-policy.md`: the options with each one’s risks explained, for the maintainer to decide on; the proposal, a player page on the frames’ origin that frames the provider’s page under a policy of its own, so the host’s `frame-src` and `runCheck` stay as they are. Reviewed with the maintainer before any code.\n\n## Then\nOnce decided, the implementation tasks (sandbox, `respond` and the adapters, the check, the docs) are created from the design.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/embeds-under-the-host-policy.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-14T06:02:42Z",
-      "updated_at": "2026-12-14T06:31:16Z",
+      "updated_at": "2026-12-14T06:31:40Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
@@ -22928,7 +22928,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "f6f79ddd3a1e0b5a172649fb1298c8fcd00b2754",
+      "commit": "d5a92b7f8b144474abd6270ea4498669cc7e81d2",
       "code_reviews": [
         {
           "id": "01a27326-66f6-7282-a86a-c21d91f9705d",
@@ -22936,7 +22936,6 @@
         }
       ],
       "review_requested_at": "2026-12-14T06:03:46Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-14T06:03:46Z",
@@ -22949,9 +22948,27 @@
           "kind": "note",
           "text": "Approved: in CR-498 (round 4)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T06:31:40Z",
+          "kind": "outcome",
+          "text": "Accepted in CR-498: option B, a player page on the frames’ origin, the spec unchanged. The spike, CMD-734, comes next and creates the implementation tasks.",
+          "by": "claude:310896f7"
         }
       ],
-      "reviewed_at": "2026-12-14T06:31:16Z"
+      "reviews": [
+        {
+          "from": "2026-12-14T06:03:46Z",
+          "to": "2026-12-14T06:31:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T06:31:40Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27329-33ba-7407-8476-ecd85d7fafd3",
@@ -23395,7 +23412,7 @@
       "description": "The spike of [Embeds under the host’s policy](docs/embeds-under-the-host-policy.md#to-check-before-building-a-spike): what that design takes from the browsers’ rules and hasn’t run.\n\n## The harness\nIn `spikes/embeds-player-page/`, as [embeds](docs/embeds.md)’ *What was checked* was: a host’s page on one origin with `cspFor`’s policy, a sandboxed component frame (`allow-scripts`) as the sandbox makes it, a `player.html` on the frames’ origin served with the design’s headers, and each provider’s real player (YouTube, Vimeo, Spotify, SoundCloud, CodePen, Bluesky, X, Instagram, Mastodon, and a page of any site for `embed-page`), in Chrome and WebKit, with Playwright. Run one page at a time: nothing heavy on the shared machine.\n\n## Checked\nThe design’s five items: the player two frames down draws and plays; the host’s policy still refuses a component frame’s navigation to another origin and loads `player.html`; P1 and P2 (a frame navigating itself to `player.html` gets no address, a sibling’s message is ignored); the referrer each provider sees and whether any refuses it, with expand, zoom and fullscreen through two frames; and what each browser logs in the console (P4). Also on a host with a second origin for the frames.\n\n## Output\n1. **Analysis results**, in the design: a section *What was checked*, one table row per item, provider and browser, with what happened and the evidence (the harness’s output, screenshots where a player draws or not); each threat P1 to P6 confirmed or not; anything the design got wrong, with the design changed to match and its status saying so.\n2. **A recommendation**: build B as designed, build it changed (how), or don’t (why), for the maintainer to decide.\n3. **The implementation tasks**, created once the maintainer decides: at least the sandbox’s `playerFrame` and the player page, `respond` and each adapter (`@compmd/vite`, its `_headers`, the Tauri plugin), the check (`runCheck`), the hosting guide and the embeds design, each with its tests, and CompMD’s release task.\n4. The harness kept in `spikes/embeds-player-page/` with a README saying how to run it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a27325-6cb0-74c6-9b38-0677ddd14e5b"
       ],
@@ -23404,7 +23421,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T06:18:34Z",
-      "updated_at": "2026-12-14T06:18:34Z",
+      "updated_at": "2026-12-14T06:31:46Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23414,7 +23431,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 734
+      "number": 734,
+      "started_at": "2026-12-14T06:31:46Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

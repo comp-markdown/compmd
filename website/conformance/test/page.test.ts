@@ -4,7 +4,7 @@
 // (`route`): a link the reader follows there opens a tab, which the test only reads the address of.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { clickIn } from "@compmd/pack/test-page";
+import { clickIn, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type Frame, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -116,6 +116,8 @@ describe.each(BROWSERS)("in %s", (name, launch) => {
    */
   async function opened(errors: string[] = []): Promise<Page> {
     const context = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    // Every wait of Playwright's waits at most the guide's 4 s, so a step that hangs fails at its own wait, named.
+    context.setDefaultTimeout(4_000);
     await context.route(`${GITHUB}**`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>GitHub</title>" }));
     // The site's spec page, which this page's build doesn't hold.
     await context.route(`${ORIGIN}/spec/`, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Spec</title>" }));
@@ -164,6 +166,8 @@ describe.each(BROWSERS)("in %s", (name, launch) => {
     const link = frame.locator(".gridjs-table a").first();
     const caseName = (await link.textContent()) ?? "";
     expect(caseName).toMatch(/^[a-z-]+\/[a-z0-9-]+/);
+    // The page settled: its uses drawn and their frames in their boxes, so the frame doesn't move under the click.
+    await timed(step("the page settled"), () => settled(page));
     // From the page: a browser doesn't paint a frame out of view, so nothing in it would settle to be clicked.
     await timed(step("the frame scrolled into view"), async () => (await frame.frameElement()).scrollIntoViewIfNeeded());
     await watchClicks(page, frame);
