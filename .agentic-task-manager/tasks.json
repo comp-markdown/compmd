@@ -22827,13 +22827,13 @@
       "description": "From 2026-12-13 to 2026-12-14 one failure followed another: CI and Pages runs failing (CMD-715, CMD-716, CMD-717, CMD-721), the pack release refused by the released pack tool (CMD-704, CMD-718), the spec tool unable to cut 1.1 (CMD-719), three CI runs each finding another copy of the spec version (CMD-720), and the `v1.1.0` release run failing in the conformance page test. The maintainer stopped the piecemeal fixes (2026-12-14): first a proper analysis.\n\n## Change\nA report, `docs/retrospectives/release-1.0.md`: each failure with its evidence (the runs’ logs, the tasks’ notes, the code it ran through), a five whys for each root cause, what links them to [the Packs 5 retrospective](docs/retrospectives/packs-5.md)’s findings, and what would remove each cause. No code changes: the fixes are decided with the maintainer from the report.\n\nReviewed with the maintainer as a code review of the document.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/retrospectives/release-1.0.md"
       ],
       "created_at": "2026-12-14T05:51:59Z",
-      "updated_at": "2026-12-14T06:09:54Z",
+      "updated_at": "2026-12-14T06:12:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22858,15 +22858,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T05:55:57Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T05:55:57Z",
           "kind": "review",
           "text": "CR-497: Root cause analysis of Release 1.0.0’s run of failures",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T06:11:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-497 (round 5)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T06:12:04Z",
+          "kind": "outcome",
+          "text": "Approved in CR-497: five root causes with their five whys, a status and tasks for each, and the action items (CMD-724 to CMD-733).",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T05:55:57Z",
+          "to": "2026-12-14T06:11:57Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T06:12:04Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27325-6cb0-74c6-9b38-0677ddd14e5b",
@@ -22887,7 +22911,7 @@
         "docs/README.md"
       ],
       "created_at": "2026-12-14T06:02:42Z",
-      "updated_at": "2026-12-14T06:03:46Z",
+      "updated_at": "2026-12-14T06:11:22Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22904,7 +22928,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "32451d1d6cbd20f55fb80e3dff293d23dfa63b1f",
+      "commit": "044216e67e59198a863a0406e018cc7a591f086e",
       "code_reviews": [
         {
           "id": "01a27326-66f6-7282-a86a-c21d91f9705d",
@@ -22934,13 +22958,13 @@
       "description": "The `v1.1.0` release run (49217616801, commit 54624a6) failed in `cargo make ci`: `website/conformance/test/page.test.ts`, *links a table’s case to its folder in the repository, in a tab of its own*, in Chrome, timed out at 30 s on the step *the link clicked and its tab opened*. Nothing was published. The same test failed on 7ae20c07 (CMD-717, whose fix raised the timeout) and passed in CI on 54624a6 an hour before: intermittent, so it blocks the release.\n\n## Investigate first\nThe [retrospective](docs/retrospectives/release-1.0.md), R1, names two causes the evidence fits: a plain `click()` just after the frame scrolled, which Chrome can route to the page under the frame ([the Playwright guide](docs/code/playwright.md), *Waiting*, `clickIn`), or the frame’s ask reaching the host’s page before it sees the frame focused (`readerClickIn`). Diagnostics first, so a failure says which: where the click landed, and what `readerClickIn` saw. Reproduce under load only in the CPU-capped container, with the maintainer’s go.\n\n## Then\nThe cause fixed, never waited out, and the timeout CMD-717 raised put back to the guide’s.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/conformance/test/page.test.ts"
       ],
       "created_at": "2026-12-14T06:06:49Z",
-      "updated_at": "2026-12-14T06:06:49Z",
+      "updated_at": "2026-12-14T06:12:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22950,7 +22974,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 724
+      "number": 724,
+      "started_at": "2026-12-14T06:12:17Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfac92edf35",
