@@ -9,8 +9,9 @@
 # The build runs every dependency's scripts, so it has no `id-token`: it uploads the packed tarballs, and a job of a
 # few steps, with no checkout, no install and no cache, downloads them and stages them (audit S25).
 #
-# Started by hand on a branch (`gh workflow run release.yml`), it is a dry run: the same checks and packing, then
-# `npm publish --dry-run` for each tarball, with no tag and no crates job.
+# Started by hand on a branch (`gh workflow run release.yml`), it is a dry run: the release's own checks and packing,
+# without `cargo make ci`, which CI ran on the commit, then `npm publish --dry-run` for each tarball, with no tag and no
+# crates job.
 name: Release
 
 on:
@@ -174,8 +175,16 @@ jobs:
             echo "::error::compmd::SPEC_VERSION is ${implemented:-missing}, the spec's header ${spec:-has none}: implement the revision, then set SPEC_VERSION"
             exit 1
           fi
-      # Every check, and every package built.
-      - run: cargo make ci
+      # Every check, and every package built. A dry run only builds the packages: what it is for is what only a release
+      # runs (the versions, the crates' packaging, the packing and the staging), and CI has run every check on the commit,
+      # which RELEASING.md asks be green before it.
+      - if: github.ref_type == 'tag'
+        run: cargo make ci
+      - name: Every package built (a dry run)
+        if: github.ref_type != 'tag'
+        run: |
+          cargo make wasm
+          pnpm -r --if-present build
       # The crates packaged and built as the crates job will publish them, so a package cargo refuses, or one that
       # doesn't build, stops the release before anything is published. compmd-lsp's with the preview it is published
       # with.

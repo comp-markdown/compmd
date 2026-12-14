@@ -22701,11 +22701,12 @@
       "status": "in_progress",
       "dependencies": [
         "01a272a8-126d-74ac-a7be-f6e44365480a",
-        "01a271a9-b032-7531-b6a3-86427e576778"
+        "01a271a9-b032-7531-b6a3-86427e576778",
+        "01a2732b-afbe-757d-a530-3bfac92edf35"
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T05:12:22Z",
+      "updated_at": "2026-12-14T07:42:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23059,13 +23060,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. Chrome can route a click into a component’s frame to the page under it just after the frame moved ([the Playwright guide](docs/code/playwright.md), *Waiting*), and the conformance page test did that (CMD-724).\n\n## Change\nFind every browser test in the repository (website, packages, packs, guides) that clicks, taps or presses in a component’s frame with Playwright’s own `click()`, and move it to `clickIn` (`@compmd/pack/test-page`), or a helper of the same kind where `clickIn` doesn’t reach. List what was found in the commit.\n\n## Not\nCMD-724’s own test, which it fixes.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a27329-33ba-7407-8476-ecd85d7fafd3"
       ],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T07:29:58Z",
+      "updated_at": "2026-12-14T07:43:35Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23082,7 +23083,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "93282101feb48f54e849ce831d55ce375538e4eb",
+      "commit": "ad7bf80f88a4e9fff18b399a6abf4fa007ce1ec0",
       "code_reviews": [
         {
           "id": "01a27375-418b-741c-ae9f-7e73a24e9ac5",
@@ -23090,7 +23091,6 @@
         }
       ],
       "review_requested_at": "2026-12-14T07:29:54Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T07:29:54Z",
@@ -23103,8 +23103,33 @@
           "kind": "note",
           "text": "Found 11 plain clicks into frames and one drag, in 6 files: guides part-2 (1), sandbox framed-expand (1), provider-pages (2), files (6), relative-destinations (1), before-after’s drag. All now wait for the frame to see the pointer. The list in full is in CR-505.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T07:43:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-505 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T07:43:35Z",
+          "kind": "outcome",
+          "text": "Approved in CR-505: 11 clicks and a drag into frames, in 6 files, now wait for the frame to see the pointer (the sandbox through a browser command of its own). settled()’s example fixed, shipped with 1.1.0 (CMD-720).",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T07:29:54Z",
+          "to": "2026-12-14T07:43:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T07:43:35Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfbeed4aebc",
