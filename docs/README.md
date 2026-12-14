@@ -72,5 +72,6 @@ The processor's own designs are next to it, in [`crates/processor/docs/`](../cra
 - [Releases](releases.md): what is released, how it is versioned, and what a release does.
   - [What 1.0 promises](compatibility.md): accepted, what 1.x keeps for documents, packs and hosts, the stable surface, deprecation, and support for the latest release only.
   - [Release 1.0.0](release-1.0.md): decided, what goes in before version 1.0 of the spec and 1.0.0 of the packages and crates, what it promises, and its steps.
+  - [The compmd media type's registration](iana-registration.md): drafted, `compmd` in IANA's Markdown Variants registry, the text for the maintainer to submit.
 - [Promoting CompMD](promotion.md): proposed, where CompMD is announced and in what order: each editor's community first, one Show HN once allowed, posts that start from a problem, the repository as the landing page, and people posting from their own accounts. Its drafts: [RustWeek 2027's talk proposal](promotion/rustweek-2027.md), for the maintainer to rewrite and submit by 10 January 2027.
 - How code is written here: [Rust](code/rust.md), [Svelte and the TypeScript packages](code/svelte.md), [Playwright](code/playwright.md); the overall rules are in [AGENTS.md](../AGENTS.md).

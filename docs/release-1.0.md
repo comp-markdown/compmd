@@ -120,7 +120,7 @@ CMD-682, CMD-397, CMD-461 and CMD-6 (decision 10), CMD-406, CMD-686, CMD-687, CM
 11. **The packs on 1.0.0** (decision 11): every pack's next version, with `compmd.spec`, built and tested on 1.0.0,
     released in one batch after step 10.
 12. **The VS Code extension** with 1.0.0's language server, after step 10.
-13. **The media type** (decision 6): the registration's text drafted, submitted by the maintainer, after step 10.
+13. **The media type** (decision 6): the registration's text drafted ([the registration](iana-registration.md)), submitted by the maintainer, after step 10.
 
 The order for the date: steps 1, 2, 3, 5, 6, 8, 9 and 10 are the release; 4 and 7 run beside them and are checked in
 10; 11, 12 and 13 follow it.
