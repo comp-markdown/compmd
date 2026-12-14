@@ -8,6 +8,7 @@ import { execPath } from "node:process";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { clickIn } from "@compmd/pack/test-page";
 import { compmd } from "@compmd/vite";
 
 const EXAMPLES = join(import.meta.dirname, "../developers/examples");
@@ -182,7 +183,7 @@ describe("rendering and styling: the styled page", () => {
       await expect.poll(() => textOf(page), { timeout: 20_000 }).toContain("Welcome aboard");
       // Once the page has settled, its stylesheet applied among the rest, the link stays where the click goes.
       await page.locator("#page[data-compmd-settled]").waitFor({ timeout: 20_000 });
-      await frame(page).locator("a", { hasText: "the spec" }).click();
+      await clickIn(frame(page).locator("a", { hasText: "the spec" }));
       // The click crosses from the frame to the page as a message, which a busy machine delivers late.
       await expect.poll(() => page.locator("#link output").innerText(), { timeout: 10_000 }).toBe("https://compmd.dev/spec/");
       await page.locator("#link button[value=cancel]").click();

@@ -22982,13 +22982,13 @@
       "description": "The `v1.1.0` release run (49217616801, commit 54624a6) failed in `cargo make ci`: `website/conformance/test/page.test.ts`, *links a table’s case to its folder in the repository, in a tab of its own*, in Chrome, timed out at 30 s on the step *the link clicked and its tab opened*. Nothing was published. The same test failed on 7ae20c07 (CMD-717, whose fix raised the timeout) and passed in CI on 54624a6 an hour before: intermittent, so it blocks the release.\n\n## Investigate first\nThe [retrospective](docs/retrospectives/release-1.0.md), R1, names two causes the evidence fits: a plain `click()` just after the frame scrolled, which Chrome can route to the page under the frame ([the Playwright guide](docs/code/playwright.md), *Waiting*, `clickIn`), or the frame’s ask reaching the host’s page before it sees the frame focused (`readerClickIn`). Diagnostics first, so a failure says which: where the click landed, and what `readerClickIn` saw. Reproduce under load only in the CPU-capped container, with the maintainer’s go.\n\n## Then\nThe cause fixed, never waited out, and the timeout CMD-717 raised put back to the guide’s.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/conformance/test/page.test.ts"
       ],
       "created_at": "2026-12-14T06:06:49Z",
-      "updated_at": "2026-12-14T06:41:18Z",
+      "updated_at": "2026-12-14T07:21:22Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23013,15 +23013,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T06:15:57Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T06:15:57Z",
           "kind": "review",
           "text": "CR-499: The conformance link test clicks with clickIn, and says what a missing tab’s click did",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T07:21:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-499 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T07:21:22Z",
+          "kind": "outcome",
+          "text": "Approved in CR-499: the link test clicks with clickIn once the page settled, every wait ends on its state within 4 s, and a missing tab says where the click went. Not reproduced under load.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T06:15:57Z",
+          "to": "2026-12-14T07:21:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T07:21:22Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfac92edf35",
@@ -23035,13 +23059,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. Chrome can route a click into a component’s frame to the page under it just after the frame moved ([the Playwright guide](docs/code/playwright.md), *Waiting*), and the conformance page test did that (CMD-724).\n\n## Change\nFind every browser test in the repository (website, packages, packs, guides) that clicks, taps or presses in a component’s frame with Playwright’s own `click()`, and move it to `clickIn` (`@compmd/pack/test-page`), or a helper of the same kind where `clickIn` doesn’t reach. List what was found in the commit.\n\n## Not\nCMD-724’s own test, which it fixes.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a27329-33ba-7407-8476-ecd85d7fafd3"
       ],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T07:21:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23051,7 +23075,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 725
+      "number": 725,
+      "started_at": "2026-12-14T07:21:33Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfbeed4aebc",
@@ -23137,13 +23167,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the conformance test and its fix (CMD-717) were reviewed as diffs, and the guide’s rules (`clickIn`, no raised timeout) weren’t seen.\n\n## Change\nIn AGENTS.md (*Tasks and reviews*): a review’s summary names the rules of `docs/code/` that apply to the change and says how it follows each; a change to a test names the Playwright guide’s. Agreed with the maintainer before it goes in.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:16:45Z",
+      "updated_at": "2026-12-14T07:22:15Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23168,15 +23198,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T06:16:45Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T06:16:45Z",
           "kind": "review",
           "text": "CR-500: AGENTS.md: a review’s summary names the rules that apply, and how the change follows each",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T07:22:07Z",
+          "kind": "note",
+          "text": "Approved: in CR-500 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T07:22:15Z",
+          "kind": "outcome",
+          "text": "Approved in CR-500: AGENTS.md asks a review’s summary to name the rules that apply and how the change follows each.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T06:16:45Z",
+          "to": "2026-12-14T07:22:07Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T07:22:15Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfee6d15ca8",
@@ -23358,13 +23412,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R5: a day of failures met one at a time, each fixed where it showed and the whole suite run again to find the next.\n\n## Change\nAGENTS.md (*How to work*): when a second failure shows in the same piece of work, the work stops; the failures are analysed together (their evidence, a cause each fix names) and told to the maintainer before another fix. A fix names the evidence that shows its cause.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:17:00Z",
+      "updated_at": "2026-12-14T07:27:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23389,15 +23443,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T06:17:00Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T06:17:00Z",
           "kind": "review",
           "text": "CR-501: AGENTS.md: a second failure stops the work for an analysis before another fix",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T07:27:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-501 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T07:27:57Z",
+          "kind": "outcome",
+          "text": "Approved in CR-501: AGENTS.md says a second failure in the same work stops it for an analysis of both, told to the maintainer, before another fix.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T06:17:00Z",
+          "to": "2026-12-14T07:27:47Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T07:27:57Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27333-f2ce-7782-88fd-e3815093741d",
@@ -23412,7 +23490,7 @@
       "description": "The spike of [Embeds under the host’s policy](docs/embeds-under-the-host-policy.md#to-check-before-building-a-spike): what that design takes from the browsers’ rules and hasn’t run.\n\n## The harness\nIn `spikes/embeds-player-page/`, as [embeds](docs/embeds.md)’ *What was checked* was: a host’s page on one origin with `cspFor`’s policy, a sandboxed component frame (`allow-scripts`) as the sandbox makes it, a `player.html` on the frames’ origin served with the design’s headers, and each provider’s real player (YouTube, Vimeo, Spotify, SoundCloud, CodePen, Bluesky, X, Instagram, Mastodon, and a page of any site for `embed-page`), in Chrome and WebKit, with Playwright. Run one page at a time: nothing heavy on the shared machine.\n\n## Checked\nThe design’s five items: the player two frames down draws and plays; the host’s policy still refuses a component frame’s navigation to another origin and loads `player.html`; P1 and P2 (a frame navigating itself to `player.html` gets no address, a sibling’s message is ignored); the referrer each provider sees and whether any refuses it, with expand, zoom and fullscreen through two frames; and what each browser logs in the console (P4). Also on a host with a second origin for the frames.\n\n## Output\n1. **Analysis results**, in the design: a section *What was checked*, one table row per item, provider and browser, with what happened and the evidence (the harness’s output, screenshots where a player draws or not); each threat P1 to P6 confirmed or not; anything the design got wrong, with the design changed to match and its status saying so.\n2. **A recommendation**: build B as designed, build it changed (how), or don’t (why), for the maintainer to decide.\n3. **The implementation tasks**, created once the maintainer decides: at least the sandbox’s `playerFrame` and the player page, `respond` and each adapter (`@compmd/vite`, its `_headers`, the Tauri plugin), the check (`runCheck`), the hosting guide and the embeds design, each with its tests, and CompMD’s release task.\n4. The harness kept in `spikes/embeds-player-page/` with a README saying how to run it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a27325-6cb0-74c6-9b38-0677ddd14e5b"
       ],
@@ -23421,7 +23499,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T06:18:34Z",
-      "updated_at": "2026-12-14T06:31:46Z",
+      "updated_at": "2026-12-14T06:59:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23437,7 +23515,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "fc91c1ae8cbae26ed56456519632575587ecfbc9",
+      "code_reviews": [
+        {
+          "id": "01a27359-7aa5-753a-a0b9-172e63ddd9e8",
+          "ref": "CR-504"
+        }
+      ],
+      "review_requested_at": "2026-12-14T06:59:33Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T06:59:33Z",
+          "kind": "review",
+          "text": "CR-504: Spike: the player page holds every threat, and shows every provider as today",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }

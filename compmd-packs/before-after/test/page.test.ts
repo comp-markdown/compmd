@@ -4,7 +4,7 @@
 // missing file shows the fallback in the page and is reported as W133; and on paper the two print side by side.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, reported } from "@compmd/pack/test-page";
+import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -101,6 +101,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     const handle = frame.locator(`${comparison(LABELS.halfway)} input[type=range]`);
     try {
       expect(await frame.locator(`${comparison(LABELS.halfway)} .before-after-grip`).isVisible()).toBe(true);
+      // The frame in its box for good, then the pointer moved until the picture's own frame sees it: Chrome routes a
+      // press into a frame by where it last presented it (`clickIn`'s reason), and a drag has no `clickIn`.
+      await settled(page);
       const box = await picture.boundingBox();
       if (box === null) throw new Error("the picture isn't laid out");
       const y = box.y + box.height / 2;
@@ -108,7 +111,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       const divider = async () => Number(/([\d.]+)%\)$/.exec(await clipOf(LABELS.halfway))?.[1]);
       // Chrome passes input to a frame of another origin on, so each check waits for the last move to land.
       const near = (percent: number) => async () => Math.abs((await divider()) - percent) < 0.5;
-      await page.mouse.move(box.x + box.width * 0.1, y);
+      const over = async () => {
+        await page.mouse.move(box.x + box.width * 0.1, y);
+        return picture.evaluate((element) => element.matches(":hover"));
+      };
+      await expect.poll(over, { timeout: 4_000 }).toBe(true);
       await page.mouse.down();
       await expect.poll(near(10)).toBe(true);
       await page.mouse.move(box.x + box.width * 0.4, y, { steps: 4 });

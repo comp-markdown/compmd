@@ -1,6 +1,7 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 import type { BrowserCommand } from "vitest/node";
+import { clickIn } from "./test/commands/click-in.ts";
 
 /** The page as it prints, or as it shows (`print` or `screen`): the print styles apply, in the page and its frames. */
 const emulateMedia: BrowserCommand<[media: "print" | "screen"]> = async (context, media) => {
@@ -25,7 +26,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             screenshotFailures: false,
-            commands: { emulateMedia },
+            commands: { emulateMedia, clickIn },
             instances: [
               { browser: "chromium", provider: playwright({ launchOptions: { channel: "chrome" } }) },
               { browser: "webkit", provider: playwright() },

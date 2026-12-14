@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { createSandbox, type DocumentFileSource, type OriginAnswer, type SandboxOptions, type UseFrame, type View, type ViewEvents } from "../src/index.ts";
 import { fileKeyOf } from "../src/protocol/messages.ts";
+import { clickIn } from "./click-in.ts";
 import { allowed, frames, memoryAnswers, probe, probeCode, tagged } from "./harness.ts";
 
 const views: View[] = [];
@@ -140,10 +141,11 @@ describe("a use's files", () => {
     it(`asks about a remote file's origin, shows the fallback with a button when refused, and draws once allowed (${mode} mode)`, async () => {
       const { area, view, values, errors, asked, frame } = open(mode, {}, "deny", "allow");
       view.render(doc(reading(`${allowed}${tagged()}/tab.gp5`)));
-      // Host mode asks in the host's page before it frames the use, so the fallback and its button are there. A click
-      // in the page's frame waits for the button to show; the test page can't look into that frame itself.
-      const button = (mode === "frame" ? frame() : page.elementLocator(area)).getByRole("button", { name: `Show files from ${new URL(allowed).host}` });
-      await button.click({ timeout: 10_000 });
+      // Host mode asks in the host's page before it frames the use, so the fallback and its button are there. The
+      // button shows once the reader has been asked; `clickIn` waits for it to be drawn, which the test page can't see
+      // in the page's frame itself.
+      await expect.poll(() => asked.length, { timeout: 10_000 }).toBe(1);
+      await clickIn((mode === "frame" ? frame() : page.elementLocator(area)).getByRole("button", { name: `Show files from ${new URL(allowed).host}` }));
       await expect.poll(() => values, { timeout: 10_000 }).toEqual([{ name: "tab.gp5", type: "text/plain", text: "probed" }]);
       expect(asked).toEqual([new URL(allowed).origin, new URL(allowed).origin]);
       // Refused isn't a diagnostic.
@@ -171,9 +173,9 @@ describe("a use's files", () => {
       view.render(doc(reading("stored/tab.gp5", { read: false })));
       await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
       await view.settled();
-      await clickThenWait(() => frame().getByText("Open").click(), () => opened.length === 1);
+      await clickThenWait(() => clickIn(frame().getByText("Open")), () => opened.length === 1);
       expect(opened).toEqual([[resolve("stored/tab.gp5"), "tab.gp5", undefined]]);
-      await clickThenWait(() => frame().getByText("View").click(), () => opened.length === 2);
+      await clickThenWait(() => clickIn(frame().getByText("View")), () => opened.length === 2);
       expect(opened.at(-1)).toEqual([resolve("stored/tab.gp5"), "tab.gp5", "view"]);
     });
   }
@@ -200,6 +202,7 @@ describe("a use's files", () => {
     const origin = new URL(allowed).origin;
     const inner: ExpandedComponent = { ...reading(remote), name: "inner", params: [reading(remote).params[0]!, { key: "result", breakpoint: null, value: "", input: "inner" }] };
     let allow = false;
+    let refusals = 0;
     const asked: string[] = [];
     let resolve: (value: unknown) => void = () => undefined;
     const innerResult = new Promise((done) => (resolve = done));
@@ -207,7 +210,10 @@ describe("a use's files", () => {
       node: { type: "componentContainer", name: "probe", params: [], children: [inner] },
       inputs: { inner: { type: "string", value: "" } },
       extra: [{ name: "inner", level: "permissive", binding: "plain", code: probeCode(`async (target, { params }) => ({ text: await params.src.text() })`) }],
-      files: (params) => Promise.resolve(Object.fromEntries(params.map((param) => [fileKeyOf(param), allow ? new File(["tab"], "tab.gp5") : { refused: origin }]))),
+      files: (params) => {
+        refusals += allow ? 0 : 1;
+        return Promise.resolve(Object.fromEntries(params.map((param) => [fileKeyOf(param), allow ? new File(["tab"], "tab.gp5") : { refused: origin }])));
+      },
       allowOrigin: (asking) => asked.push(asking),
       on: {
         set: ({ input, value }) => {
@@ -216,7 +222,9 @@ describe("a use's files", () => {
       },
     });
     framesMade.push(frame);
-    await page.frameLocator(page.elementLocator(frame.iframe)).getByRole("button", { name: `Show files from ${new URL(allowed).host}` }).click({ timeout: 10_000 });
+    // The button shows once the frame has had the refusal; `clickIn` waits for it to be drawn.
+    await expect.poll(() => refusals, { timeout: 10_000 }).toBe(1);
+    await clickIn(page.frameLocator(page.elementLocator(frame.iframe)).getByRole("button", { name: `Show files from ${new URL(allowed).host}` }));
     await expect.poll(() => asked, { timeout: 5000 }).toEqual([origin]);
     allow = true;
     frame.allowed(origin);
@@ -232,7 +240,7 @@ describe("a use's files", () => {
     view.render(doc(reading("stored/tab.gp5", { read: false })));
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
     await view.settled();
-    await clickThenWait(() => frame().getByText("Open").click(), () => downloads.length === 1);
+    await clickThenWait(() => clickIn(frame().getByText("Open")), () => downloads.length === 1);
     expect(downloads).toEqual([{ name: "tab.gp5", blob: true }]);
   });
 
@@ -247,7 +255,7 @@ describe("a use's files", () => {
     view.render(doc(reading("stored/tab.gp5", { read: false })));
     await expect.poll(() => values.length, { timeout: 10_000 }).toBe(1);
     await view.settled();
-    await clickThenWait(() => frame().getByText("View").click(), () => tabs.length === 1);
+    await clickThenWait(() => clickIn(frame().getByText("View")), () => tabs.length === 1);
     expect(tabs).toEqual([expect.stringMatching(/^blob:/)]);
     expect(downloads).not.toHaveBeenCalled();
   });

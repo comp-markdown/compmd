@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { HostRuntime, type HostEvents } from "../src/host/runtime.ts";
 import { PLAYER_SANDBOX } from "../src/player-frame.ts";
+import { clickIn } from "./click-in.ts";
 import { allowed, denied, frames, hits, hostSettling, pause, tagged } from "./harness.ts";
 
 const runtimes: HostRuntime[] = [];
@@ -66,7 +67,7 @@ async function mounted(trust: HostComponent["trust"], code: string) {
   await settled();
   const component = area.querySelector("iframe");
   if (!component) throw new Error("the use has no frame");
-  const play = () => page.frameLocator(page.elementLocator(component)).getByText("Play").click();
+  const play = () => clickIn(page.frameLocator(page.elementLocator(component)).getByText("Play"));
   const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
   const notice = () => area.querySelector(".compmd-page-refused");
   /** Clicks "Play" once, a reader's click in the use, and waits until `shown`. */
@@ -112,7 +113,7 @@ describe("a provider's page in a use's box", () => {
     const component = area.querySelector("iframe");
     if (!component) throw new Error("the use has no frame");
     const pages = () => [...area.querySelectorAll("iframe")].filter((frame) => frame !== component);
-    await page.frameLocator(page.elementLocator(component)).getByText("Play").click();
+    await clickIn(page.frameLocator(page.elementLocator(component)).getByText("Play"));
     await expect.poll(() => pages().length, { timeout: 5000 }).toBe(1);
     expect(pages()[0]?.src).toBe(url);
   });

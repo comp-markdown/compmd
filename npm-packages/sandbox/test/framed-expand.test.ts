@@ -5,6 +5,7 @@ import type { ExpandedComponent } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { HostRuntime } from "../src/host/runtime.ts";
+import { clickIn } from "./click-in.ts";
 import { frames, hostSettling, pause } from "./harness.ts";
 
 const runtimes: HostRuntime[] = [];
@@ -47,7 +48,7 @@ async function mounted(atMount: boolean, shadow = false) {
   const frame = area.querySelector("iframe");
   if (!frame) throw new Error("the use has no frame");
   const expanded = () => area.querySelector(".compmd-component-expanded") !== null;
-  const full = () => page.frameLocator(page.elementLocator(frame)).getByText("Full").click();
+  const full = () => clickIn(page.frameLocator(page.elementLocator(frame)).getByText("Full"));
   return { expanded, full };
 }
 

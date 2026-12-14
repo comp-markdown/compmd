@@ -8,6 +8,7 @@ import type { ExpandedNode, ExpandedRoot } from "@compmd/render";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { createSandbox, type DocumentFileSource, type View, type ViewEvents } from "../src/index.ts";
+import { clickIn } from "./click-in.ts";
 import { frames, leaf, probeCode } from "./harness.ts";
 
 const views: View[] = [];
@@ -101,7 +102,8 @@ describe("a document's relative destinations, resolved by its view's host", () =
     });
     expect(asked).toEqual(expect.arrayContaining(["image stored/pin.svg", "font stored/main.woff2"]));
     const frame = page.frameLocator(page.elementLocator(area.querySelector("iframe")!));
-    await frame.getByText("Guide").click();
+    await view.settled();
+    await clickIn(frame.getByText("Guide"));
     await expect.poll(() => links, { timeout: 5000 }).toEqual([{ url: resolve("guide.comp.md") }]);
   });
 
