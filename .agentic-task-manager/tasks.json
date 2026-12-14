@@ -21644,7 +21644,7 @@
       "description": "Step 12 of [Release 1.0.0](docs/release-1.0.md#steps).\n\nThe extension's 1.0.0 (decided by the maintainer on 2026-12-14: the editors and the grammars go to 1.0.0 with CompMD 1.x; it was 0.1.5, never released), with the 1.1.0 language server (`compmdLsp`, set by CMD-720) and the TextMate grammar of the grammars' 1.0.0 (CMD-745: its build takes `grammars/compmd-grammars/textmate/`).\n\n- `editors/vscode/package.json` at 1.0.0, its README's version lines updated, its tests green.\n- The dry run of `release-vscode.yml`, then the tag `vscode-v1.0.0` with the maintainer's go, released as [RELEASING.md](RELEASING.md) says for the extension.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f40415da77",
         "01a272a8-126d-74ac-a7be-f6e5fdd84fb2",
@@ -21654,7 +21654,7 @@
         "editors/vscode/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-14T22:15:25Z",
+      "updated_at": "2026-12-14T23:01:19Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21678,6 +21678,24 @@
           "kind": "handoff",
           "text": "Back to to do: it now waits for the grammars’ 1.0.0 (CMD-745), and goes out as 1.0.0, not 0.1.5. Its dry run 49367307661 passed at 0.1.5, so it runs again at 1.0.0. No tag was made.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:00:55Z",
+          "kind": "review",
+          "text": "CR-519: The VS Code extension 1.0.0, released",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:01:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-519 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T23:01:19Z",
+          "kind": "outcome",
+          "text": "VS Code extension 1.0.0 published to the Marketplace and Open VSX, six platforms each, from run 49413251373 (vscode-v1.0.0 at 95dcd5e9). CR-519 approved.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-14T21:33:46Z",
@@ -21686,7 +21704,27 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "95dcd5e93dab0001f2fe5467953ecde4302b05ab"
+      "commit": "95dcd5e93dab0001f2fe5467953ecde4302b05ab",
+      "code_reviews": [
+        {
+          "id": "01a276c9-a23c-71fd-aa59-95be48d404db",
+          "ref": "CR-519"
+        }
+      ],
+      "review_requested_at": "2026-12-14T23:00:55Z",
+      "reviews": [
+        {
+          "from": "2026-12-14T23:00:55Z",
+          "to": "2026-12-14T23:01:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T23:01:19Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a269d0-260e-774d-989d-45f789a22458",
@@ -24802,7 +24840,7 @@
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T22:53:25Z",
+      "updated_at": "2026-12-14T22:53:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24819,7 +24857,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "67a497f4127bb1f1fdedc020cca1cd60baef6208"
     },
     {
       "id": "01a275f6-1919-705e-9508-55b2c3857999",
@@ -24844,7 +24883,7 @@
         "website/blog/posts/compmd-1-0.comp.md"
       ],
       "created_at": "2026-12-14T19:09:52Z",
-      "updated_at": "2026-12-14T22:14:28Z",
+      "updated_at": "2026-12-14T22:54:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24879,6 +24918,12 @@
           "at": "2026-12-14T22:14:28Z",
           "kind": "note",
           "text": "Taken out on the maintainer’s word (8a688c07): the post is written again as the release’s last item, once the editors are out (CMD-705, CMD-746 to CMD-748). CR-517 holds the earlier drafts, their voice, timeline and social card.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T22:54:48Z",
+          "kind": "note",
+          "text": "For the rewrite, from CR-517 c1: the packs line names the Component Index with them (Our 38 packs and the Component Index).",
           "by": "claude:310896f7"
         }
       ],
