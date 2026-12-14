@@ -16,6 +16,13 @@ The repository's own rules for browser tests with Playwright: what a test assert
 - **A test reaches no site but its own servers.** Every browser a test launches goes through `guardOutside` (`@compmd/browser-test`, a private workspace package): each request over `http:` or `https:` to an address that isn't a loopback one (`localhost`, `127.0.0.1`, `[::1]`) is answered empty (a page's own `blob:` and `data:` addresses never reach the network), and the test expects none after each test, `expect(outsideOf(browser)).toEqual([])`, which names each address. A site the test doesn't control (an embed's provider, npm, a font) is slow, down or noisy at times, and a test that reaches it passes or fails with it (CMD-721).
 - **What a test expects from a site, it answers itself,** with `route` on its page or context: Playwright runs the routes added last first, so a test's own routes come before the guard's. The pack tools that open browsers (`take-previews.ts`, `settle-times.ts`) are guarded too, and say which addresses they answered empty.
 
+## The lint
+
+The rules above that a test is easy to write without are lint rules (`eslint.browser-tests.js`), which read TypeScript's types: every package's lint holds its `*.test.ts` files to them, and the guides' lint holds their tests (CMD-727).
+
+- `browser-tests/guarded-launch`: a Playwright browser is launched only as `guardOutside(await type.launch(…))`.
+- `browser-tests/click-in-frames`: no `click()` on anything reached through a `Frame` or a `FrameLocator` (a frame kept in a variable too), but the page's own `mainFrame()`: a click in a frame is `clickIn(target)`.
+
 ## When a check fails
 
 - **Find why before changing the test.** A failing layout or geometry check is a bug until shown otherwise: "the page is 1px wider than the window" on CI's Linux runner was a header that overflowed with Linux's fonts, fixed in the CSS, not in the check.

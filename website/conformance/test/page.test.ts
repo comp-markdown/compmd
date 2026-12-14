@@ -96,8 +96,8 @@ async function frameWith(page: Page, selector: string): Promise<Frame> {
 }
 
 const BROWSERS: [string, () => Promise<Browser>][] = [
-  ["Chrome", () => chromium.launch({ channel: "chrome", headless: true })],
-  ["WebKit", () => webkit.launch({ headless: true })],
+  ["Chrome", async () => guardOutside(await chromium.launch({ channel: "chrome", headless: true }))],
+  ["WebKit", async () => guardOutside(await webkit.launch({ headless: true }))],
 ];
 
 describe.each(BROWSERS)("in %s", (name, launch) => {
@@ -108,7 +108,7 @@ describe.each(BROWSERS)("in %s", (name, launch) => {
   });
 
   beforeAll(async () => {
-    browser = guardOutside(await launch());
+    browser = await launch();
   });
 
   afterAll(async () => {

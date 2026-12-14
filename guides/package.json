@@ -5,7 +5,7 @@
   "description": "The CompMD guides, the Author's and the Developer's: their chapters, and the examples they show, which their tests type-check, process and run.",
   "type": "module",
   "scripts": {
-    "lint": "tsc --noEmit",
+    "lint": "eslint test && tsc --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {
@@ -23,12 +23,14 @@
     "@types/node": "26.6.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "eslint": "10.13.0",
     "happy-dom": "21.0.3",
     "playwright": "1.64.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "svelte": "5.57.2",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.72.0",
     "vite": "8.3.4",
     "vitest": "5.0.5"
   }

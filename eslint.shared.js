@@ -4,10 +4,11 @@
 
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
+import { browserTestRules } from "./eslint.browser-tests.js";
 
 /**
- * The lint of the package in `dir`: ESLint's recommended rules and typescript-eslint's strict type-checked ones,
- * leaving out `node_modules`, `dist` and `ignores`.
+ * The lint of the package in `dir`: ESLint's recommended rules and typescript-eslint's strict type-checked ones, and
+ * the browser tests' (`eslint.browser-tests.js`) on its tests, leaving out `node_modules`, `dist` and `ignores`.
  *
  * @param {string} dir The package's folder, `import.meta.dirname` in its config.
  * @param {string[]} [ignores] What else it leaves out: built output, fixtures, packages of their own.
@@ -25,6 +26,7 @@ export function lintConfig(dir, ignores = [], ...own) {
     { files: ["*.js"], ...tseslint.configs.disableTypeChecked },
     // A test asserts on what it has just made; a missing one fails the test either way.
     { files: ["**/*.test.ts"], rules: { "@typescript-eslint/no-non-null-assertion": "off" } },
+    browserTestRules(["**/*.test.ts"]),
     ...own,
   );
 }

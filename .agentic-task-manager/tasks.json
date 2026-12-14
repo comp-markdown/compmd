@@ -23160,11 +23160,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. The site check failed because its pages loaded 47 outside origins live (CMD-721). A test that reaches the outside network passes or fails with services it doesn’t control.\n\n## Change\nFind every browser test whose page can reach an origin outside the test’s own servers (embeds, remote images, registries, fonts), and answer those requests in the test, as the site check does (`website/build/outside-answer.ts`). A request the test didn’t expect fails the test, naming it. List what was found in the commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:24:31Z",
+      "updated_at": "2026-12-14T10:00:03Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23187,6 +23187,24 @@
           "kind": "answer",
           "text": "Where should the outside-request guard live: a private workspace package such as tools/browser-test, never published (recommended), or @compmd/pack/test-page, which is published, so it means a CompMD release mid-release, and the Vite and blog packages can’t depend on it without a cycle? → A private workspace package, tools/browser-test, never published: every Playwright test uses it.; Should tools/packs/take-previews.ts and settle-times.ts answer outside requests themselves instead of loading the real players live? They aren’t tests. → Yes: take-previews.ts and settle-times.ts answer outside requests with stand-in pages, as the tests do.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:57:03Z",
+          "kind": "review",
+          "text": "CR-511: Every browser test answers the requests to other sites itself, through the guard in tools/browser-test",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:59:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-511 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T10:00:03Z",
+          "kind": "outcome",
+          "text": "Approved in CR-511. cargo make ci and cargo make site green.",
+          "by": "claude:310896f7"
         }
       ],
       "blocks": [
@@ -23208,6 +23226,27 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
+      },
+      "commit": "7d38f1446d8e3f99865e3554fc3c69730bda5b77",
+      "code_reviews": [
+        {
+          "id": "01a273fb-fb16-774f-b199-e84994b284da",
+          "ref": "CR-511"
+        }
+      ],
+      "review_requested_at": "2026-12-14T09:57:03Z",
+      "reviews": [
+        {
+          "from": "2026-12-14T09:57:03Z",
+          "to": "2026-12-14T09:59:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T10:00:03Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
       }
     },
     {
@@ -23222,14 +23261,14 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the rule that would have prevented the conformance failure was written in the Playwright guide, and a test was written and approved without it. A rule is enforced by code where it can be.\n\n## First\nPropose to the maintainer which: a lint rule (ESLint, on test files) refusing `click()` on a locator inside a component’s frame, or one shared test setup that every browser test goes through, which answers outside requests and offers only `clickIn` for frames; or both. Then build what is agreed, and say it in `docs/code/playwright.md`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2732b-afbe-757d-a530-3bfac92edf35",
         "01a2732b-afbe-757d-a530-3bfbeed4aebc"
       ],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T10:01:09Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23239,7 +23278,21 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 727
+      "number": 727,
+      "started_at": "2026-12-14T10:00:06Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-14T10:01:09Z",
+          "kind": "note",
+          "text": "Decided with the maintainer: lint rules (no-restricted-syntax in the shared ESLint config) for test files and the pack tools. A browser launch only inside guardOutside, and no plain click() on a chain through frameLocator, contentFrame or a Frame.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfda5c463b5",
@@ -24227,10 +24280,18 @@
         "Makefile.toml"
       ],
       "created_at": "2026-12-14T09:20:25Z",
-      "updated_at": "2026-12-14T09:20:25Z",
+      "updated_at": "2026-12-14T10:03:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 743
+      "number": 743,
+      "notes": [
+        {
+          "at": "2026-12-14T10:03:33Z",
+          "kind": "note",
+          "text": "From CMD-727: when tools/ gets its lint, hold take-previews.ts and settle-times.ts (and any tool that opens a browser) to browserTestRules from eslint.browser-tests.js, as the packages’ tests are.",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
