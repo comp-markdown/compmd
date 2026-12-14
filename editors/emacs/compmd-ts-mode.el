@@ -5,7 +5,7 @@
 ;; Author: The CompMD authors
 ;; Assisted-by: Claude:claude-opus-5-5
 ;; URL: https://github.com/comp-markdown/compmd-ts-mode
-;; Version: 0.11.0
+;; Version: 1.0.0
 ;; Package-Requires: ((emacs "30.1"))
 ;; Keywords: languages, text
 ;; SPDX-License-Identifier: Apache-2.0
@@ -45,7 +45,7 @@
   :group 'languages
   :prefix "compmd-ts-")
 
-(defcustom compmd-ts-lsp-version "0.14.0"
+(defcustom compmd-ts-lsp-version "1.1.0"
   "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
   :type 'string)
 

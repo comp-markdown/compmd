@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 750,
+    "next_number": 751,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24712,7 +24712,7 @@
         "editors/zed/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T22:52:08Z",
+      "updated_at": "2026-12-14T22:52:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24729,7 +24729,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "6d39b4836d00b59f0b1642e0e09da844514a3b5a",
+      "notes": [
+        {
+          "at": "2026-12-14T22:52:58Z",
+          "kind": "note",
+          "text": "The registry’s pull request to zed-industries/extensions is out of this task, on the maintainer’s word: CMD-750, in the backlog.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a275f4-626e-739e-a3ef-a00fd74f032f",
@@ -24743,7 +24752,7 @@
       "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\nThe mode installs language server 0.14.0 today (`compmd-ts-lsp-version`, `editors/emacs/compmd-ts-mode.el`), while CompMD is at 1.1.0.\n\n## Change\n- `compmd-ts-mode.el`'s `Version:` header 1.0.0, and `compmd-ts-lsp-version` 1.1.0; any grammar version it names at the grammars' `v1.0.0`.\n- Its README's version lines brought up to date; `test/lint.el` and its tests green.\n- Published as [its README](editors/emacs/README.md) says: the folder pushed as its own repository with the maintainer's go. MELPA doesn't list it yet (checked 2026-12-14).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
@@ -24752,7 +24761,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T19:07:59Z",
+      "updated_at": "2026-12-14T22:52:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24763,7 +24772,13 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 747
+      "number": 747,
+      "started_at": "2026-12-14T22:52:45Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a275f4-626e-739e-a3ef-a0103b753620",
@@ -24883,6 +24898,31 @@
       ],
       "review_requested_at": "2026-12-14T19:38:06Z",
       "review_state": "waiting"
+    },
+    {
+      "id": "01a276c2-53e7-7450-a4ee-90253e464cc3",
+      "name": "List the Zed extension in Zed's extension registry",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Split out of CMD-746 on the maintainer's word (2026-12-14): the Zed extension 1.0.0 is released without its registry listing.\n\n## Change\n- A pull request to `zed-industries/extensions` that adds CompMD's extension from `comp-markdown/zed-compmd` at its 1.0.0, as [Zed's guide for publishing extensions](https://zed.dev/docs/extensions/developing-extensions#publishing-your-extension) says. Its requirements are checked against that page when the task starts, not from memory.\n- The maintainer opens it: it is published under their account.\n- Once merged: `editors/zed/README.md`'s *Install* says how to install it from Zed's extensions, in place of the dev extension.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a275f4-626e-739e-a3ef-a00e01da8445"
+      ],
+      "files": [
+        "editors/zed/README.md"
+      ],
+      "created_at": "2026-12-14T22:52:56Z",
+      "updated_at": "2026-12-14T22:52:56Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "with": "user",
+      "number": 750
     }
   ]
 }
