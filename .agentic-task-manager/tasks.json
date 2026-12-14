@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 738,
+    "next_number": 739,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21621,7 +21621,7 @@
         "docs/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-14T08:02:14Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21632,7 +21632,22 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 706
+      "number": 706,
+      "attempts": [
+        {
+          "from": "2026-12-14T08:00:54Z",
+          "to": "2026-12-14T08:02:14Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-14T08:02:14Z",
+          "kind": "handoff",
+          "text": "Started, nothing written. RFC 7763 §6.1 holds the template (Identifier, Name, Description, Additional Parameters, Fragment Identifiers, References, Contact Information), First Come First Served. The submission route isn’t in the RFC: to check on IANA’s site. Paused for CMD-736.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a26cad-27fa-708e-b290-1477387bebd1",
@@ -22702,11 +22717,12 @@
       "dependencies": [
         "01a272a8-126d-74ac-a7be-f6e44365480a",
         "01a271a9-b032-7531-b6a3-86427e576778",
-        "01a2732b-afbe-757d-a530-3bfac92edf35"
+        "01a2732b-afbe-757d-a530-3bfac92edf35",
+        "01a2737e-85a5-72bb-ab79-31f55711a1d1"
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T07:42:48Z",
+      "updated_at": "2026-12-14T08:02:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23355,13 +23371,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R4: the release workflow’s dry run was skipped before `v1.1.0`, and `release-packs`’ dependence on the released tool was found only at the packs.\n\n## Change\nRELEASING.md: the release workflow’s dry run (`gh workflow run release.yml --ref main`) and `release-packs --dry-run` pass on the commit to be tagged before the tag, and the release task’s note names both runs. Whether the release workflow can refuse a tag without them is proposed to the maintainer, not changed here.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T07:46:13Z",
+      "updated_at": "2026-12-14T08:00:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23386,15 +23402,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T06:17:29Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T06:17:29Z",
           "kind": "review",
           "text": "CR-502: RELEASING.md: both dry runs pass on the commit before every tag",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T08:00:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-502 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T08:00:48Z",
+          "kind": "outcome",
+          "text": "Approved in CR-502: RELEASING.md asks both dry runs to pass on the pushed commit before every tag. The release’s dry run skips cargo make ci (run by CI on the commit) and runs what only a release runs. Unchecked until the next dry run on GitHub.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T06:17:29Z",
+          "to": "2026-12-14T08:00:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T08:00:48Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3c0169659eb8",
@@ -23408,13 +23448,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R4: CMD-718 changed the companion and the pack tool in the middle of the packs’ release, which then needed spec 1.1, CompMD 1.1.0 and a spec tool change.\n\n## Change\nRELEASING.md: once a release has started (its first version commit), a change to the spec, the companion or a release tool waits for the next release, unless the maintainer decides otherwise; and then the release order it needs is traced and written in the release task first.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:17:46Z",
+      "updated_at": "2026-12-14T08:05:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23425,7 +23465,7 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 732,
-      "started_at": "2026-12-14T06:17:29Z",
+      "started_at": "2026-12-14T08:05:54Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
@@ -23438,14 +23478,25 @@
           "ref": "CR-503"
         }
       ],
-      "review_requested_at": "2026-12-14T06:17:46Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T06:17:46Z",
           "kind": "review",
           "text": "CR-503: RELEASING.md: a release, once started, takes no spec, companion or release-tool change",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T08:05:25Z",
+          "kind": "rejection",
+          "text": "CR-503 round 1: 2 open comments",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T06:17:46Z",
+          "to": "2026-12-14T08:05:25Z",
+          "outcome": "changes_requested"
         }
       ]
     },
@@ -23617,7 +23668,7 @@
       "description": "Row 1 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan), decisions 1 to 5 as the spike (CMD-734) left them.\n\n## Change\n- `npm-packages/sandbox/src/player-frame.ts`: the host's page frames `player.html` from the frames' origin, with the player's `sandbox` flags and `allow` (decision 3), and posts it `{ url, allow }` once it has loaded, in place of framing the provider's page.\n- New `npm-packages/sandbox/src/player/`: the player page's script and style sheet. It takes one message, only from `window.parent` (`event.source`), only once, and frames that `url` with that `allow` (decision 2). Nothing from its own URL.\n- `npm-packages/sandbox/scripts/frames.ts`: builds `player.html` into the frames' bundle.\n- `npm-packages/sandbox/src/check/contract.ts`, `check.ts`: `player.html`'s own headers (decision 3: no `sandbox`, `default-src 'none'`, script and style from the frames' origin, `frame-src` the schemes a host may frame), and `runCheck` checks them.\n\n## Tests\n- `test/provider-pages.test.ts`, in Chrome and WebKit: the provider's page two frames down, as its checks are now.\n- The spike's checks: a frame that navigates itself to `player.html` frames nothing (P1); a sibling's message is refused (P2); a frame's navigation elsewhere is refused by the host's `frame-src`.\n- The console clean but for Chrome's warning on one origin (P4). WebKit's \"Refused to apply a stylesheet\" line (the design's *What was checked*) found and fixed, or explained.\n- `runCheck`'s unit tests: `player.html` served with the frames' `sandbox` fails the check.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/player-frame.ts",
@@ -23628,7 +23679,7 @@
         "npm-packages/sandbox/test/provider-pages.test.ts"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T07:40:30Z",
+      "updated_at": "2026-12-14T08:01:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23644,6 +23695,47 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
+      },
+      "commit": "902a3dcc2df616a50f1b7d1b69590541fc1c0cd5",
+      "code_reviews": [
+        {
+          "id": "01a27388-f718-746e-bc43-6b934078e817",
+          "ref": "CR-506"
+        }
+      ],
+      "review_requested_at": "2026-12-14T07:51:25Z",
+      "notes": [
+        {
+          "at": "2026-12-14T07:51:25Z",
+          "kind": "review",
+          "text": "CR-506: The sandbox frames a provider’s page through player.html, two frames down",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T08:01:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-506 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T08:01:53Z",
+          "kind": "outcome",
+          "text": "Approved in CR-506: the sandbox frames a provider’s page through player.html, its policy in a meta tag. To be pushed together with CMD-736, since runCheck now checks player.html.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T07:51:25Z",
+          "to": "2026-12-14T08:01:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T08:01:53Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
       }
     },
     {
@@ -23657,7 +23749,7 @@
       "description": "Row 2 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan). Every server sends the frames' bundle with the contract's headers today; `player.html` gets its own (from the first task's `contract.ts`).\n\n## Change\n- `npm-packages/vite/src/headers.ts`: the dev server, `vite preview` and the `_headers` file.\n- `crates/host/src/headers.rs` (`respond`) and `npm-packages/host-js/src/lib.rs`.\n- `npm-packages/blog/src/serve.ts`.\n- `crates/tauri/`.\n\n## Tests\nEach server's own tests, as they check the contract's headers now, and the language server's preview test (`crates/lsp/src/preview/tests/page.rs`), which serves the frames through `respond` and needs no code change. `cargo make ci` and `cargo make tauri-check`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2737e-85a5-72bb-ab79-31f55711a1d1"
       ],
@@ -23667,10 +23759,11 @@
         "npm-packages/host-js/src/lib.rs",
         "npm-packages/blog/src/serve.ts",
         "crates/tauri/src/tests.rs",
-        "crates/lsp/src/preview/tests/page.rs"
+        "crates/lsp/src/preview/tests/page.rs",
+        "guides/developers/examples/other-hosts/server.ts"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T07:40:01Z",
+      "updated_at": "2026-12-14T08:02:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23680,7 +23773,21 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 736
+      "number": 736,
+      "notes": [
+        {
+          "at": "2026-12-14T07:51:32Z",
+          "kind": "note",
+          "text": "From CMD-735 (CR-506): the player page carries its policy in a meta tag, so each server only leaves out the Content-Security-Policy header for player.html (contractHeadersOf in @compmd/sandbox/check). runCheck now checks it, so CMD-735 and this task are pushed together. The guide’s other-hosts example server (guides/developers/examples/other-hosts/server.ts) needs the same.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-14T08:02:08Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2737e-85a5-72bb-ab79-31f792d361dc",
@@ -23706,7 +23813,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T07:40:01Z",
+      "updated_at": "2026-12-14T07:51:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23716,7 +23823,37 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 737
+      "number": 737,
+      "notes": [
+        {
+          "at": "2026-12-14T07:51:32Z",
+          "kind": "note",
+          "text": "From CMD-735 (CR-506): decision 3 of docs/embeds-under-the-host-policy.md to say the player page’s policy is a meta tag in the page, and its server only leaves out the sandbox header, not a header policy of its own.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a2738b-abab-75b1-8a51-09585e325c8c",
+      "name": "Packs in a repository of their own: the case, with contract tests from the website",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "packs"
+      ],
+      "description": "From the maintainer's question on CR-503: should CompMD's packs move out of this repository, to one repository for all of them (`compmd-starter-packs`, say)?\n\n## The points to settle\n1. **Contract tests**: a representative set of packs' page tests run against CompMD's `main` before each CompMD release, so a CompMD change that breaks a working pack shows before it ships. The website, which already uses data-table and chart, may be where they run.\n2. **Changes across both**: the last month's (CR-503, c4) were mostly a pack's new need finding a CompMD gap (CMD-630, 662, 669, 678, 709, 718). Split, each costs a CompMD release before the pack. Re-check how often that still happens once the pack API settles.\n3. **One repository for all packs**: one CI, config, `release-packs` and atm project. What stays is the move, each pack's trusted publisher on npm re-pointed, and how the packs' CI gets an unreleased CompMD change.\n\n## Output\nA design in `docs/` with a recommendation and its timing, for the maintainer to decide. Nothing moves in this task.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-12-14T07:54:22Z",
+      "updated_at": "2026-12-14T07:54:22Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 738
     }
   ]
 }

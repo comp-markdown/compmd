@@ -15,8 +15,6 @@ Five things are released, each on its own:
 
 The website follows `main` and needs no release: every push that touches what it is built from deploys it.
 
-**A release, once started, takes no new change to the spec, the companion or a release tool.** It has started with its first version commit (a pack batch's, CompMD's or the spec's), and ends when its release task is done. A change to the spec, the companion, `@compmd/pack`'s checks or a release tool (`spec-revision`, `release-packs`, the workflows) found meanwhile waits for the next release, unless the maintainer decides otherwise; then, before it is made, the release order it needs is traced (what must be released first, with what tool, and which release tasks depend on which) and written in the release task. CMD-718 changed the companion and the pack tool in the middle of the packs' release, which then needed spec 1.1, a new cut of the spec tool and CompMD 1.1.0 first ([Release 1.0's retrospective](docs/retrospectives/release-1.0.md), R4).
-
 ## The implementation
 
 One version for the npm packages and the crate `compmd`, semantic, `0.x` until the spec's version 1. `compmd-markdown`, the fork of markdown-rs, has a version of its own, raised only when its code changes.
