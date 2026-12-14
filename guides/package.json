@@ -11,6 +11,7 @@
   "devDependencies": {
     "@comp-markdown/mermaid": "workspace:*",
     "@compmd/blog": "workspace:*",
+    "@compmd/browser-test": "workspace:*",
     "@compmd/devtools": "workspace:*",
     "@compmd/pack": "workspace:*",
     "@compmd/processor": "workspace:*",

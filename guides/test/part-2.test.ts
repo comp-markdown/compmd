@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { execPath } from "node:process";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { clickIn } from "@compmd/pack/test-page";
 import { compmd } from "@compmd/vite";
 
@@ -79,8 +80,12 @@ function inBrowsers(name: string, port: number, checks: Record<string, (page: Pa
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {

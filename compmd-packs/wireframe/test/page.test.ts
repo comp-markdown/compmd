@@ -3,11 +3,12 @@
 // a block and as a leaf, with nothing the strict policy refuses; the one with a mistake shows its code and is reported
 // as W118 with where the mistake is; the drawing follows the page's scheme and its switch; on paper it is kept whole.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4222;
@@ -57,10 +58,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // One page, in light, loaded once and every wireframe drawn, with what the browser says went wrong in it: a test that
   // changes it (scheme, print) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage({ colorScheme: "light" });
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);

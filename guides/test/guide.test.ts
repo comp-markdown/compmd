@@ -11,10 +11,11 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { execPath } from "node:process";
 import { gunzipSync } from "node:zlib";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { initSync, OpenDocument, process, type PackRelease } from "@compmd/processor";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { compmd } from "@compmd/vite";
 
 const GUIDES = join(import.meta.dirname, "..");
@@ -179,8 +180,12 @@ describe("the developers' quick start", () => {
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {
@@ -290,8 +295,12 @@ describe("the developers' packs from npm", () => {
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {

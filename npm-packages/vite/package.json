@@ -84,6 +84,7 @@
     }
   },
   "devDependencies": {
+    "@compmd/browser-test": "workspace:*",
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.5",
     "@types/react": "19.3.0",

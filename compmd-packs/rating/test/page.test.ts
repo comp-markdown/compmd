@@ -3,11 +3,12 @@
 // their label as the text alternative and their value filled; inline ones sit in their sentence; they print as drawn;
 // and the browser says nothing went wrong, the strict policy refusing nothing.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4223;
@@ -56,10 +57,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // One page, loaded once and every rating drawn: a test that changes it (print) puts it back, and waits until it is,
   // even when it fails.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);

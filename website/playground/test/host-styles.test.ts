@@ -1,9 +1,10 @@
 // The playground's host stylesheets, in the installed Chrome, built as the site is (`playground.build.ts`) and served:
 // the Developer Tools' host styles, from one menu, the site's (the tools' editor has none of its own), which the page's
 // frame follows, and which is remembered between visits.
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { playgroundConfig } from "./site-config.ts";
 
 const PORT = 4245;
@@ -14,7 +15,11 @@ let browser: Browser;
 
 beforeAll(async () => {
   playground = await preview(playgroundConfig("playground", PORT));
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
+});
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
 });
 
 afterAll(async () => {

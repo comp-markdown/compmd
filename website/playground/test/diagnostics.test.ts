@@ -1,9 +1,10 @@
 // The playground's diagnostics, in the installed Chrome, built as the site is (`playground.build.ts`) and served:
 // several at once are one list, which scrolls as one if it must, and no line of it scrolls on its own, in the list under
 // the text and in the Console.
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { playgroundConfig } from "./site-config.ts";
 
 const PORT = 4243;
@@ -17,7 +18,11 @@ let browser: Browser;
 
 beforeAll(async () => {
   playground = await preview(playgroundConfig("playground", PORT));
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
+});
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
 });
 
 afterAll(async () => {

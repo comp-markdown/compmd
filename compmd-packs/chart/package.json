@@ -23,6 +23,7 @@
     "prepublishOnly": "compmd-pack build && compmd-pack test"
   },
   "devDependencies": {
+    "@compmd/browser-test": "workspace:*",
     "@compmd/pack": "workspace:*",
     "@observablehq/plot": "0.6.19",
     "@types/d3-shape": "3.2.0",

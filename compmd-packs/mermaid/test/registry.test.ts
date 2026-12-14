@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { chromium, type Browser } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { compmd } from "@compmd/vite";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -27,6 +28,10 @@ let registry: Server;
 let app: ViteDevServer;
 let browser: Browser;
 const requests: string[] = [];
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
+});
 
 /** The sum of the sizes of the files in a gzipped tar: the unpacked size npm's metadata states. */
 function unpackedSize(gzipped: Buffer): number {
@@ -61,7 +66,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => registry.listen(REGISTRY_PORT, "127.0.0.1", resolve));
   app = await createServer({ root: APP, configFile: false, logLevel: "warn", plugins: [compmd()], server: { port: APP_PORT, strictPort: true } });
   await app.listen();
-  browser = await chromium.launch({ headless: true, channel: "chrome" });
+  browser = guardOutside(await chromium.launch({ headless: true, channel: "chrome" }));
 }, 120_000);
 
 afterAll(async () => {

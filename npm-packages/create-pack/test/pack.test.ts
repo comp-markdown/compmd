@@ -5,11 +5,12 @@
 import { RUNTIMES } from "@compmd/sandbox/build";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { readPack, servePack } from "@compmd/pack";
 import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { ViteDevServer } from "vite";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from "vitest";
 import { compmdPack, LIBRARY, PACKS, SHARING, WRAPPED } from "./packs.ts";
 
 /** The bare and relative imports left in a built module, static and dynamic. */
@@ -99,10 +100,14 @@ describe.each(PACKS)("a pack of $variant", ({ created: { folder, component }, po
     let page: Page;
     let errors: string[];
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     // One page, loaded once and its first use drawn: a test that changes it (Show boxes, the scheme, the host style)
     // puts it back, and waits until it is, even when it fails.
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
       ({ page, errors } = await testPage(browser, port, `[aria-label="${shows.label}"]`));
     });
 
@@ -206,8 +211,12 @@ describe("a pack of an npm package's component", () => {
     let page: Page;
     let errors: string[];
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
       ({ page, errors } = await testPage(browser, port, "svg title"));
     });
 

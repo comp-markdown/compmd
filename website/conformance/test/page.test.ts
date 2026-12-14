@@ -4,10 +4,11 @@
 // (`route`): a link the reader follows there opens a tab, which the test only reads the address of.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { clickIn, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type Frame, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { conformanceConfig } from "./site-config.ts";
 
 const CONFORMANCE = join(import.meta.dirname, "../../../conformance");
@@ -102,8 +103,12 @@ const BROWSERS: [string, () => Promise<Browser>][] = [
 describe.each(BROWSERS)("in %s", (name, launch) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await launch();
+    browser = guardOutside(await launch());
   });
 
   afterAll(async () => {

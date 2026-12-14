@@ -205,6 +205,9 @@ importers:
 
   compmd-packs/before-after:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -232,6 +235,9 @@ importers:
 
   compmd-packs/calendar:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -274,6 +280,9 @@ importers:
 
   compmd-packs/chart:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -316,6 +325,9 @@ importers:
       '@comp-markdown/guitar-player':
         specifier: workspace:*
         version: link:../guitar-player
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -373,6 +385,9 @@ importers:
       '@comp-markdown/guitar-player':
         specifier: workspace:*
         version: link:../guitar-player
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -397,6 +412,9 @@ importers:
 
   compmd-packs/columns:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -421,6 +439,9 @@ importers:
 
   compmd-packs/data-table:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -466,6 +487,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -493,6 +517,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -517,6 +544,9 @@ importers:
 
   compmd-packs/embed-file:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -547,6 +577,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -574,6 +607,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -601,6 +637,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -625,6 +664,9 @@ importers:
 
   compmd-packs/embed-pdf:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -658,6 +700,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -685,6 +730,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -712,6 +760,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -739,6 +790,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -766,6 +820,9 @@ importers:
       '@comp-markdown/embed':
         specifier: workspace:*
         version: link:../embed
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -812,6 +869,9 @@ importers:
         specifier: workspace:^
         version: link:../card
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -836,6 +896,9 @@ importers:
 
   compmd-packs/graphviz:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -887,6 +950,9 @@ importers:
       '@comp-markdown/guitar-player':
         specifier: workspace:*
         version: link:../guitar-player
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -914,6 +980,9 @@ importers:
 
   compmd-packs/jq:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -948,6 +1017,9 @@ importers:
         specifier: workspace:^
         version: link:../card
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -972,6 +1044,9 @@ importers:
 
   compmd-packs/mermaid:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1011,6 +1086,9 @@ importers:
 
   compmd-packs/music-abc:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1041,6 +1119,9 @@ importers:
 
   compmd-packs/qr-code:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1074,6 +1155,9 @@ importers:
 
   compmd-packs/rating:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1098,6 +1182,9 @@ importers:
 
   compmd-packs/sticky-note:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1122,6 +1209,9 @@ importers:
 
   compmd-packs/timeline:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1149,6 +1239,9 @@ importers:
       '@bybas/weather-icons':
         specifier: 2.0.0
         version: 2.0.0
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1173,6 +1266,9 @@ importers:
 
   compmd-packs/wireframe:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1206,6 +1302,9 @@ importers:
 
   compmd-packs/word-cloud:
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../../npm-packages/pack
@@ -1292,6 +1391,9 @@ importers:
       '@compmd/blog':
         specifier: workspace:*
         version: link:../npm-packages/blog
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../tools/browser-test
       '@compmd/devtools':
         specifier: workspace:*
         version: link:../npm-packages/devtools
@@ -1380,6 +1482,9 @@ importers:
         specifier: 8.3.4
         version: 8.3.4(@types/node@26.6.5)(yaml@2.9.1)
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0)
@@ -1432,6 +1537,9 @@ importers:
         specifier: workspace:^
         version: link:../pack
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@compmd/sandbox':
         specifier: workspace:*
         version: link:../sandbox
@@ -1545,6 +1653,9 @@ importers:
         specifier: workspace:*
         version: link:../../sandbox
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../../tools/browser-test
       '@compmd/vite':
         specifier: workspace:*
         version: link:../../vite
@@ -1870,6 +1981,9 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../../tools/browser-test
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.13.0)
@@ -2143,6 +2257,8 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  tools/browser-test: {}
+
   tools/packs:
     dependencies:
       '@compmd/pack':
@@ -2155,6 +2271,9 @@ importers:
         specifier: 1.64.1
         version: 1.64.1
     devDependencies:
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../browser-test
       '@types/node':
         specifier: 26.6.5
         version: 26.6.5
@@ -2240,6 +2359,9 @@ importers:
       '@compmd/blog':
         specifier: workspace:*
         version: link:../npm-packages/blog
+      '@compmd/browser-test':
+        specifier: workspace:*
+        version: link:../tools/browser-test
       '@compmd/pack':
         specifier: workspace:*
         version: link:../npm-packages/pack

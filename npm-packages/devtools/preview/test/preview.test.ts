@@ -1,12 +1,13 @@
 // The preview page in Chrome and WebKit, built as a site beforehand (`preview.setup.ts`) and served, with the language
 // server's routes played by the test: its events (each change in the writer's editor) and the document's request. The
 // page renders the text, follows an edit, scrolls to the line being edited, and shows the CompMD Inspector behind its tab.
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import type { Request } from "@compmd/processor";
 import type { ServerResponse } from "node:http";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
 import { preview, type Plugin, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { OUT, siteConfig } from "./site-config.ts";
 
 const PORT = 4251;
@@ -66,8 +67,12 @@ describe.each([
 ] as [string, BrowserType, object][])("the preview in %s", (_, type, options) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
   });
 
   afterAll(async () => {

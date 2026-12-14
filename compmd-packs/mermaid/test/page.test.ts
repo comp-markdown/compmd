@@ -4,11 +4,12 @@
 // and the strict policy refuses nothing Mermaid does. One page per browser, loaded once: a test that changes it (zoom,
 // print, scheme) puts it back.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4221;
@@ -68,12 +69,16 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // Everything the page says, for a diagram that never draws (`frameWith`).
   const log: string[] = [];
 
   // The page in light, loaded once and every diagram drawn, with what the browser says went wrong in it.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage({ colorScheme: "light" });
     problems = problemsOn(page);
     page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));

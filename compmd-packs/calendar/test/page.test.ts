@@ -4,11 +4,12 @@
 // starts its weeks on Monday; the calendars print whole; and the browser says nothing went wrong, the strict policy
 // refusing nothing.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4239;
@@ -54,10 +55,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   const framesNow = () => Promise.resolve(found);
   let problems: string[];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // One page, loaded once and the three calendars drawn: a test that changes it (a theme token, the host style, print)
   // puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage();
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);

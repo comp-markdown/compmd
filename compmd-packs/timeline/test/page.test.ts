@@ -1,10 +1,11 @@
 // The test page `compmd-pack preview` serves (`demo.comp.md`), in Chrome and WebKit: each event's dot sits on the
 // timeline's line, round, the current one in another colour, and the date is smaller than the text.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4228;
@@ -38,8 +39,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   const problems: string[] = [];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);

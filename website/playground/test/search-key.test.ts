@@ -1,9 +1,10 @@
 // The site's search key, `/`, in the playground, in the installed Chrome, built as the site is (`playground.build.ts`)
 // and served: it opens search from the page, and is a character in the editor, which is in the Developer Tools' shadow
 // root, where a key reaches the page's listener as the shadow root's host.
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, type Browser } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { playgroundConfig } from "./site-config.ts";
 
 const PORT = 4246;
@@ -14,7 +15,11 @@ let browser: Browser;
 
 beforeAll(async () => {
   playground = await preview(playgroundConfig("playground", PORT));
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
+});
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
 });
 
 afterAll(async () => {

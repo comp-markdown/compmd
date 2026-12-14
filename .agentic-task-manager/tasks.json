@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 739,
+    "next_number": 744,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23160,11 +23160,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. The site check failed because its pages loaded 47 outside origins live (CMD-721). A test that reaches the outside network passes or fails with services it doesn’t control.\n\n## Change\nFind every browser test whose page can reach an origin outside the test’s own servers (embeds, remote images, registries, fonts), and answer those requests in the test, as the site check does (`website/build/outside-answer.ts`). A request the test didn’t expect fails the test, naming it. List what was found in the commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:08:04Z",
+      "updated_at": "2026-12-14T09:24:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23175,26 +23175,40 @@
       ],
       "sprint": "Release 1.0.0",
       "number": 726,
-      "started_at": "2026-12-14T06:16:14Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
       "notes": [
         {
           "at": "2026-12-14T06:29:14Z",
           "kind": "note",
           "text": "Inventory (read-only): no browser test reaches an outside origin live today. The embed, devtools, playground npm, components and conformance tests answer theirs with route. About 12 files (vite example, blog live and reload, guides part 2 and 3, website dev, playground) are safe only by their content, with no guard. tools/packs/take-previews.ts and settle-times.ts go out live, but aren’t tests.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:24:31Z",
+          "kind": "answer",
+          "text": "Where should the outside-request guard live: a private workspace package such as tools/browser-test, never published (recommended), or @compmd/pack/test-page, which is published, so it means a CompMD release mid-release, and the Vite and blog packages can’t depend on it without a cycle? → A private workspace package, tools/browser-test, never published: every Playwright test uses it.; Should tools/packs/take-previews.ts and settle-times.ts answer outside requests themselves instead of loading the real players live? They aren’t tests. → Yes: take-previews.ts and settle-times.ts answer outside requests with stand-in pages, as the tests do.",
+          "by": "claude:310896f7"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "Where should the outside-request guard live: a private workspace package such as tools/browser-test, never published (recommended), or @compmd/pack/test-page, which is published, so it means a CompMD release mid-release, and the Vite and blog packages can’t depend on it without a cycle?",
-        "Should tools/packs/take-previews.ts and settle-times.ts answer outside requests themselves instead of loading the real players live? They aren’t tests."
+      "blocks": [
+        {
+          "from": "2026-12-14T09:08:04Z",
+          "to": "2026-12-14T09:24:31Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-14T09:08:04Z"
+      "attempts": [
+        {
+          "from": "2026-12-14T06:16:14Z",
+          "to": "2026-12-14T09:08:04Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-14T09:24:31Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfc8c5736ff",
@@ -23315,11 +23329,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: CompMD 1.1.0’s version took five CI runs, each finding another copy of `1.0`.\n\n## Change\nEvery copy of the spec version CompMD implements (`@compmd/processor`’s `SPEC_VERSION`, create-pack’s templates and `docs/create-pack.md`, the READMEs, the test messages) generated from `compmd::SPEC_VERSION`, or checked against it by a test that names the file. The `SPEC_VERSION` doctest names no number. `SpecVersion::IMPLEMENTED` is already read from it (CMD-720).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:13:45Z",
+      "updated_at": "2026-12-14T09:20:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23344,15 +23358,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T09:13:45Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T09:13:45Z",
           "kind": "review",
           "text": "CR-509: The spec version’s copies checked against SPEC_VERSION, and cargo make release-check",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:20:07Z",
+          "kind": "note",
+          "text": "Approved: in CR-509 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T09:20:33Z",
+          "kind": "outcome",
+          "text": "Approved in CR-509: every copy of the spec version is listed in tools/release-check/spec-version-copies.ts and checked against compmd::SPEC_VERSION by cargo make release-check in ci. Tests that wrote 1.1 compare with the templates.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T09:13:45Z",
+          "to": "2026-12-14T09:20:07Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T09:20:33Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bff1a9e2d64",
@@ -23366,14 +23404,14 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R3: each place a release changes was found by a full `cargo make ci`, one run each.\n\n## Change\nA quick command (`cargo make release-check <version>` or the like, seconds, no build) that lists every file still at the old version or spec version (packages, crates, lockfiles, `SPEC_VERSION` and its copies, READMEs, templates), all at once. RELEASING.md runs it before the version commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "RELEASING.md",
         "Makefile.toml"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T09:16:52Z",
+      "updated_at": "2026-12-14T09:20:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23390,7 +23428,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "ef5713eb2ef484248d45ef15dca21bb49c154c50",
+      "commit": "a83ea98dfe2502ab5b4199cdbd138b58fa72eb99",
       "code_reviews": [
         {
           "id": "01a273d4-57b6-76b6-8b64-3b39b5be8efa",
@@ -23398,15 +23436,39 @@
         }
       ],
       "review_requested_at": "2026-12-14T09:13:45Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-14T09:13:45Z",
           "kind": "review",
           "text": "CR-509: The spec version’s copies checked against SPEC_VERSION, and cargo make release-check",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:20:07Z",
+          "kind": "note",
+          "text": "Approved: in CR-509 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T09:20:38Z",
+          "kind": "outcome",
+          "text": "Approved in CR-509: cargo make release-check, given a version and optionally a spec version, names every place a release changes at once, in a second. With no argument it runs in ci against the repository’s own version. RELEASING.md runs it before the version commit.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T09:13:45Z",
+          "to": "2026-12-14T09:20:07Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T09:20:38Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3c007c3e84a9",
@@ -23931,7 +23993,7 @@
       "description": "Row 3 of the [implementation plan](docs/embeds-under-the-host-policy.md#implementation-plan).\n\n## Change\n- `docs/embeds.md`: decisions 1 and 3, the provider's page framed by the player page.\n- `docs/hosting.md`: a page on the frames' origin takes its input only from its parent, never its URL.\n- `guides/developers/11-the-sandbox-closer.md`: *Serving `compmd/`* (`player.html` and its own policy, Chrome's warning on one origin) and *Host mode* (what a provider sees as the referrer).\n- `guides/developers/18-other-hosts.md`: *The server* and *The hosting check* (`player.html`'s headers), *Frames a host builds itself* (a page on the frames' origin takes its input only from its parent).\n- `docs/embeds-under-the-host-policy.md`: status, built.\n\n## Tests\nThe guides' tested examples, `cargo make site`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2737e-85a5-72bb-ab79-31f55711a1d1",
         "01a2737e-85a5-72bb-ab79-31f6e796d7d6"
@@ -23944,7 +24006,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T09:08:05Z",
+      "updated_at": "2026-12-14T09:28:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23973,6 +24035,24 @@
           "kind": "note",
           "text": "Approved: in CR-508 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T09:28:23Z",
+          "kind": "review",
+          "text": "CR-510: Embeds under the host policy: player.html in the designs and the guide (again, as CR-508)",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T09:28:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-510 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T09:28:34Z",
+          "kind": "outcome",
+          "text": "Approved in CR-510 (the same change as CR-508). cargo make site green.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-14T09:08:05Z",
@@ -23986,6 +24066,10 @@
         {
           "id": "01a273cd-5d95-749b-b824-1f12103b540d",
           "ref": "CR-508"
+        },
+        {
+          "id": "01a273e1-bbbf-70ec-9db1-42fd5c11d735",
+          "ref": "CR-510"
         }
       ],
       "reviews": [
@@ -23993,8 +24077,20 @@
           "from": "2026-12-14T09:06:08Z",
           "to": "2026-12-14T09:08:00Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-14T09:28:23Z",
+          "to": "2026-12-14T09:28:28Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-14T09:28:23Z",
+      "completed_at": "2026-12-14T09:28:34Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2738b-abab-75b1-8a51-09585e325c8c",
@@ -24017,6 +24113,124 @@
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 738
+    },
+    {
+      "id": "01a273da-7222-719d-9986-bb2d3c04542f",
+      "name": "ci fails on a spec change with no changelog entry",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "retrospective",
+        "release"
+      ],
+      "description": "From CR-509 c3: a rule of AGENTS.md (*The spec comes first*: every spec change has its changelog entry) enforced by a check instead of by hand.\n\n## Change\nA `cargo make` task in `ci`'s dependencies that fails when `spec/` changed since the last `spec-v` tag and `### Unreleased` in `spec/CHANGELOG.md` is empty, naming the changed files. Git and the files only, no build, in `tools/`.\n\n## Tests\nUnit tests of the check on a fixture repository's state, as `tools/release-check` does.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "tools/",
+        "Makefile.toml",
+        "spec/CHANGELOG.md"
+      ],
+      "created_at": "2026-12-14T09:20:25Z",
+      "updated_at": "2026-12-14T09:20:25Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 739
+    },
+    {
+      "id": "01a273da-7222-719d-9986-bb2ec86b07ca",
+      "name": "cargo make ci fails on a commit message that names an AI session",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From CR-509 c3: the maintainer's rule that no commit message carries AI attribution (a `Co-Authored-By` line, a session link or trailer) is checked by hand before each push.\n\n## Change\nA `cargo make` task in `ci`'s dependencies that reads the commits not yet on `origin/main` and fails on one whose message has such a line, naming it. Local only: it means something before a push, not on CI.\n\n## Tests\nUnit tests of the matching on sample messages.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "tools/",
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-14T09:20:25Z",
+      "updated_at": "2026-12-14T09:20:25Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 740
+    },
+    {
+      "id": "01a273da-7222-719d-9986-bb2ff4e9be54",
+      "name": "release.yml refuses a tag whose commit had no dry run: decide, then build",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "retrospective",
+        "release"
+      ],
+      "description": "From CR-509 c3 and CR-502: RELEASING.md makes the release's dry run a step before any tag (CMD-731), followed by hand.\n\n## First\nPropose to the maintainer how `release.yml` could refuse a tag whose commit has no successful dry run (`workflow_dispatch` run of `release.yml` on the same commit), with its cost. It is a CI change: the maintainer decides before anything is built.\n\n## Then\nBuild what is agreed, and say it in RELEASING.md.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        ".github/workflows/release.yml",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-14T09:20:25Z",
+      "updated_at": "2026-12-14T09:20:25Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 741
+    },
+    {
+      "id": "01a273da-7222-719d-9986-bb30eccf1a89",
+      "name": "cargo make ci runs the site check when the website, the guides or the spec changed",
+      "type": "infra",
+      "priority": "P3",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From CR-509 c3: AGENTS.md asks for `cargo make site` after a change to the website, the guides or the spec, by hand, since it is slow.\n\n## Change\n`ci` runs `cargo make site` only when `website/`, `guides/` or `spec/` changed since `origin/main` (committed or not), and says why it skipped it otherwise. AGENTS.md's *Commands* says so.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "Makefile.toml",
+        "AGENTS.md"
+      ],
+      "created_at": "2026-12-14T09:20:25Z",
+      "updated_at": "2026-12-14T09:20:25Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 742
+    },
+    {
+      "id": "01a273da-7222-719d-9986-bb31d18a6189",
+      "name": "The repository’s tools in tools/ are linted",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "retrospective"
+      ],
+      "description": "From CR-509 c3: `tools/` has no ESLint config, so only `tsc` checks it (`cargo make scripts`), while every package is linted.\n\n## Change\nLint `tools/` with the packages' ESLint config, run by `cargo make scripts`, and fix what it finds.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "tools/",
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-14T09:20:25Z",
+      "updated_at": "2026-12-14T09:20:25Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 743
     }
   ]
 }

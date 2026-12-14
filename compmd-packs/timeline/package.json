@@ -30,6 +30,7 @@
     "prepublishOnly": "compmd-pack build"
   },
   "devDependencies": {
+    "@compmd/browser-test": "workspace:*",
     "@compmd/pack": "workspace:*",
     "@compmd/processor": "workspace:*",
     "@types/node": "26.6.5",

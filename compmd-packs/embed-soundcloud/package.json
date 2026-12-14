@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@comp-markdown/embed": "workspace:*",
+    "@compmd/browser-test": "workspace:*",
     "@compmd/pack": "workspace:*",
     "@types/node": "26.6.5",
     "happy-dom": "21.0.3",

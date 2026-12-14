@@ -3,11 +3,12 @@
 // on light also on a dark page, at its box's size; the one too long for a code shows its fallback and is reported as
 // W118; and on paper each prints as itself.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4249;
@@ -56,10 +57,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // One page, in light, loaded once and every code drawn: a test that changes it (print, scheme) puts it back, and
   // waits until it is, even when it fails.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage({ colorScheme: "light" });
     problems = problemsOn(page);
     await page.goto(`http://localhost:${String(PORT)}/`);

@@ -5,9 +5,10 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { createServer as createHttpServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, type Browser } from "playwright";
 import { build, createServer, preview, type InlineConfig } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { compmd } from "../src/plugin.ts";
 
 const APP = join(import.meta.dirname, ".out/registry-app");
@@ -78,7 +79,11 @@ async function inPage(url: string): Promise<{ fetch: string; maxPackSize?: numbe
 
 beforeAll(async () => {
   await startUpstream();
-  browser = await chromium.launch({ headless: true, channel: "chrome" });
+  browser = guardOutside(await chromium.launch({ headless: true, channel: "chrome" }));
+});
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
 });
 
 afterAll(async () => {

@@ -327,7 +327,7 @@ description = "Type-check the repository's own tools in `tools/` (`tools/packs/t
 clear = true
 script = [
   "pnpm --dir tools/packs exec tsc -p tsconfig.json",
-  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts tools/reference-renderers/*.test.ts tools/release-check/*.test.ts",
+  "node --test tools/spec-revision/spec-revision.test.ts tools/packs/*.test.ts tools/pack-index/*.test.ts tools/editor-versions/*.test.ts tools/reference-renderers/*.test.ts tools/release-check/*.test.ts tools/browser-test/src/*.test.ts",
 ]
 
 [tasks.editor-versions]

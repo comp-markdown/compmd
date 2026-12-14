@@ -9,12 +9,13 @@ import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { execPath } from "node:process";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { initSync, process as processDocument, type ObjectField, type PackRelease, type Policy, type Request } from "@compmd/processor";
 import { CONTRACT_HEADERS, PLAYER_HEADERS } from "@compmd/sandbox/check";
 import { ConfigError, readConfig } from "@compmd/vite/config";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
 import { build } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const GUIDES = join(import.meta.dirname, "..");
 const BOOK = join(GUIDES, "developers");
@@ -131,8 +132,12 @@ describe("chapter 18, other hosts", () => {
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {

@@ -44,6 +44,7 @@
   },
   "devDependencies": {
     "@compmd/blog": "workspace:*",
+    "@compmd/browser-test": "workspace:*",
     "@compmd/pack": "workspace:*",
     "@compmd/vite": "workspace:*",
     "@eslint/js": "10.0.1",

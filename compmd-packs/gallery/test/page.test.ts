@@ -2,11 +2,12 @@
 // across rows too; with `ratio=4/3`, photos of different shapes are cropped to that shape, covering it, or shown whole
 // in it with `image-fit=contain`; and they print cropped as they show.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Locator, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4234;
@@ -58,9 +59,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   const problems: string[] = [];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // One page, loaded once: a test that changes it (print) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
     page.on("pageerror", (error) => problems.push(error.message));
     await page.goto(`http://localhost:${String(PORT)}/`);

@@ -1,0 +1,11 @@
+{
+  "name": "@compmd/browser-test",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The repository's browser tests' guard: every request to an origin outside the test's own servers answered by the test, and named. Never published.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

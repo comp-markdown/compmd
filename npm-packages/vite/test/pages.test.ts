@@ -3,6 +3,7 @@
 // stops, naming the modules, and the dev server shows the same in the page.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium } from "playwright";
 import { build, createServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -39,13 +40,14 @@ describe("a page that reaches two configurations", () => {
   it("shows the same in the page on the dev server", async () => {
     const dev = await createServer({ root: ROOT, configFile: false, logLevel: "silent", plugins: [compmd()], server: { port: PORT, strictPort: true } });
     await dev.listen();
-    const browser = await chromium.launch({ headless: true, channel: "chrome" });
+    const browser = guardOutside(await chromium.launch({ headless: true, channel: "chrome" }));
     try {
       const page = await browser.newPage();
       await page.goto(`http://localhost:${String(PORT)}/`);
       const overlay = page.locator("vite-error-overlay");
       await expect.poll(() => overlay.count(), { timeout: 4_000 }).toBe(1);
       expect(await overlay.evaluate((element) => element.shadowRoot?.textContent ?? "")).toContain("reaches two configurations");
+      expect(outsideOf(browser)).toEqual([]);
     } finally {
       await browser.close();
       await dev.close();

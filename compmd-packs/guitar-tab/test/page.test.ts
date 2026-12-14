@@ -5,11 +5,12 @@
 // colour scheme; the Guitar Pro file plays on alphaTab's player in the frame, its cursor following, which catches an
 // alphaTab that no longer takes the pack's synth; and paper shows no button or cursor.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { clickIn, problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4258;
@@ -62,10 +63,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let page: Page;
   let problems: string[];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   // One page, in light, loaded once and every score drawn, with what the browser says went wrong in it: a test that
   // changes it (scheme) puts it back, and waits until it is, even when it fails.
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     page = await browser.newPage({ colorScheme: "light" });
     problems = problemsOn(page);
     const log: string[] = [];

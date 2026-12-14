@@ -1,6 +1,6 @@
 # Playwright
 
-The repository's own rules for browser tests with Playwright: what a test asserts, how it waits, and what it may cost.
+The repository's own rules for browser tests with Playwright: what a test asserts, what it may reach, how it waits, and what it may cost.
 
 ## What a test asserts
 
@@ -10,6 +10,11 @@ The repository's own rules for browser tests with Playwright: what a test assert
 - **No screenshot comparison by default.** A screenshot fails on any change of fonts, antialiasing or browser version, so its baseline gets updated until the test passes, and then it guards nothing. It is kept for a few critical places only, agreed with the maintainer and listed here. An updated baseline is reviewed like code.
 
 *Critical places with a screenshot:* none yet.
+
+## Other sites
+
+- **A test reaches no site but its own servers.** Every browser a test launches goes through `guardOutside` (`@compmd/browser-test`, a private workspace package): each request over `http:` or `https:` to an address that isn't a loopback one (`localhost`, `127.0.0.1`, `[::1]`) is answered empty (a page's own `blob:` and `data:` addresses never reach the network), and the test expects none after each test, `expect(outsideOf(browser)).toEqual([])`, which names each address. A site the test doesn't control (an embed's provider, npm, a font) is slow, down or noisy at times, and a test that reaches it passes or fails with it (CMD-721).
+- **What a test expects from a site, it answers itself,** with `route` on its page or context: Playwright runs the routes added last first, so a test's own routes come before the guard's. The pack tools that open browsers (`take-previews.ts`, `settle-times.ts`) are guarded too, and say which addresses they answered empty.
 
 ## When a check fails
 

@@ -1,9 +1,8 @@
-// What the site check answers a request to another origin with (CMD-721): every request outside the site is answered
-// by the check itself, empty, so the check never depends on a service of its own (an embed's provider, the blog's
-// comments, a font) being up, quick or quiet. A live embed streams video and beacons, so the page's network often never
-// went quiet, and its provider's own console errors failed the check.
+// What a browser test answers a request to another origin with: empty, so a test never depends on a service of its own
+// (an embed's provider, a blog's comments, a font) being up, quick or quiet. A live embed streams video and beacons, so
+// its page's network often never goes quiet, and its provider's own console errors fail the test (CMD-721, CMD-726).
 
-/** The answer the check fulfills such a request with. */
+/** The answer a test fulfills such a request with. */
 export interface OutsideAnswer {
   status: number;
   contentType?: string;
@@ -12,7 +11,10 @@ export interface OutsideAnswer {
 
 /**
  * The empty answer to a request of `resourceType` (Playwright's: `document`, `script`, …): an empty page for a frame,
- * an empty script or stylesheet, and no content for anything else.
+ * an empty script or style sheet, and no content for anything else.
+ *
+ * @example
+ * await context.route((url) => url.origin !== site, (route) => route.fulfill(outsideAnswer(route.request().resourceType())));
  */
 export function outsideAnswer(resourceType: string): OutsideAnswer {
   switch (resourceType) {

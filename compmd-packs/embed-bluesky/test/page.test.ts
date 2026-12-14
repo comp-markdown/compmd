@@ -3,11 +3,12 @@
 // goes out: the host's page opens each post, a page this test stands in for, as the page draws, with no browser feature.
 // On paper each use prints its fallback, the link.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { PLAYER_PAGES, problemsOn, providerFrame, providerFrameCount } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4269;
@@ -42,8 +43,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   /** Every request to Bluesky the page made, the posts' frames' included. */
   const bluesky: string[] = [];
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     const context = await browser.newContext({ colorScheme: "light" });
     await context.route(BLUESKY, (route) => {
       bluesky.push(route.request().url());

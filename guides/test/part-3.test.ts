@@ -5,11 +5,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { initSync, process } from "@compmd/processor";
 import { compmd, loadApp } from "@compmd/vite";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import { build, createServer, preview, type PreviewServer, type ViteDevServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const EXAMPLES = join(import.meta.dirname, "../developers/examples");
 const OUT = join(import.meta.dirname, ".out/part-3");
@@ -104,8 +105,12 @@ describe("the app's own components", () => {
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {
@@ -184,8 +189,12 @@ describe("the two page modes", () => {
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {
@@ -228,8 +237,12 @@ describe("the developer tools, on the dev server", () => {
   describe.each(BROWSERS)("in %s", (_name, type, launch) => {
     let browser: Browser;
 
+    afterEach(() => {
+      expect(outsideOf(browser)).toEqual([]);
+    });
+
     beforeAll(async () => {
-      browser = await type.launch({ headless: true, ...launch });
+      browser = guardOutside(await type.launch({ headless: true, ...launch }));
     });
 
     afterAll(async () => {

@@ -6,8 +6,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
 import { createServer, preview, type PreviewServer } from "vite";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { hashOf } from "@compmd/sandbox/build";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CONTRACT_HEADERS, contractHeadersOf } from "../src/headers.ts";
 import { compmd } from "../src/plugin.ts";
 import { EXAMPLE, exampleConfig, OUT } from "./example-config.ts";
@@ -140,7 +141,7 @@ describe("the example on the dev server", () => {
   it("serves the frames and the built module, and gives the page its packs", async () => {
     const dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], server: { host: HOST, port: PORT + 1, strictPort: true } });
     await dev.listen();
-    const browser = await chromium.launch({ headless: true, channel: "chrome" });
+    const browser = guardOutside(await chromium.launch({ headless: true, channel: "chrome" }));
     try {
       const page = await browser.newPage();
       await page.goto(`http://${HOST}:${String(PORT + 1)}/`);
@@ -162,6 +163,7 @@ describe("the example on the dev server", () => {
         expect(refused.status, path).toBe(404);
         expect(await refused.text(), path).toBe("not a file of the frames or packs this host serves");
       }
+      expect(outsideOf(browser)).toEqual([]);
     } finally {
       await browser.close();
       await dev.close();
@@ -177,8 +179,12 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
 describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
   });
 
   afterAll(async () => {
@@ -218,8 +224,12 @@ describe.each(BROWSERS)("the example in %s", (_name, type, options) => {
 describe.each(BROWSERS)("the readers' page in %s", (_name, type, options) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
   });
 
   afterAll(async () => {
@@ -244,10 +254,14 @@ describe.each(BROWSERS)("the example's inspector in %s, in development", (_name,
   let dev: Awaited<ReturnType<typeof createServer>>;
   const port = PORT + 2 + BROWSERS.findIndex(([name]) => name === _name);
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
     dev = await createServer({ root: EXAMPLE, configFile: false, logLevel: "warn", plugins: [compmd()], optimizeDeps: { exclude: ["@compmd/devtools"] }, server: { port, strictPort: true } });
     await dev.listen();
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
     // The dev server compiles the example on its first load of each mode: done here, so a test's 4 s are the page's
     // settling, not the compiling, which takes longer on a slow runner.
     const warm = await browser.newPage();

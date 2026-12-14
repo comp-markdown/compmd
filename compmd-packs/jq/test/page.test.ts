@@ -3,11 +3,12 @@
 // document's data (its frontmatter, a data file, a computed leaf) and shows what jq outputs; the one jq can't run shows
 // its query and is reported with jq's message.
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4253;
@@ -45,8 +46,12 @@ async function outputsOn(page: Page): Promise<string[]> {
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
   });
 
   afterAll(async () => {

@@ -3,8 +3,9 @@
 import type { Server } from "node:http";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { RELOAD_PATH } from "../src/reload-events.ts";
 import { serve } from "../src/serve.ts";
 import { post, writeBlog } from "../src/test-blog.ts";
@@ -33,8 +34,12 @@ afterAll(async () => {
 describe.each(BROWSERS)("a post open in %s", (name, type, options) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
   });
 
   afterAll(async () => {

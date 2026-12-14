@@ -3,8 +3,9 @@
 
 import type { Server } from "node:http";
 import { rm } from "node:fs/promises";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { serve } from "../src/serve.ts";
 import { BLOG, post, writeBlog } from "../src/test-blog.ts";
 
@@ -37,8 +38,12 @@ afterAll(async () => {
 describe.each(BROWSERS)("a live post in %s", (_name, type, options) => {
   let browser: Browser;
 
+  afterEach(() => {
+    expect(outsideOf(browser)).toEqual([]);
+  });
+
   beforeAll(async () => {
-    browser = await type.launch({ headless: true, ...options });
+    browser = guardOutside(await type.launch({ headless: true, ...options }));
   });
 
   afterAll(async () => {

@@ -12,6 +12,7 @@
 
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { MAX_PREVIEW_SIZE, readPack, servePack } from "@compmd/pack";
 import { chromium, type Page } from "playwright-core";
 import { PACKS, readPacks } from "./versions.ts";
@@ -119,6 +120,14 @@ export function namedPreviews(dir: string): [string, string][] {
   return Object.entries(compmd?.previews ?? {}).map(([component, path]) => [component, path.replace(/^\.\//, "")]);
 }
 
+/**
+ * Says which requests to other sites the page of `label` made since the last report, each answered empty by
+ * `guardOutside`: a picture or a timing never depends on another site, which changes from one run to the next.
+ */
+export function reportOutside(browser: object, label: string): void {
+  for (const address of outsideOf(browser)) console.log(`${label}: answered ${address} empty`);
+}
+
 /** Whether the picture at `file` is within the companion's size, saying which it is. */
 function withinSize(file: string, label: string): boolean {
   const size = statSync(file).size;
@@ -140,7 +149,7 @@ export const BUILTINS = ["core", "basics"].map((name) => join("compmd-index", "b
 
 /** Takes each built-in's picture and one per component; the exit code. */
 async function takeBuiltIns(root: string): Promise<number> {
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
   try {
     for (const folder of BUILTINS) {
       const dir = join(root, folder);
@@ -152,6 +161,7 @@ async function takeBuiltIns(root: string): Promise<number> {
         await takeSections(page, dir, sectionsOf(readFileSync(join(dir, "demo.comp.md"), "utf8")));
         console.log(`${folder}: preview.png and previews/`);
         await page.close();
+        reportOutside(browser, folder);
       } finally {
         await server.close();
       }
@@ -166,7 +176,7 @@ async function takeBuiltIns(root: string): Promise<number> {
 export async function main(args: readonly string[], root: string): Promise<number> {
   if (args.includes("--builtins")) return takeBuiltIns(root);
   const names = packsToTake(args, readPacks(root).packs.map((pack) => pack.name));
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
   let failed = 0;
   try {
     for (const name of names) {
@@ -190,6 +200,7 @@ export async function main(args: readonly string[], root: string): Promise<numbe
           if (!withinSize(join(dir, ...path.split("/")), `${PACKS}/${name}/${path}`)) failed += 1;
         }
         await page.close();
+        reportOutside(browser, `${PACKS}/${name}`);
       } finally {
         await server.close();
       }

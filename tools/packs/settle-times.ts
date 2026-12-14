@@ -9,9 +9,10 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { guardOutside } from "@compmd/browser-test";
 import { DEMO, readPack, servePack } from "@compmd/pack";
 import { chromium, webkit, type BrowserType, type LaunchOptions, type Page } from "playwright-core";
-import { packsToTake } from "./take-previews.ts";
+import { packsToTake, reportOutside } from "./take-previews.ts";
 import { PACKS, readPacks } from "./versions.ts";
 
 /** How long a page may take to settle, from the view's open. */
@@ -129,7 +130,7 @@ export async function main(args: readonly string[], root: string): Promise<numbe
   // Each line again at the end, together, since the test pages' servers log between them.
   const lines: string[] = [];
   for (const [browserName, type, options] of BROWSERS) {
-    const browser = await type.launch({ headless: true, ...options });
+    const browser = guardOutside(await type.launch({ headless: true, ...options }));
     try {
       for (const timed of names.flatMap(pagesOf)) {
         const server = await servePack(await readPack(join(root, PACKS, timed.pack)), { port: PORT, document: timed.document });
@@ -147,6 +148,7 @@ export async function main(args: readonly string[], root: string): Promise<numbe
         } finally {
           await page.close();
           await server.close();
+          reportOutside(browser, `${timed.pack}/${timed.document} in ${browserName}`);
         }
       }
     } finally {

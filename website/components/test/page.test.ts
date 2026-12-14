@@ -6,9 +6,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, type Browser, type Frame, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { componentsConfig, mermaidTarball } from "./site-config.ts";
 
 const MERMAID = join(import.meta.dirname, "../../../compmd-packs/mermaid");
@@ -178,7 +179,11 @@ async function frameWith(page: Page, selector: string): Promise<Frame> {
 
 beforeAll(async () => {
   site = await preview(componentsConfig(PORT));
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
+});
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
 });
 
 afterAll(async () => {

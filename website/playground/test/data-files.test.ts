@@ -1,9 +1,10 @@
 // The playground's data files, in Chrome and WebKit, built as the site is (`playground.build.ts`) and served: a
 // document's own files are edited as its text is, the page follows each edit, and the edits stay while the reader
 // switches between the files.
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, webkit, type Browser, type FrameLocator, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { playgroundConfig } from "./site-config.ts";
 
 const PORT = 4248;
@@ -14,7 +15,11 @@ const browsers: Browser[] = [];
 
 beforeAll(async () => {
   playground = await preview(playgroundConfig("playground", PORT));
-  browsers.push(await chromium.launch({ channel: "chrome", headless: true }), await webkit.launch({ headless: true }));
+  browsers.push(guardOutside(await chromium.launch({ channel: "chrome", headless: true })), guardOutside(await webkit.launch({ headless: true })));
+});
+
+afterEach(() => {
+  expect(browsers.flatMap(outsideOf)).toEqual([]);
 });
 
 afterAll(async () => {

@@ -7,9 +7,10 @@ import { readFileSync } from "node:fs";
 import { createServer as createHttpServer, type Server } from "node:http";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { chromium, type Browser, type Frame, type Page } from "playwright-core";
 import { preview, type PreviewServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { mermaidTarball, playgroundConfig, REGISTRY_PORT } from "./site-config.ts";
 
 const MERMAID = join(import.meta.dirname, "../../../compmd-packs/mermaid");
@@ -53,7 +54,11 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => registry.listen(REGISTRY_PORT, "127.0.0.1", resolve));
   playground = await preview(playgroundConfig("npm", PORT));
-  browser = await chromium.launch({ channel: "chrome", headless: true });
+  browser = guardOutside(await chromium.launch({ channel: "chrome", headless: true }));
+});
+
+afterEach(() => {
+  expect(outsideOf(browser)).toEqual([]);
 });
 
 afterAll(async () => {

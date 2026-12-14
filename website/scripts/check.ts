@@ -34,7 +34,7 @@ import { gzipSync } from "node:zlib";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "playwright-core";
 import { bookOf, writtenOf } from "../build/guide.ts";
-import { outsideAnswer } from "../build/outside-answer.ts";
+import { outsideAnswer } from "@compmd/browser-test";
 import { RequestLog } from "../build/request-log.ts";
 import { serveFolder } from "../build/static.ts";
 import { specPages } from "../build/versions.ts";
