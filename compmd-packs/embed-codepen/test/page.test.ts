@@ -4,7 +4,7 @@
 // use prints its fallback, the link.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, settled } from "@compmd/pack/test-page";
+import { PLAYER_PAGES, problemsOn, providerFrame, providerFrameCount, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -59,11 +59,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   });
 
-  const embeds = (page: Page) => page.locator('iframe[src^="https://codepen.io/"]');
+  /** Where the provider's pages are, which the host's page frames through its player page. */
+  const PROVIDER = "https://codepen.io/";
 
   it("opens each pen as the page draws, with no reader's click", async () => {
-    await expect.poll(() => embeds(page).count()).toBe(LABELS.length);
-    const embed = embeds(page).first();
+    await expect.poll(() => providerFrameCount(page, PROVIDER)).toBe(LABELS.length);
+    const embed = providerFrame(page, 0, PROVIDER);
     expect(await embed.getAttribute("src")).toBe(EMBED);
     expect(await embed.getAttribute("allow")).toBe("fullscreen");
     await expect.poll(() => codepen).toEqual([EMBED, EMBED]);
@@ -72,13 +73,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("shows each pen at CodePen's default height", async () => {
-    const heights = () => Promise.all([0, 1].map(async (n) => Math.round((await embeds(page).nth(n).boundingBox())?.height ?? 0)));
+    const heights = () => Promise.all([0, 1].map(async (n) => Math.round((await providerFrame(page, n, PROVIDER).boundingBox())?.height ?? 0)));
     await expect.poll(heights).toEqual([300, 300]);
   });
 
   it("has the box's controls, and shows the open pen over the window with Expand, back with Escape", async () => {
     const [first = ""] = LABELS;
-    const embed = embeds(page).first();
+    const embed = providerFrame(page, 0, PROVIDER);
     const before = await embed.boundingBox();
     await page.getByRole("button", { name: `Expand ${first}` }).click();
     await expect.poll(async () => (await embed.boundingBox())?.height ?? 0).toBeGreaterThan((before?.height ?? 0) * 1.5);
@@ -93,7 +94,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await page.emulateMedia({ media: "print" });
       await expect.poll(printing).toBe(true);
       for (const label of LABELS) await expect.poll(() => page.getByRole("link", { name: label }).isVisible()).toBe(true);
-      expect(await embeds(page).first().isVisible()).toBe(false);
+      expect(await page.locator(PLAYER_PAGES).first().isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
       await expect.poll(printing).toBe(false);

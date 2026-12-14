@@ -4,7 +4,7 @@
 // features. On paper each use prints its fallback, the link.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, settled } from "@compmd/pack/test-page";
+import { PLAYER_PAGES, problemsOn, providerFrame, providerFrameCount, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -62,12 +62,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   });
 
-  const frames = (page: Page) => page.locator('iframe[src^="https://compmd.dev/"]');
+  /** Where the provider's pages are, which the host's page frames through its player page. */
+  const PROVIDER = "https://compmd.dev/";
 
   it("opens each page as the page draws, with no reader's click and none of a player's features", async () => {
-    await expect.poll(() => frames(page).count()).toBe(PAGES.length);
+    await expect.poll(() => providerFrameCount(page, PROVIDER)).toBe(PAGES.length);
     for (const [n, [label, address]] of PAGES.entries()) {
-      const frame = frames(page).nth(n);
+      const frame = providerFrame(page, n, PROVIDER);
       expect(await frame.getAttribute("src")).toBe(address);
       expect(await frame.getAttribute("allow")).toBe("");
       expect(await frame.contentFrame().locator("#page").textContent()).toBe(label);
@@ -78,7 +79,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("has the box's controls, and shows the open page over the window with Expand, back with Escape", async () => {
     const [[first]] = PAGES;
-    const frame = frames(page).first();
+    const frame = providerFrame(page, 0, PROVIDER);
     const before = await frame.boundingBox();
     await page.getByRole("button", { name: `Expand ${first}` }).click();
     await expect.poll(async () => (await frame.boundingBox())?.width ?? 0).toBeGreaterThan(before?.width ?? 0);
@@ -100,7 +101,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await page.emulateMedia({ media: "print" });
       await expect.poll(printing).toBe(true);
       for (const [label] of PAGES) await expect.poll(() => page.getByRole("link", { name: label }).isVisible()).toBe(true);
-      expect(await frames(page).first().isVisible()).toBe(false);
+      expect(await page.locator(PLAYER_PAGES).first().isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
       await expect.poll(printing).toBe(false);

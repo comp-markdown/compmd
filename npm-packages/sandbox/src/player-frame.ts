@@ -6,6 +6,7 @@
 // a window only on the reader's click in it ("Watch on YouTube"), and plays only when the reader presses its own button,
 // since `autoplay` is never delegated.
 import type { PlayerMessage } from "./player/player-message.ts";
+import { answerWhenReady } from "./player/answer-when-ready.ts";
 import type { ProviderPage } from "./provider-page.ts";
 
 /** The flags the frames get, of those the browser knows: WebKit has no `allow-presentation`, and logs an error for it. */
@@ -24,7 +25,7 @@ function playerFlagsFrame(document: Document, allow: readonly string[], title: s
 
 /**
  * The host's page's frame for `page`: the player page at `player` (the frames' `player.html`), which is sent `page` and
- * `title` once it has loaded, and frames it.
+ * `title` once it says it listens (`PLAYER_READY`), and frames it. Only this frame's word is answered, once.
  *
  * @example
  * sizer.append(playerFrame(document, { url: "https://www.youtube-nocookie.com/embed/abc", allow: ["fullscreen"] }, "Talk: CompMD in ten minutes", "https://frames.example/compmd/frames/player.html"));
@@ -33,13 +34,12 @@ export function playerFrame(document: Document, page: ProviderPage, title: strin
   const iframe = playerFlagsFrame(document, page.allow, title);
   const message: PlayerMessage = { url: page.url, allow: page.allow, title };
   // A frames' origin on a scheme of the host's own (`app://localhost`) is opaque to `URL`, and `postMessage` takes no
-  // `"null"`: then the message goes to whatever the frame holds, which is the player page the load was of.
+  // `"null"`: then the message goes to whatever the frame holds, which is the player page that just asked for it.
   const origin = new URL(player).origin;
-  iframe.addEventListener("load", () => iframe.contentWindow?.postMessage(message, origin === "null" ? "*" : origin), { once: true });
+  if (document.defaultView) answerWhenReady(document.defaultView, iframe, message, origin === "null" ? "*" : origin);
   iframe.src = player;
   return iframe;
 }
-
 /**
  * The player page's frame of the provider's `page`, named `title`.
  *

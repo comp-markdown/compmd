@@ -4,7 +4,7 @@
 // autoplay. On paper each use prints its fallback, the link.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn, settled } from "@compmd/pack/test-page";
+import { PLAYER_PAGES, problemsOn, providerFrame, providerFrameCount, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -59,11 +59,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   });
 
-  const players = (page: Page) => page.locator('iframe[src^="https://open.spotify.com/"]');
+  /** Where the provider's pages are, which the host's page frames through its player page. */
+  const PROVIDER = "https://open.spotify.com/";
 
   it("opens each player as the page draws, with no reader's click, without autoplay", async () => {
-    await expect.poll(() => players(page).count()).toBe(LABELS.length);
-    const player = players(page).first();
+    await expect.poll(() => providerFrameCount(page, PROVIDER)).toBe(LABELS.length);
+    const player = providerFrame(page, 0, PROVIDER);
     expect(await player.getAttribute("src")).toBe(PLAYER);
     expect(await player.getAttribute("allow")).not.toMatch(/autoplay/);
     await expect.poll(() => spotify.toSorted()).toEqual(["https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M", PLAYER]);
@@ -72,13 +73,13 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("shows a track as a row and a playlist as a list, at the players' heights", async () => {
-    const heights = () => Promise.all([0, 1].map(async (n) => Math.round((await players(page).nth(n).boundingBox())?.height ?? 0)));
+    const heights = () => Promise.all([0, 1].map(async (n) => Math.round((await providerFrame(page, n, PROVIDER).boundingBox())?.height ?? 0)));
     await expect.poll(heights).toEqual([152, 352]);
   });
 
   it("has the box's controls, and shows the open player over the window with Expand, back with Escape", async () => {
     const [first = ""] = LABELS;
-    const player = players(page).first();
+    const player = providerFrame(page, 0, PROVIDER);
     const before = await player.boundingBox();
     await page.getByRole("button", { name: `Expand ${first}` }).click();
     await expect.poll(async () => (await player.boundingBox())?.width ?? 0).toBeGreaterThan((before?.width ?? 0) * 1.5);
@@ -93,7 +94,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await page.emulateMedia({ media: "print" });
       await expect.poll(printing).toBe(true);
       for (const label of LABELS) await expect.poll(() => page.getByRole("link", { name: label }).isVisible()).toBe(true);
-      expect(await players(page).first().isVisible()).toBe(false);
+      expect(await page.locator(PLAYER_PAGES).first().isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
       await expect.poll(printing).toBe(false);

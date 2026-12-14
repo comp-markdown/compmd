@@ -23770,7 +23770,7 @@
         "guides/developers/examples/other-hosts/server.ts"
       ],
       "created_at": "2026-12-14T07:40:01Z",
-      "updated_at": "2026-12-14T08:02:08Z",
+      "updated_at": "2026-12-14T08:31:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23787,9 +23787,46 @@
           "kind": "note",
           "text": "From CMD-735 (CR-506): the player page carries its policy in a meta tag, so each server only leaves out the Content-Security-Policy header for player.html (contractHeadersOf in @compmd/sandbox/check). runCheck now checks it, so CMD-735 and this task are pushed together. The guide’s other-hosts example server (guides/developers/examples/other-hosts/server.ts) needs the same.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T08:23:20Z",
+          "kind": "answer",
+          "text": "cargo make ci fails: embed-bluesky’s page test finds no post frame on the host page, since CMD-735 moved the provider’s frame into the player page. Every embed pack’s page test (about 10) looks there. Fix: a test-page helper in @compmd/pack that finds providers’ frames inside player pages, the embed packs’ tests moved to it (tests only, no pack versions). Go? → Go: add the helper to @compmd/pack/test-page and fix every embed pack and component test that looks for a provider’s frame on the host page. Failure 1 was tauri-check run without a display (DISPLAY unset), CI wraps it in xvfb-run.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T08:31:50Z",
+          "kind": "answer",
+          "text": "CMD-735 doesn’t work in WebKit when the frames share the host page’s origin (pack preview, an app’s /compmd/): the message the host posts on the player frame’s load arrives with event.source = the player window itself, so the player page refuses it. Fix A (recommended): a handshake, the player page asks its parent, the host answers only its own frame. Details in the conversation. Go with A? → Go with A (the player page asks its parent, the host answers only its own frame), and fix all the embed packs’ tests.",
+          "by": "claude:310896f7"
         }
       ],
-      "started_at": "2026-12-14T08:02:08Z",
+      "commit": "4f73428185680a2c47ecdf15688de116fb2caf4e",
+      "blocks": [
+        {
+          "from": "2026-12-14T08:18:11Z",
+          "to": "2026-12-14T08:23:20Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-14T08:26:59Z",
+          "to": "2026-12-14T08:31:50Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-14T08:02:08Z",
+          "to": "2026-12-14T08:18:11Z",
+          "by": "claude:310896f7"
+        },
+        {
+          "from": "2026-12-14T08:23:20Z",
+          "to": "2026-12-14T08:26:59Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-14T08:31:50Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",

@@ -8,7 +8,7 @@
 |---|---|
 | reads and checks `compmd.config.json` | `buildBundle` reads it; `readConfig` from `@compmd/vite/config` for the rest |
 | builds the bundle: the frames, each pack's files with its source components compiled, `manifest.json` | `buildBundle`, from `@compmd/vite` |
-| serves the bundle with the serving contract | your server, with `CONTRACT_HEADERS` from `@compmd/sandbox/check` |
+| serves the bundle with the serving contract | your server, with `contractHeadersOf` from `@compmd/sandbox/check` |
 | gives the processor the packs and the policy (`request`), and the sandbox the bundle's frames and modules (`sandbox`) | what your server makes from `manifest.json` |
 | serves the registry proxy | `registryProxy`, with `toNodeListener` for Node |
 | builds trusted components with the app (`sandbox.trusted`) | your bundler, and the bindings of `@compmd/render` |
@@ -83,7 +83,7 @@ import { extname, join } from "node:path";
 import type { PackRelease } from "@compmd/processor";
 import { NpmRegistry, registryProxy } from "@compmd/registry";
 import { toNodeListener } from "@compmd/registry/node";
-import { CONTRACT_HEADERS } from "@compmd/sandbox/check";
+import { contractHeadersOf } from "@compmd/sandbox/check";
 import type { BundledPack, Manifest } from "@compmd/vite";
 import { cspFor, readConfig } from "@compmd/vite/config";
 
@@ -125,7 +125,7 @@ function send(response: ServerResponse, status: number, path: string, body: stri
 
 /**
  * The serving contract: a file of the frames' build, `frames/<hash>/<path>`, or of a bundled pack, `packs/<place>`, with
- * the contract's headers. Anything else, the manifest too, is a 404 a frame's page can read.
+ * the contract's headers (the frames' player page without its `sandbox`). Anything else, the manifest too, is a 404 a frame's page can read.
  */
 function serveBundle(response: ServerResponse, path: string): void {
   const refuse = (why: string) => send(response, 404, ".txt", why, { "access-control-allow-origin": "*" });
@@ -133,7 +133,7 @@ function serveBundle(response: ServerResponse, path: string): void {
   const ours = path.startsWith(`frames/${manifest.frames.hash}/`) || manifest.packs.some(({ pack, version }) => path.startsWith(`packs/${pack}@${version}/`));
   if (!ours) return refuse("not a file of the bundle");
   void readFile(join(bundle, path)).then(
-    (body) => send(response, 200, path, body, CONTRACT_HEADERS),
+    (body) => send(response, 200, path, body, contractHeadersOf(path)),
     () => refuse("no such file in the bundle"),
   );
 }
@@ -165,7 +165,7 @@ createServer((request, response) => {
 What it does, part by part:
 
 - **The bundle's origin.** The server serves the bundle under `/compmd/` on the page's own origin, as a Vite app does. That is enough on the web: a frame's `sandbox` attribute gives it an opaque origin wherever its files come from. A site that shows documents others wrote serves the bundle from a domain of its own instead, as code hosts serve user content, and the page names that origin.
-- **The serving contract.** Every file of the bundle is served with the same five headers, `CONTRACT_HEADERS`: `Content-Security-Policy: sandbox allow-scripts`, so a frame document opened on its own, outside a frame, is sandboxed all the same; `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers: *`, since a frame loads its files cross-origin; `X-Content-Type-Options: nosniff`; and `Cache-Control: max-age=31536000, immutable`, since a path's file never changes. Only the frames of the bundle's hash and the files of its packs are served. Anything else is a `404`, the manifest too, which is the host's and not the frames', with `Access-Control-Allow-Origin: *`, so a page can read why.
+- **The serving contract.** Every file of the bundle is served with the headers `contractHeadersOf` gives for its path: for every file but the frames' player page, the same five, `CONTRACT_HEADERS`: `Content-Security-Policy: sandbox allow-scripts`, so a frame document opened on its own, outside a frame, is sandboxed all the same; `Access-Control-Allow-Origin: *` and `Access-Control-Expose-Headers: *`, since a frame loads its files cross-origin; `X-Content-Type-Options: nosniff`; and `Cache-Control: max-age=31536000, immutable`, since a path's file never changes. The player page, `frames/<hash>/player.html`, has the last four only: a `sandbox` would leave the provider's page it frames nothing to draw with, and the page carries its own policy. Only the frames of the bundle's hash and the files of its packs are served. Anything else is a `404`, the manifest too, which is the host's and not the frames', with `Access-Control-Allow-Origin: *`, so a page can read why.
 - **The page's policy.** Each page goes out with `frame-src` naming the bundle, from `cspFor`. A frame's code can navigate its own frame, and only the page's policy stops it taking data to another origin in the URL; the sandbox gives whatever loads instead nothing. A page that has a policy of its own adds the bundle to its `frame-src`.
 - **The packs.** The processor never reads a disk or a registry: a pack is in the request's `packs`, by name, as a list of `PackRelease`s. The server makes each from the bundle's copy of the pack: its `package.json`, its document (its `compmd` field names it, `index.comp.md` by default), and each built module as empty text, since the processor needs only to know it is there. A pack whose document imports other files, or a source component whose text the processor reads, needs those files too. A release's `integrity` is the hash the registry published for the version's tarball, which `buildBundle` read from the app's lock file; a document that pins its import with `integrity` gets the pack only if the two are equal (F035 otherwise).
 - **The policy.** The manifest's `policy` is `policyOf`'s, with the frames' runtimes and libraries by name and version, so the processor reports a component on a runtime the frames don't have (W102) and a pack whose `peerDependencies` they can't meet (W121).

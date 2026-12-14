@@ -4,7 +4,7 @@
 // paper each use prints its fallback, the link.
 import { join } from "node:path";
 import { previewPack, readPack } from "@compmd/pack";
-import { problemsOn } from "@compmd/pack/test-page";
+import { PLAYER_PAGES, problemsOn, providerFrame, providerFrameCount } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -58,11 +58,12 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await browser.close();
   });
 
-  const posts = (page: Page) => page.locator('iframe[src^="https://www.instagram.com/"]');
+  /** Where the provider's pages are, which the host's page frames through its player page. */
+  const PROVIDER = "https://www.instagram.com/";
 
   it("opens each post as the page draws, with no reader's click and no browser feature", async () => {
-    await expect.poll(() => posts(page).count()).toBe(LABELS.length);
-    const post = posts(page).first();
+    await expect.poll(() => providerFrameCount(page, PROVIDER)).toBe(LABELS.length);
+    const post = providerFrame(page, 0, PROVIDER);
     expect(await post.getAttribute("src")).toBe(POST);
     expect(await post.getAttribute("allow")).toBe("");
     await expect.poll(() => requests).toEqual([POST, POST]);
@@ -71,7 +72,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("shows a post 720 pixels high, and a use's height in place of it", async () => {
-    const height = async (n: number) => Math.round((await posts(page).nth(n).boundingBox())?.height ?? 0);
+    const height = async (n: number) => Math.round((await providerFrame(page, n, PROVIDER).boundingBox())?.height ?? 0);
     await expect.poll(() => height(0)).toBe(720);
     await expect.poll(() => height(1)).toBe(480);
   });
@@ -82,7 +83,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await page.emulateMedia({ media: "print" });
       await expect.poll(printing).toBe(true);
       for (const label of LABELS) await expect.poll(() => page.getByRole("link", { name: label }).isVisible()).toBe(true);
-      expect(await posts(page).first().isVisible()).toBe(false);
+      expect(await page.locator(PLAYER_PAGES).first().isVisible()).toBe(false);
     } finally {
       await page.emulateMedia({ media: "screen" });
       await expect.poll(printing).toBe(false);

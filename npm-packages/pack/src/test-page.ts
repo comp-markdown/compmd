@@ -84,6 +84,52 @@ export async function clickIn(target: ClickTarget): Promise<void> {
 }
 
 /**
+ * The selector of the player pages' frames a host's page holds, one for each provider's page a use opens
+ * (`@compmd/sandbox`'s `player.html`): a test that checks the box the reader sees (printed, hidden) reads that frame.
+ *
+ * @example
+ * expect(await page.locator(PLAYER_PAGES).first().isVisible()).toBe(false);
+ */
+export const PLAYER_PAGES = 'iframe[src$="/player.html"]';
+
+/** A frame's elements, by selector: a Playwright `Locator`'s `contentFrame()` is one. */
+export interface FrameElements<L> {
+  locator(selector: string): L;
+}
+
+/** A browser page's frames, by selector and position: a Playwright `Page` has them. */
+export interface PlayerPages<L> {
+  locator(selector: string): { count(): Promise<number>; nth(index: number): { contentFrame(): FrameElements<L> } };
+}
+
+/**
+ * The frame of the `index`th provider's page on the test page whose address starts with `prefix`, counted in the
+ * page's order. A host's page frames a provider's page through a player page of the frames' origin, so that frame is
+ * one down, in the `index`th player page: read it here, so a test doesn't depend on how the host's page frames it.
+ *
+ * @example
+ * const player = providerFrame(page, 0, "https://www.youtube-nocookie.com/");
+ * expect(await player.getAttribute("src")).toBe(EMBED);
+ * expect(await player.contentFrame().locator("#player").textContent()).toBe("The player");
+ */
+export function providerFrame<L>(page: PlayerPages<L>, index: number, prefix: string): L {
+  return page.locator(PLAYER_PAGES).nth(index).contentFrame().locator(`iframe[src^="${prefix}"]`);
+}
+
+/**
+ * How many provider's pages whose address starts with `prefix` the test page shows now, each in its player page: poll
+ * it until it is the number of uses that open one.
+ *
+ * @example
+ * await expect.poll(() => providerFrameCount(page, "https://www.youtube-nocookie.com/")).toBe(2);
+ */
+export async function providerFrameCount<L extends { count(): Promise<number> }>(page: PlayerPages<L>, prefix: string): Promise<number> {
+  const players = await page.locator(PLAYER_PAGES).count();
+  const counts = await Promise.all(Array.from({ length: players }, (_, index) => providerFrame(page, index, prefix).count()));
+  return counts.reduce((sum, count) => sum + count, 0);
+}
+
+/**
  * What the test page's Console says went wrong, each once, as it says it: the document's diagnostics now (its code,
  * its place, its message), and each component's failure (its code, the component, why), what a component threw after
  * it drew (W118), and the tools' problems since it opened. Runs in the page: pass it to the browser's `evaluate`.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clickIn, problemsOn, type ClickTarget, type PageEvents } from "./test-page.ts";
+import { clickIn, problemsOn, providerFrame, providerFrameCount, type ClickTarget, type PageEvents, type PlayerPages } from "./test-page.ts";
 
 /** An element whose frame sees the pointer from its `seenFrom`th move on, and what was done to it, in order. */
 function targetSeen(seenFrom: number): ClickTarget & { done: string[] } {
@@ -74,5 +74,39 @@ describe("problemsOn", () => {
     const problems = problemsOn(page);
     page.happen();
     expect(problems).toEqual(['Error: <rect> attribute height: A negative value is not valid. ("-49")', "Refused to load the script 'https://example.com/a.js'", "x is not defined"]);
+  });
+});
+
+/** A page with player pages each holding the frames `held` gives, by address, as a Playwright page reads them. */
+function pageWithPlayers(held: string[][]): PlayerPages<{ selector: string; count(): Promise<number> }> {
+  return {
+    locator: (selector) => {
+      expect(selector).toBe('iframe[src$="/player.html"]');
+      return {
+        count: () => Promise.resolve(held.length),
+        nth: (index) => ({
+          contentFrame: () => ({
+            locator: (inner) => ({
+              selector: `${String(index)} ${inner}`,
+              count: () => Promise.resolve((held[index] ?? []).filter((src) => inner === `iframe[src^="${src.slice(0, src.indexOf("/", 8) + 1)}"]`).length),
+            }),
+          }),
+        }),
+      };
+    },
+  };
+}
+
+describe("providerFrame and providerFrameCount", () => {
+  const YOUTUBE = "https://www.youtube-nocookie.com/";
+
+  it("find a provider's frame in the player page at its place, by its address's start", () => {
+    expect(providerFrame(pageWithPlayers([[], []]), 1, YOUTUBE).selector).toBe(`1 iframe[src^="${YOUTUBE}"]`);
+  });
+
+  it("count the provider's frames in every player page, of that address only", async () => {
+    const page = pageWithPlayers([[`${YOUTUBE}embed/a`], [], ["https://player.vimeo.com/video/1"], [`${YOUTUBE}embed/b`]]);
+    expect(await providerFrameCount(page, YOUTUBE)).toBe(2);
+    expect(await providerFrameCount(pageWithPlayers([]), YOUTUBE)).toBe(0);
   });
 });
