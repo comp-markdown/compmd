@@ -22958,13 +22958,13 @@
       "description": "The `v1.1.0` release run (49217616801, commit 54624a6) failed in `cargo make ci`: `website/conformance/test/page.test.ts`, *links a table’s case to its folder in the repository, in a tab of its own*, in Chrome, timed out at 30 s on the step *the link clicked and its tab opened*. Nothing was published. The same test failed on 7ae20c07 (CMD-717, whose fix raised the timeout) and passed in CI on 54624a6 an hour before: intermittent, so it blocks the release.\n\n## Investigate first\nThe [retrospective](docs/retrospectives/release-1.0.md), R1, names two causes the evidence fits: a plain `click()` just after the frame scrolled, which Chrome can route to the page under the frame ([the Playwright guide](docs/code/playwright.md), *Waiting*, `clickIn`), or the frame’s ask reaching the host’s page before it sees the frame focused (`readerClickIn`). Diagnostics first, so a failure says which: where the click landed, and what `readerClickIn` saw. Reproduce under load only in the CPU-capped container, with the maintainer’s go.\n\n## Then\nThe cause fixed, never waited out, and the timeout CMD-717 raised put back to the guide’s.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "website/conformance/test/page.test.ts"
       ],
       "created_at": "2026-12-14T06:06:49Z",
-      "updated_at": "2026-12-14T06:12:17Z",
+      "updated_at": "2026-12-14T06:15:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22980,7 +22980,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "0dd39852dd87a1ec2d179c75d32b89d119e77f0a",
+      "code_reviews": [
+        {
+          "id": "01a27331-8e91-74fd-b984-8920c72a3654",
+          "ref": "CR-499"
+        }
+      ],
+      "review_requested_at": "2026-12-14T06:15:57Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-14T06:15:57Z",
+          "kind": "review",
+          "text": "CR-499: The conformance link test clicks with clickIn, and says what a missing tab’s click did",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfac92edf35",
@@ -23024,11 +23041,11 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R1. The site check failed because its pages loaded 47 outside origins live (CMD-721). A test that reaches the outside network passes or fails with services it doesn’t control.\n\n## Change\nFind every browser test whose page can reach an origin outside the test’s own servers (embeds, remote images, registries, fonts), and answer those requests in the test, as the site check does (`website/build/outside-answer.ts`). A request the test didn’t expect fails the test, naming it. List what was found in the commit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:16:14Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23038,7 +23055,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 726
+      "number": 726,
+      "started_at": "2026-12-14T06:16:14Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfc8c5736ff",
@@ -23082,13 +23105,13 @@
       "description": "From the [Release 1.0 retrospective](docs/retrospectives/release-1.0.md), R2: the conformance test and its fix (CMD-717) were reviewed as diffs, and the guide’s rules (`clickIn`, no raised timeout) weren’t seen.\n\n## Change\nIn AGENTS.md (*Tasks and reviews*): a review’s summary names the rules of `docs/code/` that apply to the change and says how it follows each; a change to a test names the Playwright guide’s. Agreed with the maintainer before it goes in.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "AGENTS.md"
       ],
       "created_at": "2026-12-14T06:09:32Z",
-      "updated_at": "2026-12-14T06:09:32Z",
+      "updated_at": "2026-12-14T06:16:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23098,7 +23121,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 728
+      "number": 728,
+      "started_at": "2026-12-14T06:16:30Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2732b-afbe-757d-a530-3bfee6d15ca8",
