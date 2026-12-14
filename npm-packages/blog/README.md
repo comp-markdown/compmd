@@ -10,6 +10,7 @@ the page as it was built, and are drawn live once its script loads, through the 
 script. Its tests open a live post in Chrome and WebKit.
 
 **Versions:**
+- **1.1.0:** on `@compmd/vite` 1.1.0; nothing else changed.
 - **1.0.0:** on `@compmd/vite` 1.0.0, so the library packs a blog's installed packs need are offered without `compmd.config.json` listing them, and on the sandbox's 1.0.0, whose frames speak the protocol's version 9. `cblo --help` (`-h`) prints the usage, and an option `cblo` doesn't take prints it with exit code 2, instead of a crash. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the sandbox's 0.20.0, whose frames speak the protocol's version 8; nothing else changed.
 - **0.19.0:** on the sandbox's 0.19.0, so a post's embeds show their provider's page (spec §7.4, `frame`); nothing else changed.

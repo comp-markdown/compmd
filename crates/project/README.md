@@ -17,6 +17,7 @@ What the crate keeps from one minor version to the next ([compatibility](https:/
 Released with CompMD's packages at the same version.
 
 **Versions:**
+- **1.1.0:** on the processor's 1.1.0; nothing else changed.
 - **1.0.0:** on the processor's 1.0.0. `PackFolders` finds the library packs its installed packs need, installed where Node finds them (`PackFolders::libraries`), and gives the processor them as releases. `PackFolder::new` makes one, now that it is `#[non_exhaustive]`. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** A permissive pack's `network` takes `https://*.example.com`, every subdomain of a host, and `https:`, every HTTPS origin, beside origins (spec §15), in a project's `compmd.config.json`: a wildcard is a whole first label, after `https://` only. Nothing else changed.
 - **0.19.0:** the release's version; nothing else changed.

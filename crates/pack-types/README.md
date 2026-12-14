@@ -19,6 +19,7 @@ What the crate keeps from one minor version to the next ([compatibility](https:/
 Released with CompMD's packages at the same version.
 
 **Versions:**
+- **1.1.0:** the release's version; nothing else changed.
 - **1.0.0:** the release's version. Its types that a minor version may add to are `#[non_exhaustive]`. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** the release's version; nothing else changed.
 - **0.19.0:** the release's version; nothing else changed.

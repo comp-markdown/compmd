@@ -5,7 +5,7 @@
   "keywords": ["compmd", "compmd-pack"],
   "license": "Apache-2.0",
   "type": "module",
-  "compmd": { "document": "./index.comp.md", "demo": "./demo.comp.md", "spec": "1.0" },
+  "compmd": { "document": "./index.comp.md", "demo": "./demo.comp.md", "spec": "1.1" },
   "files": ["dist", "index.comp.md", "demo.comp.md", "README.md"],
   "scripts": {
     "build": "compmd-pack build",

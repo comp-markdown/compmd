@@ -24,8 +24,41 @@ pub(crate) enum SpecFit {
 }
 
 impl SpecVersion {
-    /// The version this processor implements.
-    pub(crate) const IMPLEMENTED: Self = Self { major: 1, minor: 0 };
+    /// The version this processor implements: [`crate::SPEC_VERSION`]'s `MAJOR.MINOR`.
+    pub(crate) const IMPLEMENTED: Self = Self::of_revision(crate::SPEC_VERSION);
+
+    /// A revision's version: `1.1` for `1.1` and for `1.1-draft.3`. At compile time, so `IMPLEMENTED` is read from
+    /// the one place the revision is written.
+    ///
+    /// # Panics
+    ///
+    /// When `revision` isn't `MAJOR.MINOR`, optionally followed by `-…`: the build fails.
+    const fn of_revision(revision: &str) -> Self {
+        let bytes = revision.as_bytes();
+        let (major, at) = Self::number_at(bytes, 0);
+        assert!(
+            at < bytes.len() && bytes[at] == b'.',
+            "SPEC_VERSION isn't MAJOR.MINOR"
+        );
+        let (minor, end) = Self::number_at(bytes, at + 1);
+        assert!(
+            end == bytes.len() || bytes[end] == b'-',
+            "SPEC_VERSION isn't MAJOR.MINOR"
+        );
+        Self { major, minor }
+    }
+
+    /// The whole number of one or more digits at `start`, and where it ends.
+    const fn number_at(bytes: &[u8], start: usize) -> (u64, usize) {
+        let mut at = start;
+        let mut number = 0;
+        while at < bytes.len() && bytes[at].is_ascii_digit() {
+            number = number * 10 + (bytes[at] - b'0') as u64;
+            at += 1;
+        }
+        assert!(at > start, "SPEC_VERSION isn't MAJOR.MINOR");
+        (number, at)
+    }
 
     /// The version a pack's `package.json` says it is written for: its `compmd.spec`, and `1.0` for a pack without
     /// one, or whose `compmd` is a path.
@@ -118,10 +151,37 @@ mod tests {
 
     #[test]
     fn a_version_fits_by_its_major_and_minor() {
+        let SpecVersion { major, minor } = SpecVersion::IMPLEMENTED;
         let fit = |major, minor| SpecVersion { major, minor }.fit();
-        assert_eq!(fit(1, 0), SpecFit::Implemented);
-        assert_eq!(fit(1, 1), SpecFit::LaterMinor);
-        assert_eq!(fit(2, 0), SpecFit::OtherMajor);
-        assert_eq!(fit(0, 9), SpecFit::OtherMajor);
+        assert_eq!(fit(major, 0), SpecFit::Implemented);
+        assert_eq!(fit(major, minor), SpecFit::Implemented);
+        assert_eq!(fit(major, minor + 1), SpecFit::LaterMinor);
+        assert_eq!(fit(major + 1, 0), SpecFit::OtherMajor);
+        assert_eq!(fit(major - 1, 9), SpecFit::OtherMajor);
+    }
+
+    #[test]
+    fn a_revision_s_version_is_its_major_and_minor_a_draft_s_too() {
+        assert_eq!(
+            SpecVersion::IMPLEMENTED.to_string(),
+            crate::SPEC_VERSION.split('-').next().unwrap_or_default()
+        );
+        assert_eq!(
+            SpecVersion::of_revision("1.12"),
+            SpecVersion {
+                major: 1,
+                minor: 12
+            }
+        );
+        assert_eq!(
+            SpecVersion::of_revision("2.0-draft.3"),
+            SpecVersion { major: 2, minor: 0 }
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "SPEC_VERSION isn't MAJOR.MINOR")]
+    fn a_revision_without_a_minor_version_is_refused() {
+        let _ = SpecVersion::of_revision("1");
     }
 }

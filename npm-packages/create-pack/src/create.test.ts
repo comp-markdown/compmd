@@ -27,7 +27,7 @@ describe("createPack", () => {
     expect(document).toContain("params:\n  value:\n    type: string\n    doc: What it shows.\nexamples:\n  - |\n    :: badge[What a reader without it sees] {value=\"Hello\"}\n```");
     expect(await readFile(join(folder, "demo.comp.md"), "utf8")).toContain('- from: "@kit/badge@0"');
     // Its demo named and published, for sites and the pack index (the registry companion).
-    expect(JSON.parse(await readFile(join(folder, "package.json"), "utf8"))).toMatchObject({ compmd: { document: "./index.comp.md", demo: "./demo.comp.md", spec: "1.0" }, files: expect.arrayContaining(["demo.comp.md"]) as string[] });
+    expect(JSON.parse(await readFile(join(folder, "package.json"), "utf8"))).toMatchObject({ compmd: { document: "./index.comp.md", demo: "./demo.comp.md", spec: "1.1" }, files: expect.arrayContaining(["demo.comp.md"]) as string[] });
     expect(await readFile(join(folder, "tsconfig.json"), "utf8")).toContain('"extends": "@compmd/pack/tsconfig.json"');
     const all = await Promise.all(written.map((path) => readFile(join(folder, path), "utf8")));
     expect(all.join("\n")).not.toMatch(/__(pack|component|language|version:[^_]*)__/);
@@ -61,7 +61,7 @@ describe("createPack", () => {
     const written = await createPack({ folder, name: "@kit/three", component: "three", library: "three" });
     expect(written).toEqual([".gitignore", "README.md", "package.json", "src/index.ts", "tsconfig.json"]);
     const manifest = JSON.parse(await readFile(join(folder, "package.json"), "utf8")) as Record<string, unknown> & { devDependencies: Record<string, string> };
-    expect(manifest).toMatchObject({ name: "@kit/three", compmd: { library: "dist/index.js", spec: "1.0" }, exports: { ".": "./dist/index.js" }, keywords: ["compmd", "compmd-pack"], files: ["dist", "README.md"] });
+    expect(manifest).toMatchObject({ name: "@kit/three", compmd: { library: "dist/index.js", spec: "1.1" }, exports: { ".": "./dist/index.js" }, keywords: ["compmd", "compmd-pack"], files: ["dist", "README.md"] });
     expect(manifest.devDependencies.three).toBe("latest");
     expect(await readFile(join(folder, "src/index.ts"), "utf8")).toContain('export * from "three";');
     const all = await Promise.all(written.map((path) => readFile(join(folder, path), "utf8")));

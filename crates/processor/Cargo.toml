@@ -1,6 +1,6 @@
 [package]
 name = "compmd"
-version = "1.0.0"
+version = "1.1.0"
 description = "The CompMD processor: parses, validates and expands CompMD (Component Markdown) documents."
 readme = "README.md"
 homepage = "https://compmd.dev/"

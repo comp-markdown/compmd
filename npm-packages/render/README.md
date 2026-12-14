@@ -15,10 +15,11 @@ It renders trees; it doesn't process documents. A processor (stages 1 to 4b, spe
 npm install @compmd/render @compmd/processor
 ```
 
-It implements version **1.0** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. It shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.1** of the [CompMD specification](https://compmd.dev/spec/); the spec is versioned on its own. It shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 
+- **1.1.0:** the spec's version 1.1. Nothing else changed.
 - **1.0.0:** the spec's version 1.0. Nothing else changed. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** the spec's draft `1.0-draft.33` (§7.4). A file's details (`read: false`, `FileDetails`) have `size: null` when the host can't tell the file's length, and `isFileDetails` takes it. Breaking, for TypeScript code that reads `FileDetails.size` as a number.
 - **0.19.0:** the spec's draft `1.0-draft.31` (§7.3, §7.4, §15). `MountContext.frame(url, allow)`: a component asks the host to show a provider's page in its box, in a frame of the host's own (`SurfaceOptions.frame`). `MountContext.expand(on)` and `expanded`: a component shows its own box over the window, on a reader's click or key press in it, and gets an `update` when that changes; the host decides through `SurfaceOptions.expansion` (`ExpansionHost`), and `hasReaderClick` (moved from `@compmd/sandbox`) says whether the reader just clicked or pressed a key in an element. `open(param, how)` takes `"save"` or `"view"` (`FileOffer`), and `offerIn` offers a file so. The mount that renders its slots gets the context on each update. A box fitted to the window's height is laid out no wider than the window, so a drawing as wide as its box (an embedded page) no longer shrinks away when expanded. Breaking, for TypeScript code that builds a `MountContext`: it has `expand`, `expanded` and `frame`.

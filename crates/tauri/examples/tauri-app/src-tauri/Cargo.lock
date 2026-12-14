@@ -365,7 +365,7 @@ dependencies = [
 
 [[package]]
 name = "compmd"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "compmd-macros",
  "compmd-markdown",
@@ -390,7 +390,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-host"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64 0.22.1",
  "compmd",
@@ -409,7 +409,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-macros"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -425,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "compmd-pack"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "semver",
  "serde",
@@ -3832,7 +3832,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-compmd"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "compmd-host",
  "serde_json",

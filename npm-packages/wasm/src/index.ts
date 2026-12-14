@@ -29,9 +29,9 @@ export type { ComponentExample, ExpandedInput, ExpandedRoot, Splice, TextEdit } 
 
 /**
  * The version of the CompMD specification this processor implements (spec §1), the crate's `compmd::SPEC_VERSION`: a
- * release, `1.0`, or a draft of the next, `1.1-draft.N`. The spec is versioned on its own, apart from this package.
+ * release, `1.1`, or a draft of the next, `1.2-draft.N`. The spec is versioned on its own, apart from this package.
  */
-export const SPEC_VERSION = "1.0";
+export const SPEC_VERSION = "1.1";
 
 /** A document to process, with everything it needs. Only `path` and `now` are required. */
 export interface Request {

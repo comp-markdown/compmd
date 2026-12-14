@@ -5,6 +5,7 @@ The [CompMD](https://compmd.dev/) Developer Tools as a part any page embeds ([th
 First released at 0.3.0, with the sandbox's observer it reads, and versioned with the other packages. Two ways to embed it (decision 3): the editor, below, and the inspector, attached to a view a host app already renders (*The inspector*).
 
 **Versions:**
+- **1.1.0:** on the sandbox's 1.1.0; nothing else changed.
 - **1.0.0:** on the sandbox's 1.0.0, whose frames speak the protocol's version 9. `mountPreview`'s `events` is optional: without it the preview shows a document of its own, which `request` gives whole, once. `inspector: false` shows the page alone, with no tab bar, and `resolve` gives the address each relative destination stands for. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the sandbox's 0.20.0, whose frames speak the protocol's version 8; nothing else changed.
 - **0.19.0:** on the sandbox's 0.19.0, so the preview shows a provider's page in a use's box; nothing else changed.

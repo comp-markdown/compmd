@@ -40,7 +40,10 @@ every package and crate, checked by the release workflow (decision 2); each pack
     released); the library pack chord-shapes too, and guitar-player, at 1.9.0 already, to 1.10.0, once a library
     pack's version is its author's rather than its library's (CMD-718). Every import of a pack in the repository moves from
     `@0` to `@1`; a reader's document importing `@0` keeps the 0.x versions until its import changes. From then on each
-    pack's version follows its own changes, a breaking one a new major.
+    pack's version follows its own changes, a breaking one a new major. **The packs wait for CompMD 1.1.0** (decided
+    2026-12-14, CMD-720): `release-packs` checks each pack with the latest `@compmd/pack` on npm, and 1.0.0's still
+    asks a library pack for its library's version, so the spec's 1.1 (CMD-718's companion change) and CompMD 1.1.0,
+    implementing it, go first.
 12. **A pack names the spec version it is written for:** `"compmd": { "spec": "1.0" }`, `MAJOR.MINOR`, in its
     `package.json`, a library pack's too; read as `1.0` when it has none, so every pack published before stays valid.
     A host loads a pack of its major and a minor it implements; one of a later minor with a warning naming the version

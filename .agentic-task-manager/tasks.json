@@ -21577,18 +21577,19 @@
         "release",
         "editors"
       ],
-      "description": "Step 12 of [Release 1.0.0](docs/release-1.0.md#steps).\n\nThe extension's next version, with the 1.0.0 language server, its README's version lines updated; released as [RELEASING.md](RELEASING.md) says for the extension.",
+      "description": "Step 12 of [Release 1.0.0](docs/release-1.0.md#steps).\n\nThe extension's next version, 0.1.5, with the 1.1.0 language server (CMD-720 sets `compmdLsp` to 1.1.0: CompMD 1.1.0 came out right after 1.0.0, for the companion's 1.1), its README's version lines updated; released as [RELEASING.md](RELEASING.md) says for the extension.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a269d0-260e-774d-989d-45f40415da77"
+        "01a269d0-260e-774d-989d-45f40415da77",
+        "01a272a8-126d-74ac-a7be-f6e5fdd84fb2"
       ],
       "files": [
         "editors/vscode/"
       ],
       "created_at": "2026-12-12T10:32:58Z",
-      "updated_at": "2026-12-12T10:32:58Z",
+      "updated_at": "2026-12-14T03:51:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22697,14 +22698,14 @@
       "description": "The release of CMD-718's change (a library pack's version is its owner's), which `release-packs` needs before it can release chord-shapes 1.0.0 and guitar-player 1.10.0: it checks packs with the latest `@compmd/pack` on npm.\n\n1. Cut the spec's 1.1 (`cargo make spec-revision --release`), with the maintainer's go to push it.\n2. CompMD 1.1.0 implementing 1.1 ([RELEASING.md](RELEASING.md), *The implementation*): every package's version and `SPEC_VERSION`, tagged `v1.1.0`, approved by the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a272a8-126d-74ac-a7be-f6e44365480a",
         "01a271a9-b032-7531-b6a3-86427e576778"
       ],
       "files": [],
       "created_at": "2026-12-14T03:45:47Z",
-      "updated_at": "2026-12-14T03:45:47Z",
+      "updated_at": "2026-12-14T03:50:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22714,7 +22715,13 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "number": 720
+      "number": 720,
+      "started_at": "2026-12-14T03:50:45Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

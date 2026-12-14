@@ -13,9 +13,10 @@ The [CompMD](https://compmd.dev/) [processor](https://github.com/comp-markdown/c
 npm install @compmd/processor @compmd/render
 ```
 
-It implements version **1.0** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. It shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.1** of the [CompMD specification](https://compmd.dev/spec/) (`SPEC_VERSION`), as the crate [`compmd`](https://crates.io/crates/compmd) does; the spec is versioned on its own. It shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
+- **1.1.0:** the spec's version 1.1, which `SPEC_VERSION` names; nothing else changed.
 - **1.0.0:** the spec's version 1.0, which `SPEC_VERSION` names. A pack's `compmd.spec` is checked when it resolves (spec §6.4): a pack written for a later minor version is W110 on its import and loads, one for another major version doesn't load (F026), and a library pack of another major version is W121. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** the spec's draft `1.0-draft.33`, which `SPEC_VERSION` names: its changes are to the host contract (a permissive pack's `network`, a file's details without a size), so the processor's tree is unchanged.
 - **0.19.0:** the spec's draft `1.0-draft.31`, which `SPEC_VERSION` names: its changes are to the host contract (`frame`, `expand`, `open`'s `how`), so the processor's tree is unchanged.
