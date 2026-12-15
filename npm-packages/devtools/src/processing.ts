@@ -148,13 +148,25 @@ export class Processing {
     return { ...request, packs: { ...this.#fetched, ...request.packs }, policy: { ...request.policy, refused: { ...this.#refused, ...request.policy?.refused } }, ...pending };
   }
 
-  /** The text of each built module `components` load, by its place: fetched, or in a pack the request holds. */
+  /**
+   * The text of each built module `components` load, and of the library packs they import, by its place: fetched, or
+   * in a pack the request holds. A frame needs a library's code to load it (docs/sharing-library-packs.md, decision 8).
+   */
   #modulesOf(components: readonly HostComponent[]): Record<string, Blob> {
     const modules: Record<string, Blob> = {};
-    for (const { module } of components) {
-      if (!module) continue;
-      const code = this.#resolutions.map((resolution) => resolution.modules(module)).find((found) => found !== undefined)?.code ?? this.#heldModule(module);
-      if (code) modules[placeKey(module)] = code;
+    const add = (place: ModulePlace) => {
+      const code = this.#resolutions.map((resolution) => resolution.modules(place)).find((found) => found !== undefined)?.code ?? this.#heldModule(place);
+      if (code) modules[placeKey(place)] = code;
+    };
+    const addLibraries = (libraries: HostComponent["libraries"]) => {
+      for (const library of Object.values(libraries ?? {})) {
+        add(library);
+        addLibraries(library.libraries);
+      }
+    };
+    for (const { module, libraries } of components) {
+      if (module) add(module);
+      addLibraries(libraries);
     }
     return modules;
   }

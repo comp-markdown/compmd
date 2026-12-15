@@ -121,6 +121,29 @@ describe("Processing, with a registry", () => {
     return expect(code?.text()).resolves.toBe("export default () => {};");
   });
 
+  it("gives the modules of a component's library packs as code too when the request holds them, as the language server's preview does", () => {
+    const bars: PackRelease = {
+      version: "1.0.0",
+      integrity: "sha512-bars",
+      files: {
+        "package.json": JSON.stringify({ name: "@kit/bars", version: "1.0.0", compmd: "index.comp.md", peerDependencies: { "@kit/d3": "^7.9" } }),
+        "index.comp.md": "---\nmd:\n  import:\n    - from: ./dist/bars.js\n      names: [bars]\n  export:\n    names: [bars]\n---\n\n```compmd component=bars signature\nparams:\n  title: string\n```\n",
+        "dist/bars.js": 'import { version } from "@kit/d3";\nexport default (target) => { target.textContent = version; };',
+      },
+    };
+    const d3: PackRelease = {
+      version: "7.9.5",
+      integrity: "sha512-d3",
+      files: { "package.json": JSON.stringify({ name: "@kit/d3", version: "7.9.5", compmd: { library: "dist/d3.js" } }), "dist/d3.js": 'export const version = "7.9.5";' },
+    };
+    const text = '---\nmd:\n  import:\n    - from: "@kit/bars@1"\n      names: [bars]\n---\n\n:: bars[Bars] {title="Bars"}\n';
+    const answer = new Processing(open).handle({ type: "open", request: { ...request(text), packs: { "@kit/bars": [bars], "@kit/d3": [d3] } }, caret: 0 });
+    expect(codes(answer)).toEqual([]);
+    expect(answer).toMatchObject({ components: [{ name: "bars", libraries: { "@kit/d3": { pack: "@kit/d3", version: "7.9.5", path: "dist/d3.js" } } }] });
+    const library = answer.type === "processed" ? answer.modules?.["@kit/d3@7.9.5/dist/d3.js"] : undefined;
+    return expect(library?.text()).resolves.toBe('export const version = "7.9.5";');
+  });
+
   it("gives no code for a built module the request holds empty, which the host's frames load themselves", () => {
     const answer = new Processing(open).handle({ type: "open", request: { ...request(), packs: { "@kit/hello": [HELLO] } }, caret: 0 });
     expect(codes(answer)).toEqual([]);
