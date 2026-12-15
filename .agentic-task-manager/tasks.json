@@ -24140,17 +24140,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a276ee-c4ff-7374-b972-430377bfa852",
-        "01a276ee-c4ff-7374-b972-43045d14ae02",
         "01a276ee-c4ff-7374-b972-4305a88bf346",
         "01a27739-e6d7-747a-b72e-02fb4630870e",
         "01a27739-e6d7-747a-b72e-02fc915d8ed7",
         "01a27739-e6d7-747a-b72e-02fd515a1119",
-        "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
-        "01a27739-e6d7-747a-b72e-02ffe7cfef98",
         "01a27749-4e71-741a-9a9e-1a54cb64a560",
         "01a27749-4e71-741a-9a9e-1a554066be0d",
-        "01a277d5-c33b-75f2-b289-e6e24004404e",
         "01a277d5-c33b-75f2-b289-e6e3cabf29fd",
         "01a277df-2141-73ec-80c2-6c65e8df0836",
         "01a277e0-fd1f-77b4-b324-06b410d38284"
@@ -24159,7 +24154,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-15T04:06:06Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -24229,17 +24224,17 @@
         "crates/processor/src/validate/params.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T03:54:08Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 753,
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
-          "from": "2026-12-15T03:47:54Z"
+          "from": "2026-12-15T03:47:54Z",
+          "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "sprint": "Release 1.0.0",
       "started_at": "2026-12-15T03:48:56Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
@@ -24254,15 +24249,22 @@
         }
       ],
       "review_requested_at": "2026-12-15T03:54:08Z",
-      "review_state": "waiting",
+      "review_state": "changes_requested",
       "notes": [
         {
           "at": "2026-12-15T03:54:08Z",
           "kind": "review",
           "text": "CR-525: A param’s diagnostic spans the param, its key or its value",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:36:13Z",
+          "kind": "rejection",
+          "text": "CR-525 round 1: 2 open comments",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-15T04:36:13Z"
     },
     {
       "id": "01a276ee-c4ff-7374-b972-43045d14ae02",
@@ -24281,7 +24283,7 @@
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T03:56:32Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 754,
@@ -24308,10 +24310,10 @@
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
-          "from": "2026-12-15T03:47:54Z"
+          "from": "2026-12-15T03:47:54Z",
+          "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "sprint": "Release 1.0.0",
       "started_at": "2026-12-15T03:54:10Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
@@ -24339,13 +24341,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 3).\n\n## What shows\nTyping a new line into a document’s frontmatter, the drawing is a line off until the server’s next plan arrives: the heading’s `H1` marker on the empty line above it, the heading’s `#` and the frontmatter’s closing fence shown raw (screenshot `docs/editor-tests/2026-12-14/vscode/16-chart-row-added.png`), then right a moment later (`17-chart-drawing-later.png`).\n\n## Change\nFind out why the extension’s decorations don’t move with the edit until the plan comes (they are set by range, which VS Code shifts with an edit; the plan may arrive for the old version and be drawn over the new text). Then either keep marks for an older version of the document from being drawn, or drop them on an edit until the new plan comes. Look at how Neovim’s and Emacs’s drawing behave on the same edit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/vscode/src"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T04:09:23Z",
+      "updated_at": "2026-12-15T04:33:23Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 755,
@@ -24370,15 +24372,39 @@
         }
       ],
       "review_requested_at": "2026-12-15T04:09:23Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-15T04:09:23Z",
           "kind": "review",
           "text": "CR-529: VS Code: a plan older than the document isn’t drawn on a cursor move",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:33:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-529 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T04:33:23Z",
+          "kind": "outcome",
+          "text": "Approved in CR-529: VS Code draws a plan only when it is as new as the document, so a cursor move after an edit no longer draws the old plan on shifted lines.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T04:09:23Z",
+          "to": "2026-12-15T04:33:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T04:33:23Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fb4630870e",
@@ -24425,14 +24451,14 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe README’s order is: install the package, then `M-x treesit-install-language-grammar` for `compmd`, `compmd-inline` and `cel`. Right after `package-vc-install`, the language prompt has no `compmd` (*[No match]*), and Emacs asks *There is no recipe for compmd, do you want to build it interactively?* The recipes are added to `treesit-language-source-alist` when `compmd-ts-mode.el` is loaded (`editors/emacs/compmd-ts-mode.el`, the `dolist` near the top), which happens only once a `.comp.md` file is opened.\n\nThe recipes should be there once the package is installed (an autoloaded form), or the README should say to open a `.comp.md` file first. `test/check.el` sets `treesit-extra-load-path`, so it doesn’t go through this path.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:04:15Z",
+      "updated_at": "2026-12-15T04:32:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 757,
@@ -24457,15 +24483,39 @@
         }
       ],
       "review_requested_at": "2026-12-15T04:04:15Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-15T04:04:15Z",
           "kind": "review",
           "text": "CR-527: Emacs: the grammars’ recipes come with the package’s autoloads",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:32:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-527 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T04:32:39Z",
+          "kind": "outcome",
+          "text": "Approved in CR-527: the grammars’ recipes are an autoloaded form, so M-x treesit-install-language-grammar works once the package is installed, before the mode loads.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T04:04:15Z",
+          "to": "2026-12-15T04:32:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T04:32:39Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fd515a1119",
@@ -24478,13 +24528,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\n`editors/emacs/README.md`, *Markdown files*, says Eglot starts the server for `markdown-mode` and `markdown-ts-mode` buffers. A vanilla Emacs 30 has neither, so a `.md` file opens in Fundamental mode and gets nothing. The README should say that Markdown files need `markdown-mode` (NonGNU ELPA, `M-x package-install RET markdown-mode`), or `markdown-ts-mode` where Emacs has it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:09:51Z",
+      "updated_at": "2026-12-15T04:31:23Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 758,
@@ -24509,15 +24559,39 @@
         }
       ],
       "review_requested_at": "2026-12-15T04:09:51Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-15T04:09:51Z",
           "kind": "review",
           "text": "CR-530: Emacs README: Markdown files need markdown-mode, from NonGNU ELPA",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:31:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-530 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T04:31:23Z",
+          "kind": "outcome",
+          "text": "Approved in CR-530: the Emacs README says a .md file needs markdown-mode from NonGNU ELPA, which Emacs 30 doesn’t have built in.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T04:09:51Z",
+          "to": "2026-12-15T04:31:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T04:31:23Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
@@ -24536,7 +24610,7 @@
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T03:48:49Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 759,
@@ -24557,10 +24631,10 @@
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
-          "from": "2026-12-15T03:47:54Z"
+          "from": "2026-12-15T03:47:54Z",
+          "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "sprint": "Release 1.0.0",
       "waiting_on": "user",
       "questions": [
         "docs/language-server.md Q4 settled that the server asks at once with window/showMessageRequest. Drop the question and keep only what Not now leaves today, the import’s warning with its quick fix compmd.addRegistry (what Helix showed)? The warning’s text would then carry what the question says, including that with fetch direct npm sees readers’ addresses, so the writer still sees it before choosing. Recommended: yes, the same in every editor, with Q4 updated."
@@ -24586,17 +24660,17 @@
         "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:10:29Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 760,
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
-          "from": "2026-12-15T03:47:54Z"
+          "from": "2026-12-15T03:47:54Z",
+          "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "sprint": "Release 1.0.0",
       "started_at": "2026-12-15T04:09:51Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
@@ -24744,16 +24818,16 @@
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T03:56:21Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
-          "from": "2026-12-15T03:53:47Z"
+          "from": "2026-12-15T03:53:47Z",
+          "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "sprint": "Release 1.0.0",
       "with": "user",
       "number": 763
     },
@@ -24766,17 +24840,16 @@
         "release",
         "editors"
       ],
-      "description": "The VS Code extension, with the language server of CompMD 1.2.0, which it ships.\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The VS Code extension*, done with the maintainer.",
+      "description": "The VS Code extension 1.0.1, with CMD-755’s fix, and the language server of CompMD 1.1.0, which it ships, as 1.0.0 does: CompMD 1.2.0 (CMD-763) waits in the backlog, as the maintainer decided on 2026-12-15 (CR-525).\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The VS Code extension*, done with the maintainer.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a277d5-c33b-75f2-b289-e6e24004404e",
         "01a276ee-c4ff-7374-b972-4305a88bf346"
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T04:09:12Z",
+      "updated_at": "2026-12-15T04:36:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
