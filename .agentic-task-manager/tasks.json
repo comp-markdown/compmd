@@ -23324,7 +23324,7 @@
       "description": "Asked for by the maintainer on 2026-12-14: a manual test of each editor integration as a writer would meet it, each in a Docker container of its own, with a written report and screenshots. **Not for CI**: it is run by hand, when a release of the editors needs it.\n\n## Editors\n- **VS Code**, the extension from the VS Code Marketplace, and from Open VSX in VSCodium.\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750).\n- **Emacs**, `compmd-ts-mode` from `comp-markdown/compmd-ts-mode` (`package-vc-install`, as its README says).\n- **Neovim**, `compmd.nvim` from `comp-markdown/compmd.nvim` with a plugin manager, as its README says.\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor. It needs frontmatter, headings, a list, a table, a container and a component with params, and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor. Change their data or notes and check that the preview follows each change.\n\n## How\n- One Docker image per editor, from a clean base, so nothing from this machine's own setup is used. A graphical editor runs under a virtual display (Xvfb), a terminal editor in tmux. The browser showing the preview runs in the same container.\n- **The machine is shared** (AGENTS.md): the containers are CPU- and memory-capped, set up and timed with the maintainer before the first run.\n- Screenshots of each step, the editor and the preview side by side for steps 3 and 4.\n- The Dockerfiles and the steps go in the repository, so a later release can run the same test.\n\n## Reports\n- One report per editor, under `docs/editor-tests/<date>/`: the editor's and the integration's versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed.\n- Each problem becomes a task of its own. It is never worked around in the report.\n- The reports are reviewed with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a276ee-c4ff-7374-b972-4305a88bf346",
         "01a27739-e6d7-747a-b72e-02fb4630870e",
@@ -23341,7 +23341,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-15T06:47:34Z",
+      "updated_at": "2026-12-15T06:49:05Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -23383,6 +23383,18 @@
           "kind": "review",
           "text": "CR-524: round 2",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T06:48:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-524 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T06:49:05Z",
+          "kind": "outcome",
+          "text": "Second run on the 1.0.1 releases: every step passes in all five editors. New problems CMD-768, CMD-769, CMD-770 in the backlog. Reports in docs/editor-tests/2026-12-15/.",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
@@ -23390,6 +23402,11 @@
           "from": "2026-12-15T01:49:34Z",
           "to": "2026-12-15T03:47:44Z",
           "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-12-15T06:47:34Z",
+          "to": "2026-12-15T06:48:54Z",
+          "outcome": "approved"
         }
       ],
       "attempts": [
@@ -23406,7 +23423,12 @@
         "email": "hakanserce@gmail.com"
       },
       "review_requested_at": "2026-12-15T06:47:34Z",
-      "review_state": "waiting"
+      "completed_at": "2026-12-15T06:49:05Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276ee-c4ff-7374-b972-430377bfa852",
