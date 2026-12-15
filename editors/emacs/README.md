@@ -61,7 +61,10 @@ for the platform into `compmd-ts-lsp-install-directory` and checks its SHA-256 s
 
 ## Markdown files
 
-Eglot starts the same server for `markdown-mode` and `markdown-ts-mode` buffers, by default, and they are drawn too. A
+Eglot starts the same server for `markdown-mode` and `markdown-ts-mode` buffers, by default, and they are drawn too.
+Emacs 30 has neither mode, so a `.md` file opens in Fundamental mode and gets nothing: install `markdown-mode` from NonGNU
+ELPA, which Emacs lists by default (`M-x package-install RET markdown-mode`), or use `markdown-ts-mode` where your Emacs
+has it. A
 `.md` file is CompMD when its frontmatter has an `md` key, as the spec says; otherwise it is plain Markdown and gets
 Markdown's part only: the drawing, tables aligned as they are typed and their code actions, links and headings, folding
 and the preview, with the code action *Read as CompMD*. Its Markdown mode still highlights it.

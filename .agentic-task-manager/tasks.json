@@ -25401,13 +25401,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 3).\n\n## What shows\nTyping a new line into a document’s frontmatter, the drawing is a line off until the server’s next plan arrives: the heading’s `H1` marker on the empty line above it, the heading’s `#` and the frontmatter’s closing fence shown raw (screenshot `docs/editor-tests/2026-12-14/vscode/16-chart-row-added.png`), then right a moment later (`17-chart-drawing-later.png`).\n\n## Change\nFind out why the extension’s decorations don’t move with the edit until the plan comes (they are set by range, which VS Code shifts with an edit; the plan may arrive for the old version and be drawn over the new text). Then either keep marks for an older version of the document from being drawn, or drop them on an edit until the new plan comes. Look at how Neovim’s and Emacs’s drawing behave on the same edit.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/vscode/src"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T04:07:48Z",
+      "updated_at": "2026-12-15T04:09:23Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 755,
@@ -25423,7 +25423,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "f6238e9c7f75145395578522fcb61da1ec3dc9ac",
+      "code_reviews": [
+        {
+          "id": "01a277e4-0c8c-77a2-a6f3-9d56ba1b44e4",
+          "ref": "CR-529"
+        }
+      ],
+      "review_requested_at": "2026-12-15T04:09:23Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-15T04:09:23Z",
+          "kind": "review",
+          "text": "CR-529: VS Code: a plan older than the document isn’t drawn on a cursor move",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fb4630870e",
@@ -25523,13 +25540,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\n`editors/emacs/README.md`, *Markdown files*, says Eglot starts the server for `markdown-mode` and `markdown-ts-mode` buffers. A vanilla Emacs 30 has neither, so a `.md` file opens in Fundamental mode and gets nothing. The README should say that Markdown files need `markdown-mode` (NonGNU ELPA, `M-x package-install RET markdown-mode`), or `markdown-ts-mode` where Emacs has it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T04:09:24Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 758,
@@ -25539,7 +25556,13 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T04:09:24Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
