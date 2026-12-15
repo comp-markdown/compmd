@@ -24800,23 +24800,25 @@
     },
     {
       "id": "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
-      "name": "VS Code preview: a chord-sheet block shows its fallback, chord-sheet missing in the page’s frame",
+      "name": "VS Code: a chord-sheet block shows its fallback in the preview, and completion offers no component not yet imported",
       "type": "bugfix",
       "priority": "P0",
       "labels": [
         "editors"
       ],
-      "description": "Reported by the maintainer on 2026-12-15.\n\n## What shows\nIn VS Code’s CompMD preview, a document importing `@comp-markdown/chord-sheet@1` shows its ` ```chordpro ` block as code. The preview’s Inspector says *missing `chord-sheet` shows its fallback in frame 1*, reported by frame 1.\n\nThe document:\n\n````md\n---\nmd:\n  import:\n    - from: \"@comp-markdown/chord-sheet@1\"\n      names: [chord-sheet]\n---\n\n# My Songbook\n\n```chordpro {alt=\"Manastirin Ortasinda\"}\n{title: Manastir Turkusu}\n{key: Am}\n{time: 4/4}\n{tempo: 140}\n{x_strum: D - D U D - D U }\n\n| [C]Manasti|[G]rin | [C]Ortasin|[G]da |\n| [Am]Biz calar | [Em] Oyna|[Am]riz | |\n```\n````\n\n## Known so far\n- `missing` is `@compmd/render`’s reason when a use’s component has no mount (`npm-packages/render/src/component.ts`): the page’s frame was given no code for `chord-sheet`. Code that failed to load would be `failed`, and a song with a mistake W118.\n- The song is valid: the pack’s reader (`compmd-packs/chord-sheet/src/song-reader.ts`) takes each line.\n- The preview resolves `@comp-markdown` packs from npm without a configuration (`crates/lsp/src/project.rs`), and drew the chart pack that way in the editor test of 2026-12-15 (`docs/editor-tests/2026-12-15/vscode.md`). chord-sheet differs in needing the library packs `guitar-player` and `chord-shapes`. Whether the preview’s registry path gives a pack’s libraries isn’t checked yet.\n\n## Steps\n1. Reproduce in the VS Code container (`tools/editor-tests/`, 4 CPUs and 8 GB), with and without a `compmd.config.json` naming npm, and with chart in the same document.\n2. Find the cause from what the reproduction shows, and say it before a fix.\n3. Fix it with a test that fails before the fix, at the lowest level that shows it.\n4. Check the other library-using packs (`chord`, `guitar-tab`, `music-abc`) the same way.",
+      "description": "Reported by the maintainer on 2026-12-15. Two problems in VS Code, checked in one Docker test.\n\n## 1. A chord-sheet block shows its fallback in the preview\n\n### What shows\nIn VS Code’s CompMD preview, a document importing `@comp-markdown/chord-sheet@1` shows its ` ```chordpro ` block as code. The preview’s Inspector says *missing `chord-sheet` shows its fallback in frame 1*, reported by frame 1.\n\nThe document:\n\n````md\n---\nmd:\n  import:\n    - from: \"@comp-markdown/chord-sheet@1\"\n      names: [chord-sheet]\n---\n\n# My Songbook\n\n```chordpro {alt=\"Manastirin Ortasinda\"}\n{title: Manastir Turkusu}\n{key: Am}\n{time: 4/4}\n{tempo: 140}\n{x_strum: D - D U D - D U }\n\n| [C]Manasti|[G]rin | [C]Ortasin|[G]da |\n| [Am]Biz calar | [Em] Oyna|[Am]riz | |\n```\n````\n\n### Known so far\n- `missing` is `@compmd/render`’s reason when a use’s component has no mount (`npm-packages/render/src/component.ts`): the page’s frame was given no code for `chord-sheet`. Code that failed to load would be `failed`, and a song with a mistake W118.\n- The song is valid: the pack’s reader (`compmd-packs/chord-sheet/src/song-reader.ts`) takes each line.\n- The preview resolves `@comp-markdown` packs from npm without a configuration (`crates/lsp/src/project.rs`), and drew the chart pack that way in the editor test of 2026-12-15 (`docs/editor-tests/2026-12-15/vscode.md`). chord-sheet differs in needing the library packs `guitar-player` and `chord-shapes`. Whether the preview’s registry path gives a pack’s libraries isn’t checked yet.\n\n## 2. Completion doesn’t offer a component the document doesn’t import yet\n\n### What shows\nTyping `:::chart` (or the start of it) offers no completion for `chart`. Once the name is typed, the import’s code actions come and work.\n\n### What the design says\n[The language server](docs/language-server.md), decision 7 and *Auto-import*: completion offers the components of the pack index’s packs (CompMD’s, `https://index.compmd.dev/v1/`) that the document doesn’t import yet, and choosing one adds its import. It doesn’t when the index can’t be read and nothing is cached, when `compmd.packs.network` is false or `compmd.packs.index` is `\"\"`, or where completion isn’t triggered.\n\n## Steps\n1. Reproduce both in the VS Code container (`tools/editor-tests/`, 4 CPUs and 8 GB, one container at a time):\n   - the chord-sheet document, with and without a `compmd.config.json` naming npm, and with chart in the same document;\n   - completion after `::: ` and after `:::c`, on a blank line, in a document that imports nothing, with the server’s log (what it read from the index, or why not).\n2. Find each cause from what the reproduction shows, and say it before a fix. A second cause is a task of its own.\n3. Fix each with a test that fails before the fix, at the lowest level that shows it.\n4. Check the other library-using packs (`chord`, `guitar-tab`, `music-abc`) in the preview the same way.\n5. A report with screenshots in `docs/editor-tests/`, as the editor tests write them.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [],
       "files": [
         "crates/lsp/src/document_preview.rs",
-        "crates/lsp/src/preview/"
+        "crates/lsp/src/preview/",
+        "docs/editor-tests/",
+        "crates/lsp/src/features/"
       ],
       "created_at": "2026-12-15T07:31:28Z",
-      "updated_at": "2026-12-15T07:31:28Z",
+      "updated_at": "2026-12-15T07:44:02Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
