@@ -45,3 +45,11 @@ export interface Plan {
   readonly version: number;
   readonly marks: readonly Mark[];
 }
+
+/**
+ * Whether `plan` is of the document as it is at `version`, so its places are the text's. A plan of an older version
+ * isn't drawn: its places are where the text was before the edit, while what is drawn already has moved with it.
+ */
+export function isCurrent(plan: Plan, version: number): boolean {
+  return plan.version >= version;
+}

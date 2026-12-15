@@ -11,7 +11,7 @@ import * as vscode from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { colorOf, isHeading } from "./colors.ts";
 import { decorationsOf, shownText, type Decoration } from "./decorations.ts";
-import type { Plan, Span, Spot } from "./plan.ts";
+import { isCurrent, type Plan, type Span, type Spot } from "./plan.ts";
 
 /** How many lines around an editor's are asked for, so a scroll of a few lines needs no new plan. */
 const MARGIN = 100;
@@ -86,7 +86,7 @@ export class Renderer implements vscode.Disposable {
     };
     this.client.sendRequest<Plan | null>("compmd/drawing", params).then(
       (plan) => {
-        if (plan === null || plan.version < document.version) return;
+        if (plan === null || !isCurrent(plan, document.version)) return;
         this.plans.set(document.uri.toString(), plan);
         this.editorsOf(document).forEach((editor) => this.draw(editor));
       },
@@ -102,10 +102,13 @@ export class Renderer implements vscode.Disposable {
     if (this.cursorLines.get(editor) !== editor.selection.active.line) this.draw(editor);
   }
 
-  /** Draws `editor`'s document's last plan, as its cursor is now. */
+  /**
+   * Draws `editor`'s document's last plan, as its cursor is now. Not one of an older version: after an edit the cursor
+   * moves before the new plan comes, and VS Code has moved what is drawn with the edit already.
+   */
   private draw(editor: vscode.TextEditor): void {
     const plan = this.plans.get(editor.document.uri.toString());
-    if (plan === undefined) return;
+    if (plan === undefined || !isCurrent(plan, editor.document.version)) return;
     const cursorLine = editor.selection.active.line;
     this.cursorLines.set(editor, cursorLine);
     const decorations = decorationsOf(plan.marks, cursorLine);

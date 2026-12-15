@@ -25401,13 +25401,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 3).\n\n## What shows\nTyping a new line into a document’s frontmatter, the drawing is a line off until the server’s next plan arrives: the heading’s `H1` marker on the empty line above it, the heading’s `#` and the frontmatter’s closing fence shown raw (screenshot `docs/editor-tests/2026-12-14/vscode/16-chart-row-added.png`), then right a moment later (`17-chart-drawing-later.png`).\n\n## Change\nFind out why the extension’s decorations don’t move with the edit until the plan comes (they are set by range, which VS Code shifts with an edit; the plan may arrive for the old version and be drawn over the new text). Then either keep marks for an older version of the document from being drawn, or drop them on an edit until the new plan comes. Look at how Neovim’s and Emacs’s drawing behave on the same edit.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/vscode/src"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T04:07:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 755,
@@ -25417,7 +25417,13 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T04:07:48Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fb4630870e",
@@ -25623,14 +25629,14 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a new Neovim 0.13.0 setup (`vim.pack.add` as the README says, then `:TSInstall compmd`, which reports *Installed 3/3 languages*), a `.comp.md` opened in the same session gets the drawing and the server but no tree-sitter highlighting. `ftplugin/compmd.lua`’s `pcall(vim.treesitter.start)` fails silently; called by hand it says *No parser for language \"compmd\"*. `~/.local/share/nvim/site/parser/compmd.so` is there and `site` is on `runtimepath`, but `nvim_get_runtime_file('parser/compmd.so', true)` returns nothing in that session. After a restart the buffer is highlighted.\n\nFind the cause (Neovim’s runtime-file lookup after `site/parser/` is created in a running session, or how nvim-treesitter’s `main` installs), then either fix it in the plugin (start the highlighting once the install finishes) or have the README say to restart Neovim after the first `:TSInstall`. Whether it happens only when no parser was installed before is part of finding the cause.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/neovim/ftplugin/compmd.lua",
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T04:04:16Z",
+      "updated_at": "2026-12-15T04:06:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 761,
@@ -25646,7 +25652,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "e48f1a16e05d8a97203fcf5ce6da62c9da6689ec",
+      "code_reviews": [
+        {
+          "id": "01a277e1-34ac-7538-b2b1-90fdbb301e91",
+          "ref": "CR-528"
+        }
+      ],
+      "review_requested_at": "2026-12-15T04:06:17Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-15T04:06:17Z",
+          "kind": "review",
+          "text": "CR-528: Neovim: highlighted after a first :TSInstall, without a restart",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a554066be0d",
@@ -25656,16 +25679,16 @@
       "labels": [
         "editors"
       ],
-      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a `.md` buffer, a fenced code block’s opening and closing fences, with the info string (`js`), aren’t shown at all, on the cursor’s line too. The drawing sets `conceallevel=2` and `concealcursor=nvic` on the window (`lua/compmd/drawing.lua`, `M.attach`), and Neovim’s own Markdown query (`runtime/queries/markdown/highlights.scm`) sets `conceal_lines` on `fenced_code_block_delimiter` and on the info string’s language, so those lines are concealed whatever the drawing does. The README says a code block’s fences are set back with the language coloured, and that a mark gives way to the raw text on the cursor’s line. In a `.comp.md` buffer, highlighted by CompMD’s own grammar, the fences show as described.\n\nThe same window options let Neovim’s `markdown_inline` query hide the brackets of `[!NOTE]` (shown as an underlined `!NOTE`), which is how a writer sees CMD-754 in Neovim.",
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a `.md` buffer, a fenced code block’s opening and closing fences, with the info string (`js`), aren’t shown at all, on the cursor’s line too. The drawing sets `conceallevel=2` and `concealcursor=nvic` on the window (`lua/compmd/drawing.lua`, `M.attach`), and Neovim’s own Markdown query (`runtime/queries/markdown/highlights.scm`) sets `conceal_lines` on `fenced_code_block_delimiter` and on the info string’s language, so those lines are concealed whatever the drawing does. The README says a code block’s fences are set back with the language coloured, and that a mark gives way to the raw text on the cursor’s line. In a `.comp.md` buffer, highlighted by CompMD’s own grammar, the fences show as described.\n\nThe same window options let Neovim’s `markdown_inline` query hide the brackets of `[!NOTE]` (shown as an underlined `!NOTE`), which is how a writer sees CMD-754 in Neovim.\n\n## The cause, checked (2026-12-15)\n\nIn Neovim 0.13.0’s runtime:\n- `queries/markdown/highlights.scm` sets `(#set! conceal \"\")` and `(#set! conceal_lines \"\")` on `fenced_code_block_delimiter` and on the info string’s `language`.\n- `lua/vim/treesitter/highlighter.lua` applies a query’s `conceal_lines` whenever `conceallevel` is above 0. There is no per-buffer switch: the `@noconceal` capture only cancels intra-line conceal.\n- The drawing needs `conceallevel` 2 for its own `conceal` and `conceal_lines` marks (`hide`, `replace`, `block`), and `concealcursor=nvic` so that only the drawing decides what gives way on the cursor’s line (decision 5 of [the design](docs/editor-rendering.md), and `render.reveal = off`).\n\nrender-markdown.nvim, which the design follows, reads the query’s `conceal_lines` only to measure widths. It leaves the fence lines hidden and draws its own code border in their place.\n\n## Options\n\n- **(a)** In a drawn `.md` buffer, start the highlighter with Neovim’s Markdown query minus its `conceal` and `conceal_lines` directives (`vim.treesitter.highlighter.new` with `opts.queries`, an internal API, for that buffer only). The fences then show set back, as the README says, and the rest of the query is unchanged.\n- **(b)** Keep the lines hidden and draw a fence in their place, as render-markdown draws its border: `line` marks above and below the code, from the server’s plan.\n- **(c)** `concealcursor` empty, so the cursor’s line shows the raw fences. Other lines keep them hidden in `.md` files, which the README then says. With `render.reveal = off`, the drawing’s own marks would give way on the cursor’s line too.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "editors/neovim/lua/compmd/drawing.lua"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T04:08:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 762,
@@ -25675,7 +25698,18 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T04:06:17Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Which fix, of the options in the description’s *Options*: (a) a drawn .md buffer’s highlighter without the Markdown query’s conceal directives (internal API), (b) the fence lines kept hidden and a fence drawn in their place from the plan, as render-markdown does, or (c) concealcursor empty and the README saying fences are hidden off the cursor’s line? Recommended: (a), the smallest change that gives what the README promises."
+      ],
+      "blocked_at": "2026-12-15T04:08:06Z"
     },
     {
       "id": "01a277d5-c33b-75f2-b289-e6e24004404e",
@@ -25722,11 +25756,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a277d5-c33b-75f2-b289-e6e24004404e"
+        "01a277d5-c33b-75f2-b289-e6e24004404e",
+        "01a276ee-c4ff-7374-b972-4305a88bf346"
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T03:53:47Z",
+      "updated_at": "2026-12-15T04:09:12Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
