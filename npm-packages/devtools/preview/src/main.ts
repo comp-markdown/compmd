@@ -41,7 +41,9 @@ const frames = (globalThis as { __COMPMD__?: { origin?: string } }).__COMPMD__?.
 const element = document.getElementById("preview");
 if (!element) throw new Error("the preview's page has no #preview");
 mountPreview(element, {
-  sandbox,
+  // In host mode, so a permissive use, an embed's player among them, runs in a frame of its own as on a site; and with no
+  // trusted component, which would run in this page, beside the project's files (docs/editor-support.md, decision 8).
+  sandbox: { ...sandbox, page: "host", trusted: {} },
   // The host styles the writer tries, from the frames' origin, as a frame loads a host's stylesheet.
   hostStyles: `${frames}/host-styles/`,
   events: route("events"),

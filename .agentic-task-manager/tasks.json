@@ -10654,9 +10654,9 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-07T09:45:35Z",
+      "updated_at": "2026-12-15T08:33:48Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "Hakan Serce",
       "with": "user",
       "number": 574,
       "sprint_history": [
@@ -10676,15 +10676,22 @@
         }
       ],
       "review_requested_at": "2026-12-07T06:02:36Z",
-      "review_state": "waiting",
+      "review_state": "rejected",
       "notes": [
         {
           "at": "2026-12-07T06:02:36Z",
           "kind": "review",
           "text": "CR-365: RustWeek 2027's talk proposal, a draft to rewrite",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-15T08:33:48Z",
+          "kind": "rejection",
+          "text": "CR-365 closed: not doing",
+          "by": "Hakan Serce"
         }
-      ]
+      ],
+      "reviewed_at": "2026-12-15T08:33:48Z"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
@@ -25232,14 +25239,14 @@
       "description": "Reported by the maintainer on CR-537 (c3), 2026-12-15: in the VS Code preview, `embed-youtube` shows a gray box with a Play button, and a click on it does nothing.\n\n## What should happen (docs/embeds.md)\n- The gray box is the facade (decision 5): the author’s label, the provider’s name and a button, drawn while the component asks for its player.\n- The component asks as it draws (`compmd-packs/embed/src/embed.ts`). In the preview, with no configuration, a pack is strict, so the host’s page covers the facade at once with its own *Open this page here?*, the player’s full address and an Open button (decision 6, `confirmPage` in `npm-packages/sandbox/src/host/runtime.ts`). A permissive use at a listed origin opens the player at once (decision 2).\n\n## What shows\nNeither: the facade stays, with no confirmation, and its button’s ask does nothing. Not yet reproduced here.\n\n## To do\n1. Reproduce in the VS Code container (`tools/editor-tests/`), with the Inspector’s *Messages* and *Sandbox* tabs and the console, to show where the ask is lost: never sent by the frame, not taken by the host’s page (focus or activation, decision 2’s *The asks*), or refused.\n2. Report the cause with its evidence before a fix.\n3. A failing test, then the fix; the container run again, with screenshots, in a report beside `docs/editor-tests/2026-12-15/vscode-chord-sheet.md`.\n\nWhether the preview should open CompMD’s own embeds at once is a separate question for the maintainer (CR-537 c3, point 1), not part of this fix.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/host/runtime.ts",
         "npm-packages/devtools/src/editor.ts"
       ],
       "created_at": "2026-12-15T08:01:14Z",
-      "updated_at": "2026-12-15T08:16:00Z",
+      "updated_at": "2026-12-15T08:37:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25250,26 +25257,41 @@
       ],
       "sprint": "Make it usable",
       "number": 776,
-      "started_at": "2026-12-15T08:13:31Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
       "notes": [
         {
           "at": "2026-12-15T08:15:53Z",
           "kind": "note",
           "text": "Cause shown (container run, docs/editor-tests/2026-12-15/vscode-embed/): the preview renders in frame mode, the whole page in strict frame 1 (Messages: code and splices to frame 1, no use frame). The page frame’s render is given no openFrame (sandbox frame/runtime.ts, serveFrame), and without it frame() does nothing (render region.ts). So the facade stays, its button dead. embeds.md decision 8 says an embed in frame mode shows its fallback link, which isn’t done either.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T08:37:36Z",
+          "kind": "answer",
+          "text": "The preview renders in frame mode, where a strict page frame can’t ask for a player (embeds.md decision 8). Fix A: follow decision 8, an embed in frame mode shows its fallback link (small, sandbox only). Fix B: the editors’ preview renders in host mode, so embeds open as the design says (with CMD-777, at once): a design change to the preview, its own short design first. Which one, or A now and B as CMD-777’s part? → B, decided by the maintainer on 2026-12-15: the preview renders in host mode, with no trusted component run in it (their uses show their fallbacks), written into docs/editor-support.md first.",
+          "by": "claude:310896f7"
         }
       ],
       "commit": "fc18f792a7bb8a39b7ff2dba9e0964c0d64fd235",
-      "waiting_on": "user",
-      "questions": [
-        "The preview renders in frame mode, where a strict page frame can’t ask for a player (embeds.md decision 8). Fix A: follow decision 8, an embed in frame mode shows its fallback link (small, sandbox only). Fix B: the editors’ preview renders in host mode, so embeds open as the design says (with CMD-777, at once): a design change to the preview, its own short design first. Which one, or A now and B as CMD-777’s part?"
+      "blocks": [
+        {
+          "from": "2026-12-15T08:16:00Z",
+          "to": "2026-12-15T08:37:36Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-15T08:16:00Z"
+      "attempts": [
+        {
+          "from": "2026-12-15T08:13:31Z",
+          "to": "2026-12-15T08:16:00Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-15T08:37:36Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a278be-590f-771c-85fe-221f21a0f848",

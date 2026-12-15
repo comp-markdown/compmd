@@ -1,6 +1,7 @@
 // The preview page in Chrome and WebKit, built as a site beforehand (`preview.setup.ts`) and served, with the language
 // server's routes played by the test: its events (each change in the writer's editor) and the document's request. The
-// page renders the text, follows an edit, scrolls to the line being edited, and shows the CompMD Inspector behind its tab.
+// page renders the text in host mode, follows an edit, scrolls to the line being edited, and shows the CompMD Inspector
+// behind its tab.
 import { guardOutside, outsideOf } from "@compmd/browser-test";
 import type { Request } from "@compmd/processor";
 import type { ServerResponse } from "node:http";
@@ -94,13 +95,24 @@ describe.each([
     await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(1);
   }
 
+  /** The document's page, in the preview's own page (host mode), in its shadow root, which locators reach. */
+  const shown = (page: Page) => page.locator(".host-page");
+
+  it("renders the writer's text in its own page, in host mode, with no frame", async () => {
+    const page = await opened();
+    change("# Harbour notes\n\nThe tide is out.\n", 3);
+    await expect.poll(() => shown(page).getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
+    expect(await page.locator("iframe").count()).toBe(0);
+    await page.close();
+  });
+
   it("renders the writer's text, and follows an edit", async () => {
     const page = await opened();
     change("# Harbour notes\n\nThe tide is out.\n", 3);
-    const frame = page.frameLocator("iframe");
-    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
+    const view = shown(page);
+    await expect.poll(() => view.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
     change("# Harbour notes\n\nThe tide is in.\n", 3);
-    await expect.poll(() => frame.getByText("The tide is in.").count(), { timeout: 4_000 }).toBe(1);
+    await expect.poll(() => view.getByText("The tide is in.").count(), { timeout: 4_000 }).toBe(1);
     await page.close();
   });
 
@@ -108,28 +120,30 @@ describe.each([
     const page = await opened();
     // Paragraph n is on line 2n + 1.
     change(paragraphs(80), 141);
-    const frame = page.frameLocator("iframe");
-    const seventieth = frame.getByText("Paragraph 70.");
+    const view = shown(page);
+    const seventieth = view.getByText("Paragraph 70.");
     await expect.poll(() => seventieth.count(), { timeout: 4_000 }).toBe(1);
-    // In the frame's window, which the page scrolled: the paragraph wholly in view, but for the part of a pixel a
-    // window scrolled by whole pixels leaves of a line that isn't (the host's stylesheet's are 24.8px).
+    // In the pane the page scrolls in, which the preview scrolled: the paragraph wholly in view, but for the part of a
+    // pixel a pane scrolled by whole pixels leaves of a line that isn't (the host's stylesheet's are 24.8px).
+    const pane = page.locator(".host-body");
     const inView = () =>
       seventieth.evaluate((element) => {
         const box = element.getBoundingClientRect();
-        return box.top >= 0 && box.bottom < window.innerHeight + 1;
+        const around = (element.closest(".host-body") ?? document.documentElement).getBoundingClientRect();
+        return box.top >= around.top && box.bottom < around.bottom + 1;
       });
     await expect.poll(inView, { timeout: 4_000 }).toBe(true);
-    expect(await frame.getByRole("heading", { name: "Harbour notes" }).evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect(await pane.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     await page.close();
   });
 
   it("draws a table's cells bordered, its header apart and its rows banded", async () => {
     const page = await opened();
     change("| Tide | Time |\n| ---- | ---: |\n| High | 06:12 |\n| Low | 12:30 |\n| High | 18:41 |\n", 1);
-    const frame = page.frameLocator("iframe");
-    const cell = frame.getByRole("cell", { name: "06:12" });
+    const view = shown(page);
+    const cell = view.getByRole("cell", { name: "06:12" });
     await expect.poll(() => cell.count(), { timeout: 4_000 }).toBe(1);
-    const look = await frame.locator("table").evaluate((table) => {
+    const look = await view.locator("table").evaluate((table) => {
       const style = (selector: string) => getComputedStyle(table.querySelector(selector) ?? table);
       return {
         border: style("td").borderTopStyle,
@@ -143,23 +157,23 @@ describe.each([
     expect(new Set([look.header, look.odd, look.even]).size, "three backgrounds").toBe(3);
     expect(look.aligned, "the column's alignment stays").toBe("end");
     // To look at, beside the built site.
-    await frame.locator("table").screenshot({ path: join(OUT, `table-${type.name()}.png`) });
+    await view.locator("table").screenshot({ path: join(OUT, `table-${type.name()}.png`) });
     await page.close();
   });
 
-  it.each(["light", "dark"] as const)("draws a code block in the site's frame, its code on a tint, in %s", async (scheme) => {
+  it.each(["light", "dark"] as const)("draws a code block in the site's style, its code on a tint, in %s", async (scheme) => {
     const page = await opened(scheme);
     change("```ts\nconst tide = { high: 6.12, low: 12.3 };\n```\n", 1);
-    const frame = page.frameLocator("iframe");
-    const pre = frame.locator("pre");
+    const view = shown(page);
+    const pre = view.locator("pre");
     await expect.poll(() => pre.count(), { timeout: 4_000 }).toBe(1);
     // Highlighted: its tokens drawn, each a span.
     await expect.poll(() => pre.locator("span").count(), { timeout: 4_000 }).toBeGreaterThan(1);
     // To look at, beside the built site.
-    await frame.locator(".compmd-code").screenshot({ path: join(OUT, `code-${scheme}-${type.name()}.png`) });
+    await view.locator(".compmd-code").screenshot({ path: join(OUT, `code-${scheme}-${type.name()}.png`) });
     const look = await pre.evaluate((element) => {
       const frame = getComputedStyle(element.parentElement ?? element);
-      const page = getComputedStyle(document.body);
+      const page = getComputedStyle(element.closest(".host-body") ?? document.body);
       return {
         framed: frame.borderTopStyle,
         radius: frame.borderTopLeftRadius,
@@ -174,9 +188,9 @@ describe.each([
   it("draws a render=both block's output, its code folded under Show code", async () => {
     const page = await opened("dark");
     change("```compmd {render=both}\nThe **tide** is out.\n```\n", 1);
-    const frame = page.frameLocator("iframe");
-    await expect.poll(() => frame.locator(".compmd-both").count(), { timeout: 4_000 }).toBe(1);
-    await frame.locator(".compmd-both").screenshot({ path: join(OUT, `both-${type.name()}.png`) });
+    const view = shown(page);
+    await expect.poll(() => view.locator(".compmd-both").count(), { timeout: 4_000 }).toBe(1);
+    await view.locator(".compmd-both").screenshot({ path: join(OUT, `both-${type.name()}.png`) });
     await page.close();
   });
 
@@ -189,8 +203,8 @@ describe.each([
       const allow = page.getByRole("button", { name: "Allow", exact: true });
       await expect.poll(() => allow.isVisible(), { timeout: 4_000 }).toBe(true);
       await allow.click();
-      const frame = page.frameLocator("iframe");
-      await expect.poll(() => frame.locator("body").innerText(), { timeout: 4_000 }).toContain("There are 3 tides today.");
+      const view = shown(page);
+      await expect.poll(() => view.innerText(), { timeout: 4_000 }).toContain("There are 3 tides today.");
     } finally {
       await page.close();
     }
@@ -199,14 +213,14 @@ describe.each([
   it("shows the page in the host style chosen, in the scheme chosen, and keeps the style on another port", async () => {
     const page = await opened();
     change("# Harbour notes\n\nThe tide is out.\n", 3);
-    const frame = page.frameLocator("iframe");
-    const heading = frame.getByRole("heading", { name: "Harbour notes" });
+    const view = shown(page);
+    const heading = view.getByRole("heading", { name: "Harbour notes" });
     await expect.poll(() => heading.count(), { timeout: 4_000 }).toBe(1);
     // Magazine's headline is ruled off with a double line, and its paper is near black in the dark.
     const look = () =>
       heading.evaluate((element) => ({
         rule: getComputedStyle(element).borderBottomStyle,
-        paper: getComputedStyle(document.body).backgroundColor,
+        paper: getComputedStyle(element.closest(".host-body") ?? document.body).backgroundColor,
       }));
     const hostStyle = page.getByRole("combobox", { name: /Host style/ });
     expect(await hostStyle.inputValue()).toBe("reference");
@@ -229,7 +243,7 @@ describe.each([
   it("draws a box's controls in each host style's colours", async () => {
     const page = await opened();
     change("::: box {controls}\n\nThe tide is out.\n\n::: /box\n", 3);
-    const toolbar = page.frameLocator("iframe").locator(".compmd-toolbar");
+    const toolbar = shown(page).locator(".compmd-toolbar");
     await expect.poll(() => toolbar.count(), { timeout: 4_000 }).toBe(1);
     // In the light: each style's surface and ink for the toolbar, and the renderer's own for the unstyled page.
     const colours = {
@@ -254,8 +268,8 @@ describe.each([
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {
     const page = await opened();
     change("# Harbour notes\n", 1);
-    const frame = page.frameLocator("iframe");
-    await expect.poll(() => frame.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
+    const view = shown(page);
+    await expect.poll(() => view.getByRole("heading", { name: "Harbour notes" }).count(), { timeout: 4_000 }).toBe(1);
     await page.getByRole("tab", { name: "CompMD Inspector" }).click();
     await expect.poll(() => page.getByRole("tab", { name: "Expanded tree" }).isVisible(), { timeout: 4_000 }).toBe(true);
     await page.getByRole("tab", { name: "Page" }).click();

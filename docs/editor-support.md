@@ -159,6 +159,22 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      host asks ([remote images](remote-images.md)). Only the writer's machine reaches it: it listens on `127.0.0.1` alone, on a port
      chosen when it starts, at a path with a random token the server opens the browser at, and it refuses a request
      whose `Host` isn't its own (so a web page can't reach it by renaming a domain to `127.0.0.1`).
+   - **Where the page renders:** in host mode, with no trusted component (*settled with the maintainer, CMD-776,
+     2026-12-15*). The document's page is in the preview's page, and each use of a strict or permissive component is a
+     frame of its own on the frames' port, as on a site that renders in host mode ([running components in the
+     sandbox](running-components-in-the-sandbox.md), decision 4). So an embed opens as on a site: a permissive pack's
+     player at once, at an origin the configuration lists for it; a strict one's on the reader's confirmation
+     ([embeds](embeds.md), decisions 2 and 6). In frame mode, the sandbox's default, the whole page is one strict frame,
+     where a permissive use shows its fallback and an embed can't ask for its player (embeds.md, decision 8).
+     - **No trusted component runs in the preview.** A trusted component runs in the host's page, which here can read
+       every route the page has: the project's files under `files/`, the request and the registries' proxy. A trusted
+       component is code the page's own build compiles in, and the preview's build has none, so a project's
+       configuration can't put code there: a use of a pack it marks trusted shows its fallback (`not-here`). The
+       preview gives the sandbox no trusted components, so this holds whatever its build holds.
+     - **What runs in the preview's page,** then, is CompMD's own: the renderer, whose raw HTML is CompMD's short list
+       with no scripts, and the host's code, which frames each use and its player. Strict and permissive code runs only
+       in its frames, with their policies, as in frame mode; a player's frame is the provider's page, on its own origin,
+       which can't reach the preview's page (embeds.md, decision 3).
 
 9. **The language server installs itself, as other language servers do.** A writer installs the editor's package,
    and the server comes with it or is offered:
