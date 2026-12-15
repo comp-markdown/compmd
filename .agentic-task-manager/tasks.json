@@ -24418,13 +24418,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe three parsers in `comp-markdown/compmd-grammars` (`tree-sitter/compmd`, `compmd-inline`, `cel`) are generated at tree-sitter ABI 15 (`#define LANGUAGE_VERSION 15` in each `src/parser.c`). Debian 13’s Emacs 30.1 is linked with a tree-sitter that loads ABI 14 at most (`(treesit-library-abi-version)` is 14), so `treesit-install-language-grammar` builds and installs `libtree-sitter-compmd.so` and Emacs then refuses it: *The installed language grammar for compmd cannot be located or has problems (version-mismatch): 15*. `compmd-ts-mode` gets no highlighting, Imenu or outline; the server’s drawing, diagnostics, completion and preview still work.\n\nCI doesn’t see it because its Emacs is built with a newer tree-sitter.\n\n## To decide\n\nWhich ABI the published parsers are generated at (`tree-sitter generate --abi 14` keeps Emacs builds on tree-sitter 0.22–0.24 working; Neovim and Helix load 14 as well), and whether the Emacs check on CI runs against a tree-sitter of that age too. A change to the generated parsers is a grammars release.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "grammars/compmd-grammars/tree-sitter/package.json"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:49:18Z",
+      "updated_at": "2026-12-15T04:55:37Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 756,
@@ -24459,6 +24459,24 @@
           "kind": "answer",
           "text": "The parsers are at ABI 14 in comp-markdown/compmd-grammars commit d5c4d7c (not pushed), with abi_test.js, and Emacs 30.1 loads all three and parses a container. May I push the grammars’ main, so the submodule here can point to it and the review open? The release itself is CMD-767. → Yes, push the grammars (the maintainer, 2026-12-15). Pushed d5c4d7c.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:51:15Z",
+          "kind": "review",
+          "text": "CR-532: The grammars’ parsers at ABI 14, which Emacs 30 on tree-sitter 0.24 loads",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:55:30Z",
+          "kind": "note",
+          "text": "Approved: in CR-532 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T04:55:37Z",
+          "kind": "outcome",
+          "text": "Approved in CR-532: the three parsers generated at ABI 14 (grammars d5c4d7c, pushed, CI green), with a test that keeps them there. Emacs 30.1 loads them. Released by CMD-767.",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -24471,6 +24489,26 @@
       "started_at": "2026-12-15T04:49:18Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2780a-605c-75e2-8ca4-c2b3afbfb520",
+          "ref": "CR-532"
+        }
+      ],
+      "review_requested_at": "2026-12-15T04:51:15Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T04:51:15Z",
+          "to": "2026-12-15T04:55:30Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T04:55:37Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -24806,13 +24844,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a `.md` buffer, a fenced code block’s opening and closing fences, with the info string (`js`), aren’t shown at all, on the cursor’s line too. The drawing sets `conceallevel=2` and `concealcursor=nvic` on the window (`lua/compmd/drawing.lua`, `M.attach`), and Neovim’s own Markdown query (`runtime/queries/markdown/highlights.scm`) sets `conceal_lines` on `fenced_code_block_delimiter` and on the info string’s language, so those lines are concealed whatever the drawing does. The README says a code block’s fences are set back with the language coloured, and that a mark gives way to the raw text on the cursor’s line. In a `.comp.md` buffer, highlighted by CompMD’s own grammar, the fences show as described.\n\nThe same window options let Neovim’s `markdown_inline` query hide the brackets of `[!NOTE]` (shown as an underlined `!NOTE`), which is how a writer sees CMD-754 in Neovim.\n\n## The cause, checked (2026-12-15)\n\nIn Neovim 0.13.0’s runtime:\n- `queries/markdown/highlights.scm` sets `(#set! conceal \"\")` and `(#set! conceal_lines \"\")` on `fenced_code_block_delimiter` and on the info string’s `language`.\n- `lua/vim/treesitter/highlighter.lua` applies a query’s `conceal_lines` whenever `conceallevel` is above 0. There is no per-buffer switch: the `@noconceal` capture only cancels intra-line conceal.\n- The drawing needs `conceallevel` 2 for its own `conceal` and `conceal_lines` marks (`hide`, `replace`, `block`), and `concealcursor=nvic` so that only the drawing decides what gives way on the cursor’s line (decision 5 of [the design](docs/editor-rendering.md), and `render.reveal = off`).\n\nrender-markdown.nvim, which the design follows, reads the query’s `conceal_lines` only to measure widths. It leaves the fence lines hidden and draws its own code border in their place.\n\n## Options\n\n- **(a)** In a drawn `.md` buffer, start the highlighter with Neovim’s Markdown query minus its `conceal` and `conceal_lines` directives (`vim.treesitter.highlighter.new` with `opts.queries`, an internal API, for that buffer only). The fences then show set back, as the README says, and the rest of the query is unchanged.\n- **(b)** Keep the lines hidden and draw a fence in their place, as render-markdown draws its border: `line` marks above and below the code, from the server’s plan.\n- **(c)** `concealcursor` empty, so the cursor’s line shows the raw fences. Other lines keep them hidden in `.md` files, which the README then says. With `render.reveal = off`, the drawing’s own marks would give way on the cursor’s line too.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/neovim/lua/compmd/drawing.lua"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T04:45:10Z",
+      "updated_at": "2026-12-15T04:55:21Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 762,
@@ -24843,11 +24881,50 @@
           "kind": "answer",
           "text": "Which fix, of the options in the description’s *Options*: (a) a drawn .md buffer’s highlighter without the Markdown query’s conceal directives (internal API), (b) the fence lines kept hidden and a fence drawn in their place from the plan, as render-markdown does, or (c) concealcursor empty and the README saying fences are hidden off the cursor’s line? Recommended: (a), the smallest change that gives what the README promises. → Option (a), on Neovim’s markdown block query only, so markdown_inline’s conceals, which the table widths count on, stay. Add a check of a table with bold, a code span and a link in its cells (the maintainer, 2026-12-15).",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:50:27Z",
+          "kind": "review",
+          "text": "CR-531: Neovim: a .md code block’s fences shown, Neovim’s inline hiding kept for the tables",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:55:08Z",
+          "kind": "note",
+          "text": "Approved: in CR-531 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T04:55:21Z",
+          "kind": "outcome",
+          "text": "Approved in CR-531: a drawn .md buffer is highlighted with Neovim’s block query without its conceals, so fences show. The inline query is untouched, and a check of a table with inline markup guards the widths.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-15T04:45:10Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "c262afa51143a4f8d8c963a9ca7169bdae109936",
+      "code_reviews": [
+        {
+          "id": "01a27809-a41b-71ef-9ac2-d35a3ad0e27c",
+          "ref": "CR-531"
+        }
+      ],
+      "review_requested_at": "2026-12-15T04:50:27Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T04:50:27Z",
+          "to": "2026-12-15T04:55:08Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T04:55:21Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
