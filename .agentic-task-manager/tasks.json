@@ -1134,7 +1134,7 @@
         "start": "2026-12-12T08:56:00Z"
       }
     ],
-    "archived": 419,
+    "archived": 431,
     "releases": [
       {
         "id": "1.0.0",
@@ -2670,74 +2670,6 @@
       "completed_by": "claude:b9a31f8c"
     },
     {
-      "id": "01a1f462-547f-7712-8b0f-32c71df2e11e",
-      "name": "Highlighting: wrong colours when Shiki's per-line time limit runs out",
-      "type": "bugfix",
-      "priority": "P1",
-      "labels": [
-        "highlighting"
-      ],
-      "description": "Shiki stops tokenizing a line after `tokenizeTimeLimit` (500 ms by default, `@shikijs/types` 4.5.0) and carries the scope it was in into the lines after, so a block can be drawn in the wrong colours for good. With two themes, Shiki tokenizes the light one first, while the engine is still cold, so the light colours are the ones that go wrong.\n\n## Seen\n`cargo make linux` before 0.8.0, in a loaded container:\n- `npm-packages/sandbox/src/highlight/highlight.test.ts`, \"gives Oniguruma's tokens as the JavaScript engine's\": Oniguruma's light colours are wrong after `url` on the first line, and on;\n- `npm-packages/sandbox/test/highlight-policy.test.ts` (Chromium): `// done` has a keyword's light colour.\n\nThe dark colours were right in both. Not proven to be the time limit: confirm first, by running the tests with a small limit.\n\n## Change\nThe limit on the two `codeToTokensWithThemes` calls in `npm-packages/sandbox/src/highlight/highlight.ts`: off (`0`) or raised, as decided with the maintainer. Check whether CMD-261 (the JavaScript engine's wrong tokens in WebKit) has the same cause.\n\n## Tests\nA test that a slow first line keeps its colours, and the tests above passing in `cargo make linux`.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "npm-packages/sandbox/src/highlight/highlight.ts",
-        "npm-packages/sandbox/src/highlight/highlight.test.ts"
-      ],
-      "created_at": "2026-11-19T15:17:27Z",
-      "updated_at": "2026-11-30T06:49:33Z",
-      "created_by": "claude:79612601",
-      "updated_by": "claude:b9a31f8c",
-      "number": 265,
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-30T06:48:42Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-11-30T06:48:51Z",
-      "started_by": "claude:b9a31f8c",
-      "code_reviews": [
-        {
-          "id": "01a22b36-f877-7062-b2a4-f85dabe676e6",
-          "ref": "CR-232"
-        }
-      ],
-      "review_requested_at": "2026-11-30T06:49:12Z",
-      "notes": [
-        {
-          "at": "2026-11-30T06:49:12Z",
-          "kind": "review",
-          "text": "CR-232: Shiki time limit off (fixed in 0.14)",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T06:49:16Z",
-          "kind": "note",
-          "text": "Approved: in CR-232 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T06:49:33Z",
-          "kind": "outcome",
-          "text": "Fixed in 0.14 (`ff8cbc42`): `tokenizeTimeLimit: 0`; CR-232 approved.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T06:49:12Z",
-          "to": "2026-11-30T06:49:16Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T06:49:33Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
       "id": "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
       "name": "Images in a component's frame: a zoom, a lightbox, a before-and-after slider",
       "type": "docs",
@@ -3124,281 +3056,6 @@
       "completed_by": "claude:b9a31f8c"
     },
     {
-      "id": "01a1f870-9ad9-761a-afe5-57d0fdf51265",
-      "name": "Component: chart",
-      "type": "feature",
-      "priority": "P1",
-      "labels": [
-        "packs",
-        "component"
-      ],
-      "description": "Item 10 of [the first list](docs/first-components.md#charts): a leaf over `md.data` rows, drawn by Observable Plot (ISC, 95 KB), strict. [Charts](docs/first-components.md#charts) has the params (`type`, `rows`, `x`, `y`, `color`, `stack`, `size`, `value`, `horizontal`, labels, `legend`, `description`) and why Plot; pie and donut with d3-shape. Its height is its box's (`height=20rem` on the use, spec §9.2): the chart fills its box.\n\n## Do\nThe pack with the command from CMD-9, every `type` in the demo, the colour scheme followed, print, the label as its accessible name, tests in Chrome and WebKit.\n",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
-        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
-      ],
-      "files": [
-        "compmd-packs/chart/"
-      ],
-      "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T18:21:50Z",
-      "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
-      "number": 321,
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-20T10:26:03Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-11-30T16:13:27Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "edbd40a42373c14ab4ab927cd736fb80ce6faf30",
-      "code_reviews": [
-        {
-          "id": "01a22d4f-ec35-76f5-8b39-757d84c1dd2e",
-          "ref": "CR-233"
-        }
-      ],
-      "review_requested_at": "2026-11-30T16:35:42Z",
-      "notes": [
-        {
-          "at": "2026-11-30T16:35:42Z",
-          "kind": "review",
-          "text": "CR-233: Component: chart",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T18:21:42Z",
-          "kind": "note",
-          "text": "Approved: in CR-233 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T18:21:50Z",
-          "kind": "outcome",
-          "text": "The chart pack, every type; CR-233 approved.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T16:35:42Z",
-          "to": "2026-11-30T18:21:42Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T18:21:50Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a1f870-9ad9-761a-afe5-57d19b73104e",
-      "name": "Component: calendar",
-      "type": "feature",
-      "priority": "P2",
-      "labels": [
-        "packs",
-        "component"
-      ],
-      "description": "Item 11 of [the first list](docs/first-components.md#:~:text=A%20month%2C%20or%20several): a month, or several, with dates marked and their events listed, from data rows; its own code, about 150 lines over `Intl.DateTimeFormat`, strict, in the document's language.\n\n## Do\nSignature, fallback (the events as a list), print, a demo, tests in Chrome and WebKit.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
-        "01a22d7d-2350-73d7-9e27-c5bcd75e7f24"
-      ],
-      "files": [
-        "compmd-packs/calendar/"
-      ],
-      "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-12-01T00:33:32Z",
-      "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
-      "number": 322,
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-20T10:26:03Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "commit": "3581bbeec42e6a9e760ca1fbf705e2b86f7c09b3",
-      "attempts": [
-        {
-          "from": "2026-11-30T16:35:44Z",
-          "to": "2026-11-30T17:25:12Z",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "notes": [
-        {
-          "at": "2026-11-30T17:25:12Z",
-          "kind": "handoff",
-          "text": "Its design is in docs/first-components.md (Calendar, decided 2026-11-30): a container whose body is the fallback list, params rows, date, title, end, month, months. Waits for CMD-488, the language in the host contract.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T20:59:36Z",
-          "kind": "review",
-          "text": "CR-240: Component: calendar",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:20:06Z",
-          "kind": "rejection",
-          "text": "CR-240 round 1: 1 open comment",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T23:38:43Z",
-          "kind": "review",
-          "text": "CR-240: round 2",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-01T00:33:13Z",
-          "kind": "note",
-          "text": "Approved: in CR-240 (round 2)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-01T00:33:32Z",
-          "kind": "outcome",
-          "text": "Approved in CR-240: the calendar, its look from the host’s theme tokens.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "started_at": "2026-11-30T23:37:43Z",
-      "started_by": "claude:b9a31f8c",
-      "code_reviews": [
-        {
-          "id": "01a22e41-8851-707f-a5e7-0302ee3da7ad",
-          "ref": "CR-240"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T20:59:36Z",
-          "to": "2026-11-30T23:20:06Z",
-          "outcome": "changes_requested"
-        },
-        {
-          "from": "2026-11-30T23:38:43Z",
-          "to": "2026-12-01T00:33:13Z",
-          "outcome": "approved"
-        }
-      ],
-      "review_requested_at": "2026-11-30T23:38:43Z",
-      "completed_at": "2026-12-01T00:33:32Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a1f870-9ad9-761a-afe5-57d2f4c2efe3",
-      "name": "Component: weather",
-      "type": "feature",
-      "priority": "P2",
-      "labels": [
-        "packs",
-        "component"
-      ],
-      "description": "Item 12 of [the first list](docs/first-components.md#weather): a forecast, a leaf over a data import the document makes from Open-Meteo (no key; the reader allows the origin once, decision 5), with Meteocons icons (MIT) in the pack, strict. Credits Open-Meteo (CC BY 4.0); its free use is non-commercial (G8), which the README says.\n\n## Do\nSignature, fallback, a demo with an example import, tests with fixed data in Chrome and WebKit.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
-        "01a22e1d-dbd2-7684-a68f-f86c42c46024"
-      ],
-      "files": [
-        "compmd-packs/weather/"
-      ],
-      "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T23:59:06Z",
-      "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
-      "number": 323,
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-20T10:26:03Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-11-30T23:38:44Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "5d309ec2c729834ee55a755c345248186f4f80ee",
-      "code_reviews": [
-        {
-          "id": "01a22d8d-cdcc-7170-93ca-0008a0bf3aba",
-          "ref": "CR-235"
-        }
-      ],
-      "notes": [
-        {
-          "at": "2026-11-30T17:43:17Z",
-          "kind": "review",
-          "text": "CR-235: Component: weather",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T18:37:09Z",
-          "kind": "rejection",
-          "text": "CR-235 round 2: 3 open comments",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T20:21:38Z",
-          "kind": "note",
-          "text": "Sources reworked (f4ded27): rows from a CSV file, and open-meteo, nws and bright-sky by URL, each a file in src/sources/. Waits for CMD-491 (the test page on the Developer Tools preview) so the URL examples draw; then a round on CR-235 answering c10 and c11.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:34:45Z",
-          "kind": "note",
-          "text": "Decided on CR-235 (2026-11-30): one component with `view`: now (small), today (large: animated icon, now and feels-like, wind, humidity, chance of rain, sunrise and sunset), daily (default), hourly (`hours`, 12). All sources give them (Open-Meteo current/hourly, NWS hourly and latest observation, Bright Sky current_weather and hours, rows by field). Plus examples: a select input of places, a trip date in the frontmatter (c14). Look from the host’s theme tokens.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:55:24Z",
-          "kind": "review",
-          "text": "CR-235: round 3",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:58:33Z",
-          "kind": "note",
-          "text": "Approved: in CR-235 (round 3)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T23:59:06Z",
-          "kind": "outcome",
-          "text": "Approved on CR-235: one weather component with views now, today, daily and hourly; rows, Open-Meteo, NWS and Bright Sky; examples with a place select and a trip date; example inputs in the Developer Tools and host-mode replace fixed on the way.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T17:43:17Z",
-          "to": "2026-11-30T18:37:09Z",
-          "outcome": "changes_requested"
-        },
-        {
-          "from": "2026-11-30T23:55:24Z",
-          "to": "2026-11-30T23:58:33Z",
-          "outcome": "approved"
-        }
-      ],
-      "review_requested_at": "2026-11-30T23:55:24Z",
-      "completed_at": "2026-11-30T23:59:06Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
       "id": "01a1f870-9ad9-761a-afe5-57d3471661ac",
       "name": "Component: graphviz",
       "type": "feature",
@@ -3470,78 +3127,6 @@
         }
       ],
       "completed_at": "2026-12-05T09:40:44Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a1f870-9ad9-761a-afe5-57d4c23094f6",
-      "name": "Component: data-table",
-      "type": "feature",
-      "priority": "P2",
-      "labels": [
-        "packs",
-        "component"
-      ],
-      "description": "Item 14 of [the first list](docs/first-components.md#:~:text=A%20table%20of%20data%20the%20reader%20sorts): a table of data rows the reader sorts and searches, wrapping `gridjs` (MIT, 16 KB), strict. Its fallback is the table as Markdown would show it.\n\n## Do\nThe pack with CMD-9's command, columns from the rows or given, print, a demo, tests in Chrome and WebKit.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
-        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
-      ],
-      "files": [
-        "compmd-packs/data-table/"
-      ],
-      "created_at": "2026-11-20T10:11:31Z",
-      "updated_at": "2026-11-30T20:21:44Z",
-      "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
-      "number": 325,
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-20T10:26:03Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-11-30T17:43:18Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "c0b8942100e7cc068a0fcb99b5fb30da76456bf2",
-      "code_reviews": [
-        {
-          "id": "01a22d91-7b68-7052-87f2-7b93245253fc",
-          "ref": "CR-236"
-        }
-      ],
-      "review_requested_at": "2026-11-30T17:47:18Z",
-      "notes": [
-        {
-          "at": "2026-11-30T17:47:18Z",
-          "kind": "review",
-          "text": "CR-236: Component: data-table",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T20:21:36Z",
-          "kind": "note",
-          "text": "Approved: in CR-236 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T20:21:44Z",
-          "kind": "outcome",
-          "text": "Approved on CR-236: data-table, a container over Grid.js with its own CSS, numbers in the box language.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T17:47:18Z",
-          "to": "2026-11-30T20:21:36Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T20:21:44Z",
       "completed_by": "claude:b9a31f8c"
     },
     {
@@ -5158,137 +4743,6 @@
       "number": 347
     },
     {
-      "id": "01a1fa57-79f1-7065-863a-4b38065cfa68",
-      "name": "Component: word-cloud",
-      "type": "feature",
-      "priority": "P2",
-      "labels": [
-        "packs",
-        "component"
-      ],
-      "description": "Item 10b of [the first list](docs/first-components.md#:~:text=Words%20sized%20by%20their%20weight): a leaf over `md.data` rows (`rows`, `text`, `size`), laid out by `d3-cloud` (BSD-3) and drawn as SVG by the component, strict. The label is its accessible name and its fallback, as for any leaf: the author writes what it says (\"Word cloud\", or the words that matter). Decided 2026-11-30: no list of the words as fallback; take that out of the first list's row.\n\n## First\nCheck `d3-cloud`'s size and that its text measuring (a canvas) works in a strict frame, in Chrome and WebKit; write what was found into the first list's row.\n\n## Do\nThe pack with the command from CMD-9, the colour scheme followed, print, tests in Chrome and WebKit.\n",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
-        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
-      ],
-      "files": [
-        "compmd-packs/word-cloud/",
-        "docs/first-components.md"
-      ],
-      "created_at": "2026-11-20T19:03:19Z",
-      "updated_at": "2026-12-01T00:52:05Z",
-      "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-20T19:03:19Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 349,
-      "blocks": [
-        {
-          "from": "2026-11-30T17:47:30Z",
-          "to": "2026-11-30T20:40:23Z",
-          "on": "user"
-        }
-      ],
-      "attempts": [
-        {
-          "from": "2026-11-30T17:47:19Z",
-          "to": "2026-11-30T17:47:30Z",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "notes": [
-        {
-          "at": "2026-11-30T20:40:23Z",
-          "kind": "answer",
-          "text": "Its fallback should be the words by weight and its label the accessible name, but a leaf falls back to its label only, and a container, whose body could list the words, has no label. Which: a container whose body is the author list of words, the drawing named by a title param; or a leaf whose fallback is the label alone? → A leaf, its fallback the label alone: the author writes what it says (Word cloud, or more). Drop the words-by-weight fallback from the first list’s row.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T21:06:51Z",
-          "kind": "review",
-          "text": "CR-241: Component: word-cloud",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:20:20Z",
-          "kind": "rejection",
-          "text": "CR-241 round 1: 2 open comments",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-01T00:01:06Z",
-          "kind": "review",
-          "text": "CR-241: round 2",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-01T00:38:01Z",
-          "kind": "note",
-          "text": "Approved: in CR-241 (round 2)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-01T00:42:48Z",
-          "kind": "review",
-          "text": "CR-243: Word cloud in its box font, with font examples",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-01T00:51:53Z",
-          "kind": "note",
-          "text": "Approved: in CR-243 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-01T00:52:05Z",
-          "kind": "outcome",
-          "text": "Approved in CR-243: the cloud draws in its box’s font, with heading and mono examples. Open offer: an md.fonts example, once a font is chosen.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "started_at": "2026-12-01T00:38:23Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "d0a7683de1803afdb816db1ebba7f9e9a04ea262",
-      "code_reviews": [
-        {
-          "id": "01a22e48-2bb2-7555-bdc7-88ed84b48aee",
-          "ref": "CR-241"
-        },
-        {
-          "id": "01a22f0d-e105-77cf-8483-e59f971de6a3",
-          "ref": "CR-243"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T21:06:51Z",
-          "to": "2026-11-30T23:20:20Z",
-          "outcome": "changes_requested"
-        },
-        {
-          "from": "2026-12-01T00:01:06Z",
-          "to": "2026-12-01T00:38:01Z",
-          "outcome": "approved"
-        },
-        {
-          "from": "2026-12-01T00:42:48Z",
-          "to": "2026-12-01T00:51:53Z",
-          "outcome": "approved"
-        }
-      ],
-      "review_requested_at": "2026-12-01T00:42:48Z",
-      "completed_at": "2026-12-01T00:52:05Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
       "id": "01a1fe2c-acaf-74d2-941d-8667a07cc056",
       "name": "A diagram larger than its box scrolls at its natural size, or offers its own zoom and pan",
       "type": "feature",
@@ -6005,127 +5459,6 @@
       ]
     },
     {
-      "id": "01a228ae-7b82-7425-87e0-368e4b684e43",
-      "name": "Release compmd 0.14",
-      "type": "infra",
-      "priority": "P1",
-      "labels": [
-        "editors",
-        "release"
-      ],
-      "description": "Asked by the user (2026-11-29): the release that brings component docs in the signature (CMD-479: `doc`, slots' docs and `examples`, W127, the hovers, completion and signature help that show them, and `compmd-pack build` running the examples) to the released `compmd-lsp` and packages, at once. As [releases](docs/releases.md) says (*A release, step by step*) and RELEASING.md lists:\n\n- The spec is clean (`cargo make spec-check`): `1.0-draft.23` is cut and pushed.\n- `0.14.0` in every package's `package.json` and every crate's `Cargo.toml` (with their dependencies on each other), the READMEs that name the version, and `compmd-ts-lsp-version` in `editors/emacs/compmd-ts-mode.el` with its check; `cargo make ci` green, `cargo make linux` too.\n- CompMD's own packs: each documented in CMD-479, so each gets a new version in `compmd-packs/versions.json` and its files (the version settled with the maintainer), released by `cargo make release-packs` after the implementation.\n- `main` pushed with the maintainer's go, then the tag `v0.14.0`; the release workflow stages the npm packages, publishes the crates once the maintainer approves `crates-io`, and puts the six binaries on the GitHub release.\n- The maintainer approves the staged versions (`cargo make approve-release`).\n- After it: compmd.nvim and compmd-ts-mode, whose `compmd-ts-lsp-version` names 0.14.0, pushed again (compmd-ts-mode re-split), their CI against the released server.\n\nEach push, tag and publish with the maintainer's go.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a22583-3637-7272-b54f-09aa84e98c24",
-        "01a2286c-e0fd-7266-b541-f39d9499361a",
-        "01a2286c-e0fd-7266-b541-f39ee0a91d01",
-        "01a22922-d025-7027-9fbf-293e788a82f4"
-      ],
-      "files": [
-        "Cargo.toml",
-        "crates/",
-        "npm-packages/",
-        "editors/emacs/compmd-ts-mode.el",
-        "editors/emacs/test/check.el",
-        "compmd-packs/"
-      ],
-      "created_at": "2026-11-29T19:00:53Z",
-      "updated_at": "2026-11-30T05:26:03Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Editors 1: Neovim, Helix and Emacs",
-          "from": "2026-11-29T19:00:53Z"
-        }
-      ],
-      "sprint": "Editors 1: Neovim, Helix and Emacs",
-      "with": "user",
-      "number": 484,
-      "attempts": [
-        {
-          "from": "2026-11-29T19:00:59Z",
-          "to": "2026-11-29T19:01:42Z",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "from": "2026-11-29T19:57:08Z",
-          "to": "2026-11-29T19:57:49Z",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "from": "2026-11-29T20:46:42Z",
-          "to": "2026-11-29T21:08:04Z",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "notes": [
-        {
-          "at": "2026-11-29T19:01:42Z",
-          "kind": "handoff",
-          "text": "Waits for CMD-482 (asked by the user, 2026-11-29: 0.14 includes the examples rendered in the preview and the Developer Tools)",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-29T19:57:49Z",
-          "kind": "handoff",
-          "text": "Waits for CMD-483 (user, 2026-11-29: 483, then the release, then MELPA). Nothing changed yet.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-29T20:54:06Z",
-          "kind": "note",
-          "text": "Pack versions (user, 2026-11-29): a minor bump each, 0.1.x → 0.2.0 and 0.2.0 → 0.3.0.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-29T21:08:04Z",
-          "kind": "handoff",
-          "text": "Release commit 74a37f6 made (versions, READMEs, packs, SPEC_VERSION 1.0-draft.24, spec cut locally); ci green. Waits for CMD-485 (user, 2026-11-29: IN-7 into 0.14 first); then the READMEs gain its entry, ci, linux, linux site, tauri-check, and the pushes with the user’s go.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T04:38:38Z",
-          "kind": "review",
-          "text": "CR-231: Release compmd 0.14",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T05:24:16Z",
-          "kind": "note",
-          "text": "Approved: in CR-231 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T05:26:03Z",
-          "kind": "outcome",
-          "text": "0.14.0 released (npm, crates.io, GitHub release with compmd-lsp), 11 packs, spec-v1.0-draft.24, compmd-ts-mode pushed; CR-231 approved.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "commit": "e492be791bbc586db143a747dd5847ab1d6f2907",
-      "started_at": "2026-11-29T21:36:27Z",
-      "started_by": "claude:b9a31f8c",
-      "code_reviews": [
-        {
-          "id": "01a22abf-6f0a-7645-8cf6-d04672da0742",
-          "ref": "CR-231"
-        }
-      ],
-      "review_requested_at": "2026-11-30T04:38:38Z",
-      "reviews": [
-        {
-          "from": "2026-11-30T04:38:38Z",
-          "to": "2026-11-30T05:24:16Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T05:26:03Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
       "id": "01a229cf-7f3b-724d-a232-2ddae6778ec9",
       "name": "Hover and documentation for CEL's operators and syntax in expressions",
       "type": "feature",
@@ -6216,153 +5549,6 @@
       "completed_by": "claude:b9a31f8c"
     },
     {
-      "id": "01a22d7d-2350-73d7-9e27-c5bcd75e7f24",
-      "name": "The host contract gives a component the language it is shown in",
-      "type": "feature",
-      "priority": "P1",
-      "labels": [
-        "spec"
-      ],
-      "description": "Asked by the maintainer on 2026-11-30, the spec change approved for it.\n\nThe host contract ([spec §7.4](spec/compmd-spec-v1.md#:~:text=7.4%20The%20host%20contract)) gives a component no language, and a frame doesn't pass `md.lang` on, so a component can't write dates, names or numbers in the document's language: the calendar's day and month names and first day of the week ([the design](docs/first-components.md#calendar), CMD-322), a chart's number formats.\n\n## Change\n- **The spec, §7.4:** `context.lang`, a BCP 47 tag: the box's `lang` param when the use sets one, else the document's `md.lang` (§8), else the processor's default. A change comes as an update, as `scheme` and `type` do. Its changelog entry under `### Unreleased`, and conformance cases where the contract is tested.\n- **`@compmd/render`:** `MountContext.lang`, read as the spec says, and the update when it changes.\n- **`@compmd/sandbox`:** the frames pass it to their renderer.\n- **`@compmd/pack`:** `mountForTest`'s `lang` option, and `draw()`'s context; its README.\n- **Docs:** `docs/writing-a-pack.md`, and the guide's host contract chapter where it lists the context.\n\n## Tests\nThe renderer's and the sandbox's (a framed component in a document with `md.lang: fr`, and a use with `lang=de`), and `mountForTest`'s.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "spec/compmd-spec-v1.md",
-        "spec/CHANGELOG.md",
-        "npm-packages/render/src/contract.ts",
-        "npm-packages/sandbox/src",
-        "npm-packages/pack/src/testing.ts",
-        "npm-packages/pack/src/component.ts",
-        "docs/writing-a-pack.md"
-      ],
-      "created_at": "2026-11-30T17:25:05Z",
-      "updated_at": "2026-11-30T20:21:34Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-30T17:25:05Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 488,
-      "started_at": "2026-11-30T17:25:12Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "47cf0948b4913429c6a48772a91ad8ac38c9400c",
-      "code_reviews": [
-        {
-          "id": "01a22d86-4007-7735-8b53-b6fb0510fb31",
-          "ref": "CR-234"
-        }
-      ],
-      "review_requested_at": "2026-11-30T17:35:02Z",
-      "notes": [
-        {
-          "at": "2026-11-30T17:35:02Z",
-          "kind": "review",
-          "text": "CR-234: The host contract gives a component its language",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T20:21:24Z",
-          "kind": "note",
-          "text": "Approved: in CR-234 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T20:21:34Z",
-          "kind": "outcome",
-          "text": "Approved on CR-234: context.lang, languageOf, the sandbox lang message (protocol 5), mountForTest lang.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T17:35:02Z",
-          "to": "2026-11-30T20:21:24Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T20:21:34Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a22d82-edf5-7483-8088-405d17551cc7",
-      "name": "Highlighting: a block whose view is gone is not highlighted",
-      "type": "bugfix",
-      "priority": "P2",
-      "labels": [
-        "highlighting"
-      ],
-      "description": "From the inbox (IN-8), found by a host of `@compmd/render` 0.14.0 in host mode.\n\n## The problem\nWhen a view holding many code blocks is destroyed before they are highlighted, `CodeBlockView.destroy()` drops each block (`dropHighlight`), and the queue forgets those still waiting. The one the queue had already started on goes on: its language's grammar is loaded and it is tokenized, for a `<code>` no longer in any document. On a loaded machine the page's main thread stays in Shiki for several hundred ms after the view is gone.\n\n## Change\nIn `npm-packages/render/src/highlight-queue.ts`: skip a block that was dropped or is no longer connected (`isConnected`) before asking the highlighter, and again once a grammar has loaded, before tokenizing; a grammar import already started may finish. A dropped job is marked so it never calls `highlight` or draws its tokens.\n\n## Also\nSay in `@compmd/render`'s README whether `settled()` covers the highlighting (the `rendered` event comes before it): a host that waits for `rendered` can't tell when that work is over. If `settled()` doesn't cover it, say what does.\n\n## Tests\nA view destroyed while its first block's grammar loads: the block is not tokenized and nothing is drawn; the blocks still waiting are never asked for.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "npm-packages/render/src/highlight-queue.ts",
-        "npm-packages/render/src/highlight.test.ts",
-        "npm-packages/render/README.md"
-      ],
-      "created_at": "2026-11-30T17:31:25Z",
-      "updated_at": "2026-11-30T20:22:34Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-30T17:31:25Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 489,
-      "from": [
-        "IN-8"
-      ],
-      "started_at": "2026-11-30T17:47:31Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "a8ca44cd44516469719fec8c2892b421f146c3d0",
-      "code_reviews": [
-        {
-          "id": "01a22d94-0d90-744d-bfbd-a0de4b30732f",
-          "ref": "CR-237"
-        }
-      ],
-      "review_requested_at": "2026-11-30T17:50:07Z",
-      "notes": [
-        {
-          "at": "2026-11-30T17:50:07Z",
-          "kind": "review",
-          "text": "CR-237: A block whose view is gone is not highlighted",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T20:22:22Z",
-          "kind": "note",
-          "text": "Approved: in CR-237 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T20:22:34Z",
-          "kind": "outcome",
-          "text": "Approved on CR-237: a block whose view is gone is not highlighted; CodeHighlighter takes a signal.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T17:50:07Z",
-          "to": "2026-11-30T20:22:22Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T20:22:34Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
       "id": "01a22d82-edf5-7483-8088-405ed3eeccf1",
       "name": "Design: host object types in the CEL profile",
       "type": "feature",
@@ -6432,174 +5618,6 @@
         }
       ],
       "completed_at": "2026-12-01T08:28:06Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a22e1d-dbd2-7684-a68f-f86c42c46024",
-      "name": "compmd-pack dev on the Developer Tools' preview",
-      "type": "feature",
-      "priority": "P1",
-      "labels": [
-        "packs"
-      ],
-      "description": "`compmd-pack dev` serves a test page of its own (`npm-packages/pack/src/dev.ts`), which can't load a data import from a URL: its request has no `loadData`, so a demo that imports a forecast from a weather service shows W118. The editors' preview (`@compmd/devtools`' `mountPreview`) already loads data, shows the Inspector and the Console, and is where the tools improve. Asked by the maintainer on CR-235 (2026-11-30): one view, improved over time for everything together.\n\n## Decisions\n\n- **The test page is the Developer Tools' preview.** `compmd-pack dev` serves `mountPreview` with the pack as a folder pack, rendering its `demo.comp.md`: each save of the demo is a `change` event, a rebuilt module or a changed data file a `reload`. Its own page script (`PAGE_SCRIPT`, `pageHtml`) goes.\n- **Nothing is written into packs.** The page is served from memory by `@compmd/pack`, as it is now. `@compmd/pack` depends on `@compmd/devtools` (`workspace:^`, a caret range when published), so a pack picks up Developer Tools changes by updating its one dev dependency, and a Developer Tools fix reaches it through `npm update` without a new `@compmd/pack`. The packs in this repository get it with no change to their files.\n- **Data from the web** loads as the preview loads it (spec §8.6: `loadData`, `sources`), with the origins the pack's `compmd.config.json` allows.\n\n## Change\n\n- `npm-packages/pack/src/dev.ts`: the preview's routes (the events, the request, the registry for the pack) on the Vite dev server, and `mountPreview` as the page.\n- `@compmd/pack`'s `package.json`, its README and `docs/writing-a-pack.md` (decision 3, the test page).\n- The packs' page tests (`compmd-packs/*/test/page.test.ts`) read the preview's page: the frames are where they were, the diagnostics are in the Console.\n\n## Tests\n\n`@compmd/pack`'s tests of `servePack`; the packs' page tests in Chrome and WebKit; the weather pack's demo with its service examples drawing (CMD-323 waits for this).",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "npm-packages/pack/src/dev.ts",
-        "npm-packages/pack/package.json",
-        "npm-packages/pack/README.md",
-        "docs/writing-a-pack.md"
-      ],
-      "created_at": "2026-11-30T20:20:38Z",
-      "updated_at": "2026-12-01T00:24:46Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-30T20:20:38Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 491,
-      "commit": "500d93f1e3822eb4e6a42f5317f785165bc6c0e5",
-      "blocks": [
-        {
-          "from": "2026-11-30T20:36:05Z",
-          "to": "2026-11-30T20:40:22Z",
-          "on": "user"
-        }
-      ],
-      "attempts": [
-        {
-          "from": "2026-11-30T20:21:46Z",
-          "to": "2026-11-30T20:36:05Z",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "notes": [
-        {
-          "at": "2026-11-30T20:40:22Z",
-          "kind": "answer",
-          "text": "Committed e5d7e1e. Host mode in the preview’s shadow root misses @compmd/render’s styles (adopted on the document, styles.ts:411), so 6 packs’ page tests fail. (A, recommended) the renderer adopts its sheets on the container’s root node, and the preview follows in-page #links; or (B) the test page uses frame mode, Show boxes needing a sandbox option? → A: the renderer adopts its stylesheets on the container’s root node, so a host rendering into a shadow root works; the preview follows a fragment link in its own page.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T20:49:28Z",
-          "kind": "review",
-          "text": "CR-238: compmd-pack dev on the Developer Tools preview",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:37:28Z",
-          "kind": "note",
-          "text": "Approved: in CR-238 (round 2)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T23:37:42Z",
-          "kind": "outcome",
-          "text": "Approved on CR-238: compmd-pack dev on the Developer Tools preview in host mode; the renderer works in a shadow root (styles, code frame clicks, input focus), the preview links stylesheets in host mode, one document.css in @compmd/devtools.",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-01T00:24:46Z",
-          "kind": "note",
-          "text": "Follow-up after approval, found by the site build (CMD-496): `styleRootOf` read the global `Node`, which the site’s snapshots (happy-dom’s `Window`, in Node) lack, so the build failed. It reads the node’s own constant now, with a test in a Node environment (e059f6c, 500d93f).",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "started_at": "2026-11-30T20:40:47Z",
-      "started_by": "claude:b9a31f8c",
-      "code_reviews": [
-        {
-          "id": "01a22e38-3fa9-7421-b150-1b99889b4f9e",
-          "ref": "CR-238"
-        }
-      ],
-      "review_requested_at": "2026-11-30T20:49:28Z",
-      "reviews": [
-        {
-          "from": "2026-11-30T20:49:28Z",
-          "to": "2026-11-30T23:37:28Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T23:37:42Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a22e30-3db2-7563-a7c6-4bb9eadd221b",
-      "name": "The editors' preview shows the dialog asking about a data origin",
-      "type": "bugfix",
-      "priority": "P1",
-      "labels": [
-        "devtools"
-      ],
-      "description": "The language server's preview page (`npm-packages/devtools/preview/src/main.ts`) mounts the preview on `document.body`, which `mountPreview` gives a shadow root. The sandbox asks the reader about a data origin with a `<dialog>` it appends to `document.body` (`askWithDialog`, `npm-packages/sandbox/src/origins.ts`). A light-DOM child of a host with a shadow root and no slot isn't rendered, so the question never shows and remote data never loads. Found in CMD-491, whose pack test page mounts the preview in an element of its own.\n\n## Change\n- The preview page mounts the preview in an element of its own (`<div id=\"preview\">`, full height), as `compmd-pack dev` does.\n- `mountPreview`'s and `mountDevtools`' docs say not to mount on `document.body` when the page asks about origins.\n\n## Tests\nThe preview's page test (`npm-packages/devtools/preview/test/preview.test.ts`), in Chrome and WebKit: a document importing data from an origin not allowed shows the dialog; Allow loads it.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "npm-packages/devtools/preview/src/main.ts",
-        "npm-packages/devtools/preview/index.html",
-        "npm-packages/devtools/preview/test/preview.test.ts",
-        "npm-packages/devtools/src/index.ts"
-      ],
-      "created_at": "2026-11-30T20:40:43Z",
-      "updated_at": "2026-11-30T23:59:15Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-30T20:40:43Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 492,
-      "started_at": "2026-11-30T20:49:32Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "798f025b1a740c2303817df48d262297a64881ca",
-      "code_reviews": [
-        {
-          "id": "01a22e3e-7257-7369-be71-88c7b165468d",
-          "ref": "CR-239"
-        }
-      ],
-      "review_requested_at": "2026-11-30T20:56:14Z",
-      "notes": [
-        {
-          "at": "2026-11-30T20:56:14Z",
-          "kind": "review",
-          "text": "CR-239: The editors preview shows the origin dialog",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-11-30T23:58:51Z",
-          "kind": "note",
-          "text": "Approved: in CR-239 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-11-30T23:59:15Z",
-          "kind": "outcome",
-          "text": "Approved on CR-239: the editors preview mounts in its own element, so the origin dialog shows and allowed data loads.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-11-30T20:56:14Z",
-          "to": "2026-11-30T23:58:51Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-11-30T23:59:15Z",
       "completed_by": "claude:b9a31f8c"
     },
     {
@@ -6885,86 +5903,6 @@
         }
       ],
       "completed_at": "2026-12-01T05:41:18Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a22eee-441b-7709-b016-93e34620d7de",
-      "name": "Host styles in the Developer Tools' preview",
-      "type": "feature",
-      "priority": "P1",
-      "labels": [
-        "devtools"
-      ],
-      "description": "The writer chooses the host's stylesheet the preview's page shows in, from the website's host styles, and sees each component as each host would show it. Settled with the user 2026-11-30.\n\n## Decisions\n1. **`@compmd/devtools` owns the host styles**, the eight the playground offers today in [`website/public/playground/frame.css`](website/public/playground/frame.css) (`reference`, `github`, `docs`, `fancy`, `terminal`, `magazine`, `sketch`, `unstyled`), a file each, exported from the package with their list (id and label). Colours by `light-dark()`, so the preview's colour scheme switch works with each; selectors that apply in a frame and in host mode's shadow root (`#page, .host-page`), not `:root:has(link…)`, which a shadow root's links don't reach. [`document.css`](npm-packages/devtools/src/document.css) becomes the reference style.\n2. **No second copy:** the website's `frame.css?host=<id>` (the playground and the framed examples on the site's pages) and the playground's list ([`styles.ts`](website/playground/src/styles.ts)) take them from `@compmd/devtools`.\n3. **`mountPreview` gets a host-style select** beside Colour scheme, which links the chosen style in the page (a frame's stylesheets, or host mode's shadow root). It is off when the page passes its own `stylesheets`. `compmd-pack dev` and the editors' preview turn it on.\n4. **The choice is remembered in a cookie:** the language server and `compmd-pack dev` start on a new port each time, and a cookie is per host, not per port, so the choice survives restarts. Reference where none is kept.\n5. **The playground shows exactly one host-style select**, its header's (it mounts `mountDevtools`, not the preview), with a test saying so.\n\n## Tests\nIn Chrome and WebKit: the preview's select in host mode and in frame mode switches the page's look, in light and dark; the choice is kept after a reload on another port; no select when the page passes its own stylesheets; the playground has one host-style select and its styles still apply; `compmd-pack dev`'s page offers the styles.\n\n## Docs\nThe devtools README, `npm-packages/pack/README.md`, [editor support](docs/editor-support.md) decision 8 (the page's stylesheet), and the playground's README.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "npm-packages/devtools/src/Preview.svelte",
-        "npm-packages/devtools/src/document.css",
-        "npm-packages/devtools/src/index.ts",
-        "npm-packages/devtools/scripts/build.ts",
-        "npm-packages/devtools/package.json",
-        "npm-packages/devtools/preview/src/main.ts",
-        "npm-packages/devtools/README.md",
-        "npm-packages/pack/src/dev.ts",
-        "npm-packages/pack/README.md",
-        "website/public/playground/frame.css",
-        "website/playground/src/styles.ts",
-        "website/playground/src/App.svelte",
-        "docs/editor-support.md"
-      ],
-      "created_at": "2026-12-01T00:08:16Z",
-      "updated_at": "2026-12-01T00:33:57Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-12-01T00:08:16Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 496,
-      "started_at": "2026-12-01T00:08:20Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "67a77e329feef3d2ea5b09f8b9c0330e2da50ee3",
-      "code_reviews": [
-        {
-          "id": "01a22efd-4c88-749a-931c-d5d034c755cf",
-          "ref": "CR-242"
-        }
-      ],
-      "review_requested_at": "2026-12-01T00:24:41Z",
-      "notes": [
-        {
-          "at": "2026-12-01T00:24:41Z",
-          "kind": "review",
-          "text": "CR-242: Host styles in the Developer Tools preview",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-01T00:33:37Z",
-          "kind": "note",
-          "text": "Approved: in CR-242 (round 2)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-01T00:33:57Z",
-          "kind": "outcome",
-          "text": "Approved in CR-242: the host styles in the preview, kept in a cookie, from one copy in @compmd/devtools; Hand-drawn circles a calendar’s days.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-12-01T00:24:41Z",
-          "to": "2026-12-01T00:33:37Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-12-01T00:33:57Z",
       "completed_by": "claude:b9a31f8c"
     },
     {
@@ -25540,13 +24478,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\n`editors/emacs/README.md`, *Markdown files*, says Eglot starts the server for `markdown-mode` and `markdown-ts-mode` buffers. A vanilla Emacs 30 has neither, so a `.md` file opens in Fundamental mode and gets nothing. The README should say that Markdown files need `markdown-mode` (NonGNU ELPA, `M-x package-install RET markdown-mode`), or `markdown-ts-mode` where Emacs has it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:09:24Z",
+      "updated_at": "2026-12-15T04:09:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 758,
@@ -25562,7 +24500,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "0b11e943b4fc90902b07d8403dbe58ef4014eae3",
+      "code_reviews": [
+        {
+          "id": "01a277e4-76f6-7253-bc12-fe69cead71fc",
+          "ref": "CR-530"
+        }
+      ],
+      "review_requested_at": "2026-12-15T04:09:51Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-15T04:09:51Z",
+          "kind": "review",
+          "text": "CR-530: Emacs README: Markdown files need markdown-mode, from NonGNU ELPA",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
@@ -25620,16 +24575,18 @@
       "labels": [
         "editors"
       ],
-      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.",
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.\n\n## The cause, checked (2026-12-15)\n\nThe values aren’t the drawing’s: they are the server’s inlay hints ([the design](docs/editor-rendering.md), decision 9), which the editor draws on its own, Eglot by default. The server pads a table’s cells in the drawing plan (decision 7) from their text, and nothing in `crates/lsp/src/features/drawing` knows about inlay hints. So every editor that draws tables and shows the hints has the same gap, not only Emacs. Neovim shows inlay hints only once `vim.lsp.inlay_hint.enable()` is called, and VS Code shows them by default.\n\nThe server can’t tell from the protocol whether an editor shows the hints it sends: the client capability `textDocument.inlayHint` says it can, not that it does.\n\n## Options\n\n- **(a)** The client says, in its drawing capability (`experimental.compmd.drawing`, as it says `concealsMarkdown`), whether it shows inlay hints. When it does and `render.values` is on, the server counts a value’s hint in its cell’s width. Each editor package sets it: Emacs from `eglot-inlay-hints-mode`, Neovim from `vim.lsp.inlay_hint.is_enabled`, VS Code from `editor.inlayHints.enabled`. A change to the drawing protocol (decision 3), so the design changes first.\n- **(b)** In a table that is drawn, the plan draws an interpolation’s value itself, as an `insert` counted in the cell’s width, and the server sends no inlay hint for it. That needs no new capability, but a writer who turned the hints off in their editor still sees values in tables (only `render.values` turns them off).\n- **(c)** The drawing leaves a table with an interpolation unpadded, as written, with no box.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
-        "editors/emacs/compmd-ts-drawing.el"
+        "editors/emacs/compmd-ts-drawing.el",
+        "docs/editor-rendering.md",
+        "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T04:10:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 760,
@@ -25639,7 +24596,18 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T04:09:51Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "The values are the server’s inlay hints, which the table padding doesn’t know about, in every editor that draws tables, not only Emacs. Which fix, of the description’s *Options*: (a) the client says in its drawing capability whether it shows inlay hints and the server counts them in the cells’ widths (a drawing-protocol change), (b) in a drawn table the plan draws the value itself instead of a hint, or (c) a table with an interpolation is left unpadded? Recommended: (a)."
+      ],
+      "blocked_at": "2026-12-15T04:10:29Z"
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
@@ -25652,14 +24620,14 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a new Neovim 0.13.0 setup (`vim.pack.add` as the README says, then `:TSInstall compmd`, which reports *Installed 3/3 languages*), a `.comp.md` opened in the same session gets the drawing and the server but no tree-sitter highlighting. `ftplugin/compmd.lua`’s `pcall(vim.treesitter.start)` fails silently; called by hand it says *No parser for language \"compmd\"*. `~/.local/share/nvim/site/parser/compmd.so` is there and `site` is on `runtimepath`, but `nvim_get_runtime_file('parser/compmd.so', true)` returns nothing in that session. After a restart the buffer is highlighted.\n\nFind the cause (Neovim’s runtime-file lookup after `site/parser/` is created in a running session, or how nvim-treesitter’s `main` installs), then either fix it in the plugin (start the highlighting once the install finishes) or have the README say to restart Neovim after the first `:TSInstall`. Whether it happens only when no parser was installed before is part of finding the cause.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/neovim/ftplugin/compmd.lua",
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T04:06:17Z",
+      "updated_at": "2026-12-15T04:28:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 761,
@@ -25684,15 +24652,39 @@
         }
       ],
       "review_requested_at": "2026-12-15T04:06:17Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-15T04:06:17Z",
           "kind": "review",
           "text": "CR-528: Neovim: highlighted after a first :TSInstall, without a restart",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T04:28:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-528 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T04:28:58Z",
+          "kind": "outcome",
+          "text": "Approved in CR-528: the ftplugin looks for the parser again once runtimepath is set, so a first :TSInstall highlights without a restart.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T04:06:17Z",
+          "to": "2026-12-15T04:28:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T04:28:58Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a554066be0d",
@@ -25811,11 +24803,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a27739-e6d7-747a-b72e-02fc915d8ed7"
+        "01a27739-e6d7-747a-b72e-02fc915d8ed7",
+        "01a27739-e6d7-747a-b72e-02fd515a1119"
       ],
       "files": [],
       "created_at": "2026-12-15T04:04:01Z",
-      "updated_at": "2026-12-15T04:04:01Z",
+      "updated_at": "2026-12-15T04:09:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
