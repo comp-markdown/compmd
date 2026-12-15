@@ -23114,7 +23114,7 @@
       "description": "A very short post on the blog (`website/blog/posts/`), asked for by the maintainer on 2026-12-14: what happened, and nothing more.\n\n## What it says\n- CompMD 1.0: the spec's 1.0, cut on 2026-12-13, and CompMD 1.0.0 implementing it, the same day; the spec's 1.1 and CompMD 1.1.0 the next day (CMD-720).\n- What is out at 1.x: the npm packages and the crates (1.1.0), the 38 packs (1.0.0, guitar-player 1.10.0), and the editors and grammars as they come out at 1.0.0 (CMD-745 to CMD-748, CMD-705).\n- Where to start: links to the spec, the guides and the component index.\n\n## How\n- A post like the others in `website/blog/posts/`: `compmd-1-0.comp.md`, its frontmatter as theirs, a short paragraph or two and the list.\n- Every fact checked against npm, crates.io and the repository before it is written, none from memory.\n- `cargo make site` green; the post read with the maintainer before it goes live (`with: user`).\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a269d0-260e-774d-989d-45f6b7dbbc27",
         "01a275f4-626e-739e-a3ef-a00e01da8445",
@@ -23125,7 +23125,7 @@
         "website/blog/posts/compmd-1-0.comp.md"
       ],
       "created_at": "2026-12-14T19:09:52Z",
-      "updated_at": "2026-12-14T23:20:51Z",
+      "updated_at": "2026-12-15T07:07:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23179,6 +23179,18 @@
           "kind": "note",
           "text": "For the rewrite (CR-517 c5): the editors’ lines say they are released, some already and the rest as the post goes out, not all as done.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T07:07:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-517 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T07:07:59Z",
+          "kind": "outcome",
+          "text": "The CompMD 1.0 post, rewritten with the CR-517 comments, and its social card. Approved in CR-517 round 3.",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -23195,7 +23207,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "f5845411bbf0d0da8676ba99adec0a3a3ec03a40",
+      "commit": "2074098b114ad705119cf042fbb02d0a4ec5add9",
       "code_reviews": [
         {
           "id": "01a2760f-f1a6-71a5-8306-f2d94e86403a",
@@ -23203,7 +23215,19 @@
         }
       ],
       "review_requested_at": "2026-12-14T19:38:06Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-14T19:38:06Z",
+          "to": "2026-12-15T07:07:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T07:07:59Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276c2-53e7-7450-a4ee-90253e464cc3",
