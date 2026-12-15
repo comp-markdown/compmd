@@ -25019,14 +25019,14 @@
       "description": "Publishes the editor-test fixes to the Emacs mode. Its dependencies are the tasks whose changes it ships.\n\n## Checklist\n- `compmd-ts-mode.el`’s `Version:` header 1.0.1.\n- `test/lint.el` and the repository’s CI green.\n- Published as [its README](editors/emacs/README.md) says, as CMD-747 did: the folder pushed as its own repository and tagged `v1.0.1`, with the maintainer’s go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a27739-e6d7-747a-b72e-02fc915d8ed7",
         "01a27739-e6d7-747a-b72e-02fd515a1119"
       ],
       "files": [],
       "created_at": "2026-12-15T04:04:01Z",
-      "updated_at": "2026-12-15T04:59:39Z",
+      "updated_at": "2026-12-15T05:05:44Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25043,6 +25043,47 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
+      },
+      "commit": "f7c8a15068ad6aaea6861b3e7040055fdcbdfcdf",
+      "code_reviews": [
+        {
+          "id": "01a27814-93d5-7011-9c7c-ffc36a277bb5",
+          "ref": "CR-533"
+        }
+      ],
+      "review_requested_at": "2026-12-15T05:02:24Z",
+      "notes": [
+        {
+          "at": "2026-12-15T05:02:24Z",
+          "kind": "review",
+          "text": "CR-533: compmd-ts-mode 1.0.1, released and tagged",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T05:05:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-533 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T05:05:44Z",
+          "kind": "outcome",
+          "text": "Approved in CR-533: compmd-ts-mode 1.0.1 released, pushed to comp-markdown/compmd-ts-mode (5ffdb2cb), CI green, tagged v1.0.1.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T05:02:24Z",
+          "to": "2026-12-15T05:05:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T05:05:44Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
       }
     },
     {
@@ -25057,14 +25098,14 @@
       "description": "Publishes the editor-test fixes to the Neovim plugin. Its dependencies are the tasks whose changes it ships.\n\n## Checklist\n- The plugin’s check green (`cargo make neovim-check`, and the published repository’s CI).\n- Published as [its README](editors/neovim/README.md) says, as CMD-748 did: the folder pushed to `comp-markdown/compmd.nvim` and tagged `v1.0.1`, with the maintainer’s go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a27749-4e71-741a-9a9e-1a54cb64a560",
         "01a27749-4e71-741a-9a9e-1a554066be0d"
       ],
       "files": [],
       "created_at": "2026-12-15T04:06:03Z",
-      "updated_at": "2026-12-15T04:50:15Z",
+      "updated_at": "2026-12-15T05:04:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25075,7 +25116,73 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 766
+      "number": 766,
+      "blocks": [
+        {
+          "from": "2026-12-15T05:02:23Z",
+          "to": "2026-12-15T05:03:50Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-15T05:02:11Z",
+          "to": "2026-12-15T05:02:23Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-15T05:03:50Z",
+          "kind": "answer",
+          "text": "compmd.nvim 1.0.1 is out: comp-markdown/compmd.nvim main at 1bf96bf3 (CMD-761 and CMD-762), its CI green, tagged v1.0.1. No change here to review. Check it and mark it done? → Send a code review instead (the maintainer, 2026-12-15).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T05:03:50Z",
+          "kind": "review",
+          "text": "CR-534: compmd.nvim 1.0.1, released and tagged",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T05:04:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-534 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T05:04:08Z",
+          "kind": "outcome",
+          "text": "Approved in CR-534: compmd.nvim 1.0.1 released, CMD-761 and CMD-762 pushed to comp-markdown/compmd.nvim (1bf96bf3), CI green, tagged v1.0.1.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-15T05:03:50Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a27815-e5ac-732c-88b2-5ebc03cdfa2f",
+          "ref": "CR-534"
+        }
+      ],
+      "review_requested_at": "2026-12-15T05:03:50Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T05:03:50Z",
+          "to": "2026-12-15T05:04:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T05:04:08Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27804-ab00-73a9-a196-56cbac02411a",

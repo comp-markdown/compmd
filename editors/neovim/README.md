@@ -152,7 +152,7 @@ vim.api.nvim_set_hl(0, 'CompmdHeading1', { fg = '#e0af68', bold = true })
 ## Upstream
 
 The entries that will replace the plugin, drafted in [`upstream/`](upstream): `parsers.lua` for nvim-treesitter (the
-grammars at their release v1.0.0), `mason/package.yaml` for mason-registry (`@compmd/lsp` 1.1.0) and `lsp/compmd.lua`
+grammars at their release v1.0.1), `mason/package.yaml` for mason-registry (`@compmd/lsp` 1.1.0) and `lsp/compmd.lua`
 for nvim-lspconfig (the server without the drawing, which stays this plugin's); the file type for Neovim's
 `runtime/lua/vim/filetype.lua` is `ftdetect/compmd.lua`'s pattern. They wait for CompMD to be more widely used:
 nvim-lspconfig asks for 100 stars on the server's repository or other evidence of users, mason-registry for 100 stars,
