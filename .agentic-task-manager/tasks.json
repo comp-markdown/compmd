@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 766,
+    "next_number": 767,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25214,13 +25214,14 @@
         "01a27749-4e71-741a-9a9e-1a554066be0d",
         "01a277d5-c33b-75f2-b289-e6e24004404e",
         "01a277d5-c33b-75f2-b289-e6e3cabf29fd",
-        "01a277df-2141-73ec-80c2-6c65e8df0836"
+        "01a277df-2141-73ec-80c2-6c65e8df0836",
+        "01a277e0-fd1f-77b4-b324-06b410d38284"
       ],
       "files": [
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-15T04:04:04Z",
+      "updated_at": "2026-12-15T04:06:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -25463,14 +25464,14 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe README’s order is: install the package, then `M-x treesit-install-language-grammar` for `compmd`, `compmd-inline` and `cel`. Right after `package-vc-install`, the language prompt has no `compmd` (*[No match]*), and Emacs asks *There is no recipe for compmd, do you want to build it interactively?* The recipes are added to `treesit-language-source-alist` when `compmd-ts-mode.el` is loaded (`editors/emacs/compmd-ts-mode.el`, the `dolist` near the top), which happens only once a `.comp.md` file is opened.\n\nThe recipes should be there once the package is installed (an autoloaded form), or the README should say to open a `.comp.md` file first. `test/check.el` sets `treesit-extra-load-path`, so it doesn’t go through this path.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T03:56:34Z",
+      "updated_at": "2026-12-15T04:04:15Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 757,
@@ -25486,7 +25487,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "5f640018c741714398f49a7e9d681003d828181a",
+      "code_reviews": [
+        {
+          "id": "01a277df-58fe-71dc-8dde-314b14515bac",
+          "ref": "CR-527"
+        }
+      ],
+      "review_requested_at": "2026-12-15T04:04:15Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-15T04:04:15Z",
+          "kind": "review",
+          "text": "CR-527: Emacs: the grammars’ recipes come with the package’s autoloads",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fd515a1119",
@@ -25605,14 +25623,14 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a new Neovim 0.13.0 setup (`vim.pack.add` as the README says, then `:TSInstall compmd`, which reports *Installed 3/3 languages*), a `.comp.md` opened in the same session gets the drawing and the server but no tree-sitter highlighting. `ftplugin/compmd.lua`’s `pcall(vim.treesitter.start)` fails silently; called by hand it says *No parser for language \"compmd\"*. `~/.local/share/nvim/site/parser/compmd.so` is there and `site` is on `runtimepath`, but `nvim_get_runtime_file('parser/compmd.so', true)` returns nothing in that session. After a restart the buffer is highlighted.\n\nFind the cause (Neovim’s runtime-file lookup after `site/parser/` is created in a running session, or how nvim-treesitter’s `main` installs), then either fix it in the plugin (start the highlighting once the install finishes) or have the README say to restart Neovim after the first `:TSInstall`. Whether it happens only when no parser was installed before is part of finding the cause.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/neovim/ftplugin/compmd.lua",
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T04:04:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 761,
@@ -25622,7 +25640,13 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T04:04:16Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a554066be0d",
@@ -25745,6 +25769,37 @@
       "sprint": "Release 1.0.0",
       "with": "user",
       "number": 765
+    },
+    {
+      "id": "01a277e0-fd1f-77b4-b324-06b410d38284",
+      "name": "Release: compmd.nvim 1.0.1",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Publishes the editor-test fixes to the Neovim plugin. Its dependencies are the tasks whose changes it ships.\n\n## Checklist\n- The plugin’s check green (`cargo make neovim-check`, and the published repository’s CI).\n- Published as [its README](editors/neovim/README.md) says, as CMD-748 did: the folder pushed to `comp-markdown/compmd.nvim` and tagged `v1.0.1`, with the maintainer’s go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a27749-4e71-741a-9a9e-1a54cb64a560"
+      ],
+      "files": [],
+      "created_at": "2026-12-15T04:06:03Z",
+      "updated_at": "2026-12-15T04:06:03Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T04:06:03Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 766
     }
   ]
 }

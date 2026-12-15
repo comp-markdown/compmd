@@ -30,9 +30,7 @@ return function(treesitter, grammars, site, server, settings)
       end,
     })
   end
-  -- Neovim caches the runtime path's folders: a `parser/` that the first install creates isn't seen until a restart.
-  vim.fn.mkdir(site .. '/parser', 'p')
-  vim.fn.mkdir(site .. '/queries', 'p')
+  -- As a first install: `site` has no `parser/` or `queries/` until nvim-treesitter creates them, after startup.
   require('nvim-treesitter').setup({ install_dir = site })
   require('nvim-treesitter').install({ 'compmd' }, { force = true }):wait(300000)
   vim.lsp.config('compmd', {
