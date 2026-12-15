@@ -203,7 +203,7 @@ A component in code runs in a *sandbox*, as a pack's does (chapter 16). How much
 | Level | Reaches | For |
 | --- | --- | --- |
 | strict sandbox | only its params, its slots and its own box | the default: code in documents, and every pack the app gives no other level |
-| permissive sandbox | the same, plus the internet addresses the app lists for its pack, and what the app gives it | packs the app chooses, such as a map that loads its tiles |
+| permissive sandbox | the same, plus the internet addresses the app lists for its pack, and what the app gives it | packs the app chooses, such as a map that loads its tiles; and CompMD's video, audio and post embeds (YouTube, Vimeo, Spotify, SoundCloud, Bluesky, X, Instagram), each with its own site only, unless the app turns that off: they open as the page draws, so those sites learn who reads the document |
 | trusted | what the app's own code reaches | components built into the app itself |
 
 Code you write in a document, in a fence or a file beside it, always runs in the strict sandbox. For a writer, that means:

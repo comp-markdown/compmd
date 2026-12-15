@@ -1,6 +1,6 @@
 # @comp-markdown/embed-youtube
 
-A [CompMD](https://compmd.dev/) pack: `embed-youtube`, a YouTube video from its share link. The host opens YouTube's player, from `www.youtube-nocookie.com`, in its box, and the reader presses the player's own button to play. A host that makes the pack permissive opens it as the page draws; another asks the reader first, showing the player's address. Until then the box shows a facade: the author's label, YouTube's name and a **Play** button, at the player's size. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md).
+A [CompMD](https://compmd.dev/) pack: `embed-youtube`, a YouTube video from its share link. The host opens YouTube's player, from `www.youtube-nocookie.com`, in its box, and the reader presses the player's own button to play. By default the host opens it as the page draws; a host may ask the reader first, showing the player's address. Until then the box shows a facade: the author's label, YouTube's name and a **Play** button, at the player's size. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md).
 
 ## Use it in a document
 
@@ -24,13 +24,13 @@ md:
 
 ## A host offers it
 
-The player is another origin's page. A host that makes the pack permissive and gives it that origin (`compmd.config.json`) opens the player as the page draws, so YouTube sees every reader of the page:
+The player is another origin's page. By default a host opens it as the page draws, so YouTube sees every reader of the page: a configuration (`compmd.config.json`) that doesn't list the pack gives it YouTube's origin, as if it wrote
 
 ```json
 { "packs": { "@comp-markdown/embed-youtube": { "trust": "permissive", "network": ["https://www.youtube-nocookie.com"] } } }
 ```
 
-A host that leaves the pack strict, as it is by default, asks the reader first, in the box: the player's full address and an **Open** button, which opens it. Either way the host's page frames the player with YouTube's own origin and the features a player uses, never `autoplay`.
+A host that wants the reader asked first writes `"embeds": "confirm"`, for all of CompMD's embeds, or lists the pack strict, `{ "packs": { "@comp-markdown/embed-youtube": {} } }`: the box then shows the player's full address and an **Open** button, which opens it. Either way the host's page frames the player with YouTube's own origin and the features a player uses, never `autoplay`.
 
 ## Size
 

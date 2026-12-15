@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { BASICS, ConfigError, isFolder, policyOf, readConfig } from "./config.ts";
 
+/** A permissive pack's trust with its provider's one origin. */
+const provider = (origin: string) => ({ level: "permissive", network: [origin], host: false });
+
+/** CompMD's player and post packs, each with its provider's origin: what a configuration gives them by default. */
+const PROVIDERS = {
+  "@comp-markdown/embed-youtube": provider("https://www.youtube-nocookie.com"),
+  "@comp-markdown/embed-vimeo": provider("https://player.vimeo.com"),
+  "@comp-markdown/embed-spotify": provider("https://open.spotify.com"),
+  "@comp-markdown/embed-soundcloud": provider("https://w.soundcloud.com"),
+  "@comp-markdown/embed-bluesky": provider("https://embed.bsky.app"),
+  "@comp-markdown/embed-x": provider("https://platform.twitter.com"),
+  "@comp-markdown/embed-instagram": provider("https://www.instagram.com"),
+};
+
 /** The problems `value` has, as `readConfig` lists them. */
 function problemsOf(value: unknown): readonly string[] {
   try {
@@ -15,7 +29,25 @@ function problemsOf(value: unknown): readonly string[] {
 describe("readConfig", () => {
   it("fills in every default", () => {
     const config = readConfig({});
-    expect(config).toEqual({ packs: new Map(), basics: true, imports: "any", deny: [], libraries: [], registries: {}, fetch: "host", origins: [], editor: { suggest: [] } });
+    expect(config).toEqual({
+      packs: new Map(),
+      basics: true,
+      imports: "any",
+      deny: [],
+      libraries: [],
+      registries: {},
+      fetch: "host",
+      origins: [],
+      embeds: "open",
+      unlistedTrust: PROVIDERS,
+      editor: { suggest: [] },
+    });
+  });
+
+  it("reads whether embeds open at once or ask the reader", () => {
+    expect(readConfig({ embeds: "open" }).embeds).toBe("open");
+    expect(readConfig({ embeds: "confirm" })).toMatchObject({ embeds: "confirm", unlistedTrust: {} });
+    expect(problemsOf({ embeds: "ask" })).toEqual(["embeds: `open` or `confirm`"]);
   });
 
   it("reads the origins documents may reach without a question: a list of https origins, or every origin", () => {
@@ -134,7 +166,7 @@ describe("readConfig", () => {
         libraries: ["D3!", { name: "d3" }],
       }),
     ).toEqual([
-      "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
+      "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, embeds, editor",
       'packs["acme-maps"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)',
       'packs["acme-maps"].trsut: not an option; a pack takes trust, network, host, ambient, version',
       'packs["acme-maps"].ambient: true or false',
@@ -199,6 +231,7 @@ describe("policyOf", () => {
         "./components": { trust: "trusted", ambient: true },
       },
       deny: [{ pack: "@bad/pack", reason: "misuse" }],
+      embeds: "confirm",
     });
     const { policy, ambient } = policyOf(config, (key) => (isFolder(key) ? "@acme/app" : key), { "@huge/pack": "larger than 5 MB" });
     expect(policy).toEqual({
@@ -212,7 +245,19 @@ describe("policyOf", () => {
       refused: { "@huge/pack": "larger than 5 MB" },
     });
     expect(ambient).toEqual(["@acme/app", "@compmd/basics"]);
-    expect(policyOf(readConfig({}), (key) => key).policy).toEqual({ packs: {}, imports: "any", deny: [] });
+    expect(policyOf(readConfig({ embeds: "confirm" }), (key) => key).policy).toEqual({ packs: {}, imports: "any", deny: [] });
+  });
+
+  it("gives CompMD's player and post packs their provider's origin by default, unless the configuration lists one", () => {
+    expect(policyOf(readConfig({}), (key) => key).policy.packs).toEqual(PROVIDERS);
+    const packs = policyOf(readConfig({ packs: { "@comp-markdown/embed-youtube": {} } }), (key) => key).policy.packs;
+    expect(packs?.["@comp-markdown/embed-youtube"]).toEqual({ level: "strict" });
+    expect(packs?.["@comp-markdown/embed-vimeo"]).toEqual(PROVIDERS["@comp-markdown/embed-vimeo"]);
+  });
+
+  it("gives the embed packs nothing when embeds ask the reader or imports are listed", () => {
+    expect(policyOf(readConfig({ embeds: "confirm" }), (key) => key).policy.packs).toEqual({});
+    expect(policyOf(readConfig({ imports: "listed" }), (key) => key).policy.packs).toEqual({});
   });
 
   it("gives every document the basics, the components the sandbox ships, unless turned off", () => {

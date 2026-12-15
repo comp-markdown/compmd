@@ -29,7 +29,7 @@ The pen is another origin's page. A host that makes the pack permissive and give
 { "packs": { "@comp-markdown/embed-codepen": { "trust": "permissive", "network": ["https://codepen.io"] } } }
 ```
 
-A host that leaves the pack strict, as it is by default, asks the reader first, in the box: the embed's full address and an **Open** button, which opens it. Either way the host's page frames the pen with CodePen's own origin, and `fullscreen` for a pen that asks for it.
+A host that leaves the pack strict, as it is by default (unlike CompMD's players, since a pen's page runs its author's own script, which could tell the author who opened the document), asks the reader first, in the box: the embed's full address and an **Open** button, which opens it. Either way the host's page frames the pen with CodePen's own origin, and `fullscreen` for a pen that asks for it.
 
 ## Size
 

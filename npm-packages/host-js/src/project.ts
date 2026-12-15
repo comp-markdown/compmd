@@ -52,6 +52,10 @@ export interface ProjectConfig {
   registries: Record<string, string>;
   fetch: "host" | "direct";
   origins: string[] | "any";
+  /** How CompMD's player and post embeds open: as the page draws (`open`, the default) or on the reader's confirmation. */
+  embeds: "open" | "confirm";
+  /** The trust a pack gets when the configuration doesn't list it, by pack name: what `embeds` gives (docs/embeds.md, decision 16). */
+  unlistedTrust: Record<string, ProjectTrust>;
   editor: { suggest: string[]; objectTypes?: string };
 }
 

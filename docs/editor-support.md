@@ -164,7 +164,8 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      frame of its own on the frames' port, as on a site that renders in host mode ([running components in the
      sandbox](running-components-in-the-sandbox.md), decision 4). So an embed opens as on a site: a permissive pack's
      player at once, at an origin the configuration lists for it; a strict one's on the reader's confirmation
-     ([embeds](embeds.md), decisions 2 and 6). In frame mode, the sandbox's default, the whole page is one strict frame,
+     ([embeds](embeds.md), decisions 2 and 6). A project with no configuration gives CompMD's player and post packs
+     their provider's origin, so they open at once, unless it writes `"embeds": "confirm"` (embeds.md, decision 16). In frame mode, the sandbox's default, the whole page is one strict frame,
      where a permissive use shows its fallback and an embed can't ask for its player (embeds.md, decision 8).
      - **No trusted component runs in the preview.** A trusted component runs in the host's page, which here can read
        every route the page has: the project's files under `files/`, the request and the registries' proxy. A trusted

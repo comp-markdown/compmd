@@ -1,6 +1,6 @@
 # @comp-markdown/embed-instagram
 
-A [CompMD](https://compmd.dev/) pack: `embed-instagram`, an Instagram post or reel from its link. The host opens Instagram's embed of the post in its box: as the page draws where it makes the pack permissive, and on the reader's confirmation otherwise, showing the embed's address. Until then the box shows a facade: the author's label, Instagram's name and a **Show the post** button. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md), decision 14.
+A [CompMD](https://compmd.dev/) pack: `embed-instagram`, an Instagram post or reel from its link. The host opens Instagram's embed of the post in its box: as the page draws by default, and on the reader's confirmation where the host asks for it, showing the embed's address. Until then the box shows a facade: the author's label, Instagram's name and a **Show the post** button. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md), decision 14.
 
 ## Use it in a document
 
@@ -27,13 +27,13 @@ Once the post opens, the reader's browser asks Instagram for the embed page and 
 
 ## A host offers it
 
-The post is another origin's page. A host that makes the pack permissive and gives it that origin (`compmd.config.json`) opens the post as the page draws, so Instagram sees every reader of the page:
+The post is another origin's page. By default a host opens it as the page draws, so Instagram sees every reader of the page, and its page may use Instagram's cookies where the browser lets it: a configuration (`compmd.config.json`) that doesn't list the pack gives it Instagram's origin, as if it wrote
 
 ```json
 { "packs": { "@comp-markdown/embed-instagram": { "trust": "permissive", "network": ["https://www.instagram.com"] } } }
 ```
 
-A host that leaves the pack strict, as it is by default, asks the reader first, in the box: the embed's full address and an **Open** button, which opens it. Either way the host's page frames the post with Instagram's own origin and no browser feature.
+A host that wants the reader asked first writes `"embeds": "confirm"`, for all of CompMD's embeds, or lists the pack strict, `{ "packs": { "@comp-markdown/embed-instagram": {} } }`: the box then shows the embed's full address and an **Open** button, which opens it. Either way the host's page frames the post with Instagram's own origin and no browser feature.
 
 ## Size
 

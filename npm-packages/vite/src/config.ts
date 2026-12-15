@@ -63,6 +63,12 @@ export interface Config {
    * None by default: the reader is asked about each.
    */
   origins?: string[] | "any";
+  /**
+   * How CompMD's player and post embeds open when this configuration doesn't list their packs: `open` (the default),
+   * as the page draws, each pack permissive with its provider's origin, so the provider learns of every reader; or
+   * `confirm`, on the reader's confirmation (docs/embeds.md, decision 16).
+   */
+  embeds?: "open" | "confirm";
   /** What an editor offers for the project's documents; every other host ignores it. */
   editor?: EditorOptions;
 }
@@ -104,6 +110,9 @@ export interface ReadConfig {
   fetch: "host" | "direct";
   /** The origins documents' data and images need no question for, normalized; or `"any"`; empty for none. */
   origins: string[] | "any";
+  embeds: "open" | "confirm";
+  /** The trust a pack gets when the configuration doesn't list it, by pack name: what `embeds` gives. */
+  unlistedTrust: Record<string, Trust>;
   /** What an editor offers: the scopes it suggests, empty for none, and the file of the host's object types. */
   editor: { suggest: string[]; objectTypes?: string };
 }
@@ -171,6 +180,11 @@ export function policyOf(config: ReadConfig, nameOf: (key: string) => string, re
     const name = nameOf(key);
     packs[name] = pack.trust;
     if (pack.ambient) ambient.push(name);
+  }
+  // CompMD's embed packs the configuration doesn't list (docs/embeds.md, decision 16). Not where imports are listed,
+  // since a pack in the policy counts as listed there.
+  if (config.imports === "any") {
+    for (const [name, trust] of Object.entries(config.unlistedTrust)) packs[name] ??= trust;
   }
   // The components the sandbox ships, which the processor builds in: every document's unless turned off.
   if (config.basics) ambient.push(BASICS);

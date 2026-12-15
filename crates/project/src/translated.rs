@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use compmd::policy::Policy;
+use compmd::policy::{Imports, Policy};
 use compmd_pack::PackName;
 
 use crate::config::{Config, Origins};
@@ -54,6 +54,15 @@ impl Config {
             }
             packs.insert(name, pack.trust.clone());
         }
+        // CompMD's embed packs the configuration doesn't list (docs/embeds.md, decision 16). Not where imports are
+        // listed, since a pack in the policy counts as listed there.
+        if self.imports == Imports::Any {
+            for (pack, trust) in self.embeds.unlisted_trust() {
+                if let Ok(name) = pack.parse() {
+                    packs.entry(name).or_insert(trust);
+                }
+            }
+        }
         // The components the sandbox ships, which the processor builds in: every document's unless turned off.
         if self.basics
             && let Ok(basics) = compmd::BASICS.parse()
@@ -79,7 +88,7 @@ mod tests {
     use serde_json::json;
 
     use crate::config::is_folder;
-    use crate::read_config;
+    use crate::{Embeds, read_config};
 
     use super::*;
 
@@ -96,7 +105,8 @@ mod tests {
                     "@acme/maps": { "trust": "permissive", "network": ["https://tiles.example.com"] },
                     "./components": { "trust": "trusted", "ambient": true }
                 },
-                "deny": [{ "pack": "@bad/pack", "reason": "misuse" }]
+                "deny": [{ "pack": "@bad/pack", "reason": "misuse" }],
+                "embeds": "confirm"
             }),
             "compmd.config.json",
         )
@@ -133,18 +143,94 @@ mod tests {
             translated.ambient,
             [name("@acme/app"), name("@compmd/basics")]
         );
+        let confirmed = Config {
+            embeds: Embeds::Confirm,
+            ..Config::default()
+        };
         assert_eq!(
-            Config::default()
+            confirmed
                 .translated(|key| key.parse().ok(), &BTreeMap::new())
                 .policy,
             Policy::default()
         );
     }
 
+    /// The packs `value`'s configuration gives a trust, by name.
+    fn trust_of(value: &serde_json::Value) -> BTreeMap<PackName, Trust> {
+        read_config(value, "compmd.config.json")
+            .expect("a configuration")
+            .translated(|key| key.parse().ok(), &BTreeMap::new())
+            .policy
+            .packs
+    }
+
+    fn provider(origin: &str) -> Trust {
+        Trust::Permissive {
+            network: vec![origin.into()],
+            host: false,
+        }
+    }
+
+    #[test]
+    fn gives_compmds_player_and_post_packs_their_providers_origin_by_default() {
+        assert_eq!(
+            trust_of(&json!({})),
+            BTreeMap::from([
+                (
+                    name("@comp-markdown/embed-youtube"),
+                    provider("https://www.youtube-nocookie.com")
+                ),
+                (
+                    name("@comp-markdown/embed-vimeo"),
+                    provider("https://player.vimeo.com")
+                ),
+                (
+                    name("@comp-markdown/embed-spotify"),
+                    provider("https://open.spotify.com")
+                ),
+                (
+                    name("@comp-markdown/embed-soundcloud"),
+                    provider("https://w.soundcloud.com")
+                ),
+                (
+                    name("@comp-markdown/embed-bluesky"),
+                    provider("https://embed.bsky.app")
+                ),
+                (
+                    name("@comp-markdown/embed-x"),
+                    provider("https://platform.twitter.com")
+                ),
+                (
+                    name("@comp-markdown/embed-instagram"),
+                    provider("https://www.instagram.com")
+                ),
+            ])
+        );
+    }
+
+    #[test]
+    fn keeps_what_the_configuration_writes_for_an_embed_pack_it_lists() {
+        let packs = trust_of(&json!({ "packs": { "@comp-markdown/embed-youtube": {} } }));
+        assert_eq!(
+            packs.get(&name("@comp-markdown/embed-youtube")),
+            Some(&Trust::Strict)
+        );
+        assert_eq!(
+            packs.get(&name("@comp-markdown/embed-vimeo")),
+            Some(&provider("https://player.vimeo.com"))
+        );
+    }
+
+    #[test]
+    fn gives_the_embed_packs_nothing_when_embeds_ask_the_reader_or_imports_are_listed() {
+        assert_eq!(trust_of(&json!({ "embeds": "confirm" })), BTreeMap::new());
+        assert_eq!(trust_of(&json!({ "imports": "listed" })), BTreeMap::new());
+    }
+
     #[test]
     fn leaves_out_a_key_with_no_name() {
         let config = read_config(
-            &json!({ "packs": { "./unnamed": { "ambient": true } } }),
+            &json!({ "packs": { "./unnamed": { "ambient": true } }, "embeds": "confirm" }),
             "compmd.config.json",
         )
         .expect("a configuration");

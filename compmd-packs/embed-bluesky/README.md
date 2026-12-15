@@ -1,6 +1,6 @@
 # @comp-markdown/embed-bluesky
 
-A [CompMD](https://compmd.dev/) pack: `embed-bluesky`, a Bluesky post from its link. The host opens Bluesky's embed of the post in its box: as the page draws where it makes the pack permissive, and on the reader's confirmation otherwise, showing the embed's address. Until then the box shows a facade: the author's label, Bluesky's name and a **Show the post** button. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md), decision 14.
+A [CompMD](https://compmd.dev/) pack: `embed-bluesky`, a Bluesky post from its link. The host opens Bluesky's embed of the post in its box: as the page draws by default, and on the reader's confirmation where the host asks for it, showing the embed's address. Until then the box shows a facade: the author's label, Bluesky's name and a **Show the post** button. The design is [the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md), decision 14.
 
 ## Use it in a document
 
@@ -23,13 +23,13 @@ md:
 
 ## A host offers it
 
-The post is another origin's page. A host that makes the pack permissive and gives it that origin (`compmd.config.json`) opens the post as the page draws, so Bluesky sees every reader of the page:
+The post is another origin's page. By default a host opens it as the page draws, so Bluesky sees every reader of the page: a configuration (`compmd.config.json`) that doesn't list the pack gives it Bluesky's origin, as if it wrote
 
 ```json
 { "packs": { "@comp-markdown/embed-bluesky": { "trust": "permissive", "network": ["https://embed.bsky.app"] } } }
 ```
 
-A host that leaves the pack strict, as it is by default, asks the reader first, in the box: the embed's full address and an **Open** button, which opens it. Either way the host's page frames the post with Bluesky's own origin and no browser feature.
+A host that wants the reader asked first writes `"embeds": "confirm"`, for all of CompMD's embeds, or lists the pack strict, `{ "packs": { "@comp-markdown/embed-bluesky": {} } }`: the box then shows the embed's full address and an **Open** button, which opens it. Either way the host's page frames the post with Bluesky's own origin and no browser feature.
 
 ## Size
 

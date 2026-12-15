@@ -29,6 +29,7 @@ const APP = {
       "@acme/maps": { trust: "permissive", network: ["https://tiles.example.com"], version: "^3" },
       "@acme/charts": {},
     },
+    embeds: "confirm",
   },
   "components/package.json": { name: "@acme/app", version: "1.0.0" },
   "components/index.comp.md": `---

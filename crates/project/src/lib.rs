@@ -39,6 +39,7 @@ mod config;
 mod config_error;
 mod config_file;
 mod disk_files;
+mod embeds;
 mod library_packs;
 mod lock_file;
 mod names;
@@ -55,6 +56,7 @@ pub use config::{Config, Editor, Fetch, Library, ListedPack, Origins, is_folder,
 pub use config_error::ConfigError;
 pub use config_file::{config_of, holds_config};
 pub use disk_files::DiskFiles;
+pub use embeds::Embeds;
 pub use lock_file::{Integrities, integrities, lock_file_of};
 pub use pack_folder::PackFolder;
 pub use pack_folders::PackFolders;

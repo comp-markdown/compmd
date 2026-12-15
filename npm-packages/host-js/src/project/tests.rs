@@ -40,7 +40,7 @@ fn site() -> Memory {
     Memory::of(&[
         (
             "/site/compmd.config.json",
-            r#"{"packs": {"./components": {"trust": "trusted", "ambient": true}, "@kit/mermaid": {"version": "^1"}}, "deny": [{"pack": "@kit/old", "version": "<2", "reason": "old"}], "maxPackSize": "5 MB", "libraries": ["d3"], "registries": {"*": "https://registry.npmjs.org"}, "fetch": "direct", "origins": "any", "editor": {"suggest": ["@acme"], "objectTypes": "./object-types.json"}}"#,
+            r#"{"packs": {"./components": {"trust": "trusted", "ambient": true}, "@kit/mermaid": {"version": "^1"}}, "deny": [{"pack": "@kit/old", "version": "<2", "reason": "old"}], "maxPackSize": "5 MB", "libraries": ["d3"], "registries": {"*": "https://registry.npmjs.org"}, "fetch": "direct", "origins": "any", "embeds": "confirm", "editor": {"suggest": ["@acme"], "objectTypes": "./object-types.json"}}"#,
         ),
         (
             "/site/package.json",
@@ -83,6 +83,8 @@ fn a_configuration_is_written_as_the_plugin_reads_it() {
             "registries": { "*": "https://registry.npmjs.org/" },
             "fetch": "direct",
             "origins": "any",
+            "embeds": "confirm",
+            "unlistedTrust": {},
             "editor": { "suggest": ["@acme"], "objectTypes": "./object-types.json" },
         } })
     );
@@ -94,6 +96,11 @@ fn a_configuration_is_written_as_the_plugin_reads_it() {
             &defaults["config"]["origins"]
         ),
         (&json!("any"), &json!("host"), &json!([]))
+    );
+    assert_eq!(defaults["config"]["embeds"], json!("open"));
+    assert_eq!(
+        defaults["config"]["unlistedTrust"]["@comp-markdown/embed-youtube"],
+        json!({ "level": "permissive", "network": ["https://www.youtube-nocookie.com"], "host": false })
     );
     assert_eq!(
         parsed(&read_config(r#"{"imports": "listed"}"#, "x"))["config"]["imports"],

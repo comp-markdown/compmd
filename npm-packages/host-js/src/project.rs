@@ -7,7 +7,8 @@
 use std::path::{Path, PathBuf};
 
 use compmd_project::{
-    Config, ConfigError, Fetch, Origins, PackFolder, PackFolders, ProjectError, ProjectFiles,
+    Config, ConfigError, Embeds, Fetch, Origins, PackFolder, PackFolders, ProjectError,
+    ProjectFiles,
 };
 use serde_json::{Value, json};
 
@@ -58,6 +59,16 @@ fn config_json(config: &Config) -> Value {
             Origins::Any => json!("any"),
             Origins::Listed(origins) => json!(origins),
         },
+        "embeds": match config.embeds {
+            Embeds::Open => "open",
+            Embeds::Confirm => "confirm",
+        },
+        "unlistedTrust": config
+            .embeds
+            .unlisted_trust()
+            .into_iter()
+            .map(|(pack, trust)| (pack.to_owned(), json!(trust)))
+            .collect::<serde_json::Map<_, _>>(),
         "editor": { "suggest": config.editor.suggest },
     });
     if let Some(bytes) = config.max_pack_size {

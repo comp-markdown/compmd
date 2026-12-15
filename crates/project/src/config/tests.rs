@@ -36,8 +36,26 @@ fn fills_in_every_default() {
     assert_eq!(read(&json!({})), Config::default());
     let config = Config::default();
     assert_eq!(
-        (config.imports, config.fetch, config.origins),
-        (Imports::Any, Fetch::Host, Origins::Listed(Vec::new()))
+        (config.imports, config.fetch, config.origins, config.embeds),
+        (
+            Imports::Any,
+            Fetch::Host,
+            Origins::Listed(Vec::new()),
+            Embeds::Open
+        )
+    );
+}
+
+#[test]
+fn reads_whether_embeds_open_at_once_or_ask_the_reader() {
+    assert_eq!(read(&json!({ "embeds": "open" })).embeds, Embeds::Open);
+    assert_eq!(
+        read(&json!({ "embeds": "confirm" })).embeds,
+        Embeds::Confirm
+    );
+    assert_eq!(
+        problems_of(&json!({ "embeds": "ask" })),
+        ["embeds: `open` or `confirm`"]
     );
 }
 
@@ -325,7 +343,7 @@ fn lists_every_problem_at_once() {
             "libraries": ["D3!", { "name": "d3" }, 3]
         })),
         [
-            "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, editor",
+            "pack: not a key of the configuration; it takes $schema, packs, basics, imports, deny, maxPackSize, libraries, registries, fetch, origins, embeds, editor",
             "packs[\"acme-maps\"]: a pack is a scoped name (`@scope/pack`) or a folder path (`./components`)",
             "packs[\"acme-maps\"].trsut: not an option; a pack takes trust, network, host, ambient, version",
             "packs[\"acme-maps\"].ambient: true or false",

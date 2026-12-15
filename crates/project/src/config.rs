@@ -10,12 +10,13 @@ use semver::VersionReq;
 use serde_json::{Map, Value};
 
 use crate::config_error::ConfigError;
+use crate::embeds::Embeds;
 use crate::names::{is_pack_name, is_package_name, is_scope};
 use crate::origin::{network_entry_of, origin_of, registry_url_of};
 use crate::size::bytes_of;
 
 /// The configuration's keys, in the order its schema lists them.
-const KEYS: [&str; 11] = [
+const KEYS: [&str; 12] = [
     "$schema",
     "packs",
     "basics",
@@ -26,6 +27,7 @@ const KEYS: [&str; 11] = [
     "registries",
     "fetch",
     "origins",
+    "embeds",
     "editor",
 ];
 
@@ -58,6 +60,8 @@ pub struct Config {
     pub fetch: Fetch,
     /// The origins documents' remote data and images may come from without asking the reader.
     pub origins: Origins,
+    /// How CompMD's player and post embeds open when the configuration doesn't list their packs.
+    pub embeds: Embeds,
     /// What the editor offers ([the language server], Q2).
     ///
     /// [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
@@ -77,6 +81,7 @@ impl Default for Config {
             registries: BTreeMap::new(),
             fetch: Fetch::default(),
             origins: Origins::default(),
+            embeds: Embeds::default(),
             editor: Editor::default(),
         }
     }
@@ -540,6 +545,14 @@ pub fn read_config(value: &Value, source: &str) -> Result<Config, ConfigError> {
         &mut problems,
         read_origins,
     );
+    let embeds = match object.get("embeds").map_or(Some("open"), Value::as_str) {
+        Some("open") => Embeds::Open,
+        Some("confirm") => Embeds::Confirm,
+        _ => {
+            problems.push("embeds: `open` or `confirm`".to_owned());
+            Embeds::Open
+        }
+    };
     let editor = read_key(
         object,
         "editor",
@@ -560,6 +573,7 @@ pub fn read_config(value: &Value, source: &str) -> Result<Config, ConfigError> {
         registries,
         fetch,
         origins,
+        embeds,
         editor,
     })
 }

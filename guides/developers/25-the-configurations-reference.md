@@ -186,6 +186,22 @@ const ask: AskOrigin = (origin, _document, kinds) => {
 const view = createSandbox({ ...sandbox, origins: { ...sandbox.origins, ask, answers: localAnswers() } }).open(container);
 ```
 
+### `embeds`
+
+How CompMD's player and post embeds open when `packs` doesn't list their pack: `"open"` or `"confirm"`. Default: `"open"`.
+
+```json
+{ "embeds": "confirm" }
+```
+
+- **`open`**: the YouTube, Vimeo, Spotify, SoundCloud, Bluesky, X and Instagram packs (`@comp-markdown/embed-…`) are each permissive with their provider's one origin, as their READMEs write it, and no `host`, so a player or a post opens as the page draws. The reader still presses the player's own button to play: no player starts on its own.
+- **`confirm`**: they stay strict, so each embed shows the player's full address and an **Open** button first, and opens only on the reader's click.
+- **`packs` wins:** a pack it lists keeps what it writes, strict with no `trust`, so a host asks the reader first for one provider by listing its pack, `{ "packs": { "@comp-markdown/embed-x": {} } }`. With `"imports": "listed"`, `embeds` gives nothing: list the packs you offer.
+- **Always strict unless listed:** `embed-codepen`, since a pen's page runs its author's own script, which could tell the author who opened the document; `embed-page` and `embed-mastodon`, which show any site's page.
+
+> [!WARNING]
+> **With `"open"`, opening a document tells each provider it embeds the reader's address and the time, with no click,** and X's and Instagram's pages may use their cookies to follow the reader across sites, where the browser lets them. In a document someone else wrote, its author chooses which of these providers the reader contacts. An app that shows such documents and doesn't want that sets `"confirm"`. Either way a provider's page can't reach your page or the document's components ([the embeds](https://github.com/comp-markdown/compmd/blob/main/docs/embeds.md), decision 16).
+
 ### `editor`
 
 What an editor offers for the project's documents. `suggest` lists the scopes whose packs completion and auto-import offer, besides CompMD's own, `@comp-markdown`, so everyone who opens the project, in any editor, is offered them without a setting of their own. Default: none.

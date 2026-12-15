@@ -25173,13 +25173,14 @@
       "dependencies": [
         "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
         "01a278af-08b6-7730-b418-1749f7467b7e",
-        "01a278b8-4e53-74ce-96c5-e37d1431ef76"
+        "01a278b8-4e53-74ce-96c5-e37d1431ef76",
+        "01a278be-590f-771c-85fe-221f21a0f848"
       ],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-15T07:53:44Z",
-      "updated_at": "2026-12-15T08:47:59Z",
+      "updated_at": "2026-12-15T16:45:24Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25211,13 +25212,13 @@
       "description": "Found on 2026-12-15 while checking CMD-773.\n\n## What shows\n`cargo make dev` fails its coverage step locally at 98.82% of lines, with every test passing. Among the lines it lists as uncovered are blank and comment lines of `crates/processor/src/hints/invocation.rs` (114, 122–123, 147–148, 160–161): the change had moved that file’s lines down by 3.\n\n## Cause, shown\n`coverage` runs the unit tests only (`--lib --bins`), but `cargo llvm-cov report` reads every instrumented binary in `target/llvm-cov-target`. The integration-test binaries there (25 of them: conformance, expand, edit, …) were built at 04:12 by an earlier `integration` run, with the processor’s sources as they were then, and have no hits. So their old line mappings count as uncovered. After `cargo make integration` rebuilt them, `coverage` passed at 99.47%. CI runs `cargo llvm-cov clean --workspace` first, so CI doesn’t hit this. The comment in `Makefile.toml` (*Locally the folder holds only instrumented builds, so they are kept*) doesn’t cover binaries that go stale.\n\n## Change\nMake the local report read only the binaries of the build it measures, so a change between `integration` runs can’t fail it. How is open: the maintainer chooses it with the fix.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "Makefile.toml"
       ],
       "created_at": "2026-12-15T07:59:35Z",
-      "updated_at": "2026-12-15T16:19:52Z",
+      "updated_at": "2026-12-15T16:36:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25248,11 +25249,50 @@
           "kind": "answer",
           "text": "Which fix? A (recommended): integration in a build folder of its own, so coverage’s holds only the unit tests’ binaries: one more instrumented build, once, then incremental. B: remove the workspace’s artifacts before each local coverage run, as CI does: always right, but each cargo make dev rebuilds the crates, minutes. C: remove the integration-test binaries before the report: one build, but leans on cargo’s naming of test binaries. → A, decided by the maintainer on 2026-12-15: the integration tests build into a target folder of their own, so the coverage report reads only the unit tests’ binaries.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T16:31:26Z",
+          "kind": "review",
+          "text": "CR-542: Locally, the integration tests build in a folder of their own, so coverage reads no stale binary",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T16:35:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-542 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T16:36:08Z",
+          "kind": "outcome",
+          "text": "Locally the integration tests build in target/integration-target, so coverage’s report reads only the unit tests’ binaries, CI unchanged. Approved in CR-542. A clone that ran integration before needs cargo llvm-cov clean --workspace once.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-15T16:19:52Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "cd9ceaea6ed50e04af94a0cf7aad0cae34721666",
+      "code_reviews": [
+        {
+          "id": "01a27a8b-6988-72e4-b71d-eacc379c054f",
+          "ref": "CR-542"
+        }
+      ],
+      "review_requested_at": "2026-12-15T16:31:26Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T16:31:26Z",
+          "to": "2026-12-15T16:35:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T16:36:08Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -25401,7 +25441,7 @@
         "docs/embeds.md"
       ],
       "created_at": "2026-12-15T08:07:50Z",
-      "updated_at": "2026-12-15T16:18:04Z",
+      "updated_at": "2026-12-15T16:33:15Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25417,7 +25457,15 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "notes": [
+        {
+          "at": "2026-12-15T16:33:15Z",
+          "kind": "note",
+          "text": "Settled with the maintainer on 2026-12-15: by default the YouTube, Vimeo, Spotify, SoundCloud, Bluesky, X and Instagram packs are permissive with their provider’s origin only, no host. CodePen (runs the pen author’s code), embed-page and embed-mastodon stay strict. In both configuration readers, so every host gets it, a project’s own entry for a pack winning. The switch: top-level \"embeds\": \"open\" (default) or \"confirm\".",
+          "by": "claude:310896f7"
+        }
+      ]
     }
   ]
 }
