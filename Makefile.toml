@@ -126,7 +126,7 @@ clear = true
 script = ["pnpm -r build", "pnpm --dir website check --no-timing"]
 
 [tasks.repository-images]
-description = "Make the repository's own pictures in branding/ from the built site (`cargo make site` first): the README's, the landing page's hero in light and dark, and the social preview GitHub shows, the site's card at its size (docs/promotion.md, step 1)"
+description = "Make the repository's own pictures in branding/ from the built site (`cargo make site` first): the README's, the landing page's hero in light and dark, and the social preview GitHub shows, the site's card at its size"
 clear = true
 command = "node"
 args = ["website/scripts/repository-images.ts"]

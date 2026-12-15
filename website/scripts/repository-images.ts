@@ -1,4 +1,4 @@
-// The repository's own pictures (docs/promotion.md, step 1), made from the built site (`cargo make site` first) and
+// The repository's own pictures, made from the built site (`cargo make site` first) and
 // committed in `branding/`: the README's picture, the landing page's hero (a document beside its page) once its
 // sandbox has drawn it, light and dark; and the social preview GitHub shows for a link to the repository, the site's
 // card at GitHub's size. `cargo make repository-images`; run again when the hero or the card changes.
