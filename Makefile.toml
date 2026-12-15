@@ -78,9 +78,10 @@ clear = true
 # The build in a folder of its own, as `cargo llvm-cov` keeps it, set in the script, not as the task's `env`, which
 # cargo-make keeps for the tasks after it. `show-env` gives cargo the wrapper that instruments the workspace's crates;
 # cargo doesn't see the instrumentation, so it would take an artifact built without it (a plain build's, a cache's) for
-# one built with it: on CI, whose cache may hold artifacts built without it, `clean --workspace` removes the
-# workspace's own artifacts first. Locally the folder holds only the unit tests' instrumented builds (`integration`
-# builds in a folder of its own there), so they are kept.
+# one built with it, so `clean --workspace` removes the workspace's own artifacts first (the dependencies' stay). It
+# runs locally too: `cargo llvm-cov report` reads every test binary in the folder, and one from an earlier build whose
+# name changed (a version bump changes its hash) counts its lines as never run. The workspace's rebuild takes about 15
+# seconds.
 # The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly bindings'
 # exports, `Intl`, the host's component reader and its `objectField` run only as WebAssembly, where `@compmd/processor`'s
 # tests cover them; its request is tested natively. The macros' entry point runs only inside the compiler; what it calls
@@ -89,7 +90,7 @@ script = '''
 set -e
 export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
 eval "$(cargo llvm-cov show-env --sh)"
-if [ -n "${CI:-}" ]; then cargo llvm-cov clean --workspace; else cargo llvm-cov clean --profraw-only; fi
+cargo llvm-cov clean --workspace
 cargo nextest run --locked --workspace --all-features --lib --bins
 cargo llvm-cov report --ignore-filename-regex 'markdown-rs/|wasm/src/(lib|reader|objects)\.rs|wasm/components/src/lib\.rs|host-js/src/js_project\.rs|macros/src/lib\.rs' --show-missing-lines --fail-under-lines 99
 '''
