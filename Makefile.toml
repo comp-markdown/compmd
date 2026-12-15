@@ -34,7 +34,7 @@ command = "cargo"
 args = ["test", "--workspace", "--all-features"]
 
 [tasks.doctest]
-description = "Run the documentation examples on their own; `ci` runs them in `integration`, on coverage's build"
+description = "Run the documentation examples on their own; `ci` runs them in `integration`, on an instrumented build"
 clear = true
 command = "cargo"
 args = ["test", "--workspace", "--all-features", "--doc"]
@@ -79,7 +79,8 @@ clear = true
 # cargo-make keeps for the tasks after it. `show-env` gives cargo the wrapper that instruments the workspace's crates;
 # cargo doesn't see the instrumentation, so it would take an artifact built without it (a plain build's, a cache's) for
 # one built with it: on CI, whose cache may hold artifacts built without it, `clean --workspace` removes the
-# workspace's own artifacts first. Locally the folder holds only instrumented builds, so they are kept.
+# workspace's own artifacts first. Locally the folder holds only the unit tests' instrumented builds (`integration`
+# builds in a folder of its own there), so they are kept.
 # The markdown-rs fork is a path dependency inside this folder; its coverage is its own. The WebAssembly bindings'
 # exports, `Intl`, the host's component reader and its `objectField` run only as WebAssembly, where `@compmd/processor`'s
 # tests cover them; its request is tested natively. The macros' entry point runs only inside the compiler; what it calls
@@ -100,14 +101,17 @@ command = "node"
 args = ["tools/reference-renderers/build.ts"]
 
 [tasks.integration]
-description = "Run the integration tests, the conformance set's among them, and the documentation examples, on coverage's build"
+description = "Run the integration tests, the conformance set's among them, and the documentation examples, on an instrumented build: coverage's on CI, a folder of its own locally"
 clear = true
 # The check of spec §14 runs the reference renderers on the conformance set.
 dependencies = ["reference-renderers"]
-# On coverage's instrumented build, so they need no plain build of their own; what they run doesn't count in coverage.
+# On an instrumented build; what they run doesn't count in coverage. On CI, coverage's own, which CI cleans first, so
+# they need no build of their own (docs/ci.md, decision 1). Locally a folder of their own: in coverage's, their binaries
+# would stay built from older sources until the next run here, and coverage's report reads every binary in its folder,
+# so their old line mappings would count as uncovered lines.
 script = '''
 set -e
-export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"
+if [ -n "${CI:-}" ]; then export CARGO_TARGET_DIR="$PWD/target/llvm-cov-target"; else export CARGO_TARGET_DIR="$PWD/target/integration-target"; fi
 eval "$(cargo llvm-cov show-env --sh)"
 cargo test --locked --workspace --all-features --test '*'
 cargo test --locked --workspace --all-features --doc

@@ -25172,13 +25172,14 @@
       "status": "todo",
       "dependencies": [
         "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
-        "01a278af-08b6-7730-b418-1749f7467b7e"
+        "01a278af-08b6-7730-b418-1749f7467b7e",
+        "01a278b8-4e53-74ce-96c5-e37d1431ef76"
       ],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-15T07:53:44Z",
-      "updated_at": "2026-12-15T08:04:34Z",
+      "updated_at": "2026-12-15T08:47:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25210,13 +25211,13 @@
       "description": "Found on 2026-12-15 while checking CMD-773.\n\n## What shows\n`cargo make dev` fails its coverage step locally at 98.82% of lines, with every test passing. Among the lines it lists as uncovered are blank and comment lines of `crates/processor/src/hints/invocation.rs` (114, 122–123, 147–148, 160–161): the change had moved that file’s lines down by 3.\n\n## Cause, shown\n`coverage` runs the unit tests only (`--lib --bins`), but `cargo llvm-cov report` reads every instrumented binary in `target/llvm-cov-target`. The integration-test binaries there (25 of them: conformance, expand, edit, …) were built at 04:12 by an earlier `integration` run, with the processor’s sources as they were then, and have no hits. So their old line mappings count as uncovered. After `cargo make integration` rebuilt them, `coverage` passed at 99.47%. CI runs `cargo llvm-cov clean --workspace` first, so CI doesn’t hit this. The comment in `Makefile.toml` (*Locally the folder holds only instrumented builds, so they are kept*) doesn’t cover binaries that go stale.\n\n## Change\nMake the local report read only the binaries of the build it measures, so a change between `integration` runs can’t fail it. How is open: the maintainer chooses it with the fix.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "Makefile.toml"
       ],
       "created_at": "2026-12-15T07:59:35Z",
-      "updated_at": "2026-12-15T07:59:35Z",
+      "updated_at": "2026-12-15T16:19:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25226,7 +25227,35 @@
         }
       ],
       "sprint": "Make it usable",
-      "number": 775
+      "number": 775,
+      "blocks": [
+        {
+          "from": "2026-12-15T08:48:43Z",
+          "to": "2026-12-15T16:19:05Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-15T08:48:30Z",
+          "to": "2026-12-15T08:48:43Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-15T16:19:05Z",
+          "kind": "answer",
+          "text": "Which fix? A (recommended): integration in a build folder of its own, so coverage’s holds only the unit tests’ binaries: one more instrumented build, once, then incremental. B: remove the workspace’s artifacts before each local coverage run, as CI does: always right, but each cargo make dev rebuilds the crates, minutes. C: remove the integration-test binaries before the report: one build, but leans on cargo’s naming of test binaries. → A, decided by the maintainer on 2026-12-15: the integration tests build into a target folder of their own, so the coverage report reads only the unit tests’ binaries.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-15T16:19:52Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a278b8-4e53-74ce-96c5-e37d1431ef76",
@@ -25239,14 +25268,14 @@
       "description": "Reported by the maintainer on CR-537 (c3), 2026-12-15: in the VS Code preview, `embed-youtube` shows a gray box with a Play button, and a click on it does nothing.\n\n## What should happen (docs/embeds.md)\n- The gray box is the facade (decision 5): the author’s label, the provider’s name and a button, drawn while the component asks for its player.\n- The component asks as it draws (`compmd-packs/embed/src/embed.ts`). In the preview, with no configuration, a pack is strict, so the host’s page covers the facade at once with its own *Open this page here?*, the player’s full address and an Open button (decision 6, `confirmPage` in `npm-packages/sandbox/src/host/runtime.ts`). A permissive use at a listed origin opens the player at once (decision 2).\n\n## What shows\nNeither: the facade stays, with no confirmation, and its button’s ask does nothing. Not yet reproduced here.\n\n## To do\n1. Reproduce in the VS Code container (`tools/editor-tests/`), with the Inspector’s *Messages* and *Sandbox* tabs and the console, to show where the ask is lost: never sent by the frame, not taken by the host’s page (focus or activation, decision 2’s *The asks*), or refused.\n2. Report the cause with its evidence before a fix.\n3. A failing test, then the fix; the container run again, with screenshots, in a report beside `docs/editor-tests/2026-12-15/vscode-chord-sheet.md`.\n\nWhether the preview should open CompMD’s own embeds at once is a separate question for the maintainer (CR-537 c3, point 1), not part of this fix.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/host/runtime.ts",
         "npm-packages/devtools/src/editor.ts"
       ],
       "created_at": "2026-12-15T08:01:14Z",
-      "updated_at": "2026-12-15T08:41:18Z",
+      "updated_at": "2026-12-15T16:18:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25269,9 +25298,39 @@
           "kind": "answer",
           "text": "The preview renders in frame mode, where a strict page frame can’t ask for a player (embeds.md decision 8). Fix A: follow decision 8, an embed in frame mode shows its fallback link (small, sandbox only). Fix B: the editors’ preview renders in host mode, so embeds open as the design says (with CMD-777, at once): a design change to the preview, its own short design first. Which one, or A now and B as CMD-777’s part? → B, decided by the maintainer on 2026-12-15: the preview renders in host mode, with no trusted component run in it (their uses show their fallbacks), written into docs/editor-support.md first.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T08:48:13Z",
+          "kind": "review",
+          "text": "CR-540: The preview in host mode, with no trusted component: embeds open as on a site",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T15:19:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-540 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T16:17:51Z",
+          "kind": "review",
+          "text": "CR-541: The preview in host mode, with no trusted component: embeds open as on a site (again, CR-540 approved it)",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T16:17:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-541 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T16:18:01Z",
+          "kind": "outcome",
+          "text": "The preview renders in host mode with no trusted component (docs/editor-support.md decision 8), embeds confirm and play in VS Code. Approved in CR-541 (CR-540 before).",
+          "by": "claude:310896f7"
         }
       ],
-      "commit": "ecffe246ad32bba17b1fbe36b75faeb0b197882f",
+      "commit": "f2309284ef38e5708809cccbe2bc2bd37bd36bd8",
       "blocks": [
         {
           "from": "2026-12-15T08:16:00Z",
@@ -25286,9 +25345,38 @@
           "by": "claude:310896f7"
         }
       ],
-      "started_at": "2026-12-15T08:37:36Z",
+      "started_at": "2026-12-15T15:19:21Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a278e3-5263-77f6-874a-0125e3345ae1",
+          "ref": "CR-540"
+        },
+        {
+          "id": "01a27a7e-f79c-7148-9e49-4c4ca9557615",
+          "ref": "CR-541"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T08:48:13Z",
+          "to": "2026-12-15T15:19:13Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-15T16:17:51Z",
+          "to": "2026-12-15T16:17:55Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-12-15T16:17:51Z",
+      "completed_at": "2026-12-15T16:18:01Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -25305,7 +25393,7 @@
       "description": "Decided by the maintainer on CR-537 (c7), 2026-12-15: an embed’s confirmation is off by default, and an easy switch turns it on. *Give the option, and provide the case average user desires as the default*: a precaution that makes embeds hard to use leads people to skip them or to bypass the security settings.\n\n## What the spec already allows\nA pack’s trust comes from the configuration (spec §15). A permissive pack’s frame at an origin listed in its `network` opens at once (spec §7.4, `frame`), so a host’s default configuration can make CompMD’s embed packs permissive with their providers’ origins. No spec change is expected; if the design finds one is needed, it comes back to the maintainer first.\n\n## To settle first (a short design, decisions first, in `docs/embeds.md`)\n- **Which hosts get the default:** the language server’s preview, `@compmd/vite`, `@compmd/blog`, the playground, the Tauri plugin.\n- **Which packs:** the player and post packs, each with its provider’s origin. `embed-page` and `embed-mastodon` frame any site, so they have no single origin to list: whether they stay strict.\n- **The switch:** its name and place in `compmd.config.json`, and how a host turns the confirmation back on for all embeds.\n- **The risks, written down:** opening a document contacts every provider it embeds, with no click, and each permissive pack gets the network to its provider’s origin.\n\n## Then\nThe defaults and the switch, with tests; the Author’s Guide and the hosting docs; the VS Code container run showing a YouTube embed opening in the preview with no configuration.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a278b8-4e53-74ce-96c5-e37d1431ef76"
       ],
@@ -25313,7 +25401,7 @@
         "docs/embeds.md"
       ],
       "created_at": "2026-12-15T08:07:50Z",
-      "updated_at": "2026-12-15T08:07:50Z",
+      "updated_at": "2026-12-15T16:18:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25323,7 +25411,13 @@
         }
       ],
       "sprint": "Make it usable",
-      "number": 777
+      "number": 777,
+      "started_at": "2026-12-15T16:18:04Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
