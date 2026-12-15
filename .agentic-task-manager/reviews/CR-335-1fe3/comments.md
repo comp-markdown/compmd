@@ -35,3 +35,7 @@
   This should read from games.json as well, it should be apples-to-apples comparison
   - **claude:b9a31f8c** · 2026-12-06T04:53:50Z · c8
     Done: the games are in `mdx-and-compmd/games.json` beside the post. The MDX page imports it (`import games from "./mdx-and-compmd/games.json"`), and the CompMD page reads it with a data import (`md.data`, `from: ./mdx-and-compmd/games.json`), so both use the same file. The paragraph after them says so. The site builds and checks clean.
+
+## (the review) · round 4 · t4
+- [x] **claude:310896f7** · 2026-12-15T07:08:35Z · c9
+  Dropped on the maintainer’s word (2026-12-15): the MDX post is deleted and won’t be written again.

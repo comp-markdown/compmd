@@ -1626,7 +1626,7 @@
       "description": "A post comparing MDX and CompMD fairly, with the same document written in both: syntax, how each degrades in a plain renderer, security (code in the document against the sandbox), frameworks, and when MDX is the better choice. Written as a CompMD document, drafted and reviewed with the user.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "skipped",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ea9d5906c3"
       ],
@@ -1634,9 +1634,9 @@
         "website/blog/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-06T05:59:10Z",
+      "updated_at": "2026-12-15T07:08:39Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Rendering optimizations",
@@ -1666,15 +1666,34 @@
         }
       ],
       "review_requested_at": "2026-12-05T10:25:50Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-05T10:25:50Z",
           "kind": "review",
           "text": "CR-335: Blog draft: MDX and CompMD",
           "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-15T07:08:35Z",
+          "kind": "rejection",
+          "text": "CR-335 closed: Dropped on the maintainer’s word (2026-12-15): the MDX post is deleted and won’t be written again.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T07:08:39Z",
+          "kind": "note",
+          "text": "Skipped: Dropped on the maintainer’s word (2026-12-15): the MDX post is deleted (9e7ef6c5).",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:25:50Z",
+          "to": "2026-12-15T07:08:35Z",
+          "outcome": "rejected"
+        }
+      ],
+      "skipped_at": "2026-12-15T07:08:39Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ee6b325353",
@@ -10615,16 +10634,23 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a24517-617c-74c9-9d41-9180e1c86283",
-        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+        "01a24517-617c-74c9-9d41-9180e1c86283"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T07:08:55Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 579
+      "number": 579,
+      "notes": [
+        {
+          "at": "2026-12-15T07:08:55Z",
+          "kind": "note",
+          "text": "The MDX post (CMD-16) was dropped on the maintainer’s word on 2026-12-15, and docs/promotion.md steps 7, 8 and 13 still name it. What this step shares in place of it is to settle with the maintainer before it starts.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-91828ce112ab",
@@ -10709,14 +10735,13 @@
       "status": "todo",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917ac896909a",
-        "01a24517-617c-74c9-9d41-917baf7970a0",
-        "01a1ebb5-4120-7007-85a3-68ed0184b787"
+        "01a24517-617c-74c9-9d41-917baf7970a0"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T07:08:40Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
       "number": 583
     },
@@ -10732,14 +10757,12 @@
       "requirements": [],
       "use_cases": [],
       "status": "todo",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ed0184b787"
-      ],
+      "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T07:08:40Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
       "number": 584
     },
