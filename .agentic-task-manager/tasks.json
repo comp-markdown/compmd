@@ -24138,7 +24138,7 @@
       "description": "Asked for by the maintainer on 2026-12-14: a manual test of each editor integration as a writer would meet it, each in a Docker container of its own, with a written report and screenshots. **Not for CI**: it is run by hand, when a release of the editors needs it.\n\n## Editors\n- **VS Code**, the extension from the VS Code Marketplace, and from Open VSX in VSCodium.\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750).\n- **Emacs**, `compmd-ts-mode` from `comp-markdown/compmd-ts-mode` (`package-vc-install`, as its README says).\n- **Neovim**, `compmd.nvim` from `comp-markdown/compmd.nvim` with a plugin manager, as its README says.\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor. It needs frontmatter, headings, a list, a table, a container and a component with params, and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor. Change their data or notes and check that the preview follows each change.\n\n## How\n- One Docker image per editor, from a clean base, so nothing from this machine's own setup is used. A graphical editor runs under a virtual display (Xvfb), a terminal editor in tmux. The browser showing the preview runs in the same container.\n- **The machine is shared** (AGENTS.md): the containers are CPU- and memory-capped, set up and timed with the maintainer before the first run.\n- Screenshots of each step, the editor and the preview side by side for steps 3 and 4.\n- The Dockerfiles and the steps go in the repository, so a later release can run the same test.\n\n## Reports\n- One report per editor, under `docs/editor-tests/<date>/`: the editor's and the integration's versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed.\n- Each problem becomes a task of its own. It is never worked around in the report.\n- The reports are reviewed with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a276ee-c4ff-7374-b972-4305a88bf346",
         "01a27739-e6d7-747a-b72e-02fb4630870e",
@@ -24155,7 +24155,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-15T04:45:03Z",
+      "updated_at": "2026-12-15T05:37:15Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -24206,7 +24206,13 @@
           "to": "2026-12-15T03:48:06Z",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-15T05:37:15Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276ee-c4ff-7374-b972-430377bfa852",
@@ -24981,13 +24987,13 @@
       "description": "The VS Code extension 1.0.1, with CMD-755’s fix, and the language server of CompMD 1.1.0, which it ships, as 1.0.0 does: CompMD 1.2.0 (CMD-763) waits in the backlog, as the maintainer decided on 2026-12-15 (CR-525).\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The VS Code extension*, done with the maintainer.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a276ee-c4ff-7374-b972-4305a88bf346"
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T04:59:39Z",
+      "updated_at": "2026-12-15T05:36:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25005,7 +25011,47 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "193f168c7e7e6def32ee251a2f79052847ca18aa"
+      "commit": "193f168c7e7e6def32ee251a2f79052847ca18aa",
+      "code_reviews": [
+        {
+          "id": "01a2782f-998e-7258-aacd-d9cb38f50e35",
+          "ref": "CR-535"
+        }
+      ],
+      "review_requested_at": "2026-12-15T05:31:55Z",
+      "notes": [
+        {
+          "at": "2026-12-15T05:31:55Z",
+          "kind": "review",
+          "text": "CR-535: The VS Code extension 1.0.1, released",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T05:36:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-535 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T05:36:57Z",
+          "kind": "outcome",
+          "text": "Approved in CR-535: the VS Code extension 1.0.1 released, tag vscode-v1.0.1 at f7c8a150, published to the Marketplace and Open VSX for six platforms.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T05:31:55Z",
+          "to": "2026-12-15T05:36:51Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T05:36:57Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a277df-2141-73ec-80c2-6c65e8df0836",
@@ -25196,7 +25242,7 @@
       "description": "The grammars 1.0.1: `tree-sitter-compmd`, `@compmd/lezer` and `@compmd/textmate`, with CMD-756’s parsers generated at ABI 14, which an Emacs on tree-sitter 0.22 to 0.24 loads.\n\n## Change\n- In `comp-markdown/compmd-grammars` (the submodule `grammars/compmd-grammars/`), the version 1.0.1 in the five files its README’s *Releases* names, in one commit with the parsers generated again, as that README says.\n- Released by its tag `v1.0.1`, as that README says, with the maintainer’s go to push and their approval of what its workflow stages.\n- Here: the submodule moved to the release’s commit, and Helix’s drafts (`editors/helix/languages.toml`, `editors/helix/README.md`) at `v1.0.1`, `rev` its commit.\n\n## Check\n`tree-sitter-compmd` 1.0.1 on npm and crates.io, `@compmd/lezer` and `@compmd/textmate` 1.0.1 on npm, each `latest`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a27739-e6d7-747a-b72e-02fb4630870e"
       ],
@@ -25206,7 +25252,7 @@
         "editors/helix/README.md"
       ],
       "created_at": "2026-12-15T04:45:01Z",
-      "updated_at": "2026-12-15T04:58:14Z",
+      "updated_at": "2026-12-15T05:37:05Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25221,6 +25267,46 @@
       "started_at": "2026-12-15T04:58:14Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2782f-a653-75ec-809b-b96bae367ffc",
+          "ref": "CR-536"
+        }
+      ],
+      "review_requested_at": "2026-12-15T05:31:58Z",
+      "notes": [
+        {
+          "at": "2026-12-15T05:31:58Z",
+          "kind": "review",
+          "text": "CR-536: The grammars 1.0.1, released, the submodule and drafts at it",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T05:36:58Z",
+          "kind": "note",
+          "text": "Approved: in CR-536 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T05:37:05Z",
+          "kind": "outcome",
+          "text": "Approved in CR-536: the grammars 1.0.1 released (tag v1.0.1 at 298adbb, npm and crates.io), the submodule and the Helix and nvim-treesitter drafts at it (f00ff213).",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T05:31:58Z",
+          "to": "2026-12-15T05:36:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T05:37:05Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
