@@ -1050,12 +1050,13 @@
         "id": "Packs 6: drawing in documents",
         "state": "planned",
         "goal": "From 2026-12-22. State a component keeps, and an Excalidraw pack; a post on using CompMD for developer documentation.",
-        "due": "2026-12-24"
+        "due": "2026-12-18"
       },
       {
         "id": "Performance",
         "state": "planned",
-        "goal": "KPIs for size, first and repeat loads and memory, measured, then improved: lazy-loaded parts, packs loaded and cached once, no duplicated work."
+        "goal": "KPIs for size, first and repeat loads and memory, measured, then improved: lazy-loaded parts, packs loaded and cached once, no duplicated work.",
+        "due": "2026-12-20"
       },
       {
         "id": "Audit - Nov19",
@@ -1277,7 +1278,8 @@
       {
         "id": "Make it usable",
         "state": "planned",
-        "goal": "What a writer runs into first, fixed: editors and previews that work on a first try."
+        "goal": "What a writer runs into first, fixed: editors and previews that work on a first try.",
+        "due": "2026-12-16"
       }
     ],
     "archived": 441,
