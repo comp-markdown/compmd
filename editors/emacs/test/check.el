@@ -62,6 +62,15 @@
        (server (expand-file-name (pop command-line-args-left)))
        (folder (make-temp-file "compmd-emacs-" t))
        (document (expand-file-name "notes.comp.md" folder)))
+  ;; What an installed package has before a `.comp.md' file is opened: its autoloads alone.
+  (let ((autoloads (expand-file-name "compmd-ts-autoloads.el" folder)))
+    (loaddefs-generate here autoloads)
+    (load autoloads nil t)
+    (require 'treesit)
+    (compmd-check (and (not (featurep 'compmd-ts-mode))
+                       (seq-every-p (lambda (language) (assq language treesit-language-source-alist))
+                                    '(compmd compmd-inline cel)))
+                  "the grammars' recipes come with the package's autoloads, before the mode is loaded"))
   (add-to-list 'load-path here)
   (load (expand-file-name "compmd-ts-mode.el" here) nil t)
   ;; A Markdown mode, when none is installed: the drawing's Markdown buffers are markdown-mode's or markdown-ts-mode's.

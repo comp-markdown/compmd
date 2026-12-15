@@ -35,8 +35,10 @@
   '("`with-eval-after-load' is for use in configurations")
   "The package-lint warnings the mode keeps, each for a reason.
 `with-eval-after-load': the mode adds its server to Eglot's
-`eglot-server-programs' and its configuration to project.el's root
-markers when those load, without loading them itself.")
+`eglot-server-programs', its configuration to project.el's root
+markers and its grammars' recipes to treesit's
+`treesit-language-source-alist' when those load, without loading
+them itself.")
 
 (defvar package-lint-main-file)
 

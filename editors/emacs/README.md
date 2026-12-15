@@ -50,8 +50,8 @@ or with Emacs 30's `use-package`:
 
 ### The grammars
 
-`M-x treesit-install-language-grammar` installs each of `compmd`, `compmd-inline` and `cel` from
-`comp-markdown/compmd-grammars`, as the mode names them; it needs git and a C compiler.
+Once the package is installed, `M-x treesit-install-language-grammar` installs each of `compmd`, `compmd-inline` and
+`cel` from `comp-markdown/compmd-grammars`, as the mode names them; it needs git and a C compiler.
 
 ### The language server
 
@@ -127,7 +127,8 @@ in a graphical frame.
 emacs --batch -l test/check.el <grammars' folder> <compmd-lsp>
 ```
 
-It checks the mode and the project, the faces of a container's name, a param, an interpolation and an inline component
+It checks that the grammars' recipes come with the package's autoloads, before the mode is loaded; the mode and the
+project, the faces of a container's name, a param, an interpolation and an inline component
 (`compmd-inline`), an expression's number (`cel`) and a definition's name; Imenu; the server through Eglot, its
 diagnostics, *Open preview*, `compmd-ts-preview` and the page served; the drawing, by its overlays: the primitives the
 client declares, a heading's level, a container's gutter and its opener as written, the faces, the sensors, a heading

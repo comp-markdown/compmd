@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 765,
+    "next_number": 766,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25213,13 +25213,14 @@
         "01a27749-4e71-741a-9a9e-1a54cb64a560",
         "01a27749-4e71-741a-9a9e-1a554066be0d",
         "01a277d5-c33b-75f2-b289-e6e24004404e",
-        "01a277d5-c33b-75f2-b289-e6e3cabf29fd"
+        "01a277d5-c33b-75f2-b289-e6e3cabf29fd",
+        "01a277df-2141-73ec-80c2-6c65e8df0836"
       ],
       "files": [
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-15T03:53:52Z",
+      "updated_at": "2026-12-15T04:04:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -25335,13 +25336,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 2).\n\n## What shows\nIn a plain `.md` file (no frontmatter), the alert\n\n```md\n> [!NOTE]\n> The water goes off on December 15.\n```\n\ngets the language server’s warning *no definition defines the label `!NOTE`* (`broken-link`, at 13:4), in VS Code’s Problems (screenshot `docs/editor-tests/2026-12-14/vscode/10-markdown-problems.png`).\n\n## Change\nThe broken-links check (`crates/lsp/src/features/broken_links.rs`) leaves an alert’s marker alone (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` as a blockquote’s first line, as GFM reads it), in Markdown files and in CompMD ones. A test for each.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T03:54:10Z",
+      "updated_at": "2026-12-15T03:56:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 754,
@@ -25357,6 +25358,12 @@
           "kind": "note",
           "text": "The preview shows it too (docs/editor-tests/2026-12-14/helix/11-markdown.png): a Markdown file’s alert is a plain quote with [!NOTE] as text, so the cause may be in the processor or the renderer, not only in the editors.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T03:56:32Z",
+          "kind": "review",
+          "text": "CR-526: An alert’s marker is no broken link, in a .md file or a .comp.md one",
+          "by": "claude:310896f7"
         }
       ],
       "sprint_history": [
@@ -25371,7 +25378,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "c8468a52ac6daaf3f27f47670a50bf5c5376578b",
+      "code_reviews": [
+        {
+          "id": "01a277d8-46bc-767d-a8fe-eba4555e84d4",
+          "ref": "CR-526"
+        }
+      ],
+      "review_requested_at": "2026-12-15T03:56:32Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a276ee-c4ff-7374-b972-4305a88bf346",
@@ -25447,14 +25463,14 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe README’s order is: install the package, then `M-x treesit-install-language-grammar` for `compmd`, `compmd-inline` and `cel`. Right after `package-vc-install`, the language prompt has no `compmd` (*[No match]*), and Emacs asks *There is no recipe for compmd, do you want to build it interactively?* The recipes are added to `treesit-language-source-alist` when `compmd-ts-mode.el` is loaded (`editors/emacs/compmd-ts-mode.el`, the `dolist` near the top), which happens only once a `.comp.md` file is opened.\n\nThe recipes should be there once the package is installed (an autoloaded form), or the README should say to open a `.comp.md` file first. `test/check.el` sets `treesit-extra-load-path`, so it doesn’t go through this path.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T03:56:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 757,
@@ -25464,7 +25480,13 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T03:56:34Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fd515a1119",
@@ -25644,11 +25666,12 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a276ee-c4ff-7374-b972-430377bfa852"
+        "01a276ee-c4ff-7374-b972-430377bfa852",
+        "01a276ee-c4ff-7374-b972-43045d14ae02"
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T03:53:47Z",
+      "updated_at": "2026-12-15T03:56:21Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25691,6 +25714,37 @@
       "sprint": "Release 1.0.0",
       "with": "user",
       "number": 764
+    },
+    {
+      "id": "01a277df-2141-73ec-80c2-6c65e8df0836",
+      "name": "Release: compmd-ts-mode 1.0.1",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Publishes the editor-test fixes to the Emacs mode. Its dependencies are the tasks whose changes it ships.\n\n## Checklist\n- `compmd-ts-mode.el`’s `Version:` header 1.0.1.\n- `test/lint.el` and the repository’s CI green.\n- Published as [its README](editors/emacs/README.md) says, as CMD-747 did: the folder pushed as its own repository and tagged `v1.0.1`, with the maintainer’s go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a27739-e6d7-747a-b72e-02fc915d8ed7"
+      ],
+      "files": [],
+      "created_at": "2026-12-15T04:04:01Z",
+      "updated_at": "2026-12-15T04:04:01Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T04:04:01Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 765
     }
   ]
 }

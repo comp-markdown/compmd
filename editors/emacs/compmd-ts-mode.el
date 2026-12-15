@@ -56,16 +56,17 @@
 (defconst compmd-ts--releases "https://github.com/comp-markdown/compmd/releases/download"
   "Where the language server's releases are, each under its tag.")
 
-(defconst compmd-ts--grammars "https://github.com/comp-markdown/compmd-grammars"
-  "The repository of CompMD's tree-sitter grammars.")
-
-;; The recipes' positional form (URL REVISION SOURCE-DIR): Emacs 30 reads no keywords in them.
-(dolist (grammar '((compmd "tree-sitter/compmd/src")
-                   (compmd-inline "tree-sitter/compmd-inline/src")
-                   (cel "tree-sitter/cel/src")))
-  (add-to-list 'treesit-language-source-alist
-               `(,(car grammar) ,compmd-ts--grammars nil ,(cadr grammar))
-               t))
+;; The grammars' recipes, from comp-markdown/compmd-grammars, in the positional form (URL REVISION SOURCE-DIR): Emacs 30
+;; reads no keywords in them.  Autoloaded, so `treesit-install-language-grammar' offers them once the package is
+;; installed, before a `.comp.md' file has loaded this file.
+;;;###autoload
+(with-eval-after-load 'treesit
+  (dolist (grammar '((compmd "tree-sitter/compmd/src")
+                     (compmd-inline "tree-sitter/compmd-inline/src")
+                     (cel "tree-sitter/cel/src")))
+    (add-to-list 'treesit-language-source-alist
+                 (list (car grammar) "https://github.com/comp-markdown/compmd-grammars" nil (cadr grammar))
+                 t)))
 
 ;;; Faces
 
