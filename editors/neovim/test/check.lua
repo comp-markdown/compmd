@@ -167,13 +167,54 @@ check(not on_row(plain, 2, function(mark)
   return mark.details.conceal_lines ~= nil
 end), 'and its ::: is text, not a box')
 
--- The lines of `of` as drawn, rebuilt from its text and the extmarks: concealed text left out, inline text put in,
--- hidden lines dropped, and lines drawn above or below a line added. A headless Neovim has no screen to read.
+-- What Neovim's own highlighting hides in `of` at the drawing's `conceallevel` 2, from the queries its highlighter
+-- runs: by row, the spans hidden on one line, each with the text shown in its place, and the rows hidden whole.
+local function highlighting_concealed(of)
+  local spans, rows = {}, {}
+  local highlighter = vim.treesitter.highlighter.active[of]
+  if not highlighter then
+    return spans, rows
+  end
+  highlighter.tree:parse(true)
+  highlighter.tree:for_each_tree(function(tree, language_tree)
+    local query = highlighter:get_query(language_tree:lang()):query()
+    if not query then
+      return
+    end
+    for id, node, metadata in query:iter_captures(tree:root(), of) do
+      local own = metadata[id] or {}
+      local range = vim.treesitter.get_range(node, of, own)
+      local first, first_col, last, last_col = range[1], range[2], range[4], range[5]
+      if own.conceal_lines or metadata.conceal_lines then
+        for row = first, math.max(first, last_col == 0 and last - 1 or last) do
+          rows[row] = true
+        end
+      end
+      local shown = own.conceal or metadata.conceal
+      if shown and first == last then
+        spans[first] = spans[first] or {}
+        table.insert(spans[first], { first_col, last_col, shown })
+      end
+    end
+  end)
+  return spans, rows
+end
+
+-- The lines of `of` as drawn, rebuilt from its text, the extmarks and what Neovim's highlighting hides: concealed text
+-- left out, inline text put in, hidden lines dropped, and lines drawn above or below a line added. A headless Neovim
+-- has no screen to read.
 local function drawn_lines(of)
   local all = marks(of)
+  local highlighting_spans, highlighting_rows = highlighting_concealed(of)
   local out = {}
   for row, text in ipairs(vim.api.nvim_buf_get_lines(of, 0, -1, false)) do
-    local hidden, inserted, concealed, above, below, overlay = false, {}, {}, {}, {}, nil
+    local hidden, inserted, concealed, above, below, overlay = highlighting_rows[row - 1] == true, {}, {}, {}, {}, nil
+    for _, span in ipairs(highlighting_spans[row - 1] or {}) do
+      table.insert(concealed, { span[1], span[2] })
+      if span[3] ~= '' then
+        table.insert(inserted, { span[1], span[3] })
+      end
+    end
     for _, mark in ipairs(all) do
       local details = mark.details
       if details.conceal_lines and mark.row <= row - 1 and row - 1 <= (details.end_row or mark.row) then
@@ -267,6 +308,31 @@ local aligned = vim.wait(20000, function()
     and vim.fn.strdisplaywidth(text[1]) == vim.fn.strdisplaywidth(text[3])
 end, 50)
 check(aligned, 'typing | aligns the table: ' .. table.concat(vim.api.nvim_buf_get_lines(table_buffer, 6, 9, false), ' / '))
+
+-- A table whose cells hold inline markup, which Neovim's Markdown highlighting hides: its box lines up as shown, so
+-- the markup the server leaves out of the widths (`concealsMarkdown`) is what Neovim hides.
+local marked = folder .. '/marked.md'
+vim.fn.writefile({
+  'Tides.',
+  '',
+  '| Tide | Note |',
+  '| --- | --- |',
+  '| **High** | `06:12` |',
+  '| Low | [chart](https://example.com/tides) |',
+}, marked)
+vim.cmd.edit(marked)
+local marked_buffer = vim.api.nvim_get_current_buf()
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+local function marked_box()
+  local lines = drawn_lines(marked_buffer)
+  local widths = {}
+  for index = 3, 8 do
+    widths[vim.fn.strdisplaywidth(lines[index] or '')] = true
+  end
+  return vim.tbl_count(widths) == 1 and (lines[3] or ''):find('┌', 1, true) ~= nil
+end
+check(vim.wait(20000, marked_box, 50), "a table with bold, a code span and a link in its cells lines up as shown: "
+  .. table.concat(drawn_lines(marked_buffer), ' / '))
 
 -- The frontmatter: its fences drawn as rules and its lines set back, both giving way while the cursor is in it.
 local front = folder .. '/front.md'
@@ -364,6 +430,17 @@ end, 50) and styled(2, 'CompmdCodeLanguage') and styled(4, 'CompmdCodeFence'), "
 check(#vim.tbl_filter(function(mark)
   return mark.row == 3
 end, marks(fenced_buffer)) == 0 and drawn_lines(fenced_buffer)[3] == '```lua', 'its code and fences are as written')
+-- Neovim's Markdown query hides a code block's fences and language at the drawing's `conceallevel`, on the cursor's
+-- line too; a drawn buffer's highlighting leaves them shown.
+check(
+  vim.deep_equal(drawn_lines(fenced_buffer), { 'Code:', '', '```lua', 'local tide = 3', '```' }),
+  "in a .md file Neovim's highlighting doesn't hide the fences: " .. table.concat(drawn_lines(fenced_buffer), ' / ')
+)
+local block_query = vim.treesitter.highlighter.active[fenced_buffer]:get_query('markdown'):query()
+check(block_query ~= nil and not block_query.has_conceal_line, "the block query hides no lines")
+vim.api.nvim_win_set_cursor(0, { 3, 0 })
+drawing.redraw(fenced_buffer)
+check(drawn_lines(fenced_buffer)[3] == '```lua', "and the fence shows on the cursor's line")
 
 -- Insert mode is drawn too, by default, the cursor's line giving way as in normal mode.
 local front_client = vim.lsp.get_clients({ bufnr = front_buffer, name = 'compmd' })[1]

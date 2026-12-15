@@ -100,6 +100,12 @@ while the cursor is on its line, or on its element (the frontmatter's grey while
 drawing's colours are drawn over tree-sitter's and the server's semantic tokens; it is drawn in normal, insert, command
 and terminal mode, and the raw text shows in visual mode.
 
+In a `.md` buffer, the drawing hides only what its own marks hide. Neovim's Markdown highlighting would also hide a
+code block's fences and language at the drawing's `conceallevel`, on the cursor's line too: the plugin highlights a
+drawn `.md` buffer with Neovim's block query without those, and leaves the inline query as it is, which hides `**`,
+backticks and link addresses. It does that through `vim.treesitter.highlighter.new`, which isn't a public API; the
+check below fails if a Neovim changes it.
+
 A table is drawn as render-markdown draws one, whether its text is aligned or not: its cells padded to their columns'
 widths as they are shown (in a `.md` buffer, without the `**`, backticks and link addresses Neovim's Markdown parser
 hides), its borders where they line up, each row as written while the cursor is on it. Wider than a window that wraps,
@@ -169,14 +175,16 @@ checkout. It checks:
 - `compmd.preview` serving the page, with a browser that opens nothing;
 - the drawing: a heading's glyph and its line giving way to the cursor, a container's gutter before its lines and the
   status column left as it is, the highlight groups, and a `.md` file drawn as Markdown, its `:::` left as text;
-- tables, each line rebuilt as drawn from the text and the extmarks (a headless Neovim has no screen): an aligned
-  table's box lined up, and typing `|` aligning an unaligned one;
+- tables, each line rebuilt as drawn from the text, the extmarks and what Neovim's highlighting hides (a headless
+  Neovim has no screen): an aligned table's box lined up, typing `|` aligning an unaligned one, and a table with bold,
+  a code span and a link in its cells lined up as shown;
 - an unaligned table drawn as a box, its cells padded, in a window that wraps and one that doesn't;
 - a table wider than the window laid out to fit it and shown as written while the cursor is in it, and a long line in
   a box left to wrap with its gutter;
 - the frontmatter's fences drawn as rules, one still drawn while the cursor is on the other, its lines set back over
   tree-sitter's colours and shown as written while the cursor is in it; the modes drawn in by default;
-- a container whose opener goes on over a `::: +` line: the gutter on the lines inside only, its lines as written.
+- a container whose opener goes on over a `::: +` line: the gutter on the lines inside only, its lines as written;
+- a code block in a `.md` file: its fences set back and its language coloured, and shown, on the cursor's line too.
 
 It needs `nvim` 0.12, `git` and the tree-sitter CLI. It isn't part of `cargo make ci`.
 

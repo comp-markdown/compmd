@@ -9,6 +9,8 @@
 --
 -- [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
+local markdown_highlights = require('compmd.markdown_highlights')
+
 local M = {}
 
 local namespace = vim.api.nvim_create_namespace('compmd.drawing')
@@ -383,6 +385,7 @@ function M.attach(client, buffer)
     vim.wo[window][0].conceallevel = 2
     vim.wo[window][0].concealcursor = 'nvic'
   end
+  markdown_highlights.start(buffer)
   local group = vim.api.nvim_create_augroup('compmd.drawing.' .. buffer, { clear = true })
   local on = function(events, callback, options)
     vim.api.nvim_create_autocmd(events, vim.tbl_extend('force', { group = group, buffer = buffer, callback = callback }, options or {}))
@@ -437,6 +440,7 @@ function M.detach(buffer)
   pcall(vim.api.nvim_del_augroup_by_name, 'compmd.drawing.' .. buffer)
   if vim.api.nvim_buf_is_valid(buffer) then
     vim.api.nvim_buf_clear_namespace(buffer, namespace, 0, -1)
+    markdown_highlights.stop(buffer)
   end
 end
 
