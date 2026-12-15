@@ -24811,14 +24811,14 @@
       "description": "Releases what the editor-test fixes change in CompMD (the npm packages and the crates). Its dependencies are the tasks whose changes it ships. 1.2.0 rather than 1.1.1, because CMD-753 adds `Diagnostic::spanning` to the processor’s public API.\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The implementation*: the pre-release check, then the dry runs, then the tag. Each step is done with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a276ee-c4ff-7374-b972-430377bfa852",
         "01a276ee-c4ff-7374-b972-43045d14ae02"
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T04:36:43Z",
+      "updated_at": "2026-12-15T04:38:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24829,7 +24829,16 @@
         }
       ],
       "with": "user",
-      "number": 763
+      "number": 763,
+      "skipped_at": "2026-12-15T04:38:48Z",
+      "notes": [
+        {
+          "at": "2026-12-15T04:38:48Z",
+          "kind": "note",
+          "text": "Skipped: The maintainer decided on 2026-12-15: none of the backlog’s CompMD changes is fatal, so no CompMD release now. A release task is made when one is needed.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a277d5-c33b-75f2-b289-e6e3cabf29fd",
