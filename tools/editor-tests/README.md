@@ -44,9 +44,9 @@ sh tools/editor-tests/stop.sh zed
 ```
 
 In the container, `shot <name>` writes the display to `/report/<name>.png` (the report's folder), and
-`side-by-side <class>` puts the editor's window (`code`, `codium`, `zed`, `emacs`, `xterm`) on the left half and the
-browser on the right. Keys and text go to the display with `xdotool`, to the focused window, and to a terminal editor
-with `tmux send-keys`. A terminal editor's xterm is `xterm -fa Monospace -fs 11 -e tmux new-session -s t`, started in
+`side-by-side <class>` puts the editor's window (`code`, `zed`, `emacs`, `xterm`) on the left half and the browser on
+the right; VSCodium's class is `com.visualstudio.CodeOSS`, so `code` places it too. Keys and text go to the display
+with `xdotool`, to the focused window, and to a terminal editor with `tmux send-keys`. A terminal editor's xterm is `xterm -fa Monospace -fs 11 -e tmux new-session -s t`, started in
 `~/notes`; in a new container it takes a few seconds to come up. Text with braces is typed from a file in
 `documents/typing/`, with `xdotool type --file`. Send `Escape` with `tmux send-keys` on its own: a key right after it
 arrives as Alt and that key. `side-by-side`, and a preview opening, leave the focus on the browser: activate the

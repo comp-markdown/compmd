@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 768,
+    "next_number": 771,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25310,6 +25310,82 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a2784d-7959-7219-908b-73e4926ed88b",
+      "name": "Emacs: after installing markdown-mode, as the README says, .comp.md files open in Markdown until Emacs restarts",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/emacs.md)).\n\nThe README tells a writer to install `markdown-mode` for `.md` files (CMD-758). Installing it adds its entry to the front of `auto-mode-alist`, ahead of `compmd-ts-mode`’s `.comp.md` entry, and its pattern `\\.md\\'` also matches `chart.comp.md`. The next `.comp.md` file opened in that session opens in *Markdown* (screenshots `18-chart-file.png`, `19-auto-mode-alist.png`). After a restart it opens in *CompMD* again.\n\nThe first run (2026-12-14) saw the same and left it without a task, as it came from the order the packages were installed in. Now that the README asks for `markdown-mode`, every writer following it meets it.\n\n## To settle\nWhether the mode keeps its entry ahead of others (for example by adding it again once `markdown-mode` loads), or the README says to restart, or something else. Ask the maintainer before choosing.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-15T06:04:32Z",
+      "updated_at": "2026-12-15T06:04:32Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 768
+    },
+    {
+      "id": "01a2784d-7959-7219-908b-73e522dd9195",
+      "name": "Emacs: an edit inside the frontmatter drops the drawing’s grey from it",
+      "type": "bugfix",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/emacs.md)).\n\nIn `chart.comp.md` the frontmatter is drawn grey (`22-chart.png`). After changing `kg: 42` to `kg: 60` on line 8, the frontmatter below its first line shows in the grammar’s colour (red) and stays so through the next edit (`23-chart-edited.png`, `24-chart-row-added.png`). The first run shows the same without the grammar: the frontmatter turned from grey to the default black after the same edit (`docs/editor-tests/2026-12-14/emacs/16-chart-row-added.png`).\n\n## To find\nWhether the server stops sending the frontmatter’s drawing after the edit, or the mode drops it and doesn’t apply it again. The cause is shown before a fix.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el"
+      ],
+      "created_at": "2026-12-15T06:04:32Z",
+      "updated_at": "2026-12-15T06:33:16Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 769,
+      "notes": [
+        {
+          "at": "2026-12-15T06:33:16Z",
+          "kind": "note",
+          "text": "In VS Code the drawing shows the frontmatter with its YAML colours while the cursor is inside it, and sets it back once the cursor leaves (docs/editor-tests/2026-12-15/vscode, 12 and 13). Check whether the Emacs case is the same reveal on the cursor’s block, and whether its grey comes back with the cursor out, before calling it a bug.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a27867-b4ab-746a-b15a-59afe12f677d",
+      "name": "VS Code: in a folder not yet trusted, the extension is off and a .comp.md file opens as Markdown, with nothing saying why",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/vscode.md)).\n\nVS Code opens a folder it hasn’t been told to trust in Restricted Mode, with a banner. An extension whose `package.json` declares nothing under `capabilities.untrustedWorkspaces` is disabled there ([VS Code’s guide](https://code.visualstudio.com/api/extension-guides/workspace-trust)), and ours declares nothing. So a writer opening their notes folder gets `notes.comp.md` as *Markdown*: no drawing, completion, diagnostics or preview, until they trust the folder (`01-restricted-mode.png`, `02-trusted.png`). VSCodium does the same (`17-codium-restricted.png`).\n\n## To settle\nA security decision, explained to the maintainer before choosing:\n- declare limited support in an untrusted workspace, which runs the bundled `compmd-lsp` on the untrusted folder’s files (what it reads there, such as `compmd.config.json`, and what it can fetch, would have to be weighed);\n- or keep it off and say in the README, and perhaps in a message from the extension, that the folder must be trusted.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/vscode/package.json",
+        "editors/vscode/README.md"
+      ],
+      "created_at": "2026-12-15T06:33:12Z",
+      "updated_at": "2026-12-15T06:33:12Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 770
     }
   ]
 }
