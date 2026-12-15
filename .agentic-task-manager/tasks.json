@@ -25010,11 +25010,11 @@
       "description": "Research for the maintainer, kept in a private repository from 2026-12-15 at the maintainer’s request.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-15T07:48:55Z",
-      "updated_at": "2026-12-15T08:25:41Z",
+      "updated_at": "2026-12-15T08:30:56Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25039,15 +25039,40 @@
         }
       ],
       "review_requested_at": "2026-12-15T08:10:46Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-15T08:10:46Z",
           "kind": "review",
           "text": "CR-539: Apps and services that bring CompMD to more people: a proposal",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T08:29:52Z",
+          "kind": "rejection",
+          "text": "CR-539 round 1: 1 open comment",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T08:30:49Z",
+          "kind": "rejection",
+          "text": "CR-539 closed: not doing",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T08:30:56Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15 (IDEA-1 there).",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T08:10:46Z",
+          "to": "2026-12-15T08:30:49Z",
+          "outcome": "rejected"
+        }
+      ],
+      "skipped_at": "2026-12-15T08:30:56Z"
     },
     {
       "id": "01a278af-08b6-7730-b418-1749f7467b7e",
