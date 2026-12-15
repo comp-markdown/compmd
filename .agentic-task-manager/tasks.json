@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 772,
+    "next_number": 778,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1277,9 +1277,10 @@
       },
       {
         "id": "Make it usable",
-        "state": "planned",
+        "state": "active",
         "goal": "What a writer runs into first, fixed: editors and previews that work on a first try.",
-        "due": "2026-12-16"
+        "due": "2026-12-16",
+        "start": "2026-12-15T07:49:22Z"
       }
     ],
     "archived": 441,
@@ -10619,15 +10620,24 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 2.\n\n- [ ] a follow-up e-mail to hn@ycombinator.com if no answer within a week of the first\n- [ ] the answer recorded in docs/promotion.md (step 12 waits for it)",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:23:53Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 573
+      "number": 573,
+      "skipped_at": "2026-12-15T08:23:53Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:23:53Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-917c251d18a4",
@@ -10687,18 +10697,27 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 3: r/neovim.\n\n- [ ] the sidebar's rules read\n- [ ] the post and its GIF drafted\n- [ ] posted by the maintainer with the *Plugin* flair; comments answered",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917ac896909a",
         "01a24517-617c-74c9-9d41-9188ed8285bf"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:04Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 575
+      "number": 575,
+      "skipped_at": "2026-12-15T08:24:04Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:04Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-917e350f649a",
@@ -10711,17 +10730,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 4: r/emacs and *Emacs News*.\n\n- [ ] r/emacs's rules read\n- [ ] the post drafted; posted by the maintainer\n- [ ] the note to *Emacs News* sent",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917d1db21f8f"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:04Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 576
+      "number": 576,
+      "skipped_at": "2026-12-15T08:24:04Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:04Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-917fc95faf16",
@@ -10734,17 +10762,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 5: r/vscode, VSCodium's discussions, the VS Code community Discord.\n\n- [ ] each one's rules read\n- [ ] the post drafted; posted in each by the maintainer",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917e350f649a"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:04Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 577
+      "number": 577,
+      "skipped_at": "2026-12-15T08:24:04Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:04Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-9180e1c86283",
@@ -10757,17 +10794,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 6: r/Markdown, CommonMark's forum, the Markdown Guide's tools.\n\n- [ ] r/Markdown's and CommonMark's forum's rules read\n- [ ] the post and the forum thread drafted; posted by the maintainer\n- [ ] the Markdown Guide's entry proposed as its wiki says",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917fc95faf16"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:05Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 578
+      "number": 578,
+      "skipped_at": "2026-12-15T08:24:05Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:05Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-9181b68f2a55",
@@ -10780,13 +10826,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 8: MDX's and unified's GitHub Discussions, Markdoc's and MyST's communities, with the MDX post (CMD-16) as related work.\n\n- [ ] the forums' rules read\n- [ ] shared in each *show and tell* by the maintainer",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-9180e1c86283"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-15T07:08:55Z",
+      "updated_at": "2026-12-15T08:24:05Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -10797,8 +10843,15 @@
           "kind": "note",
           "text": "The MDX post (CMD-16) was dropped on the maintainer’s word on 2026-12-15, and docs/promotion.md steps 7, 8 and 13 still name it. What this step shares in place of it is to settle with the maintainer before it starts.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T08:24:05Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "skipped_at": "2026-12-15T08:24:05Z"
     },
     {
       "id": "01a24517-617c-74c9-9d41-91828ce112ab",
@@ -10811,17 +10864,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 9: *This Week in Rust* and r/rust.\n\n- [ ] the post on how CompMD is built in Rust, drafted and reviewed\n- [ ] the *This Week in Rust* pull request (one project a week; more than a changelog; LLM help disclosed)\n- [ ] the r/rust post",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917ac896909a"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:05Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 580
+      "number": 580,
+      "skipped_at": "2026-12-15T08:24:05Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:05Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-9183c57636dc",
@@ -10834,17 +10896,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 10: awesome-markdown, awesome-tree-sitter, awesome-neovim and others.\n\n- [ ] each list's CONTRIBUTING read\n- [ ] a pull request to each that takes CompMD; the others noted with when they could",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917ac896909a"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:05Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 581
+      "number": 581,
+      "skipped_at": "2026-12-15T08:24:05Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:05Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-91848fe2c084",
@@ -10857,17 +10928,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 11: Console.dev, Changelog News, JavaScript Weekly, Frontend Focus.\n\n- [ ] each one's submission way read\n- [ ] one submission each, sent by the maintainer",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917ac896909a"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:05Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 582
+      "number": 582,
+      "skipped_at": "2026-12-15T08:24:05Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:05Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-9185553a2923",
@@ -10880,18 +10960,27 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 12.\n\n- [ ] the title and first comment drafted, then rewritten by the maintainer\n- [ ] posted by the maintainer; comments answered on the day",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [
         "01a24517-617c-74c9-9d41-917ac896909a",
         "01a24517-617c-74c9-9d41-917baf7970a0"
       ],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-15T07:08:40Z",
+      "updated_at": "2026-12-15T08:24:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 583
+      "number": 583,
+      "skipped_at": "2026-12-15T08:24:06Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:06Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-9186df9032b2",
@@ -10904,15 +10993,24 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 13: dev.to and Hashnode.\n\n- [ ] the maintainer's dev.to and Hashnode accounts\n- [ ] each problem-led post copied, its canonical URL checked",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-15T07:08:40Z",
+      "updated_at": "2026-12-15T08:24:06Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 584
+      "number": 584,
+      "skipped_at": "2026-12-15T08:24:06Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:06Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-91875a14ea0f",
@@ -10925,16 +11023,25 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 14.\n\n- [ ] Write the Docs 2027's and Neovim's conference's calls looked up\n- [ ] each call's opening date entered in docs/promotion.md, with what to propose",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         "docs/promotion.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:06Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "number": 585
+      "updated_by": "claude:310896f7",
+      "number": 585,
+      "skipped_at": "2026-12-15T08:24:06Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:06Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24517-617c-74c9-9d41-9188ed8285bf",
@@ -10947,17 +11054,26 @@
       "description": "[Promoting CompMD](docs/promotion.md), *Measuring*.\n\n- [ ] the table's first row in docs/promotion.md, before the first announcement: stars and traffic, npm downloads, the extensions' installs, the website's visits\n- [ ] a row a week after each announcement",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         "docs/promotion.md"
       ],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-05T07:24:49Z",
+      "updated_at": "2026-12-15T08:24:06Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
+      "updated_by": "claude:310896f7",
       "with": "user",
-      "number": 586
+      "number": 586,
+      "skipped_at": "2026-12-15T08:24:06Z",
+      "notes": [
+        {
+          "at": "2026-12-15T08:24:06Z",
+          "kind": "note",
+          "text": "Skipped: Moved to the maintainer’s private repository on 2026-12-15.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a24558-1ccc-76d8-aa9c-5ea4d5d449b9",
@@ -24809,7 +24925,7 @@
       "description": "Reported by the maintainer on 2026-12-15. Two problems in VS Code, checked in one Docker test.\n\n## 1. A chord-sheet block shows its fallback in the preview\n\n### What shows\nIn VS Code’s CompMD preview, a document importing `@comp-markdown/chord-sheet@1` shows its ` ```chordpro ` block as code. The preview’s Inspector says *missing `chord-sheet` shows its fallback in frame 1*, reported by frame 1.\n\nThe document:\n\n````md\n---\nmd:\n  import:\n    - from: \"@comp-markdown/chord-sheet@1\"\n      names: [chord-sheet]\n---\n\n# My Songbook\n\n```chordpro {alt=\"Manastirin Ortasinda\"}\n{title: Manastir Turkusu}\n{key: Am}\n{time: 4/4}\n{tempo: 140}\n{x_strum: D - D U D - D U }\n\n| [C]Manasti|[G]rin | [C]Ortasin|[G]da |\n| [Am]Biz calar | [Em] Oyna|[Am]riz | |\n```\n````\n\n### Known so far\n- `missing` is `@compmd/render`’s reason when a use’s component has no mount (`npm-packages/render/src/component.ts`): the page’s frame was given no code for `chord-sheet`. Code that failed to load would be `failed`, and a song with a mistake W118.\n- The song is valid: the pack’s reader (`compmd-packs/chord-sheet/src/song-reader.ts`) takes each line.\n- The preview resolves `@comp-markdown` packs from npm without a configuration (`crates/lsp/src/project.rs`), and drew the chart pack that way in the editor test of 2026-12-15 (`docs/editor-tests/2026-12-15/vscode.md`). chord-sheet differs in needing the library packs `guitar-player` and `chord-shapes`. Whether the preview’s registry path gives a pack’s libraries isn’t checked yet.\n\n## 2. Completion doesn’t offer a component the document doesn’t import yet\n\n### What shows\nTyping `:::chart` (or the start of it) offers no completion for `chart`. Once the name is typed, the import’s code actions come and work.\n\n### What the design says\n[The language server](docs/language-server.md), decision 7 and *Auto-import*: completion offers the components of the pack index’s packs (CompMD’s, `https://index.compmd.dev/v1/`) that the document doesn’t import yet, and choosing one adds its import. It doesn’t when the index can’t be read and nothing is cached, when `compmd.packs.network` is false or `compmd.packs.index` is `\"\"`, or where completion isn’t triggered.\n\n## Steps\n1. Reproduce both in the VS Code container (`tools/editor-tests/`, 4 CPUs and 8 GB, one container at a time):\n   - the chord-sheet document, with and without a `compmd.config.json` naming npm, and with chart in the same document;\n   - completion after `::: ` and after `:::c`, on a blank line, in a document that imports nothing, with the server’s log (what it read from the index, or why not).\n2. Find each cause from what the reproduction shows, and say it before a fix. A second cause is a task of its own.\n3. Fix each with a test that fails before the fix, at the lowest level that shows it.\n4. Check the other library-using packs (`chord`, `guitar-tab`, `music-abc`) in the preview the same way.\n5. A report with screenshots in `docs/editor-tests/`, as the editor tests write them.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/lsp/src/document_preview.rs",
@@ -24818,7 +24934,7 @@
         "crates/lsp/src/features/"
       ],
       "created_at": "2026-12-15T07:31:28Z",
-      "updated_at": "2026-12-15T07:44:02Z",
+      "updated_at": "2026-12-15T08:11:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24828,7 +24944,339 @@
         }
       ],
       "sprint": "Make it usable",
-      "number": 771
+      "number": 771,
+      "started_at": "2026-12-15T07:44:11Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-15T07:51:06Z",
+          "kind": "note",
+          "text": "Cause shown in the VS Code container: the request holds chord-sheet and its libraries, but the preview gives the sandbox only a component’s own module (#heldModule, devtools processing.ts), not its library packs’. The sandbox drops it (#librariesOf, sandbox host/runtime.ts): frame 1’s code message has components [0]. Completion’s cause is its own task, CMD-773.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T07:53:59Z",
+          "kind": "review",
+          "text": "CR-537: The preview gives the sandbox a component’s library packs, so chord-sheet draws",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T08:11:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-537 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T08:11:51Z",
+          "kind": "outcome",
+          "text": "The preview gives the sandbox the modules of a component’s library packs, so chord-sheet, chord and guitar-tab draw. Approved in CR-537. Seen in VS Code after the release, CMD-774.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "commit": "e76816d3935f26cb49a067c021d8efe4edd71a92",
+      "code_reviews": [
+        {
+          "id": "01a278b1-a9ec-76c0-93d5-c9057b5545c0",
+          "ref": "CR-537"
+        }
+      ],
+      "review_requested_at": "2026-12-15T07:53:59Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T07:53:59Z",
+          "to": "2026-12-15T08:11:39Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T08:11:51Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a278ad-0780-77ea-ba1f-0b09a03a91f8",
+      "name": "Research: apps and services on CompMD",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "research"
+      ],
+      "description": "Research for the maintainer, kept in a private repository from 2026-12-15 at the maintainer’s request.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_review",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-15T07:48:55Z",
+      "updated_at": "2026-12-15T08:25:41Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T07:48:55Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 772,
+      "started_at": "2026-12-15T07:59:55Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "57d6c51ab2106103b3a31150923a373567f151b8",
+      "code_reviews": [
+        {
+          "id": "01a278c1-0af9-7275-92b3-97da19bd33f0",
+          "ref": "CR-539"
+        }
+      ],
+      "review_requested_at": "2026-12-15T08:10:46Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-15T08:10:46Z",
+          "kind": "review",
+          "text": "CR-539: Apps and services that bring CompMD to more people: a proposal",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a278af-08b6-7730-b418-1749f7467b7e",
+      "name": "Completion offers no component name after `::: ` until a letter is typed",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by CMD-771’s test in VS Code (2026-12-15, `docs/editor-tests/2026-12-15/vscode-chord-sheet/`).\n\n## What shows\nOn a blank line, `::: ` then Ctrl+Space gives *No suggestions* (`09-completion-after-colons-space.png`). After `::: c`, the names come, the index’s packs with their imports among them (`10-completion-after-c.png`). `:::c` with no space offers only two snippets (`11-completion-no-space.png`), which is right: a container needs a space after its colons (spec §3.1, `container-open`).\n\n## Cause\n`component_line` in `crates/processor/src/hints/invocation.rs`: a line `::: ` with no name yet classifies as `Form::Malformed`, and `name_len` gives `None` for an empty name, so the hint ends there (`?`) and no `Subject::Component` hint is made. `::` (a leaf) is the same.\n\n## Change\nAn empty name at the caret, right after the colons and their space, is the component hint with an empty name, so its completions are every name the document can use, and the language server adds the known packs’ with their imports. A processor test for `::: ` and `:: `, and a language server test that the index’s components are offered there.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/hints/invocation.rs",
+        "crates/lsp/src/features/completion/tests.rs"
+      ],
+      "created_at": "2026-12-15T07:51:06Z",
+      "updated_at": "2026-12-15T08:12:12Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T07:51:06Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 773,
+      "started_at": "2026-12-15T07:54:02Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "f52102efb556767559164019b571bf0a2afb09a1",
+      "code_reviews": [
+        {
+          "id": "01a278b7-0059-71d1-9836-b9b46c674c57",
+          "ref": "CR-538"
+        }
+      ],
+      "review_requested_at": "2026-12-15T07:59:48Z",
+      "notes": [
+        {
+          "at": "2026-12-15T07:59:48Z",
+          "kind": "review",
+          "text": "CR-538: Completion offers every name after the colons and their space",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T08:12:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-538 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T08:12:12Z",
+          "kind": "outcome",
+          "text": "After the colons and their space, completion offers every name, the packs’ with their imports. Approved in CR-538. Seen in VS Code after the release, CMD-774.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T07:59:48Z",
+          "to": "2026-12-15T08:12:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T08:12:12Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a278b1-7289-7408-b36c-b95a55b312a3",
+      "name": "Release: CompMD 1.2.0 and the VS Code extension 1.0.2",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "The release that takes this sprint’s fixes to writers: CMD-771’s preview fix (`@compmd/devtools`, which `compmd-lsp` embeds as its preview) and CMD-773’s completion fix (the processor), with what waits since v1.1.0 (`cargo make release-status`: CMD-753 and CMD-754 at its creation).\n\n## Checklist\n- When it goes is the maintainer’s decision.\n- CompMD as [RELEASING.md](RELEASING.md) says, its dry runs first; then the VS Code extension on that language server.\n- After it: the VS Code container run of CMD-771 again, the songbook drawn in the preview, and `chord`, `guitar-tab` and `music-abc` too.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
+        "01a278af-08b6-7730-b418-1749f7467b7e"
+      ],
+      "files": [
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-15T07:53:44Z",
+      "updated_at": "2026-12-15T08:04:34Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T07:53:44Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "with": "user",
+      "number": 774,
+      "notes": [
+        {
+          "at": "2026-12-15T08:04:34Z",
+          "kind": "note",
+          "text": "After the release, also check in VS Code: typing ::: and a space opens the names list at once (the space is a trigger character), and typing c after it keeps chart in it, with no Ctrl+Space (CR-538 c3).",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a278b6-cde6-7793-ad9a-96e8d60f13cf",
+      "name": "Local coverage counts stale integration-test binaries and fails under 99%",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "ci"
+      ],
+      "description": "Found on 2026-12-15 while checking CMD-773.\n\n## What shows\n`cargo make dev` fails its coverage step locally at 98.82% of lines, with every test passing. Among the lines it lists as uncovered are blank and comment lines of `crates/processor/src/hints/invocation.rs` (114, 122–123, 147–148, 160–161): the change had moved that file’s lines down by 3.\n\n## Cause, shown\n`coverage` runs the unit tests only (`--lib --bins`), but `cargo llvm-cov report` reads every instrumented binary in `target/llvm-cov-target`. The integration-test binaries there (25 of them: conformance, expand, edit, …) were built at 04:12 by an earlier `integration` run, with the processor’s sources as they were then, and have no hits. So their old line mappings count as uncovered. After `cargo make integration` rebuilt them, `coverage` passed at 99.47%. CI runs `cargo llvm-cov clean --workspace` first, so CI doesn’t hit this. The comment in `Makefile.toml` (*Locally the folder holds only instrumented builds, so they are kept*) doesn’t cover binaries that go stale.\n\n## Change\nMake the local report read only the binaries of the build it measures, so a change between `integration` runs can’t fail it. How is open: the maintainer chooses it with the fix.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-15T07:59:35Z",
+      "updated_at": "2026-12-15T07:59:35Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T07:59:35Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 775
+    },
+    {
+      "id": "01a278b8-4e53-74ce-96c5-e37d1431ef76",
+      "name": "VS Code preview: an embed shows its facade, no confirmation, and its button does nothing",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Reported by the maintainer on CR-537 (c3), 2026-12-15: in the VS Code preview, `embed-youtube` shows a gray box with a Play button, and a click on it does nothing.\n\n## What should happen (docs/embeds.md)\n- The gray box is the facade (decision 5): the author’s label, the provider’s name and a button, drawn while the component asks for its player.\n- The component asks as it draws (`compmd-packs/embed/src/embed.ts`). In the preview, with no configuration, a pack is strict, so the host’s page covers the facade at once with its own *Open this page here?*, the player’s full address and an Open button (decision 6, `confirmPage` in `npm-packages/sandbox/src/host/runtime.ts`). A permissive use at a listed origin opens the player at once (decision 2).\n\n## What shows\nNeither: the facade stays, with no confirmation, and its button’s ask does nothing. Not yet reproduced here.\n\n## To do\n1. Reproduce in the VS Code container (`tools/editor-tests/`), with the Inspector’s *Messages* and *Sandbox* tabs and the console, to show where the ask is lost: never sent by the frame, not taken by the host’s page (focus or activation, decision 2’s *The asks*), or refused.\n2. Report the cause with its evidence before a fix.\n3. A failing test, then the fix; the container run again, with screenshots, in a report beside `docs/editor-tests/2026-12-15/vscode-chord-sheet.md`.\n\nWhether the preview should open CompMD’s own embeds at once is a separate question for the maintainer (CR-537 c3, point 1), not part of this fix.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "blocked",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/host/runtime.ts",
+        "npm-packages/devtools/src/editor.ts"
+      ],
+      "created_at": "2026-12-15T08:01:14Z",
+      "updated_at": "2026-12-15T08:16:00Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T08:01:14Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 776,
+      "started_at": "2026-12-15T08:13:31Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-15T08:15:53Z",
+          "kind": "note",
+          "text": "Cause shown (container run, docs/editor-tests/2026-12-15/vscode-embed/): the preview renders in frame mode, the whole page in strict frame 1 (Messages: code and splices to frame 1, no use frame). The page frame’s render is given no openFrame (sandbox frame/runtime.ts, serveFrame), and without it frame() does nothing (render region.ts). So the facade stays, its button dead. embeds.md decision 8 says an embed in frame mode shows its fallback link, which isn’t done either.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "commit": "fc18f792a7bb8a39b7ff2dba9e0964c0d64fd235",
+      "waiting_on": "user",
+      "questions": [
+        "The preview renders in frame mode, where a strict page frame can’t ask for a player (embeds.md decision 8). Fix A: follow decision 8, an embed in frame mode shows its fallback link (small, sandbox only). Fix B: the editors’ preview renders in host mode, so embeds open as the design says (with CMD-777, at once): a design change to the preview, its own short design first. Which one, or A now and B as CMD-777’s part?"
+      ],
+      "blocked_at": "2026-12-15T08:16:00Z"
+    },
+    {
+      "id": "01a278be-590f-771c-85fe-221f21a0f848",
+      "name": "Embeds open at once by default, with a switch for the reader’s confirmation",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "editors",
+        "packs"
+      ],
+      "description": "Decided by the maintainer on CR-537 (c7), 2026-12-15: an embed’s confirmation is off by default, and an easy switch turns it on. *Give the option, and provide the case average user desires as the default*: a precaution that makes embeds hard to use leads people to skip them or to bypass the security settings.\n\n## What the spec already allows\nA pack’s trust comes from the configuration (spec §15). A permissive pack’s frame at an origin listed in its `network` opens at once (spec §7.4, `frame`), so a host’s default configuration can make CompMD’s embed packs permissive with their providers’ origins. No spec change is expected; if the design finds one is needed, it comes back to the maintainer first.\n\n## To settle first (a short design, decisions first, in `docs/embeds.md`)\n- **Which hosts get the default:** the language server’s preview, `@compmd/vite`, `@compmd/blog`, the playground, the Tauri plugin.\n- **Which packs:** the player and post packs, each with its provider’s origin. `embed-page` and `embed-mastodon` frame any site, so they have no single origin to list: whether they stay strict.\n- **The switch:** its name and place in `compmd.config.json`, and how a host turns the confirmation back on for all embeds.\n- **The risks, written down:** opening a document contacts every provider it embeds, with no click, and each permissive pack gets the network to its provider’s origin.\n\n## Then\nThe defaults and the switch, with tests; the Author’s Guide and the hosting docs; the VS Code container run showing a YouTube embed opening in the preview with no configuration.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a278b8-4e53-74ce-96c5-e37d1431ef76"
+      ],
+      "files": [
+        "docs/embeds.md"
+      ],
+      "created_at": "2026-12-15T08:07:50Z",
+      "updated_at": "2026-12-15T08:07:50Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T08:07:50Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 777
     }
   ]
 }
