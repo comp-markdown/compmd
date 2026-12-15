@@ -5,7 +5,7 @@
 ;; Author: The CompMD authors
 ;; Assisted-by: Claude:claude-opus-5-5
 ;; URL: https://github.com/comp-markdown/compmd-ts-mode
-;; Version: 1.0.0
+;; Version: 1.0.1
 ;; Package-Requires: ((emacs "30.1"))
 ;; Keywords: languages, text
 ;; SPDX-License-Identifier: Apache-2.0
