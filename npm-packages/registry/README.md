@@ -17,6 +17,7 @@ It implements version **1.1** of the [CompMD specification](https://compmd.dev/s
 
 **Versions:**
 - **1.1.0:** on the processor's 1.1.0 and the spec's version 1.1; nothing else changed.
+- **1.2.0:** on the processor's 1.2.0; nothing else changed.
 - **1.0.0:** on the processor's 1.0.0 and the spec's version 1.0; nothing else changed. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0; nothing else changed.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.

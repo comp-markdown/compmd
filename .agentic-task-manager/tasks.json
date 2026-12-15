@@ -25169,7 +25169,7 @@
       "description": "The release that takes this sprint’s fixes to writers: CMD-771’s preview fix (`@compmd/devtools`, which `compmd-lsp` embeds as its preview) and CMD-773’s completion fix (the processor), with what waits since v1.1.0 (`cargo make release-status`: CMD-753 and CMD-754 at its creation).\n\n## Checklist\n- When it goes is the maintainer’s decision.\n- CompMD as [RELEASING.md](RELEASING.md) says, its dry runs first; then the VS Code extension on that language server.\n- After it: the VS Code container run of CMD-771 again, the songbook drawn in the preview, and `chord`, `guitar-tab` and `music-abc` too.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
         "01a278af-08b6-7730-b418-1749f7467b7e",
@@ -25180,7 +25180,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-15T07:53:44Z",
-      "updated_at": "2026-12-15T16:45:24Z",
+      "updated_at": "2026-12-15T16:49:22Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25199,7 +25199,13 @@
           "text": "After the release, also check in VS Code: typing ::: and a space opens the names list at once (the space is a trigger character), and typing c after it keeps chart in it, with no Ctrl+Space (CR-538 c3).",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-15T16:49:22Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a278b6-cde6-7793-ad9a-96e8d60f13cf",
