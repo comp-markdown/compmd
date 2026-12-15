@@ -25433,7 +25433,7 @@
       "description": "Decided by the maintainer on CR-537 (c7), 2026-12-15: an embed’s confirmation is off by default, and an easy switch turns it on. *Give the option, and provide the case average user desires as the default*: a precaution that makes embeds hard to use leads people to skip them or to bypass the security settings.\n\n## What the spec already allows\nA pack’s trust comes from the configuration (spec §15). A permissive pack’s frame at an origin listed in its `network` opens at once (spec §7.4, `frame`), so a host’s default configuration can make CompMD’s embed packs permissive with their providers’ origins. No spec change is expected; if the design finds one is needed, it comes back to the maintainer first.\n\n## To settle first (a short design, decisions first, in `docs/embeds.md`)\n- **Which hosts get the default:** the language server’s preview, `@compmd/vite`, `@compmd/blog`, the playground, the Tauri plugin.\n- **Which packs:** the player and post packs, each with its provider’s origin. `embed-page` and `embed-mastodon` frame any site, so they have no single origin to list: whether they stay strict.\n- **The switch:** its name and place in `compmd.config.json`, and how a host turns the confirmation back on for all embeds.\n- **The risks, written down:** opening a document contacts every provider it embeds, with no click, and each permissive pack gets the network to its provider’s origin.\n\n## Then\nThe defaults and the switch, with tests; the Author’s Guide and the hosting docs; the VS Code container run showing a YouTube embed opening in the preview with no configuration.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a278b8-4e53-74ce-96c5-e37d1431ef76"
       ],
@@ -25441,7 +25441,7 @@
         "docs/embeds.md"
       ],
       "created_at": "2026-12-15T08:07:50Z",
-      "updated_at": "2026-12-15T16:33:15Z",
+      "updated_at": "2026-12-15T16:48:46Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25464,8 +25464,47 @@
           "kind": "note",
           "text": "Settled with the maintainer on 2026-12-15: by default the YouTube, Vimeo, Spotify, SoundCloud, Bluesky, X and Instagram packs are permissive with their provider’s origin only, no host. CodePen (runs the pen author’s code), embed-page and embed-mastodon stay strict. In both configuration readers, so every host gets it, a project’s own entry for a pack winning. The switch: top-level \"embeds\": \"open\" (default) or \"confirm\".",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T16:45:41Z",
+          "kind": "review",
+          "text": "CR-543: Embeds open at once by default, \"embeds\": \"confirm\" brings the reader’s confirmation back",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T16:48:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-543 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T16:48:46Z",
+          "kind": "outcome",
+          "text": "Embeds open at once by default (YouTube, Vimeo, Spotify, SoundCloud, Bluesky, X, Instagram, each with its provider’s origin), \"embeds\": \"confirm\" the switch, docs/embeds.md decision 16. Checked in VS Code. Approved in CR-543.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "commit": "3f35314eb5e5d6ae1dc2c82713e63f04ad54e6ee",
+      "code_reviews": [
+        {
+          "id": "01a27a98-75c4-707b-9dcf-e875f9d77bec",
+          "ref": "CR-543"
+        }
+      ],
+      "review_requested_at": "2026-12-15T16:45:41Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T16:45:41Z",
+          "to": "2026-12-15T16:48:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T16:48:46Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
