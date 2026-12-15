@@ -1,0 +1,5 @@
+#!/bin/sh
+# The browser the preview opens in (`$BROWSER`, which `xdg-open` takes without a desktop): Chromium on the display's
+# right half. Without its own sandbox, which needs privileges a container doesn't have; the container is the sandbox.
+exec chromium --no-sandbox --test-type --no-first-run --no-default-browser-check \
+  --user-data-dir=/home/writer/.chromium --window-position=960,0 --window-size=960,1080 "$@" >/dev/null 2>&1 &

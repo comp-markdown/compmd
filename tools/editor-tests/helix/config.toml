@@ -1,0 +1,7 @@
+# The editor test (tools/editor-tests/README.md, decision 7): what xdotool types arrives as typed. Helix has no setting
+# to stop a new line taking the indentation of the one before it: `type-file <file> Home ctrl+k` takes it away.
+[editor]
+auto-pairs = false
+auto-completion = false
+continue-comments = false
+indent-heuristic = "simple"

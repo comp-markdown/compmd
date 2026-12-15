@@ -1,0 +1,5 @@
+#!/bin/sh
+# A screenshot of the whole display: `shot 03-preview` writes /report/03-preview.png.
+set -e
+import -window root "/report/$1.png"
+echo "/report/$1.png"

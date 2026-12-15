@@ -1,0 +1,13 @@
+{
+  "use_autoclose": false,
+  "use_auto_surround": false,
+  "auto_indent": "none",
+  "auto_indent_on_paste": false,
+  "show_completions_on_input": false,
+  "extend_list_on_newline": false,
+  "disable_ai": true,
+  "edit_predictions": { "provider": "none" },
+  "telemetry": { "diagnostics": false, "metrics": false },
+  "auto_update": false,
+  "title_bar": { "show_onboarding_banner": false }
+}

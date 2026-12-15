@@ -1,0 +1,1 @@
+zed: install dev extension

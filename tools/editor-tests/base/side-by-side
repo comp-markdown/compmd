@@ -1,0 +1,10 @@
+#!/bin/sh
+# The editor's window, the first whose class matches $1 (`code`, `zed`, `emacs`, `xterm`), on the display's left half,
+# and Chromium's on the right: `side-by-side code`. A window is 1050 pixels tall: Openbox's title bar is above it, and
+# the display is 1080.
+set -e
+editor=$(xdotool search --onlyvisible --class "$1" | head -n 1)
+xdotool windowsize "$editor" 960 1050 windowmove "$editor" 0 0
+for window in $(xdotool search --onlyvisible --class chromium); do
+  xdotool windowsize "$window" 960 1050 windowmove "$window" 960 0
+done

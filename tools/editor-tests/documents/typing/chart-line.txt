@@ -1,0 +1,1 @@
+:: chart[Beans 42 kg, leeks 25 kg, kale 18 kg] {type=bar x=crop y=kg rows=(md.doc.harvest)}

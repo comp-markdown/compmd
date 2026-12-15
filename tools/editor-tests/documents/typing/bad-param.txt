@@ -1,0 +1,7 @@
+
+
+::: box {colour=red}
+
+A mistake: box takes no colour.
+
+::: /box

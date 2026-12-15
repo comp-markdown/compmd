@@ -70,6 +70,7 @@ The processor's own designs are next to it, in [`crates/processor/docs/`](../cra
 
 - [CI on GitHub](ci.md): the checks every push and pull request runs.
 - [Releases](releases.md): what is released, how it is versioned, and what a release does.
+- The editor tests: a manual test of each editor integration in a container of its own ([how](../tools/editor-tests/README.md)), with a report per editor and screenshots. The run of 2026-12-14: [VS Code](editor-tests/2026-12-14/vscode.md), [Zed](editor-tests/2026-12-14/zed.md), [Emacs](editor-tests/2026-12-14/emacs.md), [Neovim](editor-tests/2026-12-14/neovim.md) and [Helix](editor-tests/2026-12-14/helix.md).
   - [What 1.0 promises](compatibility.md): accepted, what 1.x keeps for documents, packs and hosts, the stable surface, deprecation, and support for the latest release only.
   - [Release 1.0.0](release-1.0.md): decided, what goes in before version 1.0 of the spec and 1.0.0 of the packages and crates, what it promises, and its steps.
   - [The compmd media type's registration](iana-registration.md): drafted, `compmd` in IANA's Markdown Variants registry, the text for the maintainer to submit.

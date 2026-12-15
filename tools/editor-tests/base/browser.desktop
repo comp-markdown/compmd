@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Test browser
+Comment=Chromium without its own sandbox, on the display's right half (tools/editor-tests/base/browser)
+Exec=/usr/local/bin/browser %u
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+NoDisplay=true

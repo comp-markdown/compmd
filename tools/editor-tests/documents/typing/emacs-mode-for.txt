@@ -1,0 +1,1 @@
+(message "%S" (seq-take (seq-filter (lambda (e) (memq (cdr e) '(compmd-ts-mode markdown-mode))) auto-mode-alist) 4))

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Types the file at $1 into the focused window, a line at a time. xdotool type sends a newline as a key Zed ignores,
+# so each line ends with a Return key press of its own. The rest of the arguments, if any, are keys pressed after each
+# Return: Helix always indents a new line as the one before it, and `Home ctrl+k` takes that indentation away (at the
+# end of the file, where this types, ctrl+k has no line break after it to delete).
+set -eu
+file=$1
+shift
+while IFS= read -r line || [ -n "$line" ]; do
+  if [ -n "$line" ]; then
+    xdotool type --delay 20 -- "$line"
+  fi
+  xdotool key Return
+  if [ "$#" -gt 0 ]; then
+    xdotool key "$@"
+  fi
+done < "$file"

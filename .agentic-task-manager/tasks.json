@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 753,
+    "next_number": 763,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24828,7 +24828,7 @@
       "description": "Decided by the maintainer on 2026-12-14: the editors go to 1.0.0.\n\nThe mode installs language server 0.14.0 today (`compmd-ts-lsp-version`, `editors/emacs/compmd-ts-mode.el`), while CompMD is at 1.1.0.\n\n## Change\n- `compmd-ts-mode.el`'s `Version:` header 1.0.0, and `compmd-ts-lsp-version` 1.1.0; any grammar version it names at the grammars' `v1.0.0`.\n- Its README's version lines brought up to date; `test/lint.el` and its tests green.\n- Published as [its README](editors/emacs/README.md) says: the folder pushed as its own repository with the maintainer's go. MELPA doesn't list it yet (checked 2026-12-14).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a275f4-626e-739e-a3ef-a00d7366d16e"
       ],
@@ -24837,7 +24837,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-14T19:07:59Z",
-      "updated_at": "2026-12-14T22:53:25Z",
+      "updated_at": "2026-12-14T23:22:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24855,7 +24855,47 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "103c8bf5ea70a5112107bb6af7bde483340f6a56"
+      "commit": "103c8bf5ea70a5112107bb6af7bde483340f6a56",
+      "code_reviews": [
+        {
+          "id": "01a276d6-9930-70ba-9157-14409d20815a",
+          "ref": "CR-522"
+        }
+      ],
+      "review_requested_at": "2026-12-14T23:15:05Z",
+      "notes": [
+        {
+          "at": "2026-12-14T23:15:05Z",
+          "kind": "review",
+          "text": "CR-522: compmd-ts-mode 1.0.0 with language server 1.1.0, published",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:22:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-522 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T23:22:17Z",
+          "kind": "outcome",
+          "text": "compmd-ts-mode 1.0.0, language server 1.1.0, pushed and tagged v1.0.0 at de198473, CI green. CR-522 approved.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-14T23:15:05Z",
+          "to": "2026-12-14T23:22:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T23:22:17Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a275f4-626e-739e-a3ef-a0103b753620",
@@ -24961,7 +25001,7 @@
         "website/blog/posts/compmd-1-0.comp.md"
       ],
       "created_at": "2026-12-14T19:09:52Z",
-      "updated_at": "2026-12-14T23:07:02Z",
+      "updated_at": "2026-12-14T23:20:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25008,6 +25048,12 @@
           "at": "2026-12-14T23:07:02Z",
           "kind": "note",
           "text": "For the rewrite, from CR-517 c3: leave out the paragraph on CompMD 1.1 coming a day later (round 2, lines 26–27).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:20:51Z",
+          "kind": "note",
+          "text": "For the rewrite (CR-517 c5): the editors’ lines say they are released, some already and the rest as the post goes out, not all as done.",
           "by": "claude:310896f7"
         }
       ],
@@ -25072,13 +25118,13 @@
       "description": "CI run 49415061811 in `comp-markdown/compmd-ts-mode`, the push of 1.0.0 (CMD-747), failed MELPA's checks in Emacs 30.1 and 31.1: `compmd-ts-mode.el:190:9: Error: defvar ‘compmd-ts--range-settings’ docstring wider than 80 characters`.\n\n## Cause\nThe docstring's first line, \"The grammars' injections: each block's inlines, and each expression's and function body's CEL.\", is 96 characters. It came in with CMD-603 (function definitions), which wasn't pushed to the mode's repository until 1.0.0, so MELPA's checks hadn't run on it. Emacs isn't installed on the maintainer's machine, so the lint can't run there before a push.\n\n## Change\n- The docstring as a short first sentence, then the rest on a line of its own, each under 80 characters.\n- Pushed to `comp-markdown/compmd-ts-mode` with the maintainer's go, and its CI green. `v1.0.0` there names the commit that passes.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el"
       ],
       "created_at": "2026-12-14T23:02:58Z",
-      "updated_at": "2026-12-14T23:13:42Z",
+      "updated_at": "2026-12-14T23:22:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25102,8 +25148,46 @@
           "kind": "note",
           "text": "Second failure, CI run 49416185048: test/check.el matched the binary name against a fixed 0.14.0, which CMD-747’s 1.1.0 broke. It now builds the pattern from compmd-ts-lsp-version.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:15:05Z",
+          "kind": "review",
+          "text": "CR-523: compmd-ts-mode CI: docstring width and the check’s server version",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-14T23:22:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-523 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-14T23:22:42Z",
+          "kind": "outcome",
+          "text": "compmd-ts-mode CI green at de198473: the docstring under 80 characters, check.el reads compmd-ts-lsp-version. CR-523 approved.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "code_reviews": [
+        {
+          "id": "01a276d6-9ae3-72e9-bf71-635e985b8721",
+          "ref": "CR-523"
+        }
+      ],
+      "review_requested_at": "2026-12-14T23:15:05Z",
+      "reviews": [
+        {
+          "from": "2026-12-14T23:15:05Z",
+          "to": "2026-12-14T23:22:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-14T23:22:42Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276d3-26f0-7456-a485-52c4e9c98022",
@@ -25116,13 +25200,13 @@
       "description": "Asked for by the maintainer on 2026-12-14: a manual test of each editor integration as a writer would meet it, each in a Docker container of its own, with a written report and screenshots. **Not for CI**: it is run by hand, when a release of the editors needs it.\n\n## Editors\n- **VS Code**, the extension from the VS Code Marketplace, and from Open VSX in VSCodium.\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750).\n- **Emacs**, `compmd-ts-mode` from `comp-markdown/compmd-ts-mode` (`package-vc-install`, as its README says).\n- **Neovim**, `compmd.nvim` from `comp-markdown/compmd.nvim` with a plugin manager, as its README says.\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor. It needs frontmatter, headings, a list, a table, a container and a component with params, and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor. Change their data or notes and check that the preview follows each change.\n\n## How\n- One Docker image per editor, from a clean base, so nothing from this machine's own setup is used. A graphical editor runs under a virtual display (Xvfb), a terminal editor in tmux. The browser showing the preview runs in the same container.\n- **The machine is shared** (AGENTS.md): the containers are CPU- and memory-capped, set up and timed with the maintainer before the first run.\n- Screenshots of each step, the editor and the preview side by side for steps 3 and 4.\n- The Dockerfiles and the steps go in the repository, so a later release can run the same test.\n\n## Reports\n- One report per editor, under `docs/editor-tests/<date>/`: the editor's and the integration's versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed.\n- Each problem becomes a task of its own. It is never worked around in the report.\n- The reports are reviewed with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-14T23:13:30Z",
+      "updated_at": "2026-12-14T23:17:13Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -25132,7 +25216,263 @@
           "from": "2026-12-14T23:13:30Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-14T23:17:13Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a276ee-c4ff-7374-b972-430377bfa852",
+      "name": "A param’s diagnostic marks the whole param, not its first character",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 1).\n\n## What shows\nIn VS Code, `::: box {colour=red}` gets F008, *`box` has no param `colour`, so it is ignored; did you mean `color`?*, but its squiggle is under the `c` of `colour` only (screenshot `docs/editor-tests/2026-12-14/vscode/06-diagnostic.png`).\n\n## Why\nThe processor reports a param’s diagnostics at a point: `param_at` in `crates/processor/src/validate/params.rs` is `start_of(param.position)`, the param’s start, so the language server’s range is empty and an editor draws its shortest mark.\n\n## Change\nA param’s diagnostics (F008, F009, W120 and the rest `param_at` places) span the param, `key=value`, or the key for an unknown key, as the fix’s `key_at` already finds it. Check whether the spec’s diagnostic locations (§13) say a span, and whether other diagnostics reported with `start_of` have the same gap.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/validate/params.rs"
+      ],
+      "created_at": "2026-12-14T23:41:29Z",
+      "updated_at": "2026-12-14T23:41:29Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 753
+    },
+    {
+      "id": "01a276ee-c4ff-7374-b972-43045d14ae02",
+      "name": "A GFM alert’s marker in a Markdown file isn’t a broken link",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 2).\n\n## What shows\nIn a plain `.md` file (no frontmatter), the alert\n\n```md\n> [!NOTE]\n> The water goes off on December 15.\n```\n\ngets the language server’s warning *no definition defines the label `!NOTE`* (`broken-link`, at 13:4), in VS Code’s Problems (screenshot `docs/editor-tests/2026-12-14/vscode/10-markdown-problems.png`).\n\n## Change\nThe broken-links check (`crates/lsp/src/features/broken_links.rs`) leaves an alert’s marker alone (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` as a blockquote’s first line, as GFM reads it), in Markdown files and in CompMD ones. A test for each.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/lsp/src/features/broken_links.rs"
+      ],
+      "created_at": "2026-12-14T23:41:29Z",
+      "updated_at": "2026-12-15T01:47:47Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 754,
+      "notes": [
+        {
+          "at": "2026-12-15T01:03:49Z",
+          "kind": "note",
+          "text": "The editor test of 2026-12-14 shows a second symptom, in VS Code and in Emacs: the alert isn’t drawn as an alert (no icon, the marker [!NOTE] shown as written), only as a quote. Likely the same cause.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T01:47:47Z",
+          "kind": "note",
+          "text": "The preview shows it too (docs/editor-tests/2026-12-14/helix/11-markdown.png): a Markdown file’s alert is a plain quote with [!NOTE] as text, so the cause may be in the processor or the renderer, not only in the editors.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a276ee-c4ff-7374-b972-4305a88bf346",
+      "name": "VS Code’s drawing stays on the old lines while an edit waits for the server’s plan",
+      "type": "polish",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 3).\n\n## What shows\nTyping a new line into a document’s frontmatter, the drawing is a line off until the server’s next plan arrives: the heading’s `H1` marker on the empty line above it, the heading’s `#` and the frontmatter’s closing fence shown raw (screenshot `docs/editor-tests/2026-12-14/vscode/16-chart-row-added.png`), then right a moment later (`17-chart-drawing-later.png`).\n\n## Change\nFind out why the extension’s decorations don’t move with the edit until the plan comes (they are set by range, which VS Code shifts with an edit; the plan may arrive for the old version and be drawn over the new text). Then either keep marks for an older version of the document from being drawn, or drop them on an edit until the new plan comes. Look at how Neovim’s and Emacs’s drawing behave on the same edit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/vscode/src"
+      ],
+      "created_at": "2026-12-14T23:41:29Z",
+      "updated_at": "2026-12-14T23:41:29Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 755
+    },
+    {
+      "id": "01a27739-e6d7-747a-b72e-02fb4630870e",
+      "name": "The tree-sitter grammars don’t load in an Emacs built with tree-sitter older than 0.25",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe three parsers in `comp-markdown/compmd-grammars` (`tree-sitter/compmd`, `compmd-inline`, `cel`) are generated at tree-sitter ABI 15 (`#define LANGUAGE_VERSION 15` in each `src/parser.c`). Debian 13’s Emacs 30.1 is linked with a tree-sitter that loads ABI 14 at most (`(treesit-library-abi-version)` is 14), so `treesit-install-language-grammar` builds and installs `libtree-sitter-compmd.so` and Emacs then refuses it: *The installed language grammar for compmd cannot be located or has problems (version-mismatch): 15*. `compmd-ts-mode` gets no highlighting, Imenu or outline; the server’s drawing, diagnostics, completion and preview still work.\n\nCI doesn’t see it because its Emacs is built with a newer tree-sitter.\n\n## To decide\n\nWhich ABI the published parsers are generated at (`tree-sitter generate --abi 14` keeps Emacs builds on tree-sitter 0.22–0.24 working; Neovim and Helix load 14 as well), and whether the Emacs check on CI runs against a tree-sitter of that age too. A change to the generated parsers is a grammars release.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "grammars/compmd-grammars/tree-sitter/package.json"
+      ],
+      "created_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T01:03:33Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 756
+    },
+    {
+      "id": "01a27739-e6d7-747a-b72e-02fc915d8ed7",
+      "name": "Emacs: the grammars’ recipes exist only once compmd-ts-mode is loaded",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe README’s order is: install the package, then `M-x treesit-install-language-grammar` for `compmd`, `compmd-inline` and `cel`. Right after `package-vc-install`, the language prompt has no `compmd` (*[No match]*), and Emacs asks *There is no recipe for compmd, do you want to build it interactively?* The recipes are added to `treesit-language-source-alist` when `compmd-ts-mode.el` is loaded (`editors/emacs/compmd-ts-mode.el`, the `dolist` near the top), which happens only once a `.comp.md` file is opened.\n\nThe recipes should be there once the package is installed (an autoloaded form), or the README should say to open a `.comp.md` file first. `test/check.el` sets `treesit-extra-load-path`, so it doesn’t go through this path.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T01:03:33Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 757
+    },
+    {
+      "id": "01a27739-e6d7-747a-b72e-02fd515a1119",
+      "name": "Emacs README: Markdown files need markdown-mode, which Emacs 30 doesn’t have",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\n`editors/emacs/README.md`, *Markdown files*, says Eglot starts the server for `markdown-mode` and `markdown-ts-mode` buffers. A vanilla Emacs 30 has neither, so a `.md` file opens in Fundamental mode and gets nothing. The README should say that Markdown files need `markdown-mode` (NonGNU ELPA, `M-x package-install RET markdown-mode`), or `markdown-ts-mode` where Emacs has it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T01:03:33Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 758
+    },
+    {
+      "id": "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
+      "name": "The server’s npm question takes over typing in Emacs and Neovim",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nWhen a document imports `@comp-markdown/…` and the project has no `compmd.config.json` naming npm, the server asks *Add npm for `@comp-markdown`?* with `window/showMessageRequest` (`ask_to_add` in `crates/lsp/src/server.rs`), as soon as the import is typed. VS Code and Zed show it as a notification. Eglot asks it in the minibuffer at once, so whatever the writer types next goes into the prompt: in the test, the rest of the chart’s line went there and was lost from the document.\n\nThe question should come when it doesn’t interrupt typing (for example after a pause, or on save), or not as a request in editors that ask it modally. To decide which, with the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/lsp/src/server.rs"
+      ],
+      "created_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T01:47:48Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 759,
+      "notes": [
+        {
+          "at": "2026-12-15T01:20:22Z",
+          "kind": "note",
+          "text": "The editor test of 2026-12-14 shows the same in Neovim 0.13: the question comes as a Type number and Enter prompt, which takes the text typed next (docs/editor-tests/2026-12-14/neovim.md).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T01:47:48Z",
+          "kind": "note",
+          "text": "Helix 25.07 shows no question at all: the offer is only the code action Add npm for @comp-markdown to compmd.config.json, which takes no typing (docs/editor-tests/2026-12-14/helix.md). A code action alone may be the fix for every editor.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
+      "name": "Emacs drawing: an interpolation’s value in a table cell pushes the row’s border out",
+      "type": "polish",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-drawing.el"
+      ],
+      "created_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T01:03:33Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 760
+    },
+    {
+      "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
+      "name": "Neovim: a .comp.md isn’t highlighted after :TSInstall compmd until Neovim restarts",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a new Neovim 0.13.0 setup (`vim.pack.add` as the README says, then `:TSInstall compmd`, which reports *Installed 3/3 languages*), a `.comp.md` opened in the same session gets the drawing and the server but no tree-sitter highlighting. `ftplugin/compmd.lua`’s `pcall(vim.treesitter.start)` fails silently; called by hand it says *No parser for language \"compmd\"*. `~/.local/share/nvim/site/parser/compmd.so` is there and `site` is on `runtimepath`, but `nvim_get_runtime_file('parser/compmd.so', true)` returns nothing in that session. After a restart the buffer is highlighted.\n\nFind the cause (Neovim’s runtime-file lookup after `site/parser/` is created in a running session, or how nvim-treesitter’s `main` installs), then either fix it in the plugin (start the highlighting once the install finishes) or have the README say to restart Neovim after the first `:TSInstall`. Whether it happens only when no parser was installed before is part of finding the cause.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/neovim/ftplugin/compmd.lua",
+        "editors/neovim/README.md"
+      ],
+      "created_at": "2026-12-15T01:20:22Z",
+      "updated_at": "2026-12-15T01:20:22Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 761
+    },
+    {
+      "id": "01a27749-4e71-741a-9a9e-1a554066be0d",
+      "name": "Neovim: a Markdown file’s code fences and their language are hidden, even on the cursor’s line",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/neovim.md#problems)).\n\nIn a `.md` buffer, a fenced code block’s opening and closing fences, with the info string (`js`), aren’t shown at all, on the cursor’s line too. The drawing sets `conceallevel=2` and `concealcursor=nvic` on the window (`lua/compmd/drawing.lua`, `M.attach`), and Neovim’s own Markdown query (`runtime/queries/markdown/highlights.scm`) sets `conceal_lines` on `fenced_code_block_delimiter` and on the info string’s language, so those lines are concealed whatever the drawing does. The README says a code block’s fences are set back with the language coloured, and that a mark gives way to the raw text on the cursor’s line. In a `.comp.md` buffer, highlighted by CompMD’s own grammar, the fences show as described.\n\nThe same window options let Neovim’s `markdown_inline` query hide the brackets of `[!NOTE]` (shown as an underlined `!NOTE`), which is how a writer sees CMD-754 in Neovim.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/neovim/lua/compmd/drawing.lua"
+      ],
+      "created_at": "2026-12-15T01:20:22Z",
+      "updated_at": "2026-12-15T01:20:22Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 762
     }
   ]
 }
