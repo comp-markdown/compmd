@@ -142,3 +142,33 @@ fn the_edges_of_component_lines() {
         "a name from an import that failed"
     );
 }
+
+#[test]
+fn a_name_not_typed_yet_is_completed_after_the_colons_and_their_space() {
+    let labels = |json: &Value| -> Vec<String> {
+        json["completions"]
+            .as_array()
+            .map(|all| {
+                all.iter()
+                    .filter_map(|each| each["label"].as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    for (text, at) in [
+        (format!("::: {CARET}\n"), 4),
+        (format!(":: {CARET}\n"), 3),
+        (format!("  :::  {CARET}\n"), 7),
+    ] {
+        let json = hint(&text);
+        assert_eq!(json["subject"]["name"], "", "{text:?}");
+        assert_eq!(json["range"], range(1, at + 1, at + 1), "{text:?}");
+        assert!(labels(&json).contains(&"stack".to_owned()), "{text:?}");
+    }
+    let unspaced = hint(&format!(":::{CARET}\n"));
+    assert_eq!(
+        unspaced["subject"],
+        Value::Null,
+        "a component line needs a space after its colons"
+    );
+}

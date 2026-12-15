@@ -133,6 +133,27 @@ fn a_packs_component_is_offered_with_its_import_unless_the_document_names_it() {
     );
 }
 
+#[test]
+fn a_name_not_typed_yet_offers_the_packs_components_with_their_import() {
+    let chart = [PackComponent {
+        name: "chart".into(),
+        from: "@comp-markdown/chart@1".into(),
+        ..PackComponent::default()
+    }];
+    for marked in ["::: |\n", ":: |\n"] {
+        let items = completed_with(marked, &chart);
+        let found = items
+            .iter()
+            .find(|item| item.label == "chart")
+            .unwrap_or_else(|| panic!("the pack's `chart` at {marked:?}"));
+        assert!(found.additional_text_edits.is_some(), "its import");
+        assert!(
+            items.iter().any(|item| item.label == "box"),
+            "core's names too"
+        );
+    }
+}
+
 /// A pack component that renders `languages`.
 fn renderer(name: &str, from: &str, languages: &[&str]) -> PackComponent {
     let mut signature = compmd::tree::Signature::default();

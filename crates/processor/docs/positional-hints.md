@@ -29,7 +29,7 @@ Each example shows the text, with `|` at the caret, and the hint line the playgr
 
 > **`card`**, a CompMD component defined in this document (line 53) · params `kind: note | warning = note`, `title: string` · slots `default`, `footer`
 
-For a built-in: "**`box`**, built in (`@compmd/core`)". For a host-language component: "**`chart`**, JSX from `@acme/charts@1.4.2`" and its signature, or "no signature: its params go unchecked". For a name that stands for nothing, the diagnostic (F002, with its fix) and the names close to it.
+For a built-in: "**`box`**, built in (`@compmd/core`)". For a host-language component: "**`chart`**, JSX from `@acme/charts@1.4.2`" and its signature, or "no signature: its params go unchecked". For a name that stands for nothing, the diagnostic (F002, with its fix) and the names close to it. A name not typed yet has its hint too, with the caret right after the colons and their space (`::: |`): the name is empty and every name the document can use is a completion; a language server adds those of the known packs, each importing its pack.
 
 ```rust
 Subject::Component { name, component: ComponentHint }

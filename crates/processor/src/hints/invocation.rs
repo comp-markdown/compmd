@@ -110,7 +110,10 @@ fn component_line(place: &Place, indent: usize) -> Option<HintMatch> {
         }
         Form::Slot { name } => slot(place, at, &name, name_start + 1),
         Form::Malformed { .. } => {
-            let len = name_len(line, name_start)?;
+            let len = name_len(line, name_start).or_else(|| {
+                // A name not typed yet, right after the colons and their space (spec §3.1): every name fits.
+                (at == name_start && name_start > colons).then_some(0)
+            })?;
             let name: String = line[name_start..name_start + len].iter().collect();
             named(place, line, at, &name, name_start, None)
         }
