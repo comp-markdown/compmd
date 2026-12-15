@@ -70,7 +70,7 @@ pub(crate) struct Export {
 }
 
 /// What an import takes or an export gives: its `names`, `fonts` and `functions`.
-struct Taken {
+struct ImportNames {
     names: Option<Names>,
     fonts: Option<Names>,
     functions: Option<Names>,
@@ -249,7 +249,7 @@ impl Reader<'_> {
     }
 
     /// An import's or export's `names`, `fonts` and `functions`; `None` when it has none of them.
-    fn taken(&self, entry: &Value, pointer: &str) -> Option<Taken> {
+    fn taken(&self, entry: &Value, pointer: &str) -> Option<ImportNames> {
         let read = |key: &str| {
             entry
                 .get(key)
@@ -264,7 +264,7 @@ impl Reader<'_> {
             ),
             all @ Names::All(_) => all,
         });
-        let taken = Taken {
+        let taken = ImportNames {
             names: read("names"),
             fonts: read("fonts"),
             functions,

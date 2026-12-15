@@ -28,7 +28,7 @@ export interface Segment {
 }
 
 /** What a mark draws: one of the seven primitives, by its `kind`. */
-export type Drawn =
+export type MarkShape =
   | { readonly kind: "hide"; readonly range: Span }
   | { readonly kind: "replace"; readonly range: Span; readonly text: string; readonly style: string }
   | { readonly kind: "insert"; readonly position: Spot; readonly text: string; readonly style: string }
@@ -38,7 +38,7 @@ export type Drawn =
   | { readonly kind: "block"; readonly lines: Lines; readonly rows: readonly (readonly Segment[])[] };
 
 /** A mark: what it draws, and the lines it gives way on (decision 5), absent when it never does. */
-export type Mark = Drawn & { readonly reveal?: Lines };
+export type Mark = MarkShape & { readonly reveal?: Lines };
 
 /** The plan of a document's version. */
 export interface Plan {

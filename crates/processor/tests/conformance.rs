@@ -149,16 +149,16 @@ fn run(dir: &Path, schema: &jsonschema::Validator, case: &Value) -> Vec<String> 
 }
 
 /// What running a case gave.
-struct Run {
+struct CaseOutput {
     diagnostics: Vec<Diagnostic>,
     tree: Value,
 }
 
 /// Runs a case through stages 1 to 4b: its folder's files, and the rest from its `context.json`.
-fn run_stages(dir: &Path, case: &Value) -> Run {
+fn run_stages(dir: &Path, case: &Value) -> CaseOutput {
     let setup = Setup::of(dir, case);
     let processor = setup.process("input.comp.md", &setup.files["input.comp.md"]);
-    Run {
+    CaseOutput {
         diagnostics: processor.diagnostics().to_vec(),
         tree: serde_json::to_value(processor.expanded()).expect("the tree serializes"),
     }

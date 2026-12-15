@@ -18,12 +18,12 @@ pub(crate) struct Move {
 
 /// How an edit moved a document: what is at or after `from` in the old text moved `by`, what is before it stayed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Moved {
+pub(crate) struct EditShift {
     pub(crate) from: Point,
     pub(crate) by: Move,
 }
 
-impl Moved {
+impl EditShift {
     /// Nothing moved.
     pub(crate) const NOTHING: Self = Self {
         from: Point {
@@ -344,7 +344,7 @@ impl Shift for Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostic::{Code, Location, Related};
+    use crate::diagnostic::{Code, Location, RelatedPlace};
     use crate::{ParseOptions, Processor};
 
     fn blocks(text: &str) -> Vec<Node> {
@@ -409,12 +409,12 @@ mod tests {
         diagnostic.file = file.map(String::from);
         diagnostic.range = place(3);
         diagnostic.related = vec![
-            Related {
+            RelatedPlace {
                 file: None,
                 range: place(5),
                 message: "here".into(),
             },
-            Related {
+            RelatedPlace {
                 file: Some("other.comp.md".into()),
                 range: place(5),
                 message: "there".into(),
@@ -455,7 +455,7 @@ mod tests {
             column: 1,
             offset: 20,
         };
-        let moved = Moved {
+        let moved = EditShift {
             from,
             by: Move {
                 lines: 1,
@@ -473,7 +473,7 @@ mod tests {
         moved.point(&mut at);
         assert_eq!((at.line, at.offset), (5, 23));
         let mut far = from;
-        Moved::NOTHING.point(&mut far);
+        EditShift::NOTHING.point(&mut far);
         assert_eq!(far, from);
     }
 

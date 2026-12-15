@@ -3,7 +3,7 @@
      where it was. On a narrow screen the two stack, and the handle goes. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { clamp, keyed, loadSplit, saveSplit, type Split } from "./split.ts";
+  import { clamp, keyed, loadSplit, saveSplit, type SplitPosition } from "./split.ts";
 
   let { text, views }: { text: Snippet; views: Snippet } = $props();
 
@@ -14,11 +14,11 @@
       return undefined;
     }
   })();
-  let split: Split = $state(loadSplit(storage));
+  let split: SplitPosition = $state(loadSplit(storage));
   let dragging = $state(false);
   let container: HTMLElement | undefined = $state();
 
-  function set(next: Split): void {
+  function set(next: SplitPosition): void {
     split = next;
     saveSplit(storage, next);
   }

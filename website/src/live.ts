@@ -4,7 +4,7 @@ import { init, OpenDocument, type Diagnostic, type Request } from "@compmd/proce
 import { createPage, type Diagnostic as Located } from "@compmd/render";
 
 /** A document made live. */
-export interface Live {
+export interface LiveDocument {
   /** The text is now `text`; gives its diagnostics. */
   edit(text: string): readonly Diagnostic[];
   destroy(): void;
@@ -25,7 +25,7 @@ const located = (diagnostics: readonly Diagnostic[]): Located[] => diagnostics.m
  * Renders the document `path`, whose text is `text`, into `target` in place of what it holds, and keeps it open.
  * `files` are the other files it reads.
  */
-export async function liven(target: HTMLElement, path: string, text: string, files: Record<string, string> = {}): Promise<Live> {
+export async function liven(target: HTMLElement, path: string, text: string, files: Record<string, string> = {}): Promise<LiveDocument> {
   await init();
   let inputs: Record<string, unknown> = {};
   const request = (): Request => ({ path, files: { ...files, [path]: text }, now: new Date().toISOString(), inputs });

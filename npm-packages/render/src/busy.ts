@@ -5,7 +5,7 @@
 export const BUSY_MS = 10_000;
 
 /** The drawings in progress, and those waiting for them to end. */
-export class Busy {
+export class DrawingTracker {
   readonly #drawing = new Set<Promise<void>>();
   #waiting: (() => void)[] = [];
 

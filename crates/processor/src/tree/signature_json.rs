@@ -80,30 +80,30 @@ pub(crate) fn strings(json: &Value) -> Option<Vec<String>> {
 }
 
 /// A key whose value isn't what a signature's JSON has there: the JSON is no signature.
-struct Malformed;
+struct NotASignature;
 
 /// A `doc` key's value: none when absent or null.
-fn doc_of(json: &Value) -> Result<Option<String>, Malformed> {
+fn doc_of(json: &Value) -> Result<Option<String>, NotASignature> {
     match json.get("doc") {
         None | Some(Value::Null) => Ok(None),
-        Some(doc) => Ok(Some(doc.as_str().ok_or(Malformed)?.to_owned())),
+        Some(doc) => Ok(Some(doc.as_str().ok_or(NotASignature)?.to_owned())),
     }
 }
 
 /// A text key's value, `key`: none when absent.
-fn text_of(json: &Value, key: &str) -> Result<Option<String>, Malformed> {
+fn text_of(json: &Value, key: &str) -> Result<Option<String>, NotASignature> {
     json.get(key)
-        .map(|text| text.as_str().map(str::to_owned).ok_or(Malformed))
+        .map(|text| text.as_str().map(str::to_owned).ok_or(NotASignature))
         .transpose()
 }
 
 /// The signature's `doc`, `examples`, `parent`, `category` and `keywords`, when it has any.
-fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> {
+fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, NotASignature> {
     let doc = doc_of(json)?;
     let examples = match json.get("examples") {
         None => Vec::new(),
         Some(examples) => strings(examples)
-            .ok_or(Malformed)?
+            .ok_or(NotASignature)?
             .into_iter()
             .map(|source| SignatureExample {
                 source,
@@ -116,7 +116,7 @@ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, Malformed> 
     let category = text_of(json, "category")?;
     let keywords = match json.get("keywords") {
         None => Vec::new(),
-        Some(keywords) => strings(keywords).ok_or(Malformed)?,
+        Some(keywords) => strings(keywords).ok_or(NotASignature)?,
     };
     let any = doc.is_some()
         || !examples.is_empty()

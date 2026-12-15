@@ -5,7 +5,7 @@
 import { init, OpenDocument } from "@compmd/processor";
 import { createSandbox } from "@compmd/sandbox";
 import { request, sandbox } from "virtual:compmd";
-import { changed, type Live } from "./live.ts";
+import { changed, type LiveDocument } from "./live.ts";
 
 /** The host styles the site serves beside the playground, from this page: the page's look is the reference one. */
 const HOST_STYLES = new URL("playground/host-styles/", location.href).href;
@@ -26,7 +26,7 @@ export async function renderInSandbox(container: HTMLElement, path: string, text
  * As {@link renderInSandbox}, and kept open for edits, as the hero is: each edit of the text renders what it changed, and
  * gives the document's diagnostics.
  */
-export async function keepInSandbox(container: HTMLElement, path: string, text: string, files: Record<string, string>, onShown: () => void): Promise<Live> {
+export async function keepInSandbox(container: HTMLElement, path: string, text: string, files: Record<string, string>, onShown: () => void): Promise<LiveDocument> {
   await init();
   let inputs: Record<string, unknown> = {};
   /** What the reader set in each example (spec §7.8), by its number: the example's own, never the document's inputs. */

@@ -30,13 +30,13 @@ requestAnimationFrame(tick);
 const scroller = document.querySelector<HTMLElement>("#scroller") ?? document.body;
 const runs = runsOf(COUNT);
 
-interface Run {
+interface CodeSlot {
   slot: HTMLElement;
   page?: Page;
   mounted?: number;
   highlighted?: number;
 }
-const slots: Run[] = runs.map((code) => {
+const slots: CodeSlot[] = runs.map((code) => {
   const slot = scroller.appendChild(document.createElement("div"));
   slot.className = "run";
   // About the run's height, so the list is as long before its runs mount.
@@ -223,7 +223,7 @@ async function churn(): Promise<unknown> {
   // `?nowrite=1`: the renderer's sheet writes counted but not made, to see what they cost apart from the rest.
   if (query.get("nowrite") === "1") CSSStyleSheet.prototype.replaceSync = () => (counts.sheetWrites += 1, undefined);
   const styled = query.get("styled") === "1";
-  const live: Run[] = [];
+  const live: CodeSlot[] = [];
   const opens: number[] = [];
   const start = performance.now();
   for (let i = 0; i < 100; i++) {
@@ -419,7 +419,7 @@ async function framePage(): Promise<unknown> {
 }
 
 /** A run's page gone now, whatever `?keep` says. */
-function unmountNow(run: Run | undefined): void {
+function unmountNow(run: CodeSlot | undefined): void {
   run?.page?.destroy();
   delete run?.page;
   run?.slot.replaceChildren();

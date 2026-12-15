@@ -25,12 +25,17 @@ const MB: f64 = 1_000_000.0;
 
 /// What [`Resolution::next_steps`] gives: steps for the host, or what the resolution gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Next {
+pub enum NextSteps {
     /// Do each, and give each its answer, before asking again; they don't depend on each other.
     Steps(Vec<Step>),
     /// Nothing is missing, or nothing more can be got.
     Done(ResolvedPacks),
 }
+
+/// The name [`NextSteps`] had before 1.2.0; it goes in the next major version.
+#[deprecated(since = "1.2.0", note = "renamed `NextSteps`")]
+// ast-grep-ignore: no-adjective-or-participle-types-rust
+pub type Next = NextSteps;
 
 /// What resolving one import gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -143,15 +148,15 @@ impl Resolution {
     }
 
     /// What the host is to do next: the steps ready, or what the resolution gave once nothing is missing.
-    pub fn next_steps(&mut self) -> Next {
+    pub fn next_steps(&mut self) -> NextSteps {
         if !self.started {
             self.started = true;
             self.ask_missing(Vec::new(), BTreeMap::new());
         }
         if self.finished {
-            return Next::Done(std::mem::take(&mut self.resolved));
+            return NextSteps::Done(std::mem::take(&mut self.resolved));
         }
-        Next::Steps(std::mem::take(&mut self.queued))
+        NextSteps::Steps(std::mem::take(&mut self.queued))
     }
 
     /// The host's answer to the step `id`. An answer to no step waiting, or of the wrong kind, changes nothing.

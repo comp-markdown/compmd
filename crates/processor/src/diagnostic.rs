@@ -311,7 +311,7 @@ impl From<Location> for Range {
 /// A place related to a diagnostic, such as the opener of an unclosed container.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[non_exhaustive]
-pub struct Related {
+pub struct RelatedPlace {
     /// The document it is in, when it isn't the processed one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
@@ -320,6 +320,11 @@ pub struct Related {
     /// What it is.
     pub message: String,
 }
+
+/// The name [`RelatedPlace`] had before 1.2.0; it goes in the next major version.
+#[deprecated(since = "1.2.0", note = "renamed `RelatedPlace`")]
+// ast-grep-ignore: no-adjective-or-participle-types-rust
+pub type Related = RelatedPlace;
 
 /// An edit that fixes a diagnostic: the text at `range` becomes `text`, as a "did you mean" suggests.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -365,7 +370,7 @@ pub struct Diagnostic {
     /// Where it is.
     pub range: Range,
     /// Related places, innermost first.
-    pub related: Vec<Related>,
+    pub related: Vec<RelatedPlace>,
     /// The stage that found it.
     pub stage: Stage,
     /// The edit that fixes it, when its message suggests one.
@@ -414,7 +419,7 @@ impl Diagnostic {
     /// The same diagnostic with a related place in the same document.
     #[must_use]
     pub fn with_related(mut self, at: Location, message: impl Into<String>) -> Self {
-        self.related.push(Related {
+        self.related.push(RelatedPlace {
             file: None,
             range: at.into(),
             message: message.into(),

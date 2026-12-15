@@ -1,0 +1,6 @@
+# ast-grep's config: the naming rules in rules/ (AGENTS.md, "Types are concrete nouns"), checked by `cargo make type-names`.
+ruleDirs:
+  - rules
+# Only for Svelte: check <script lang="ts"> with the TypeScript rule.
+languageGlobs:
+  html: ["*.svelte"]

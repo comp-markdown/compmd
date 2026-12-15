@@ -23,7 +23,7 @@ Component Markdown: a Markdown flavor with components, containers, slots and lay
 
 ## Commands
 
-- `cargo make ci`: every check CI runs: fmt, clippy (warnings are errors), coverage (99% of lines), doctests, API docs, the WebAssembly build, cargo-deny, the TypeScript packages and the scripts.
+- `cargo make ci`: every check CI runs: fmt, the type names (`cargo make type-names`, ast-grep's rules in `rules/`), clippy (warnings are errors), coverage (99% of lines), doctests, API docs, the WebAssembly build, cargo-deny, the TypeScript packages and the scripts.
 - While developing: `cargo fmt --all`, then `cargo make dev` (clippy, the unit tests and their line coverage); for the packages, `pnpm --dir <package> lint` and `pnpm --dir <package> test`.
 - The unit tests alone: `cargo make unit-rust` (every crate's, through cargo-nextest) and `pnpm test:unit` (every package's and pack's, in one Vitest run from the root). Tests of real resources (builds, processes, file watching, real waits) are in `*.integration.test.ts` files beside the code, which only each package's own `pnpm test` runs.
 - `cargo make site`: the website's build and check. Not part of `ci`: run it after a change to the website, the guides or the spec.
@@ -65,7 +65,7 @@ Every change leaves the code better than it found it.
   - **No wrapper named for a state:** a flag or status is never a struct named after an adjective (`struct Ran(bool)`). Use `Result`, `Option` or a domain enum (`enum TaskOutcome { Completed, Skipped }`).
   - **The one exception is a typestate:** a past participle may name a state used only as a type parameter, a zero-sized marker or the state's own data (`Processor<Expanded>`, Rust's typestate pattern), never a type that is handed around or returned on its own.
   - **No doc comment that restates the name** (`/// A seen item.` on `Seen`): a type's comment says its invariants, its lifecycle or what isn't obvious.
-  - Existing names that break this are renamed when their code is next changed.
+  - `cargo make type-names` checks this (part of `dev` and `ci`). A typestate, or a published name kept as a deprecated alias until the next major version, has an `ast-grep-ignore: <rule>` comment on the line above it, after a plain `//` line saying why (right after a `///` doc comment, ast-grep doesn't see it).
 - **Code documents itself.** Clear names and small functions instead of comments. Comment only what the code can't say (a non-obvious reason or constraint). Tests show how the code is meant to be used.
 - **Public APIs get high-quality docs:** what it does, its arguments, errors and an example where useful (`///` in Rust, TSDoc in TypeScript).
 - **Idiomatic code**, with the rules in `docs/code/`.

@@ -14,7 +14,7 @@ const TAURI = ["__TAURI_INTERNALS__", "__TAURI__"];
 export type Mode = "show" | "check" | "check-broken";
 
 /** What the page drew, and saw. */
-export interface Drawn {
+export interface DrawnPage {
   view: View;
   container: HTMLElement;
   /** Where the hosting check draws its own document. */
@@ -56,7 +56,7 @@ function seenBy(value: unknown): { origin?: unknown; tauri?: unknown; ipc?: unkn
 }
 
 /** Checks what `drawn` shows, as `mode` expects it. */
-export async function checkDrawn(mode: Exclude<Mode, "show">, drawn: Drawn): Promise<Report> {
+export async function checkDrawn(mode: Exclude<Mode, "show">, drawn: DrawnPage): Promise<Report> {
   const failed: string[] = [];
   const { observation, errors, sets, container } = drawn;
   if (mode === "check-broken") {

@@ -13,14 +13,14 @@ use super::value::Value;
 use icu::calendar::{Date, Iso};
 
 /// A timestamp's date, second of the day and nanosecond of the second, in a zone.
-struct Local {
+struct ZonedTime {
     date: Date<Iso>,
     second: i64,
     nanos: i128,
 }
 
 /// The timestamp argument, the receiver, in the zone of the argument after it, or in `md.tz`.
-fn local(render: &dyn Functions, args: &[Value]) -> Result<Local, String> {
+fn local(render: &dyn Functions, args: &[Value]) -> Result<ZonedTime, String> {
     let nanos = match args.first() {
         Some(Value::Timestamp(t)) => *t,
         _ => 0,
@@ -29,7 +29,7 @@ fn local(render: &dyn Functions, args: &[Value]) -> Result<Local, String> {
     // Timestamps are within years 1 to 9999, so their seconds fit.
     let seconds = i64::try_from(nanos.div_euclid(NANOS)).unwrap_or_default();
     let local = seconds + i64::from(render.offset(zone, seconds)?);
-    Ok(Local {
+    Ok(ZonedTime {
         date: time::date(local.div_euclid(DAY)),
         second: local.rem_euclid(DAY),
         nanos: nanos.rem_euclid(NANOS),

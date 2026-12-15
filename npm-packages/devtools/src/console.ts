@@ -5,7 +5,7 @@
 // Among them, the expressions the developer evaluated in the document, with their values.
 
 import type { Diagnostic, EvaluationResult } from "@compmd/processor";
-import { diagnosticOf, type FrameId, type Gone, type ObservedEvent, type SandboxDiagnostic } from "@compmd/sandbox";
+import { diagnosticOf, type FrameId, type GoneReason, type ObservedEvent, type SandboxDiagnostic } from "@compmd/sandbox";
 
 /** One line of the console, at `at`, in milliseconds since the epoch. */
 export type ConsoleEntry =
@@ -15,7 +15,7 @@ export type ConsoleEntry =
   /** A framed component threw after its mount or update returned (spec §7.4): W118, its drawing kept. */
   | { kind: "threw"; at: number; frame: FrameId; component: string; message: string; by?: FrameId }
   | { kind: "refused"; at: number; frame: FrameId; input: string; by?: FrameId }
-  | { kind: "stopped"; at: number; frame: FrameId; why: Exclude<Gone, "removed">; by?: FrameId };
+  | { kind: "stopped"; at: number; frame: FrameId; why: Exclude<GoneReason, "removed">; by?: FrameId };
 
 /** The time of something that happens now, as the observer's events have it. */
 export const now = (): number => performance.timeOrigin + performance.now();

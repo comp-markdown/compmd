@@ -3,7 +3,7 @@
 // sandbox's observer kept. What a frame reported is marked with `by`, the frame whose report it is; what it says of a
 // frame the host's page saw itself is kept apart, as its claim, never in place of what the host's page saw.
 
-import type { FrameId, Gone, ObservedEvent, Renders } from "@compmd/sandbox";
+import type { FrameId, GoneReason, ObservedEvent, Renders } from "@compmd/sandbox";
 
 type Level = Extract<ObservedEvent, { type: "frame" }>["level"];
 type FrameEvent = Extract<ObservedEvent, { type: "frame" }>;
@@ -52,7 +52,7 @@ export function treeOf(events: readonly ObservedEvent[]): FrameNode {
     nodes.set(id, found);
     return found;
   };
-  const gone = new Map<FrameId, Gone>();
+  const gone = new Map<FrameId, GoneReason>();
   for (const event of events) {
     switch (event.type) {
       case "frame": {

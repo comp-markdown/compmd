@@ -32,7 +32,7 @@ interface Wrap {
   kind: "react" | "svelte" | "web-component" | "library";
 }
 
-interface Built {
+interface PackBuild {
   ok: boolean;
   error?: string;
   bytes?: number;
@@ -61,7 +61,7 @@ interface UseFrame {
   markup?: string;
 }
 
-interface Opened {
+interface DemoPage {
   uses: number;
   /** The uses whose drawing has a size, in a frame with a height. */
   drawn: number;
@@ -74,7 +74,7 @@ interface Opened {
 const wrapOf = (dir: string): Wrap => JSON.parse(readFileSync(join(dir, "compmd.wrap.json"), "utf8")) as Wrap;
 
 /** The pack's modules built as `compmd-pack build` builds them, a Svelte package's sources compiled first. */
-async function buildPack(pack: Pack, wrap: Wrap): Promise<Built> {
+async function buildPack(pack: Pack, wrap: Wrap): Promise<PackBuild> {
   try {
     // A Svelte package's CSS goes into the module, which injects it (decision 10): a frame loads only the module.
     const plugins = wrap.kind === "svelte" ? [svelte({ configFile: false, emitCss: false, compilerOptions: { css: "injected" } })] : [];
@@ -153,7 +153,7 @@ function fitOf(measured: { box: Size; drawing: Size; overflow: Size } | null): U
 }
 
 /** The demo in `page`, once every use drew or `DRAW_MS` passed. */
-async function openDemo(page: Page, url: string, uses: number): Promise<Opened> {
+async function openDemo(page: Page, url: string, uses: number): Promise<DemoPage> {
   const refused: string[] = [];
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -187,7 +187,7 @@ async function openDemo(page: Page, url: string, uses: number): Promise<Opened> 
   return { uses, drawn: frames.filter(isDrawn).length, frames, refused: [...new Set(refused)], errors: [...new Set(errors)], diagnostics };
 }
 
-const results: Record<string, { built: Built; opened: Record<string, Opened> }> = {};
+const results: Record<string, { built: PackBuild; opened: Record<string, DemoPage> }> = {};
 /**
  * `--serve`: build the chosen packs as above and leave each test page running, opening no browser, for a person to
  * look at. `compmd-pack dev` can't yet, for a Svelte package (decision 10): it builds without Svelte's plugin.

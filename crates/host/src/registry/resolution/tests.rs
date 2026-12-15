@@ -189,14 +189,14 @@ impl Host {
         let mut resolution = Resolution::new(options);
         loop {
             match resolution.next_steps() {
-                Next::Steps(steps) => {
+                NextSteps::Steps(steps) => {
                     assert!(!steps.is_empty(), "a resolution that isn't done has steps");
                     for step in steps {
                         let answer = self.perform(&step, &mut resolution);
                         resolution.give(step.id(), answer);
                     }
                 }
-                Next::Done(resolved) => return resolved,
+                NextSteps::Done(resolved) => return resolved,
             }
         }
     }

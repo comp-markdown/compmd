@@ -17,9 +17,9 @@ command = "cargo"
 args = ["clippy", "--locked", "--workspace", "--all-targets", "--all-features", "--", "-D", "warnings"]
 
 [tasks.dev]
-description = "While developing: clippy, then the unit tests and their line coverage (`coverage`); `ci` runs every check"
+description = "While developing: the type names (`type-names`), clippy, then the unit tests and their line coverage (`coverage`); `ci` runs every check"
 clear = true
-dependencies = ["clippy", "coverage"]
+dependencies = ["type-names", "clippy", "coverage"]
 
 [tasks.unit-rust]
 description = "Run the Rust unit tests on a plain build, with cargo-nextest, which says how long each took: about a second once built. For the inner loop; `coverage` runs them again on its instrumented build"
@@ -340,6 +340,14 @@ clear = true
 command = "node"
 args = ["tools/editor-versions/vscode-server.ts"]
 
+[tasks.type-names]
+description = "Check type names against the naming rules (AGENTS.md, *Types are concrete nouns*) with ast-grep: sgconfig.yml and rules/, copied from hstack. The submodules are other repositories, so they are left out"
+clear = true
+# cargo-make installs it, at this version, where it is missing, CI's runner too.
+install_crate = { crate_name = "ast-grep", binary = "ast-grep", test_arg = "--version", version = "0.51.4" }
+command = "ast-grep"
+args = ["scan", "--globs", "!crates/markdown-rs/**", "--globs", "!grammars/compmd-grammars/**", "--globs", "!compmd-index/**"]
+
 [tasks.pack-versions]
 description = "Fail when compmd-packs/versions.json and the packs disagree (docs/releases.md, decision 8): a pack it doesn't name, or a pack's package.json or export.version that isn't its version there; or when a pack is neither in the pack index's listing.json nor named in compmd-packs/unreleased.json, or in both"
 clear = true
@@ -427,4 +435,4 @@ args = ["nextest", "run", "--locked", "-p", "compmd", "--test", "conformance_cov
 [tasks.ci]
 description = "Every check CI runs; coverage runs the unit tests and `integration` the rest, the conformance set's among them, and the documentation examples, on the same build, so neither `test` nor `doctest` runs again"
 clear = true
-dependencies = ["fmt", "clippy", "coverage", "integration", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions", "release-check"]
+dependencies = ["fmt", "type-names", "clippy", "coverage", "integration", "docs", "wasm", "deny", "packages", "scripts", "pack-versions", "editor-versions", "release-check"]

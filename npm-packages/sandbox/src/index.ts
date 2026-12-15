@@ -34,4 +34,6 @@ export type { OpenFile } from "./file-offer.ts";
 export { cacheStorage, COMPILER, compiledKey, type CompiledModule, type CompiledCache } from "./compiled-cache.ts";
 export { Observer } from "./observer.ts";
 export type { Observation, ObservedEvent } from "./observation.ts";
-export type { FrameId, Gone, ObserverEntry, Renders } from "./protocol/observed.ts";
+export type { FrameId, GoneReason, ObserverEntry, Renders } from "./protocol/observed.ts";
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- the old name stays exported, deprecated, until 2.0
+export type { Gone } from "./protocol/observed.ts";

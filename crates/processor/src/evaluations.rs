@@ -8,7 +8,7 @@
 
 use crate::cel::Value;
 use crate::diagnostic::Location;
-use crate::tree::Moved;
+use crate::tree::EditShift;
 use std::collections::HashMap;
 
 /// An interpolation or an expression param of the processed document, as the last render evaluated it.
@@ -68,7 +68,7 @@ impl Evaluations {
     }
 
     /// Moved, as an edit before them moved the processed document.
-    pub(crate) fn shift(&mut self, moved: Moved) {
+    pub(crate) fn shift(&mut self, moved: EditShift) {
         self.0 = std::mem::take(&mut self.0)
             .into_values()
             .map(|mut evaluation| {
@@ -135,7 +135,7 @@ mod tests {
         let mut evaluations = Evaluations::default();
         evaluations.record(Location::new(1, 1), Some(&Value::Null));
         evaluations.record(Location::new(4, 1), Some(&Value::Null));
-        let moved = Moved {
+        let moved = EditShift {
             from: Point {
                 line: 2,
                 column: 1,

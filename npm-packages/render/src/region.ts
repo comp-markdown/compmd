@@ -1,6 +1,6 @@
 // The region layer: any list of expanded nodes rendered into a target and updated in place by key, with
 // components through the component layer. A page is the region at the root; an editor can put regions in its widgets.
-import { Busy } from "./busy.ts";
+import { DrawingTracker } from "./busy.ts";
 import type { ComponentError, ComponentRecovered, FileOffer, Mount, RenderError } from "./contract.ts";
 import type { DestinationKind } from "./destination.ts";
 import type { ExpansionHost } from "./expansion-host.ts";
@@ -18,7 +18,7 @@ import { linesIn, type Line } from "./lines.ts";
 import { needsContainer } from "./component-views.ts";
 import { destroyAll, patch, PendingMounts, type CodeRenderer, type MathRenderer, type Surface, type View } from "./render.ts";
 import { Schemes } from "./scheme.ts";
-import { Drawn, elementsIn, placedOf, sourceIn, type Source } from "./source.ts";
+import { ViewIndex, elementsIn, placedOf, sourceIn, type Source } from "./source.ts";
 import { styleRootOf, Stylesheet, type ParentLayout } from "./styles.ts";
 import type { ExpandedInput, ExpandedNode } from "./tree.ts";
 
@@ -205,8 +205,8 @@ export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: S
     openFrame: options.openFrame?.bind(options),
     refused: new RefusedImages(),
     readers: new FileReaders(),
-    drawn: new Drawn(),
-    busy: new Busy(),
+    drawn: new ViewIndex(),
+    busy: new DrawingTracker(),
   };
 }
 

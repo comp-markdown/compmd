@@ -98,6 +98,7 @@ A git submodule, the repository [`comp-markdown/index`](https://github.com/comp-
 | [docs/](docs/README.md) | The design documents, [indexed by kind](docs/README.md), and how the repository is run: [releases and versions](docs/releases.md), [CI on GitHub](docs/ci.md); the spec [compared with MDX, Markdoc, Nuxt MDC and others](docs/existing-specs-comparison.md) |
 | [branding/](branding/README.md) | The CompMD logo: the mark and the name, light, dark and in one color, and the favicon |
 | `tools/` | The repository's own tools: `linux-ci/`, a container like CI's Linux runner (`cargo make linux`), `spec-revision/`, which cuts the spec's revisions (`cargo make spec-revision`), `pack-index/`, which starts a version of the pack index's format, empty (`cargo make init-compmd-index <N>`), `browser-test/`, the browser tests' guard against requests to other sites (private, never published), and `editor-tests/`, the containers of the manual test of each editor integration, whose reports are in `docs/editor-tests/` |
+| `rules/` | The type-naming rules ast-grep checks (`cargo make type-names`, with `sgconfig.yml`), copied from [hstack](https://github.com/hakanserce/hstack/tree/main/ast-grep) |
 | `.agentic-task-manager/` | The task list and the code reviews |
 
 At the root: [RELEASING.md](RELEASING.md), how to release the packages, the crates and the spec, step by step; [AGENTS.md](AGENTS.md), the instructions for agents working here; the license files; and the Cargo, pnpm and lint configuration.

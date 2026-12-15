@@ -35,7 +35,7 @@ use crate::parse::{BlockSplice, ParseResult};
 use crate::policy::{Policy, Trust};
 use crate::reserved::Keyword;
 use crate::settings::Settings;
-use crate::tree::{Moved, Node, Param, Point, Position, Print, Root, Shift, Signature};
+use crate::tree::{EditShift, Node, Param, Point, Position, Print, Root, Shift, Signature};
 use compmd_pack::{Integrity, PackName, Place, ReleaseId};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -586,7 +586,7 @@ impl Component {
     /// Moves what `moved` moves of it, each part with the block it is written in: its definition and body with the
     /// definition, its signature where it is written, and each param of its box's fence with that param, so a
     /// signature fence below its definition moves when an edit between the two moves it.
-    fn follow(&mut self, moved: Moved) {
+    fn follow(&mut self, moved: EditShift) {
         let after_the_edit =
             |position: Option<Position>| position.is_some_and(|at| moved.moves(at.start));
         if after_the_edit(self.signature_at) {

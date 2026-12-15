@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use compmd_host::pack::PackName;
-use compmd_host::registry::{Answer, Next, Options, Resolution};
+use compmd_host::registry::{Answer, NextSteps, Options, Resolution};
 use serde_json::json;
 use wasm_bindgen::prelude::{JsError, wasm_bindgen};
 
@@ -34,8 +34,8 @@ impl JsResolution {
     #[must_use]
     pub fn next_steps(&mut self) -> String {
         let next = match self.0.next_steps() {
-            Next::Steps(steps) => json!({ "steps": steps }),
-            Next::Done(resolved) => json!({ "done": resolved }),
+            NextSteps::Steps(steps) => json!({ "steps": steps }),
+            NextSteps::Done(resolved) => json!({ "done": resolved }),
         };
         next.to_string()
     }

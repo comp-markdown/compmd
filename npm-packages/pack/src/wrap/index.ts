@@ -6,7 +6,7 @@ export { generateSignature, paramsOf, type WrapReport } from "./generate.ts";
 export { generatedPart, opening } from "./generated.ts";
 export { installedPackage, type InstalledManifest } from "./installed.ts";
 export { kindOf } from "./kind.ts";
-export { isParam, mapProp, type Left, type Param } from "./map.ts";
+export { isParam, mapProp, type UnmappedProp, type Param } from "./map.ts";
 export { elementTags, readProps, type Prop, type PropType } from "./props.ts";
 export { risksOf } from "./risks.ts";
 export { signatureFence } from "./signature.ts";

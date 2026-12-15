@@ -21,7 +21,7 @@ pub use functions::{
     CelTypeName, FunctionDefinition, FunctionParam, FunctionSignature, FunctionType,
 };
 pub use print::Print;
-pub(crate) use shift::{Move, Moved, Shift};
+pub(crate) use shift::{EditShift, Move, Shift};
 pub(crate) use signature_json::strings;
 
 use crate::diagnostic::{Diagnostic, Location};

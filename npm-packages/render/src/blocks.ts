@@ -30,7 +30,7 @@ interface Summary {
 }
 
 /** What a block shows (its node, or what the rules for invalid text say), with keys, and its node's ids. */
-interface Shown extends BlockKeys, ShownNodes {
+interface BlockView extends BlockKeys, ShownNodes {
   summary: Summary;
 }
 
@@ -40,7 +40,7 @@ interface Block {
   shift: number;
   lines: number;
   /** Absent until a render shows it. */
-  shown?: Shown;
+  shown?: BlockView;
   /** Absent until a render renders it, and after a change to the blocks it renders with. */
   group?: Group;
   /**
@@ -56,9 +56,9 @@ interface Group {
   views: View[];
 }
 
-const NOTHING: Shown = { nodes: [], kept: false, ids: new Map(), keys: new Map(), summary: { notes: notesOf([]), heading: undefined, container: false, fills: false, tags: [], code: false } };
+const NOTHING: BlockView = { nodes: [], kept: false, ids: new Map(), keys: new Map(), summary: { notes: notesOf([]), heading: undefined, container: false, fills: false, tags: [], code: false } };
 
-const shown = (block: Block): Shown => block.shown ?? NOTHING;
+const shown = (block: Block): BlockView => block.shown ?? NOTHING;
 
 function summaryOf(nodes: readonly ExpandedNode[]): Summary {
   let heading: number | undefined;
@@ -271,7 +271,7 @@ export class Blocks {
     return placedOf(nodes, this.#surface.drawn, this.#root, kept && own ? () => at(own) : at, kept);
   }
 
-  #show(block: Block, rules: Rules): Shown {
+  #show(block: Block, rules: Rules): BlockView {
     const keyed = this.#keys.assign([block.node], block.shift);
     const shownNodes = shownOf(block.node, block, keyed.keys, rules);
     return { ...keyed, ...shownNodes, summary: summaryOf(shownNodes.nodes) };

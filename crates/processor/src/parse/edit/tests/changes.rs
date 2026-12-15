@@ -37,7 +37,7 @@ fn an_edit_says_which_blocks_changed() {
     };
     assert_eq!(
         (defined.blocks, defined.inserted, defined.moved),
-        (3..5, 3, Moved::NOTHING),
+        (3..5, 3, EditShift::NOTHING),
         "the definition, and the reference it makes a link"
     );
 }

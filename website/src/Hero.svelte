@@ -6,14 +6,14 @@
   import type { Diagnostic } from "@compmd/processor";
   import { onMount } from "svelte";
   import snapshots, { files } from "virtual:snapshots";
-  import type { Live } from "./live.ts";
+  import type { LiveDocument } from "./live.ts";
   import Renders from "./Renders.svelte";
 
   const NAME = "club.comp.md";
   const { text, html } = snapshots.hero;
 
   let sandboxed: HTMLElement;
-  let live = $state<Live>();
+  let live = $state<LiveDocument>();
   /** Whether the sandbox's page shows, with its components, in place of the snapshot. */
   let shown = $state(false);
   let diagnostics = $state<readonly Diagnostic[]>([]);

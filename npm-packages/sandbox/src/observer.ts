@@ -5,7 +5,7 @@
 // frames and mounted components, so that a start reports the tree as it is.
 
 import type { ErrorReason, Level, Port } from "./protocol/messages.ts";
-import { copyOf, now, observedOf, shortened, within, type FrameId, type Gone, type ObserverEntry, type Renders } from "./protocol/observed.ts";
+import { copyOf, now, observedOf, shortened, within, type FrameId, type GoneReason, type ObserverEntry, type Renders } from "./protocol/observed.ts";
 import type { ChildEnd } from "./protocol/parent-end.ts";
 
 /** Where an observer's events go, with `by`, the frame whose report they are, or none for what the window saw. */
@@ -80,7 +80,7 @@ export class Observer {
   }
 
   /** The frame `frame` went, for `why`; once, however often it is said. */
-  gone(frame: FrameId, why: Gone): void {
+  gone(frame: FrameId, why: GoneReason): void {
     if (!this.#live.delete(frame)) return;
     this.#children.delete(frame);
     this.#record({ type: "gone", frame, why, at: now() });

@@ -21,7 +21,7 @@ export interface Param {
 }
 
 /** A prop that isn't a param, and why. */
-export interface Left {
+export interface UnmappedProp {
   prop: string;
   why: string;
 }
@@ -94,7 +94,7 @@ function overridden(param: Param, override: Override | undefined): Param {
  * mapProp({ name: "level", type: { kind: "literals", values: ["L", "M"] }, optional: true }, wrap);
  * // { name: "level", prop: "level", type: "L | M", optional: true }
  */
-export function mapProp(prop: Prop, wrap: Wrap): Param | Left {
+export function mapProp(prop: Prop, wrap: Wrap): Param | UnmappedProp {
   const slot = Object.entries(wrap.slots ?? {}).find(([, given]) => given === prop.name)?.[0];
   if (slot !== undefined) return { prop: prop.name, why: `the slot \`${slot}\`` };
   const reported = Object.entries(wrap.input ?? {}).find(([, callback]) => callback === prop.name)?.[0];
@@ -121,4 +121,4 @@ export function mapProp(prop: Prop, wrap: Wrap): Param | Left {
 }
 
 /** Whether `mapped` is a param. */
-export const isParam = (mapped: Param | Left): mapped is Param => "type" in mapped;
+export const isParam = (mapped: Param | UnmappedProp): mapped is Param => "type" in mapped;

@@ -42,7 +42,7 @@ export interface CaretHint {
 }
 
 /** A message sent and not answered yet. */
-interface Sent {
+interface DocumentVersion {
   /** The document it is for: a later `open` makes earlier answers stale. */
   generation: number;
   text: string;
@@ -63,7 +63,7 @@ export class Session {
   readonly #onHint: (hinted: CaretHint) => void;
   readonly #onFetched: (fetched: PackFetchReport) => void;
   readonly #onRemote: (urls: string[]) => void;
-  readonly #sent: Sent[] = [];
+  readonly #sent: DocumentVersion[] = [];
   #waiting: PendingEdit[] = [];
   #generation = 0;
   /** The text the last open or edit left. */
@@ -142,7 +142,7 @@ export class Session {
     }
   }
 
-  #send(message: ToWorker, sent: Sent): void {
+  #send(message: ToWorker, sent: DocumentVersion): void {
     this.#sent.push(sent);
     this.#asked = message.caret;
     this.#worker.post(message);

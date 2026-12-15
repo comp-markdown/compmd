@@ -73,12 +73,16 @@ pub struct Processor<S> {
 }
 
 /// A document not yet parsed.
+// A typestate (AGENTS.md, *Types are concrete nouns*).
+// ast-grep-ignore: no-adjective-or-participle-types-rust
 pub struct New {
     path: String,
     text: String,
 }
 
 /// After stage 1: the document's tree and settings.
+// A typestate (AGENTS.md, *Types are concrete nouns*).
+// ast-grep-ignore: no-adjective-or-participle-types-rust
 pub struct Parsed {
     path: String,
     text: String,
@@ -99,6 +103,8 @@ pub struct Parsed {
     clippy::struct_field_names,
     reason = "`resolved` is stage 2's result, named as in the later states"
 )]
+// A typestate (AGENTS.md, *Types are concrete nouns*).
+// ast-grep-ignore: no-adjective-or-participle-types-rust
 pub struct Resolved {
     store: HostFiles,
     resolved: resolve::Resolution,
@@ -140,6 +146,8 @@ struct EditContext {
 }
 
 /// After stage 3: the checked documents, and what checking refused.
+// A typestate (AGENTS.md, *Types are concrete nouns*).
+// ast-grep-ignore: no-adjective-or-participle-types-rust
 pub struct Validated {
     store: HostFiles,
     resolved: resolve::Resolution,
@@ -173,6 +181,8 @@ impl RenderInputs {
 }
 
 /// After stage 4a: the inputs' values and the data, for one render context.
+// A typestate (AGENTS.md, *Types are concrete nouns*).
+// ast-grep-ignore: no-adjective-or-participle-types-rust
 pub struct Loaded {
     validated: Validated,
     render: RenderInputs,
@@ -180,6 +190,8 @@ pub struct Loaded {
 }
 
 /// After stage 4b: the expanded tree.
+// A typestate (AGENTS.md, *Types are concrete nouns*).
+// ast-grep-ignore: no-adjective-or-participle-types-rust
 pub struct Expanded {
     validated: Validated,
     render: RenderInputs,

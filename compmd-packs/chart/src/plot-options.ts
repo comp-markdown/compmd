@@ -6,7 +6,7 @@ import { lookOf, type Look } from "./look.ts";
 import { needed, type Params, type Row } from "./params.ts";
 
 /** What a chart of a kind Plot draws needs from Plot: its marks, its scales' options. */
-export type Drawn = Pick<Plot.PlotOptions, "marks" | "x" | "y" | "fx" | "fy" | "color">;
+export type PlotMarks = Pick<Plot.PlotOptions, "marks" | "x" | "y" | "fx" | "fy" | "color">;
 
 /** `field`'s values in the order the rows first give them: a category axis keeps the data's order (Jan, Feb, Mar). */
 export function inOrder(rows: Row[], field: string): unknown[] {
@@ -38,7 +38,7 @@ function shiny(look: Look, series: string | undefined, draw: (channels: Record<s
   return [bars, draw({ ...channels, fill: look.shine, z: series, ariaLabel: "shine", ariaHidden: true })];
 }
 
-function bar(params: Params, look: Look): Drawn {
+function bar(params: Params, look: Look): PlotMarks {
   const x = needed(params.x, "x", "bar");
   const y = needed(params.y, "y", "bar");
   const { series, horizontal, rows } = params;
@@ -67,7 +67,7 @@ function bar(params: Params, look: Look): Drawn {
   };
 }
 
-function line(params: Params, look: Look): Drawn {
+function line(params: Params, look: Look): PlotMarks {
   const x = needed(params.x, "x", "line");
   const y = needed(params.y, "y", "line");
   const title = titles(params, x, y);
@@ -75,7 +75,7 @@ function line(params: Params, look: Look): Drawn {
   return { marks: [lines], x: along(params.rows, x, title.x), y: { label: title.y } };
 }
 
-function area(params: Params, look: Look): Drawn {
+function area(params: Params, look: Look): PlotMarks {
   const x = needed(params.x, "x", "area");
   const y = needed(params.y, "y", "area");
   const { series, rows } = params;
@@ -93,7 +93,7 @@ function area(params: Params, look: Look): Drawn {
   return { marks: [Plot.areaY(rows, stacked), Plot.ruleY([0])], ...scales };
 }
 
-function scatter(params: Params, look: Look): Drawn {
+function scatter(params: Params, look: Look): PlotMarks {
   const x = needed(params.x, "x", "scatter");
   const y = needed(params.y, "y", "scatter");
   const { series, size } = params;
@@ -102,7 +102,7 @@ function scatter(params: Params, look: Look): Drawn {
   return { marks: [dots], x: { label: title.x }, y: { label: title.y } };
 }
 
-function histogram(params: Params, look: Look): Drawn {
+function histogram(params: Params, look: Look): PlotMarks {
   const x = needed(params.x, "x", "histogram");
   const { series, rows } = params;
   // Bars apart, as a bar chart's are: Plot's histogram bars touch.
@@ -115,7 +115,7 @@ function histogram(params: Params, look: Look): Drawn {
   };
 }
 
-function heatmap(params: Params): Drawn {
+function heatmap(params: Params): PlotMarks {
   const x = needed(params.x, "x", "heatmap");
   const y = needed(params.y, "y", "heatmap");
   const value = needed(params.value, "value", "heatmap");
@@ -134,7 +134,7 @@ function heatmap(params: Params): Drawn {
   };
 }
 
-function box(params: Params, look: Look): Drawn {
+function box(params: Params, look: Look): PlotMarks {
   const y = needed(params.y, "y", "box");
   const { x, horizontal, rows } = params;
   const title = titles(params, x, y);
@@ -145,7 +145,7 @@ function box(params: Params, look: Look): Drawn {
   return { marks: [Plot.boxY(rows, { x, y, fill })], x: grouping, y: { label: title.y } };
 }
 
-const KINDS = { bar, line, area, scatter, histogram, heatmap, box } satisfies Partial<Record<Params["type"], (params: Params, look: Look) => Drawn>>;
+const KINDS = { bar, line, area, scatter, histogram, heatmap, box } satisfies Partial<Record<Params["type"], (params: Params, look: Look) => PlotMarks>>;
 
 /**
  * Plot's options for a chart of any kind but `pie` and `donut`: its marks, in the look its use asks for (`look.ts`),
@@ -155,7 +155,7 @@ const KINDS = { bar, line, area, scatter, histogram, heatmap, box } satisfies Pa
  * @example
  * Plot.plot({ ...drawnBy({ type: "bar", rows, x: "month", y: "amount", horizontal: false, legend: "auto" }), width, height });
  */
-export function drawnBy(params: Params): Drawn {
+export function drawnBy(params: Params): PlotMarks {
   const look = lookOf(params);
   const drawn = KINDS[params.type as keyof typeof KINDS](params, look);
   const { series } = params;

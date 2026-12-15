@@ -17,12 +17,16 @@ export type Renders = { kind: "page" } | { kind: "compile" } | { kind: "use"; co
  * Why a frame went: removed with its use or view, stopped when it hung, of another protocol version, or stopped
  * since it never loaded its runtime.
  */
-export type Gone = "removed" | "hung" | "version" | "unloaded" | "navigated";
+export type GoneReason = "removed" | "hung" | "version" | "unloaded" | "navigated";
+
+/** @deprecated Renamed {@link GoneReason} in 1.2.0; it goes in the next major version. */
+// ast-grep-ignore: no-adjective-or-participle-types-typescript
+export type Gone = GoneReason;
 
 /** One thing a window's observer saw, at `at`, in milliseconds since the epoch, as windows share them. */
 export type ObserverEntry =
   | { type: "frame"; frame: FrameId; level: Level; renders: Renders; network?: string[]; at: number }
-  | { type: "gone"; frame: FrameId; why: Gone; at: number }
+  | { type: "gone"; frame: FrameId; why: GoneReason; at: number }
   /** A message between the window and its frame `frame`: `down` to it, `up` from it; large values kept by size. */
   | { type: "message"; frame: FrameId; way: "down" | "up"; data: unknown; at: number }
   /** A component mounted in the window `frame`, as its use `use`, which took `ms`. */
@@ -112,7 +116,7 @@ export function observedOf(data: unknown): ObserverEntry | undefined {
       return { type: "frame", frame, level: level as Level, renders, ...(origins ? { network: origins } : {}), at };
     }
     case "gone":
-      return isText(event.why) && GONE.includes(event.why) ? { type: "gone", frame, why: event.why as Gone, at } : undefined;
+      return isText(event.why) && GONE.includes(event.why) ? { type: "gone", frame, why: event.why as GoneReason, at } : undefined;
     case "message":
       return event.way === "down" || event.way === "up" ? { type: "message", frame, way: event.way, data: copyOf(event.data), at } : undefined;
     case "mounted":

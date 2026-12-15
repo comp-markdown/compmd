@@ -5,13 +5,13 @@
 //!
 //! ```
 //! use std::collections::BTreeMap;
-//! use compmd_host::registry::{Answer, Next, Options, Resolution, Step};
+//! use compmd_host::registry::{Answer, NextSteps, Options, Resolution, Step};
 //!
 //! let options = Options::new(BTreeMap::from([("*".to_owned(), "https://registry.npmjs.org/".to_owned())]));
 //! let mut resolution = Resolution::new(options);
 //! let resolved = loop {
 //!     match resolution.next_steps() {
-//!         Next::Steps(steps) => {
+//!         NextSteps::Steps(steps) => {
 //!             for step in steps {
 //!                 // The host's I/O: here, a request that imports nothing.
 //!                 let answer = match step {
@@ -21,7 +21,7 @@
 //!                 resolution.give(step.id(), answer);
 //!             }
 //!         }
-//!         Next::Done(resolved) => break resolved,
+//!         NextSteps::Done(resolved) => break resolved,
 //!     }
 //! };
 //! assert!(resolved.releases.is_empty());
@@ -61,7 +61,9 @@ pub use metadata::{
 pub use options::{DEFAULT_MAX_PACK_SIZE, DeniedPack, Options};
 #[cfg(feature = "client")]
 pub use proxy::Proxy;
-pub use resolution::{Next, Resolution};
+#[allow(deprecated)]
+pub use resolution::Next;
+pub use resolution::{NextSteps, Resolution};
 #[cfg(feature = "client")]
 pub use resolve::resolve;
 pub use resolved::{FrameFile, Problem, Release, ResolvedPacks};

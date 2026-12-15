@@ -10,7 +10,7 @@ use compmd_pack::PackName;
 use super::client::Client;
 use super::folder_cache::FolderCache;
 use super::options::Options;
-use super::resolution::{Next, Resolution};
+use super::resolution::{NextSteps, Resolution};
 use super::resolved::{Problem, Release, ResolvedPacks};
 use super::step::{Answer, MissingPack, Step};
 
@@ -33,8 +33,8 @@ pub fn resolve(
     let mut unkept = Vec::new();
     let mut resolved = loop {
         let steps = match resolution.next_steps() {
-            Next::Steps(steps) => steps,
-            Next::Done(resolved) => break resolved,
+            NextSteps::Steps(steps) => steps,
+            NextSteps::Done(resolved) => break resolved,
         };
         for step in steps {
             let id = step.id();

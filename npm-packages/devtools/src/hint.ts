@@ -5,7 +5,7 @@ import type { Completion, ComponentHint, Declaration, ExpressionFunction, Expres
 import { paramText } from "./components.ts";
 
 /** A run of the line's text: plain, code, or the name the hint is about. */
-export interface Run {
+export interface TextRun {
   text: string;
   code?: true;
   name?: true;
@@ -13,24 +13,24 @@ export interface Run {
 
 /** What the hint line shows: its parts, which it separates with ` · `, and the values it offers, the written one marked. */
 export interface HintLine {
-  parts: Run[][];
+  parts: TextRun[][];
   values: Completion[];
   current?: string;
 }
 
 /** `text` with its backtick spans as code, as the processor's messages write them. */
-export function runs(text: string): Run[] {
+export function runs(text: string): TextRun[] {
   return text
     .split("`")
-    .map((part, i): Run => (i % 2 === 1 ? { text: part, code: true } : { text: part }))
+    .map((part, i): TextRun => (i % 2 === 1 ? { text: part, code: true } : { text: part }))
     .filter((run) => run.text !== "");
 }
 
-const named = (text: string): Run => ({ text, name: true });
-const code = (text: string): Run => ({ text, code: true });
+const named = (text: string): TextRun => ({ text, name: true });
+const code = (text: string): TextRun => ({ text, code: true });
 
 /** `items` as code, joined by commas. */
-function listed(items: readonly string[]): Run[] {
+function listed(items: readonly string[]): TextRun[] {
   return items.flatMap((item, i) => (i === 0 ? [code(item)] : [{ text: ", " }, code(item)]));
 }
 
@@ -51,16 +51,16 @@ function origin(component: ComponentHint): string {
 }
 
 /** A function's name, each way to call it, what it gives, and its first example with its result. */
-function functionParts(name: string, function_: ExpressionFunction): Run[][] {
-  const parts: Run[][] = [[named(name)], listed(function_.signatures.map((signature) => signature.written)), runs(function_.description)];
+function functionParts(name: string, function_: ExpressionFunction): TextRun[][] {
+  const parts: TextRun[][] = [[named(name)], listed(function_.signatures.map((signature) => signature.written)), runs(function_.description)];
   const example = function_.examples[0];
   if (example) parts.push([{ text: "e.g. " }, code(`${example.expression} → ${JSON.stringify(example.result)}`)]);
   return parts;
 }
 
 /** An operator's or a literal's forms, what it does, and its example with its result. */
-function syntaxParts(syntax: ExpressionSyntax): Run[][] {
-  const parts: Run[][] = [listed(syntax.written), runs(syntax.description)];
+function syntaxParts(syntax: ExpressionSyntax): TextRun[][] {
+  const parts: TextRun[][] = [listed(syntax.written), runs(syntax.description)];
   const example = syntax.examples[0];
   if (example) parts.push([{ text: "e.g. " }, code(`${example.expression} → ${JSON.stringify(example.result)}`)]);
   return parts;
@@ -73,9 +73,9 @@ export function firstSentence(doc: string): string {
   return stop ? paragraph.slice(0, stop.index + 1) : paragraph;
 }
 
-function componentParts(name: string, component: ComponentHint | undefined): Run[][] {
+function componentParts(name: string, component: ComponentHint | undefined): TextRun[][] {
   if (!component) return [[named(name), { text: " stands for no component here" }]];
-  const parts: Run[][] = [[named(name), { text: ", " }, ...runs(origin(component))]];
+  const parts: TextRun[][] = [[named(name), { text: ", " }, ...runs(origin(component))]];
   const signature = component.signature;
   if (!signature) return [...parts, [{ text: "no signature: its params go unchecked" }]];
   if (signature.doc) parts.push(runs(firstSentence(signature.doc)));
@@ -85,9 +85,9 @@ function componentParts(name: string, component: ComponentHint | undefined): Run
 }
 
 /** What a param is, on its key: what it takes, its default, its `doc`, whether it takes a breakpoint. */
-function paramParts(component: string, param: ParameterHint, onValue: boolean): Run[][] {
+function paramParts(component: string, param: ParameterHint, onValue: boolean): TextRun[][] {
   const kind = param.origin === "common" ? ", a common param" : param.origin === "attribute" ? ", an attribute" : "";
-  const parts: Run[][] = [[named(param.name), { text: " on " }, code(component), { text: kind }]];
+  const parts: TextRun[][] = [[named(param.name), { text: " on " }, code(component), { text: kind }]];
   if (onValue && param.takes.tokens.length > 0 && param.takes.forms.length === 0) return parts;
   parts.push(runs(`takes ${param.takes.description}`));
   if (onValue) return parts;
@@ -102,7 +102,7 @@ function paramParts(component: string, param: ParameterHint, onValue: boolean): 
 export function lineOf(hint: PositionalHint): HintLine | undefined {
   const subject = hint.subject;
   if (!subject) return undefined;
-  const line = (parts: Run[][], values: Completion[] = [], current?: string): HintLine => ({ parts, values, ...(current === undefined ? {} : { current }) });
+  const line = (parts: TextRun[][], values: Completion[] = [], current?: string): HintLine => ({ parts, values, ...(current === undefined ? {} : { current }) });
   switch (subject.kind) {
     case "component":
       return line(componentParts(subject.name, subject.component));
@@ -122,7 +122,7 @@ export function lineOf(hint: PositionalHint): HintLine | undefined {
     }
     case "path": {
       const { name } = subject;
-      const parts: Run[][] = [[named(subject.path)]];
+      const parts: TextRun[][] = [[named(subject.path)]];
       if (name.about) parts.push(runs(name.about));
       parts.push(name.type === undefined ? [{ text: "nothing here has this name" }] : [code(name.type)]);
       if (name.fields) parts.push([{ text: "fields " }, ...listed(name.fields)]);

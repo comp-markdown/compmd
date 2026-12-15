@@ -15,7 +15,7 @@ const ROOT = site > 0 ? (process.argv[site + 1] ?? "") : `http://localhost:${Str
 const THROTTLE = process.argv.includes("--throttle");
 const RUNS = 5;
 
-interface Run {
+interface PageLoad {
   /** Until the hero's page shows with its components, in ms since navigation. */
   hero: number;
   /** The requests until then: what, how big, when it finished. */
@@ -23,12 +23,12 @@ interface Run {
 }
 
 /** Loads the landing page and waits for the hero's live page. */
-async function loadLandingPage(page: Page, reload: boolean): Promise<Run> {
+async function loadLandingPage(page: Page, reload: boolean): Promise<PageLoad> {
   if (reload) await page.reload();
   else await page.goto(ROOT);
   await page.locator(".hero-pair .proof.ready").waitFor({ timeout: 60_000 });
   const hero = await page.evaluate(() => performance.now());
-  const requests: Run["requests"] = [];
+  const requests: PageLoad["requests"] = [];
   // The frames' own requests, on the page's clock: a frame's `timeOrigin` is its own.
   const origin = await page.evaluate(() => performance.timeOrigin);
   for (const frame of page.frames()) {
@@ -51,8 +51,8 @@ async function loadLandingPage(page: Page, reload: boolean): Promise<Run> {
 const median = (values: number[]): number => values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
 
 async function measure(browser: Browser, label: string): Promise<void> {
-  const cold: Run[] = [];
-  const warm: Run[] = [];
+  const cold: PageLoad[] = [];
+  const warm: PageLoad[] = [];
   for (let i = 0; i < RUNS; i++) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     const page = await context.newPage();

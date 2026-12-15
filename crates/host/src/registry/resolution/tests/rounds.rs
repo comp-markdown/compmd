@@ -73,12 +73,12 @@ fn a_pack_given_up_on_is_a_problem_and_answers_after_change_nothing() {
 fn an_answer_to_no_step_or_of_the_wrong_kind_changes_nothing() {
     let mut resolution = Resolution::new(npm());
     resolution.give(99, Answer::Done);
-    let Next::Steps(steps) = resolution.next_steps() else {
+    let NextSteps::Steps(steps) = resolution.next_steps() else {
         panic!("steps");
     };
     resolution.give(steps[0].id(), Answer::Done);
     assert!(
-        matches!(resolution.next_steps(), Next::Steps(steps) if steps.is_empty()),
+        matches!(resolution.next_steps(), NextSteps::Steps(steps) if steps.is_empty()),
         "the wrong answer, ignored"
     );
 }
@@ -89,7 +89,7 @@ fn finishes_with(answer: impl Fn(&Step) -> Answer) -> bool {
     let mut resolution = Resolution::new(npm());
     let mut first = true;
     loop {
-        let Next::Steps(steps) = resolution.next_steps() else {
+        let NextSteps::Steps(steps) = resolution.next_steps() else {
             return true;
         };
         if steps.is_empty() {

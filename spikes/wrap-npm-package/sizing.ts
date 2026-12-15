@@ -32,7 +32,7 @@ interface Use {
   framed: { box: Size; frame: Size; inside: Size; natural?: Size; element?: Size; drawing?: Size; aspect?: string | null; clipped?: boolean; messages?: number };
 }
 
-interface Checked extends Use {
+interface SizeCheck extends Use {
   /** What differs between the page and the frame; empty when the frame is invisible to layout. */
   differs: string[];
 }
@@ -40,7 +40,7 @@ interface Checked extends Use {
 const same = (a: Size | undefined, b: Size | undefined) => a !== undefined && b !== undefined && Math.abs(a.w - b.w) <= 1 && Math.abs(a.h - b.h) <= 1;
 const text = (size: Size | undefined) => (size ? `${String(size.w)}×${String(size.h)}` : "none");
 
-function check(use: Use): Checked {
+function check(use: Use): SizeCheck {
   const differs: string[] = [];
   if (!same(use.plain.box, use.framed.box)) differs.push(`box ${text(use.plain.box)} in the page, ${text(use.framed.box)} framed`);
   if (!same(use.plain.drawing, use.framed.drawing)) differs.push(`drawing ${text(use.plain.drawing)} in the page, ${text(use.framed.drawing)} framed`);
@@ -66,7 +66,7 @@ async function settled(page: Page): Promise<Use[]> {
   throw new Error(`the page never settled: still reporting: ${moving.join("; ")}`);
 }
 
-function print(step: string, uses: Checked[]) {
+function print(step: string, uses: SizeCheck[]) {
   console.log(`  ${step}: ${String(uses.filter((use) => use.differs.length === 0).length)} of ${String(uses.length)} uses the same in the page and framed`);
   for (const use of uses) {
     const reports = use.framed.messages === undefined ? "" : `, ${String(use.framed.messages)} reports`;
@@ -74,7 +74,7 @@ function print(step: string, uses: Checked[]) {
   }
 }
 
-const results: Record<string, { drawn: Checked[]; shrunk: Checked[] }> = {};
+const results: Record<string, { drawn: SizeCheck[]; shrunk: SizeCheck[] }> = {};
 for (const [name, type, options] of BROWSERS) {
   const browser = await type.launch({ headless: true, ...options });
   // By default tall enough for every case to be on screen; `--height=900` leaves most frames off screen, which a

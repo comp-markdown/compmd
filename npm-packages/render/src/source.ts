@@ -19,7 +19,7 @@ export interface DrawnFor {
 }
 
 /** The views drawn for each node with an origin. */
-export class Drawn {
+export class ViewIndex {
   readonly #views = new WeakMap<ExpandedNode, View[]>();
 
   /** Keeps `view` as drawn for `node`, or for the node it stands for. */
@@ -51,7 +51,7 @@ export interface PlacedNode {
  * What `nodes` drew that is in `root` now, each with its range: what `sourceOf` makes of its node's origin. A node
  * without an origin has nothing of its own: its DOM belongs to the nearest node around it that has one.
  */
-export function placedOf(nodes: readonly ExpandedNode[], drawn: Drawn, root: Node, sourceOf: (origin: Origin) => Source, kept = false): PlacedNode[] {
+export function placedOf(nodes: readonly ExpandedNode[], drawn: ViewIndex, root: Node, sourceOf: (origin: Origin) => Source, kept = false): PlacedNode[] {
   const placed: PlacedNode[] = [];
   walk(nodes, (node) => {
     if (!node.origin) return;

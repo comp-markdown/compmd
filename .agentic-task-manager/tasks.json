@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 779,
+    "next_number": 781,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25169,18 +25169,19 @@
       "description": "The release that takes this sprint’s fixes to writers: CMD-771’s preview fix (`@compmd/devtools`, which `compmd-lsp` embeds as its preview) and CMD-773’s completion fix (the processor), with what waits since v1.1.0 (`cargo make release-status`: CMD-753 and CMD-754 at its creation).\n\n## Checklist\n- When it goes is the maintainer’s decision.\n- CompMD as [RELEASING.md](RELEASING.md) says, its dry runs first; then the VS Code extension on that language server.\n- After it: the VS Code container run of CMD-771 again, the songbook drawn in the preview, and `chord`, `guitar-tab` and `music-abc` too.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
         "01a278af-08b6-7730-b418-1749f7467b7e",
         "01a278b8-4e53-74ce-96c5-e37d1431ef76",
-        "01a278be-590f-771c-85fe-221f21a0f848"
+        "01a278be-590f-771c-85fe-221f21a0f848",
+        "01a27c03-b79c-71dc-9f15-48a8ab147cd9"
       ],
       "files": [
         "RELEASING.md"
       ],
       "created_at": "2026-12-15T07:53:44Z",
-      "updated_at": "2026-12-15T16:52:04Z",
+      "updated_at": "2026-12-15T23:22:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25198,15 +25199,22 @@
           "kind": "note",
           "text": "After the release, also check in VS Code: typing ::: and a space opens the names list at once (the space is a trigger character), and typing c after it keeps chart in it, with no Ctrl+Space (CR-538 c3).",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T19:51:02Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
         }
       ],
-      "started_at": "2026-12-15T16:49:22Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
-      "commit": "220b8928b690eb74d326b1c1294b004b62d0f5a6"
+      "commit": "220b8928b690eb74d326b1c1294b004b62d0f5a6",
+      "attempts": [
+        {
+          "from": "2026-12-15T16:49:22Z",
+          "to": "2026-12-15T16:52:04Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a278b6-cde6-7793-ad9a-96e8d60f13cf",
@@ -25524,13 +25532,13 @@
       "description": "CI run 49594249386 on `2c5872ef` failed in `cargo make ci`, in the guides' tests: `guides/test/part-3.test.ts`, *the app's own components: are packs the plugin reads as the chapter says*, expects `policy.packs` to be the chapter's two packs only.\n\n## Cause, shown\nCMD-777 gives CompMD's player and post packs their provider's origin when a configuration doesn't list them (`docs/embeds.md`, decision 16), so the chapter's app's policy also holds the seven embed packs. The test predates that. Reproduced locally (`pnpm --dir guides test`, after `pnpm --dir npm-packages/vite build`); CMD-777's checks didn't run the guides' tests.\n\n## Change\nThe test checks the chapter's packs as the chapter writes them, and that the rest of the policy is the embed default. Then the steps of `cargo make ci` after the guides, which this run didn't reach, are run for the packages that read the configuration through `@compmd/vite`'s build.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "guides/test/part-3.test.ts"
       ],
       "created_at": "2026-12-15T17:08:02Z",
-      "updated_at": "2026-12-15T17:08:11Z",
+      "updated_at": "2026-12-15T23:31:20Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25541,12 +25549,133 @@
       ],
       "sprint": "Make it usable",
       "number": 778,
-      "started_at": "2026-12-15T17:08:11Z",
+      "commit": "d379c9522886eb0dd52619b33f6e541070954876",
+      "attempts": [
+        {
+          "from": "2026-12-15T17:08:11Z",
+          "to": "2026-12-15T19:50:52Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-15T19:51:02Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-15T19:51:02Z",
+          "kind": "review",
+          "text": "CR-544: Guides and playground tests: the embed default in the app’s policy (its claim had lapsed: taken back to open this review)",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T23:30:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-544 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T23:31:20Z",
+          "kind": "outcome",
+          "text": "CR-544 approved: the guides and playground tests check the configuration’s packs as written and the rest as the embed default.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-15T19:51:02Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a27b42-24f0-7391-b337-feef85dd3298",
+          "ref": "CR-544"
+        }
+      ],
+      "review_requested_at": "2026-12-15T19:51:02Z",
+      "reviews": [
+        {
+          "from": "2026-12-15T19:51:02Z",
+          "to": "2026-12-15T23:30:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T23:31:20Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a27c03-b79c-71dc-9f15-48a8ab147cd9",
+      "name": "Type names: the naming rules checked by ast-grep, and the names they flag renamed",
+      "type": "refactor",
+      "priority": "P1",
+      "labels": [
+        "code-quality"
+      ],
+      "description": "AGENTS.md's *Types are concrete nouns*, checked: hstack's ast-grep rules (`rules/`, `sgconfig.yml`) run by `cargo make type-names`, a dependency of `dev` and `ci`. The submodules are left out: they are other repositories.\n\n## Decided by the maintainer (2026-12-15)\n- The 33 flagged names are renamed as the first scan's table proposed.\n- A published name (`compmd_processor::diagnostic::Related`, `compmd_host::registry::Next`, `@compmd/sandbox`'s `Gone`) keeps its old name as a deprecated alias until the next major version, with an `ast-grep-ignore` comment.\n- The `Processor<S>` typestates (`New`, `Parsed`, `Resolved`, `Validated`, `Loaded`, `Expanded`) keep their names, with an `ast-grep-ignore` comment: AGENTS.md's typestate exception.\n- The spikes' names are renamed too.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "rules/",
+        "sgconfig.yml",
+        "Makefile.toml",
+        "README.md"
+      ],
+      "created_at": "2026-12-15T23:22:28Z",
+      "updated_at": "2026-12-15T23:22:33Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T23:22:28Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 779,
+      "started_at": "2026-12-15T23:22:33Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a27c09-f27e-706e-87df-042cae94829a",
+      "name": "Local coverage reads instrumented binaries from an earlier build and fails under 99%",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "ci"
+      ],
+      "description": "Seen during CMD-779 (2026-12-15): after renames that moved lines in `crates/processor/src/processor.rs` and `diagnostic.rs`, `cargo make dev` reported 97.82% line coverage, with lines every test runs (`HostFiles::store`, `processor.rs` 118-123) as never run; all 1,680 unit tests passed. After `cargo llvm-cov clean --workspace`, the same `cargo make dev` gave 99.47%, as before.\n\n## What is known\nLocally the `coverage` task cleans only the profiles (`cargo llvm-cov clean --profraw-only`) and keeps the instrumented builds in `target/llvm-cov-target`; `cargo llvm-cov report` reads the binaries it finds there. CI cleans the workspace's artifacts (`clean --workspace`), so CI isn't affected.\n\n## To do\nShow which binary carried the old line maps (list the objects the report reads before and after an edit that moves lines), then fix what it shows, so a local `dev` measures only the build it just ran. CMD-775 fixed the same kind of gap for the integration tests' binaries.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "Makefile.toml"
+      ],
+      "created_at": "2026-12-15T23:29:16Z",
+      "updated_at": "2026-12-15T23:29:16Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T23:29:16Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 780
     }
   ]
 }

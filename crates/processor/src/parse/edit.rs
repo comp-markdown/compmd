@@ -11,7 +11,7 @@ use super::source::START;
 use super::{Converter, Labels, ParseOptions, ParseResult, Source, frontmatter, parse_document};
 use crate::diagnostic::Diagnostic;
 use crate::line_index::{LineIndex, Place};
-use crate::tree::{Move, Moved, Node, Point, Root, Shift};
+use crate::tree::{EditShift, Move, Node, Point, Root, Shift};
 use std::collections::BTreeSet;
 use std::ops;
 use std::rc::Rc;
@@ -161,7 +161,7 @@ pub(crate) struct BlockSplice {
     /// How many blocks of the new tree replace them.
     pub(crate) inserted: usize,
     /// How the blocks after them moved.
-    pub(crate) moved: Moved,
+    pub(crate) moved: EditShift,
 }
 
 /// The parse of `text` after `edit`, from `previous`, the parse of `text`; the new text; and what changed. `lines`, the
@@ -224,20 +224,20 @@ fn whole_change(
         lines: line_endings(new).cast_signed() - line_endings(old).cast_signed(),
         offset: edit.offset,
     };
-    let old = Run::new(&previous.units, &previous.root.children);
-    let new = Run::new(&parsed.units, &parsed.root.children);
+    let old = UnitBlocks::new(&previous.units, &previous.root.children);
+    let new = UnitBlocks::new(&parsed.units, &parsed.root.children);
     change(0, &old, &new, None, edit, by)
 }
 
 /// Units of a parse with their blocks.
-struct Run<'p> {
+struct UnitBlocks<'p> {
     units: &'p [Unit],
     nodes: &'p [Node],
     /// Where each unit's blocks start in `nodes`, and where the last one's end.
     starts: Vec<usize>,
 }
 
-impl<'p> Run<'p> {
+impl<'p> UnitBlocks<'p> {
     fn new(units: &'p [Unit], nodes: &'p [Node]) -> Self {
         let starts = std::iter::once(0)
             .chain(units.iter().scan(0, |start, unit| {
@@ -272,8 +272,8 @@ impl<'p> Run<'p> {
 /// ends before the edit and comes out the same, or starts after it and comes out moved, didn't change.
 fn change(
     first: usize,
-    old: &Run,
-    new: &Run,
+    old: &UnitBlocks,
+    new: &UnitBlocks,
     after: Option<Point>,
     edit: &Edit,
     by: Move,
@@ -311,7 +311,7 @@ fn change(
     Change::Blocks(BlockSplice {
         blocks: first + old.starts[removed.start]..first + old.starts[removed.end],
         inserted: new.starts[inserted.end] - new.starts[inserted.start],
-        moved: from.map_or(Moved::NOTHING, |from| Moved { from, by }),
+        moved: from.map_or(EditShift::NOTHING, |from| EditShift { from, by }),
     })
 }
 
@@ -499,11 +499,11 @@ impl Slice {
     /// What `edit` changed from units `first..=last` of `previous` to the slice.
     fn change(&self, previous: &ParseResult, edit: &Edit) -> Change {
         let (nodes, _) = Self::kept(previous, self.first, self.last + 1);
-        let old = Run::new(
+        let old = UnitBlocks::new(
             &previous.units[self.first..=self.last],
             &previous.root.children[nodes.clone()],
         );
-        let new = Run::new(&self.units, &self.root.children);
+        let new = UnitBlocks::new(&self.units, &self.root.children);
         let after = previous.units.get(self.last + 1).map(|unit| unit.start);
         change(nodes.start, &old, &new, after, edit, self.by)
     }

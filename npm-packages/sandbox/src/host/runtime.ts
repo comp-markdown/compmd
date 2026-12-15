@@ -9,7 +9,7 @@ import type { DocumentFolder } from "../document-folder.ts";
 import { offerFile, type OpenFile } from "../file-offer.ts";
 import { followLoads, sandboxedFrame } from "../frame-loads.ts";
 import { HostFiles } from "../host-files.ts";
-import type { Gone } from "../protocol/observed.ts";
+import type { GoneReason } from "../protocol/observed.ts";
 import { frameUrl } from "../frame-url.ts";
 import { packFileOf } from "../found.ts";
 import { oneBlockATask, type FrameHighlight } from "../frames-highlight.ts";
@@ -376,7 +376,7 @@ export class HostRuntime {
   }
 
   /** Removes the compile frame, for `why`: the next compile makes another. */
-  #closeCompiler(why: Gone): void {
+  #closeCompiler(why: GoneReason): void {
     this.#compiler?.compiler.close();
     this.#compiler?.frame.remove();
     if (this.#compiler?.id !== undefined) this.#options.observer?.gone(this.#compiler.id, why);

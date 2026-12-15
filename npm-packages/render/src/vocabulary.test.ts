@@ -6,13 +6,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ATTRIBUTES, blockCss, COMMON, LAYOUT } from "./styles.ts";
 
-interface Known {
+interface ParamVocabulary {
   name: string;
   tokens: string[];
   flag: boolean;
 }
 
-const vocabulary = JSON.parse(readFileSync(join(import.meta.dirname, "../../../conformance/params.json"), "utf8")) as Record<"common" | "attributes" | "layout", Known[]>;
+const vocabulary = JSON.parse(readFileSync(join(import.meta.dirname, "../../../conformance/params.json"), "utf8")) as Record<"common" | "attributes" | "layout", ParamVocabulary[]>;
 
 /** Tokens CSS takes as they are. */
 const PASSED_THROUGH: Record<string, string[]> = {
@@ -41,7 +41,7 @@ const PASSED_THROUGH: Record<string, string[]> = {
  */
 const NOTHING: Record<string, string[]> = { sticky: ["none"], "object-fit": ["contain", "cover", "fill"], "object-position": ["start", "center", "end"], "stretch-link": ["true"], controls: ["true"], zoom: ["natural", "fit"] };
 
-const names = (list: Known[]) => list.map((param) => param.name);
+const names = (list: ParamVocabulary[]) => list.map((param) => param.name);
 
 describe("the fixed vocabulary", () => {
   it("styles exactly the processor's common and layout params, and leaves the attributes to the box", () => {

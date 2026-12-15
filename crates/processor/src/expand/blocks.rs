@@ -14,7 +14,7 @@ use crate::expanded::{self, Content, Root};
 use crate::load::LoadedData;
 use crate::parse::BlockSplice;
 use crate::resolve::{DocumentId, Resolution};
-use crate::tree::{Moved, Node};
+use crate::tree::{EditShift, Node};
 use crate::validate::ValidationReport;
 use std::collections::HashSet;
 
@@ -75,7 +75,7 @@ impl Block {
     }
 
     /// Its diagnostics and evaluations moved, as an edit before it moved the processed document, the document `main`.
-    fn shift(&mut self, moved: Moved, main: DocumentId) {
+    fn shift(&mut self, moved: EditShift, main: DocumentId) {
         self.evaluations.shift(moved);
         for report in &mut self.reports {
             moved.diagnostic(&mut report.diagnostic);

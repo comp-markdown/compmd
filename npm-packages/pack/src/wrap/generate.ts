@@ -10,7 +10,7 @@ import { changesOf, stillNamed } from "./changes.ts";
 import { WRAP_FILE, type Wrap } from "./config.ts";
 import { generatedIn, opening, withGenerated } from "./generated.ts";
 import { installedPackage } from "./installed.ts";
-import { isParam, mapProp, type Left, type Param } from "./map.ts";
+import { isParam, mapProp, type UnmappedProp, type Param } from "./map.ts";
 import { readProps, type Prop } from "./props.ts";
 import { signatureFence } from "./signature.ts";
 
@@ -26,10 +26,10 @@ export interface WrapReport {
 const URL_PARAMS = new Set(["src", "url", "href"]);
 
 /** The params of `props` that the allowlist names, in its order, and what the package has that it doesn't name. */
-export function paramsOf(props: readonly Prop[], wrap: Wrap): { params: Param[]; left: Left[]; unlisted: string[]; gone: string[] } {
+export function paramsOf(props: readonly Prop[], wrap: Wrap): { params: Param[]; left: UnmappedProp[]; unlisted: string[]; gone: string[] } {
   const byName = new Map(props.map((prop) => [prop.name, prop]));
   const params: Param[] = [];
-  const left: Left[] = [];
+  const left: UnmappedProp[] = [];
   for (const name of wrap.params) {
     const prop = byName.get(name);
     if (!prop) continue;

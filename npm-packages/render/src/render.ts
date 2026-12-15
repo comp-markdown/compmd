@@ -2,7 +2,7 @@
 // by key where nodes have one (keys come from origins, `keys.ts`) and by place among nodes of the same shape where they
 // don't. A matched view updates in place, so components keep their instances and the DOM keeps focus and selection.
 // The views themselves are in `markdown-views.ts` and `component-views.ts`.
-import type { Busy } from "./busy.ts";
+import type { DrawingTracker } from "./busy.ts";
 import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
 import { lookupOwnEntry } from "./lookup.ts";
 import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./contract.ts";
@@ -19,7 +19,7 @@ import type { ImageSource } from "./images.ts";
 import { CallbackView, CodeBlockView, ElementView, ImageView, isImage, textView } from "./markdown-views.ts";
 import type { RefusedImages } from "./refused-images.ts";
 import type { Schemes } from "./scheme.ts";
-import type { Drawn } from "./source.ts";
+import type { ViewIndex } from "./source.ts";
 import type { ParentLayout, Stylesheet } from "./styles.ts";
 import { controlsOf } from "./control-params.ts";
 import { isComponent, rendererOf, textOf, type ExpandedCode, type ExpandedComponent, type ExpandedInput, type ExpandedNode } from "./tree.ts";
@@ -109,9 +109,9 @@ export interface Surface {
   /** The images shown and the uses with files, which read their files again when the host says they changed. */
   readers: FileReaders;
   /** The views drawn for each node with an origin. */
-  drawn: Drawn;
+  drawn: ViewIndex;
   /** What the components are still drawing (`context.busy`). */
-  busy: Busy;
+  busy: DrawingTracker;
   /** Whether it draws one use the page around it placed (`RegionOptions.part`); `false` when absent. */
   part?: boolean;
 }
