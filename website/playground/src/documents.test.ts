@@ -133,7 +133,11 @@ describe("EXAMPLES", () => {
       expect(example.request.ambient, example.id).toEqual(["@preview/charts", "@site/app", "@compmd/basics"]);
       expect(Object.keys(example.request.packs ?? {}), example.id).toEqual(expect.arrayContaining(["@preview/charts", "@preview/minimermaid", "@site/app"]));
       // The website trusts its own pack; in the playground it is sandboxed, as every pack there is.
-      expect(example.request.policy?.packs, example.id).toEqual({ "@preview/charts": { level: "strict" }, "@preview/minimermaid": { level: "strict" }, "@site/app": { level: "strict" } });
+      const packs = example.request.policy?.packs ?? {};
+      expect(packs, example.id).toMatchObject({ "@preview/charts": { level: "strict" }, "@preview/minimermaid": { level: "strict" }, "@site/app": { level: "strict" } });
+      // The rest is CompMD's player and post packs, which a configuration that doesn't list them opens at once (docs/embeds.md, decision 16).
+      const others = Object.keys(packs).filter((name) => !name.startsWith("@preview/") && name !== "@site/app");
+      expect(others.every((name) => name.startsWith("@comp-markdown/embed-") && packs[name]?.level === "permissive"), example.id).toBe(true);
     }
     const files = Object.keys(byId("dashboard").request.packs?.["@preview/charts"]?.[0]?.files ?? {});
     expect(files.sort()).toEqual(["area-chart.jsx", "bar-chart.jsx", "data-table.svelte", "index.comp.md", "package.json", "pie-chart.svelte", "timeline.jsx"]);

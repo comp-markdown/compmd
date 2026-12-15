@@ -85,7 +85,11 @@ describe("the app's own components", () => {
       ["spoiler", "svelte"],
     ]);
     expect(app.request.ambient).toEqual(["@you/app", "@compmd/basics"]);
-    expect(app.request.policy.packs).toEqual({ "@you/app": { level: "trusted" }, "@you/reviews": { level: "permissive", network: [], host: true } });
+    const packs = app.request.policy.packs ?? {};
+    expect(packs).toMatchObject({ "@you/app": { level: "trusted" }, "@you/reviews": { level: "permissive", network: [], host: true } });
+    // The rest is CompMD's player and post packs, which a configuration that doesn't list them opens at once (docs/embeds.md, decision 16).
+    const others = Object.keys(packs).filter((name) => !name.startsWith("@you/"));
+    expect(others.every((name) => name.startsWith("@comp-markdown/embed-") && packs[name]?.level === "permissive")).toBe(true);
   });
 
   // The chapter shows them as `markdown`, since the book's check processes a document only at the top of its example.

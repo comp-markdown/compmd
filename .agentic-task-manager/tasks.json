@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 778,
+    "next_number": 779,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25180,7 +25180,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-15T07:53:44Z",
-      "updated_at": "2026-12-15T16:49:22Z",
+      "updated_at": "2026-12-15T16:52:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25205,7 +25205,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "220b8928b690eb74d326b1c1294b004b62d0f5a6"
     },
     {
       "id": "01a278b6-cde6-7793-ad9a-96e8d60f13cf",
@@ -25508,6 +25509,41 @@
       "completed_at": "2026-12-15T16:48:46Z",
       "completed_by": "claude:310896f7",
       "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a27aac-ebda-7327-91bb-2efedb6137a6",
+      "name": "CI: the Developer's Guide part 3 test expects no embed pack in the app's policy",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci"
+      ],
+      "description": "CI run 49594249386 on `2c5872ef` failed in `cargo make ci`, in the guides' tests: `guides/test/part-3.test.ts`, *the app's own components: are packs the plugin reads as the chapter says*, expects `policy.packs` to be the chapter's two packs only.\n\n## Cause, shown\nCMD-777 gives CompMD's player and post packs their provider's origin when a configuration doesn't list them (`docs/embeds.md`, decision 16), so the chapter's app's policy also holds the seven embed packs. The test predates that. Reproduced locally (`pnpm --dir guides test`, after `pnpm --dir npm-packages/vite build`); CMD-777's checks didn't run the guides' tests.\n\n## Change\nThe test checks the chapter's packs as the chapter writes them, and that the rest of the policy is the embed default. Then the steps of `cargo make ci` after the guides, which this run didn't reach, are run for the packages that read the configuration through `@compmd/vite`'s build.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "guides/test/part-3.test.ts"
+      ],
+      "created_at": "2026-12-15T17:08:02Z",
+      "updated_at": "2026-12-15T17:08:11Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-15T17:08:02Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 778,
+      "started_at": "2026-12-15T17:08:11Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
