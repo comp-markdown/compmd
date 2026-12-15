@@ -25283,13 +25283,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 1).\n\n## What shows\nIn VS Code, `::: box {colour=red}` gets F008, *`box` has no param `colour`, so it is ignored; did you mean `color`?*, but its squiggle is under the `c` of `colour` only (screenshot `docs/editor-tests/2026-12-14/vscode/06-diagnostic.png`).\n\n## Why\nThe processor reports a param’s diagnostics at a point: `param_at` in `crates/processor/src/validate/params.rs` is `start_of(param.position)`, the param’s start, so the language server’s range is empty and an editor draws its shortest mark.\n\n## Change\nA param’s diagnostics (F008, F009, W120 and the rest `param_at` places) span the param, `key=value`, or the key for an unknown key, as the fix’s `key_at` already finds it. Check whether the spec’s diagnostic locations (§13) say a span, and whether other diagnostics reported with `start_of` have the same gap.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/processor/src/validate/params.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T03:48:56Z",
+      "updated_at": "2026-12-15T03:54:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 753,
@@ -25305,7 +25305,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "df907c181a176e40a0ca20c701778e01584e0557",
+      "code_reviews": [
+        {
+          "id": "01a277d6-1511-741a-a7c6-c5057f438ae9",
+          "ref": "CR-525"
+        }
+      ],
+      "review_requested_at": "2026-12-15T03:54:08Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-15T03:54:08Z",
+          "kind": "review",
+          "text": "CR-525: A param’s diagnostic spans the param, its key or its value",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a276ee-c4ff-7374-b972-43045d14ae02",
@@ -25318,13 +25335,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 2).\n\n## What shows\nIn a plain `.md` file (no frontmatter), the alert\n\n```md\n> [!NOTE]\n> The water goes off on December 15.\n```\n\ngets the language server’s warning *no definition defines the label `!NOTE`* (`broken-link`, at 13:4), in VS Code’s Problems (screenshot `docs/editor-tests/2026-12-14/vscode/10-markdown-problems.png`).\n\n## Change\nThe broken-links check (`crates/lsp/src/features/broken_links.rs`) leaves an alert’s marker alone (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` as a blockquote’s first line, as GFM reads it), in Markdown files and in CompMD ones. A test for each.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T03:47:54Z",
+      "updated_at": "2026-12-15T03:54:10Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 754,
@@ -25348,7 +25365,13 @@
           "from": "2026-12-15T03:47:54Z"
         }
       ],
-      "sprint": "Release 1.0.0"
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T03:54:10Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276ee-c4ff-7374-b972-4305a88bf346",

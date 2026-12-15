@@ -82,17 +82,24 @@ impl ParseResult {
 
     /// The references in `text`, the parsed text, whose label no definition of it defines, as the fork sees them
     /// parsing it whole with the document's syntax. One in an inline component's fallback, which is parsed on its own,
-    /// isn't among them.
+    /// isn't among them, nor an alert's marker (`> [!NOTE]`): an alert in a CompMD document (spec §2.3), and in a
+    /// plain Markdown file what GitHub renders as one, never a link the writer meant.
     pub(crate) fn unresolved_references(&self, text: &str) -> Vec<UnresolvedReference> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let options = self.syntax.fork_options(true);
-        let Ok((_, undefined)) = markdown::to_mdast_with_undefined_references(text, &options)
+        let Ok((tree, undefined)) = markdown::to_mdast_with_undefined_references(text, &options)
         else {
             return Vec::new();
         };
+        let mut markers = Vec::new();
+        blocks::alert_markers(&tree, &mut markers);
         let source = Source::new(text, START);
         undefined
             .into_iter()
+            .filter(|reference| {
+                let bracket = reference.position.start.offset.checked_sub(1);
+                !bracket.is_some_and(|bracket| markers.contains(&bracket))
+            })
             .filter_map(|reference| {
                 Some(UnresolvedReference {
                     position: source.position(Some(&reference.position))?,

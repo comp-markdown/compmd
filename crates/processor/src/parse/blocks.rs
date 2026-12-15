@@ -619,6 +619,22 @@ fn mark_alert(quote: &mut Blockquote) {
     quote.alert = Some(alert);
 }
 
+/// The byte offset of each alert's marker in `node`, at any depth: the text `[!TYPE]` that [`mark_alert`] takes from a
+/// quote's first line, as the fork's mdast has it.
+pub(super) fn alert_markers(node: &mdast::Node, found: &mut Vec<usize>) {
+    if let mdast::Node::Blockquote(quote) = node
+        && let Some(mdast::Node::Paragraph(first)) = quote.children.first()
+        && let Some(mdast::Node::Text(text)) = first.children.first()
+        && alert_marker(&text.value).is_some()
+        && let Some(position) = &text.position
+    {
+        found.push(position.start.offset);
+    }
+    for child in node.children().into_iter().flatten() {
+        alert_markers(child, found);
+    }
+}
+
 /// The alert `[!TYPE]` that starts `text` alone on its line, and the bytes it takes with its line ending.
 fn alert_marker(text: &str) -> Option<(Alert, usize)> {
     let name_end = text.strip_prefix("[!")?.find(']')? + 2;

@@ -75,6 +75,34 @@ mod tests {
     }
 
     #[test]
+    fn an_alerts_marker_is_no_reference_in_either_kind_of_file() {
+        for alert in ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION", "note"] {
+            let text = format!("# Notes\n\n> [!{alert}]\n> The water goes off on December 15.\n");
+            for name in ["notes.md", "notes.comp.md"] {
+                assert_eq!(unresolved(&processed(name, &text)), [], "{alert} in {name}");
+            }
+        }
+        let nested = "> > [!TIP]\n> > Bring a towel.\n";
+        assert_eq!(unresolved(&processed("notes.md", nested)), []);
+    }
+
+    #[test]
+    fn a_marker_that_isnt_an_alerts_is_still_a_reference() {
+        let text =
+            "> [!NOTICE]\n> One.\n\n> Two.\n> [!NOTE]\n\nThree [!NOTE].\n\n> [!NOTE] Four.\n";
+        assert_eq!(
+            unresolved(&processed("notes.md", text)),
+            [
+                at("!NOTICE", 1, 4),
+                at("!NOTE", 5, 4),
+                at("!NOTE", 7, 8),
+                at("!NOTE", 9, 4)
+            ],
+            "an unknown type, a quote's later line, a paragraph, a marker with text after it"
+        );
+    }
+
+    #[test]
     fn a_definition_anywhere_resolves_it_and_an_edit_is_followed() {
         let text = "See [the tides][tides].\n";
         let processor = processed("notes.comp.md", text);
