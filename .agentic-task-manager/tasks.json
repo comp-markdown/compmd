@@ -24981,13 +24981,13 @@
       "description": "The VS Code extension 1.0.1, with CMD-755’s fix, and the language server of CompMD 1.1.0, which it ships, as 1.0.0 does: CompMD 1.2.0 (CMD-763) waits in the backlog, as the maintainer decided on 2026-12-15 (CR-525).\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The VS Code extension*, done with the maintainer.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a276ee-c4ff-7374-b972-4305a88bf346"
       ],
       "files": [],
       "created_at": "2026-12-15T03:53:47Z",
-      "updated_at": "2026-12-15T04:36:43Z",
+      "updated_at": "2026-12-15T04:59:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24998,7 +24998,13 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 764
+      "number": 764,
+      "started_at": "2026-12-15T04:59:32Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a277df-2141-73ec-80c2-6c65e8df0836",
@@ -25076,7 +25082,7 @@
       "description": "The grammars 1.0.1: `tree-sitter-compmd`, `@compmd/lezer` and `@compmd/textmate`, with CMD-756’s parsers generated at ABI 14, which an Emacs on tree-sitter 0.22 to 0.24 loads.\n\n## Change\n- In `comp-markdown/compmd-grammars` (the submodule `grammars/compmd-grammars/`), the version 1.0.1 in the five files its README’s *Releases* names, in one commit with the parsers generated again, as that README says.\n- Released by its tag `v1.0.1`, as that README says, with the maintainer’s go to push and their approval of what its workflow stages.\n- Here: the submodule moved to the release’s commit, and Helix’s drafts (`editors/helix/languages.toml`, `editors/helix/README.md`) at `v1.0.1`, `rev` its commit.\n\n## Check\n`tree-sitter-compmd` 1.0.1 on npm and crates.io, `@compmd/lezer` and `@compmd/textmate` 1.0.1 on npm, each `latest`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a27739-e6d7-747a-b72e-02fb4630870e"
       ],
@@ -25086,7 +25092,7 @@
         "editors/helix/README.md"
       ],
       "created_at": "2026-12-15T04:45:01Z",
-      "updated_at": "2026-12-15T04:45:01Z",
+      "updated_at": "2026-12-15T04:58:14Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25097,7 +25103,13 @@
       ],
       "sprint": "Release 1.0.0",
       "with": "user",
-      "number": 767
+      "number": 767,
+      "started_at": "2026-12-15T04:58:14Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
