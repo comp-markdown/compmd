@@ -52,8 +52,9 @@ message, and the frame finds no mount for it.
 `#modulesOf` gives the modules of a component's library packs too, and of theirs, from a resolution or from a pack the
 request holds. A test in `npm-packages/devtools/src/processing.registry.test.ts` failed before the change. It reaches
 writers with the next CompMD release, whose language server embeds the preview, and the extension release after it.
-`chord`, `guitar-tab` and `music-abc` import library packs the same way, so the same change covers them; the run after
-the release checks them in the preview.
+Only the packs that name library packs in `peerDependencies` are hit: `chord-sheet`, `chord` and `guitar-tab`, of
+CompMD's own. Every other pack's component loads from its own module alone, which the preview did give, so it drew. The
+same change covers all three; the run after the release checks them in the preview.
 
 ## 2. Completion after `::: `: reproduced, CMD-773
 
