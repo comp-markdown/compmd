@@ -25621,7 +25621,7 @@
       "description": "AGENTS.md's *Types are concrete nouns*, checked: hstack's ast-grep rules (`rules/`, `sgconfig.yml`) run by `cargo make type-names`, a dependency of `dev` and `ci`. The submodules are left out: they are other repositories.\n\n## Decided by the maintainer (2026-12-15)\n- The 33 flagged names are renamed as the first scan's table proposed.\n- A published name (`compmd_processor::diagnostic::Related`, `compmd_host::registry::Next`, `@compmd/sandbox`'s `Gone`) keeps its old name as a deprecated alias until the next major version, with an `ast-grep-ignore` comment.\n- The `Processor<S>` typestates (`New`, `Parsed`, `Resolved`, `Validated`, `Loaded`, `Expanded`) keep their names, with an `ast-grep-ignore` comment: AGENTS.md's typestate exception.\n- The spikes' names are renamed too.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "rules/",
@@ -25630,7 +25630,7 @@
         "README.md"
       ],
       "created_at": "2026-12-15T23:22:28Z",
-      "updated_at": "2026-12-15T23:22:33Z",
+      "updated_at": "2026-12-15T23:35:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -25644,6 +25644,47 @@
       "started_at": "2026-12-15T23:22:33Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "6c428b28c73ccaf95910af3d64ed3e9addf8dcd8",
+      "code_reviews": [
+        {
+          "id": "01a27c0d-cf6a-73c0-a492-6b4f39d74af8",
+          "ref": "CR-545"
+        }
+      ],
+      "review_requested_at": "2026-12-15T23:33:29Z",
+      "notes": [
+        {
+          "at": "2026-12-15T23:33:29Z",
+          "kind": "review",
+          "text": "CR-545: Type names checked by ast-grep in dev and ci, and the flagged names renamed",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T23:35:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-545 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T23:35:51Z",
+          "kind": "outcome",
+          "text": "CR-545 approved: cargo make type-names in dev and ci, the flagged names renamed, published ones kept deprecated until 2.0.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T23:33:29Z",
+          "to": "2026-12-15T23:35:39Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-15T23:35:51Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
