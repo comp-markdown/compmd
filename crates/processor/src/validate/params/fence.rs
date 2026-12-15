@@ -1,7 +1,7 @@
 //! A definition fence's params (spec §7, §9.2): the universal params, and on a `compmd` fence `box`'s own;
 //! `display=contents` bare, and then nothing for a box (W120).
 
-use super::{Target, Verdict, param_at, value_at};
+use super::{Target, Verdict, param_at, value_range};
 use crate::diagnostic::Code;
 use crate::resolve::{Binding, Body, Component};
 use crate::tree::{Param, ParamValue};
@@ -47,7 +47,7 @@ impl<'r> Checker<'r, '_> {
             if param.breakpoint.is_some() {
                 self.report(
                     Code::F009,
-                    value_at(param),
+                    value_range(param),
                     "`display=contents` is written bare, with no breakpoint: a component has a box or not",
                 );
                 return false;

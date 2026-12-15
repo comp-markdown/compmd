@@ -376,11 +376,17 @@ impl Diagnostic {
     /// A parse diagnostic at `at` in the processed document.
     #[must_use]
     pub fn new(code: Code, at: Location, message: impl Into<String>) -> Self {
+        Self::spanning(code, at.into(), message)
+    }
+
+    /// A parse diagnostic over `range` in the processed document, for one whose end is known.
+    #[must_use]
+    pub fn spanning(code: Code, range: Range, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
             file: None,
-            range: at.into(),
+            range,
             related: Vec::new(),
             stage: Stage::Parse,
             fix: None,

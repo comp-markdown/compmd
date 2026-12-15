@@ -17,7 +17,7 @@ pub(crate) mod universal;
 
 use crate::AllowedOrigins;
 use crate::cel::{self, Program};
-use crate::diagnostic::{Code, Diagnostic, Fix, Location, Stage};
+use crate::diagnostic::{Code, Diagnostic, Fix, Range, Stage};
 use crate::host::Files;
 use crate::lines::Lines;
 use crate::parse::BlockSplice;
@@ -303,7 +303,7 @@ impl<'r, 'd> Checker<'r, 'd> {
 }
 
 impl Checker<'_, '_> {
-    fn report(&mut self, code: Code, at: Location, message: impl Into<String>) {
+    fn report(&mut self, code: Code, at: impl Into<Range>, message: impl Into<String>) {
         self.report_fixed(code, at, message, None);
     }
 
@@ -311,12 +311,12 @@ impl Checker<'_, '_> {
     fn report_fixed(
         &mut self,
         code: Code,
-        at: Location,
+        at: impl Into<Range>,
         message: impl Into<String>,
         fix: Option<Fix>,
     ) {
         self.found.diagnostics.push(
-            Diagnostic::new(code, at, message)
+            Diagnostic::spanning(code, at.into(), message)
                 .in_stage(Stage::Validate)
                 .in_file(self.file.clone())
                 .with_fix(fix),

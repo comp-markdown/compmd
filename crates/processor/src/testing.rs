@@ -2,6 +2,7 @@
 //! and its diagnostics as their codes and places.
 
 use crate::context::RenderContext;
+use crate::diagnostic::Range;
 use crate::expand;
 use crate::parse::ParseOptions;
 use crate::processor::{Expanded, Parsed, Processor, Validated};
@@ -66,6 +67,19 @@ pub(crate) fn codes_at<S>(processor: &Processor<S>) -> Vec<String> {
         .map(|diagnostic| {
             let start = diagnostic.range.start;
             format!("{} {}:{}", diagnostic.code, start.line, start.column)
+        })
+        .collect()
+}
+
+/// Each diagnostic so far as its code and its range: `F008 3:17-3:23`, or `F008 3:17` when its end isn't known.
+pub(crate) fn codes_over<S>(processor: &Processor<S>) -> Vec<String> {
+    processor
+        .diagnostics()
+        .iter()
+        .map(|diagnostic| {
+            let Range { start, end } = diagnostic.range;
+            let end = end.map_or_else(String::new, |end| format!("-{}:{}", end.line, end.column));
+            format!("{} {}:{}{end}", diagnostic.code, start.line, start.column)
         })
         .collect()
 }

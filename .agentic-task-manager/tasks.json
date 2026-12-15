@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 763,
+    "next_number": 765,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -25200,13 +25200,26 @@
       "description": "Asked for by the maintainer on 2026-12-14: a manual test of each editor integration as a writer would meet it, each in a Docker container of its own, with a written report and screenshots. **Not for CI**: it is run by hand, when a release of the editors needs it.\n\n## Editors\n- **VS Code**, the extension from the VS Code Marketplace, and from Open VSX in VSCodium.\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750).\n- **Emacs**, `compmd-ts-mode` from `comp-markdown/compmd-ts-mode` (`package-vc-install`, as its README says).\n- **Neovim**, `compmd.nvim` from `comp-markdown/compmd.nvim` with a plugin manager, as its README says.\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor. It needs frontmatter, headings, a list, a table, a container and a component with params, and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor. Change their data or notes and check that the preview follows each change.\n\n## How\n- One Docker image per editor, from a clean base, so nothing from this machine's own setup is used. A graphical editor runs under a virtual display (Xvfb), a terminal editor in tmux. The browser showing the preview runs in the same container.\n- **The machine is shared** (AGENTS.md): the containers are CPU- and memory-capped, set up and timed with the maintainer before the first run.\n- Screenshots of each step, the editor and the preview side by side for steps 3 and 4.\n- The Dockerfiles and the steps go in the repository, so a later release can run the same test.\n\n## Reports\n- One report per editor, under `docs/editor-tests/<date>/`: the editor's and the integration's versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed.\n- Each problem becomes a task of its own. It is never worked around in the report.\n- The reports are reviewed with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
-      "dependencies": [],
+      "status": "todo",
+      "dependencies": [
+        "01a276ee-c4ff-7374-b972-430377bfa852",
+        "01a276ee-c4ff-7374-b972-43045d14ae02",
+        "01a276ee-c4ff-7374-b972-4305a88bf346",
+        "01a27739-e6d7-747a-b72e-02fb4630870e",
+        "01a27739-e6d7-747a-b72e-02fc915d8ed7",
+        "01a27739-e6d7-747a-b72e-02fd515a1119",
+        "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98",
+        "01a27749-4e71-741a-9a9e-1a54cb64a560",
+        "01a27749-4e71-741a-9a9e-1a554066be0d",
+        "01a277d5-c33b-75f2-b289-e6e24004404e",
+        "01a277d5-c33b-75f2-b289-e6e3cabf29fd"
+      ],
       "files": [
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-14T23:11:19Z",
-      "updated_at": "2026-12-14T23:17:13Z",
+      "updated_at": "2026-12-15T03:53:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 752,
@@ -25217,12 +25230,47 @@
         }
       ],
       "sprint": "Release 1.0.0",
-      "started_at": "2026-12-14T23:17:13Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      }
+      "commit": "b25c2b183d72b5ec20d6914928b3c0dd3f55dfeb",
+      "code_reviews": [
+        {
+          "id": "01a27764-082d-7255-820d-f5aeeddd9ddd",
+          "ref": "CR-524"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-15T01:49:34Z",
+          "kind": "review",
+          "text": "CR-524: Manual editor tests in Docker, with reports and screenshots",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-15T03:47:44Z",
+          "kind": "rejection",
+          "text": "CR-524 round 1: 1 open comment",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-15T03:48:06Z",
+          "kind": "handoff",
+          "text": "CR-524 asked for: fix CMD-753 to CMD-762, then run all five editor tests again and write new reports. It waits on those ten.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-15T01:49:34Z",
+          "to": "2026-12-15T03:47:44Z",
+          "outcome": "changes_requested"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-15T03:48:02Z",
+          "to": "2026-12-15T03:48:06Z",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a276ee-c4ff-7374-b972-430377bfa852",
@@ -25235,16 +25283,29 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 1).\n\n## What shows\nIn VS Code, `::: box {colour=red}` gets F008, *`box` has no param `colour`, so it is ignored; did you mean `color`?*, but its squiggle is under the `c` of `colour` only (screenshot `docs/editor-tests/2026-12-14/vscode/06-diagnostic.png`).\n\n## Why\nThe processor reports a param’s diagnostics at a point: `param_at` in `crates/processor/src/validate/params.rs` is `start_of(param.position)`, the param’s start, so the language server’s range is empty and an editor draws its shortest mark.\n\n## Change\nA param’s diagnostics (F008, F009, W120 and the rest `param_at` places) span the param, `key=value`, or the key for an unknown key, as the fix’s `key_at` already finds it. Check whether the spec’s diagnostic locations (§13) say a span, and whether other diagnostics reported with `start_of` have the same gap.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/processor/src/validate/params.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-14T23:41:29Z",
+      "updated_at": "2026-12-15T03:48:56Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 753
+      "number": 753,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "started_at": "2026-12-15T03:48:56Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276ee-c4ff-7374-b972-43045d14ae02",
@@ -25263,7 +25324,7 @@
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T01:47:47Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 754,
@@ -25280,7 +25341,14 @@
           "text": "The preview shows it too (docs/editor-tests/2026-12-14/helix/11-markdown.png): a Markdown file’s alert is a plain quote with [!NOTE] as text, so the cause may be in the processor or the renderer, not only in the editors.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a276ee-c4ff-7374-b972-4305a88bf346",
@@ -25299,10 +25367,17 @@
         "editors/vscode/src"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-14T23:41:29Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 755
+      "number": 755,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fb4630870e",
@@ -25315,16 +25390,28 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nThe three parsers in `comp-markdown/compmd-grammars` (`tree-sitter/compmd`, `compmd-inline`, `cel`) are generated at tree-sitter ABI 15 (`#define LANGUAGE_VERSION 15` in each `src/parser.c`). Debian 13’s Emacs 30.1 is linked with a tree-sitter that loads ABI 14 at most (`(treesit-library-abi-version)` is 14), so `treesit-install-language-grammar` builds and installs `libtree-sitter-compmd.so` and Emacs then refuses it: *The installed language grammar for compmd cannot be located or has problems (version-mismatch): 15*. `compmd-ts-mode` gets no highlighting, Imenu or outline; the server’s drawing, diagnostics, completion and preview still work.\n\nCI doesn’t see it because its Emacs is built with a newer tree-sitter.\n\n## To decide\n\nWhich ABI the published parsers are generated at (`tree-sitter generate --abi 14` keeps Emacs builds on tree-sitter 0.22–0.24 working; Neovim and Helix load 14 as well), and whether the Emacs check on CI runs against a tree-sitter of that age too. A change to the generated parsers is a grammars release.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "grammars/compmd-grammars/tree-sitter/package.json"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T03:48:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 756
+      "number": 756,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "waiting_on": "user",
+      "questions": [
+        "Generate the three published parsers at ABI 14 (tree-sitter generate --abi 14, the CLI 0.27.2 supports it, and the grammars use nothing ABI 15 needs, such as reserved words)? Emacs on tree-sitter 0.22–0.24 then loads them, and Neovim, Helix and Zed load 14 too. Recommended: yes, with a grammars test that fails when a parser.c isn’t at LANGUAGE_VERSION 14, instead of a second Emacs build on CI (a CI change)."
+      ],
+      "blocked_at": "2026-12-15T03:48:29Z"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fc915d8ed7",
@@ -25344,10 +25431,17 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 757
+      "number": 757,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fd515a1119",
@@ -25366,10 +25460,17 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 758
+      "number": 758,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
@@ -25382,13 +25483,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nWhen a document imports `@comp-markdown/…` and the project has no `compmd.config.json` naming npm, the server asks *Add npm for `@comp-markdown`?* with `window/showMessageRequest` (`ask_to_add` in `crates/lsp/src/server.rs`), as soon as the import is typed. VS Code and Zed show it as a notification. Eglot asks it in the minibuffer at once, so whatever the writer types next goes into the prompt: in the test, the rest of the chart’s line went there and was lost from the document.\n\nThe question should come when it doesn’t interrupt typing (for example after a pause, or on save), or not as a request in editors that ask it modally. To decide which, with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T01:47:48Z",
+      "updated_at": "2026-12-15T03:48:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 759,
@@ -25405,7 +25506,19 @@
           "text": "Helix 25.07 shows no question at all: the offer is only the code action Add npm for @comp-markdown to compmd.config.json, which takes no typing (docs/editor-tests/2026-12-14/helix.md). A code action alone may be the fix for every editor.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "waiting_on": "user",
+      "questions": [
+        "docs/language-server.md Q4 settled that the server asks at once with window/showMessageRequest. Drop the question and keep only what Not now leaves today, the import’s warning with its quick fix compmd.addRegistry (what Helix showed)? The warning’s text would then carry what the question says, including that with fetch direct npm sees readers’ addresses, so the writer still sees it before choosing. Recommended: yes, the same in every editor, with Q4 updated."
+      ],
+      "blocked_at": "2026-12-15T03:48:49Z"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -25424,10 +25537,17 @@
         "editors/emacs/compmd-ts-drawing.el"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T01:03:33Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 760
+      "number": 760,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
@@ -25447,10 +25567,17 @@
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T01:20:22Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 761
+      "number": 761,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a554066be0d",
@@ -25469,10 +25596,78 @@
         "editors/neovim/lua/compmd/drawing.lua"
       ],
       "created_at": "2026-12-15T01:20:22Z",
-      "updated_at": "2026-12-15T01:20:22Z",
+      "updated_at": "2026-12-15T03:47:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 762
+      "number": 762,
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:47:54Z"
+        }
+      ],
+      "sprint": "Release 1.0.0"
+    },
+    {
+      "id": "01a277d5-c33b-75f2-b289-e6e24004404e",
+      "name": "Release: CompMD 1.2.0",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Releases what the editor-test fixes change in CompMD (the npm packages and the crates). Its dependencies are the tasks whose changes it ships. 1.2.0 rather than 1.1.1, because CMD-753 adds `Diagnostic::spanning` to the processor’s public API.\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The implementation*: the pre-release check, then the dry runs, then the tag. Each step is done with the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a276ee-c4ff-7374-b972-430377bfa852"
+      ],
+      "files": [],
+      "created_at": "2026-12-15T03:53:47Z",
+      "updated_at": "2026-12-15T03:53:47Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:53:47Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 763
+    },
+    {
+      "id": "01a277d5-c33b-75f2-b289-e6e3cabf29fd",
+      "name": "Release: the VS Code extension 1.0.1",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "The VS Code extension, with the language server of CompMD 1.2.0, which it ships.\n\n## Checklist\nThe steps in [RELEASING.md](RELEASING.md), *The VS Code extension*, done with the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a277d5-c33b-75f2-b289-e6e24004404e"
+      ],
+      "files": [],
+      "created_at": "2026-12-15T03:53:47Z",
+      "updated_at": "2026-12-15T03:53:47Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Release 1.0.0",
+          "from": "2026-12-15T03:53:47Z"
+        }
+      ],
+      "sprint": "Release 1.0.0",
+      "with": "user",
+      "number": 764
     }
   ]
 }

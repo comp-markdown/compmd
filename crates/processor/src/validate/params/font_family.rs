@@ -1,11 +1,10 @@
 //! `font-family`'s value (spec §9.4): a type token, or a font of the document the param is written in.
 
-use super::literal;
+use super::{literal, value_range};
 use crate::diagnostic::Code;
 use crate::resolve::{Fallback, FontBinding};
 use crate::tree::Param;
 use crate::validate::Checker;
-use crate::validate::params::value_at;
 use crate::values::Kind;
 
 impl Checker<'_, '_> {
@@ -26,7 +25,7 @@ impl Checker<'_, '_> {
                 Some(FontBinding::Ambiguous(sources)) => {
                     self.report(
                         Code::F023,
-                        value_at(param),
+                        value_range(param),
                         format!(
                             "the font `{written}` is provided by {}; list it in one import's `fonts` to choose",
                             sources.join(" and ")

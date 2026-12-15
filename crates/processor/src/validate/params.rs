@@ -76,30 +76,43 @@ pub(crate) fn value_at(param: &Param) -> Location {
     Location::new(start.line, start.column + prefix)
 }
 
-/// The fix that writes `text` as a param's value, which runs to the param's end: a quoted one's quotes go with it.
+/// A param's value, from [`value_at`] to the param's end: a quoted one's quotes go with it.
+fn value_range(param: &Param) -> Range {
+    Range {
+        start: value_at(param),
+        end: param.position.map(|position| position.end.into()),
+    }
+}
+
+/// The fix that writes `text` as a param's value.
 fn value_fix(param: &Param, text: &str) -> Option<Fix> {
-    let position = param.position?;
+    param.position?;
     Some(Fix {
-        range: Range {
-            start: value_at(param),
-            end: Some(position.end.into()),
-        },
+        range: value_range(param),
         text: text.to_string(),
     })
 }
 
-fn param_at(param: &Param) -> Location {
-    start_of(param.position)
+/// The whole param, as written: its breakpoint, key and value.
+fn param_at(param: &Param) -> Range {
+    param
+        .position
+        .map_or_else(|| start_of(None).into(), Range::from)
 }
 
 /// Where a param's key is: past its breakpoint.
 fn key_at(param: &Param) -> Location {
-    let start = param_at(param);
+    let start = start_of(param.position);
     let prefix = param
         .breakpoint
         .as_ref()
         .map_or(0, |breakpoint| breakpoint.chars().count() + 1);
     Location::new(start.line, start.column + prefix)
+}
+
+/// A param's key, as [`key_at`] finds it.
+fn key_range(param: &Param) -> Range {
+    Range::spanning(key_at(param), param.key.as_deref().unwrap_or(""))
 }
 
 /// The component an invocation's params are checked against.
@@ -177,7 +190,7 @@ impl<'r> Checker<'r, '_> {
         if !component.body.supported(&resolved.policy) {
             self.report(
                 Code::W102,
-                start.into(),
+                Location::from(start),
                 format!("this processor has no binding for `{name}`'s language or runtime, so it renders the fallback"),
             );
             self.fall_back(position);
@@ -219,7 +232,7 @@ impl<'r> Checker<'r, '_> {
             if !refused.contains(declared.name.as_str()) {
                 self.report(
                     Code::F010,
-                    start.into(),
+                    Location::from(start),
                     format!(
                         "`{name}` needs `{}`; it renders its fallback",
                         declared.name
@@ -239,7 +252,7 @@ impl<'r> Checker<'r, '_> {
             {
                 self.report(
                     Code::W103,
-                    start.into(),
+                    Location::from(start),
                     "the default slot is one list item, so each item becomes a list of its own; `join=list` makes one list",
                 );
             }
@@ -332,7 +345,7 @@ impl<'r> Checker<'r, '_> {
                 let name = &target.component.name;
                 self.report_fixed(
                     Code::F008,
-                    param_at(param),
+                    key_range(param),
                     format!("`{name}` has no param `{key}`, so it is ignored{hint}"),
                     fix,
                 );
@@ -366,22 +379,23 @@ impl<'r> Checker<'r, '_> {
         scope: &Scope<'r>,
     ) -> Verdict {
         let at = value_at(param);
+        let value_range = value_range(param);
         let key = declared.name.as_str();
         if target.is(Keyword::Box) && param.is_display_contents() {
             self.report(
                 Code::F009,
-                at,
+                value_range,
                 "`display=contents` is only for a definition fence, which has the box it removes",
             );
             return Verdict::Refused;
         }
         match (&param.value, &declared.declared) {
             (ParamValue::Expr(_), DeclaredType::Name(TypeName::Name)) => self.refuse(
-                at,
+                value_range,
                 &format!("`{key}` binds a name, written as is, not an expression"),
             ),
             (ParamValue::Expr(_), DeclaredType::Input { .. }) => self.refuse(
-                at,
+                value_range,
                 &format!("`{key}` binds an input by its name, not an expression"),
             ),
             (ParamValue::Expr(source), declared_type) => {
@@ -394,7 +408,7 @@ impl<'r> Checker<'r, '_> {
                 }
             }
             (value, DeclaredType::Input { input }) => {
-                self.bind(target, key, value, input, at, scope)
+                self.bind(target, key, value, input, value_range, scope)
             }
             (value, declared_type) => {
                 if let ParamValue::String(parts) = value {
@@ -411,14 +425,14 @@ impl<'r> Checker<'r, '_> {
                     (value, declared_type)
                 {
                     if let Some(why) = reserved::as_binding(bound) {
-                        self.report(Code::F013, at, why);
+                        self.report(Code::F013, value_range, why);
                     } else if let Some(why) = self
                         .resolved
                         .document(self.id)
                         .functions
                         .namespace_named(bound)
                     {
-                        self.report(Code::W132, at, why);
+                        self.report(Code::W132, value_range, why);
                     }
                 }
                 Verdict::Declared(None)
@@ -436,7 +450,7 @@ impl<'r> Checker<'r, '_> {
     }
 
     /// F009 for how a value is written, such as an expression where a name is bound: the param is treated as absent.
-    fn refuse(&mut self, at: Location, message: &str) -> Verdict {
+    fn refuse(&mut self, at: Range, message: &str) -> Verdict {
         self.report(
             Code::F009,
             at,
@@ -453,7 +467,7 @@ impl<'r> Checker<'r, '_> {
         let hint = near.map_or_else(String::new, |near| format!("; did you mean `{near}`?"));
         self.report_fixed(
             Code::F009,
-            value_at(param),
+            value_range(param),
             format!(
                 "`{key}` takes {}, so the param is treated as absent{hint}",
                 kind.describe()
@@ -476,7 +490,7 @@ impl<'r> Checker<'r, '_> {
         let hint = near.map_or_else(String::new, |near| format!("; did you mean `{near}`?"));
         self.report_fixed(
             Code::F009,
-            value_at(param),
+            value_range(param),
             format!(
                 "`grid-area` names no area of the box it is placed in, whose areas are {}, so the param is treated as absent{hint}",
                 areas.join(", ")
@@ -493,7 +507,7 @@ impl<'r> Checker<'r, '_> {
         key: &str,
         value: &ParamValue,
         input_type: &DeclaredType,
-        at: Location,
+        at: Range,
         scope: &Scope,
     ) -> Verdict {
         let ParamValue::Bare(name) = value else {
@@ -542,7 +556,7 @@ impl<'r> Checker<'r, '_> {
             }
             self.report(
                 Code::F008,
-                key_at(param),
+                key_range(param),
                 format!("a `compmd` example takes `render`, the common params, `class` and `id`, not `{key}`; it is ignored"),
             );
             self.refuse_param(param);
@@ -560,7 +574,7 @@ impl<'r> Checker<'r, '_> {
         let value = &param.value;
         if matches!(value, ParamValue::Expr(_)) && !universal.takes_expression() {
             self.refuse(
-                at,
+                value_range(param),
                 &format!("`{key}` is written as it is, not as an expression: it is decided as the document is written"),
             );
             return false;
