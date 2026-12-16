@@ -24459,14 +24459,14 @@
       "description": "Found by CMD-783’s editor test on a clean Windows 11 (25H2, build 26200, dockur/windows), 2026-12-16.\n\n## What shows\nThe VS Code extension 1.0.2 from the Marketplace (`win32-x64`) starts its bundled `server\\compmd-lsp.exe`, which exits at once with code 3221225781 (0xC0000135, `STATUS_DLL_NOT_FOUND`). After five tries VS Code stops: *The CompMD server crashed 5 times in the last 3 minutes. The server will not be restarted.* The writer gets the TextMate highlighting and nothing else: no diagnostics, completion, hover, formatting or preview. Run by hand, `compmd-lsp.exe --version` exits the same way, with no output.\n\n## Cause\nThe released binary (`compmd-lsp-1.2.0-x86_64-pc-windows-msvc.exe` on the GitHub release `v1.2.0`) imports `VCRUNTIME140.dll` (`objdump -p`), the Visual C++ runtime, which a fresh Windows doesn’t have (`C:\\Windows\\System32\\vcruntime140.dll` is missing in the VM). Nothing in the repository links the C runtime statically for the `*-pc-windows-msvc` targets (no `crt-static`). Once the runtime is installed in the VM (`Microsoft.VCRedist.2015+.x64`), the same binary answers `--version` with 1.2.0.\n\n## Who it hits\nEvery Windows writer without the Visual C++ runtime, in every editor: the binary is the one the VS Code extension bundles, `@compmd/lsp-win32-x64` on npm (Neovim, Helix), and the one Zed and Emacs download from the GitHub release. `aarch64-pc-windows-msvc` too: its 1.2.0 binary imports `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs as well (`llvm-readobj --coff-imports`).\n\n## To do\n- Link the C runtime statically for both Windows targets (`-C target-feature=+crt-static`), and check the binary no longer imports `VCRUNTIME140.dll`.\n- A check in the release workflow that fails when a Windows binary imports `VCRUNTIME140.dll`, so it can’t come back.\n- Shown on Windows before review: a dry run of `release.yml` builds both binaries and passes the check, and its x64 binary starts in the VM with the Visual C++ runtime removed.\n\nThe releases are CMD-787 (CompMD 1.2.1) and CMD-788 (the VS Code extension 1.0.3). The run of every editor on a Windows without the runtime is CMD-783’s, which waits for CMD-788.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "Cargo.toml",
         ".github/workflows/release.yml"
       ],
       "created_at": "2026-12-16T10:02:34Z",
-      "updated_at": "2026-12-16T18:20:33Z",
+      "updated_at": "2026-12-16T18:47:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24483,7 +24483,35 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "ec4a86e7e3689baf77de5d4d00120d2a6368678c"
+      "commit": "ec4a86e7e3689baf77de5d4d00120d2a6368678c",
+      "notes": [
+        {
+          "at": "2026-12-16T18:23:32Z",
+          "kind": "note",
+          "text": "Pushed 854a9267..5c3df2d6. Release dry run on main: run 49871164953.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T18:47:53Z",
+          "kind": "note",
+          "text": "Dry run 49871164953: both Windows lsp jobs pass the import check. llvm-readobj on the two artifacts: only system DLLs (kernel32, ntdll, bcrypt, ws2_32, userenv, advapi32), no vcruntime or api-ms-win-crt. In the VM with the runtime removed (vcruntime140.dll absent), the 1.2.0 release binary fails and the new x64 binary answers --version.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T18:47:53Z",
+          "kind": "review",
+          "text": "CR-550: The Windows language server carries its C runtime",
+          "by": "claude:310896f7"
+        }
+      ],
+      "code_reviews": [
+        {
+          "id": "01a2802e-b190-71bd-966e-b340c5b14b49",
+          "ref": "CR-550"
+        }
+      ],
+      "review_requested_at": "2026-12-16T18:47:53Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a28015-80ec-77f4-8b18-41a365e4f1f3",
