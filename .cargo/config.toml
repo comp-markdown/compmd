@@ -1,0 +1,8 @@
+# The C runtime linked into every Windows binary, so it starts on a Windows without the Visual C++ runtime, which a
+# fresh Windows doesn't have (docs/releases.md, decision 9; CMD-784). The release checks the binaries need none of its
+# DLLs.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

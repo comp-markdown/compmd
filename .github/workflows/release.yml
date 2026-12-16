@@ -108,6 +108,19 @@ jobs:
               *) echo "::error::$binary answered '$answered', not $version"; exit 1 ;;
             esac
           fi
+      # A fresh Windows has no Visual C++ runtime, so a binary that imports its DLLs doesn't start there (CMD-784). The
+      # runner has them, so `--version` above can't tell: the binary's imports can.
+      - if: contains(matrix.target, 'windows')
+        name: The Windows binary needs no C runtime DLL
+        run: |
+          rustup component add llvm-tools
+          host="$(rustc -vV | sed -n 's/^host: //p')"
+          readobj="$(cygpath -u "$(rustc --print sysroot)")/lib/rustlib/$host/bin/llvm-readobj"
+          "$readobj" --coff-imports "target/${{ matrix.target }}/release/compmd-lsp.exe" > "$RUNNER_TEMP/imports.txt"
+          if grep -i -E 'Name: (vcruntime|msvcp|api-ms-win-crt)' "$RUNNER_TEMP/imports.txt"; then
+            echo "::error::compmd-lsp.exe imports the C runtime DLLs above; .cargo/config.toml links it in"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lsp-${{ matrix.target }}
