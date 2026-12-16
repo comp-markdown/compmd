@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 784,
+    "next_number": 785,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24385,7 +24385,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T08:59:23Z",
+      "updated_at": "2026-12-16T10:02:41Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24403,7 +24403,46 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "2b9065b632bff3da893aece88ee0f0819c77212d"
+      "commit": "8f871abfd329456865cf52e63574cdf4843ac32c",
+      "notes": [
+        {
+          "at": "2026-12-16T10:02:41Z",
+          "kind": "note",
+          "text": "VS Code on Windows: the extension 1.0.2 installs (win32-x64), but its language server never starts on a clean Windows 11: it needs VCRUNTIME140.dll, which Windows doesn’t have (CMD-784). Every editor uses the same Windows binary, so the rest of the test waits on the maintainer’s decision: wait for the fix, or go on with the Visual C++ runtime installed.",
+          "by": "claude:310896f7"
+        }
+      ]
+    },
+    {
+      "id": "01a27e4d-c0eb-771d-88ff-07a48089d1b7",
+      "name": "The Windows language server doesn’t start on a Windows without the Visual C++ runtime",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "editors",
+        "release"
+      ],
+      "description": "Found by CMD-783’s editor test on a clean Windows 11 (25H2, build 26200, dockur/windows), 2026-12-16.\n\n## What shows\nThe VS Code extension 1.0.2 from the Marketplace (`win32-x64`) starts its bundled `server\\compmd-lsp.exe`, which exits at once with code 3221225781 (0xC0000135, `STATUS_DLL_NOT_FOUND`). After five tries VS Code stops: *The CompMD server crashed 5 times in the last 3 minutes. The server will not be restarted.* The writer gets the TextMate highlighting and nothing else: no diagnostics, completion, hover, formatting or preview. Run by hand, `compmd-lsp.exe --version` exits the same way, with no output.\n\n## Cause\nThe released binary (`compmd-lsp-1.2.0-x86_64-pc-windows-msvc.exe` on the GitHub release `v1.2.0`) imports `VCRUNTIME140.dll` (`objdump -p`), the Visual C++ runtime, which a fresh Windows doesn’t have (`C:\\Windows\\System32\\vcruntime140.dll` is missing in the VM). Nothing in the repository links the C runtime statically for the `*-pc-windows-msvc` targets (no `crt-static`).\n\n## Who it hits\nEvery Windows writer without the Visual C++ runtime, in every editor: the binary is the one the VS Code extension bundles, `@compmd/lsp-win32-x64` on npm (Neovim, Helix), and the one Zed and Emacs download from the GitHub release. `aarch64-pc-windows-msvc` is built the same way and is likely hit too (to check).\n\n## To do\n- Link the C runtime statically for both Windows targets (`-C target-feature=+crt-static`), and check the binary no longer imports `VCRUNTIME140.dll`.\n- A check in the release workflow that fails when a Windows binary imports `VCRUNTIME140.dll`, so it can’t come back.\n- Releases: CompMD 1.2.1 and the VS Code extension 1.0.3, each with its release task (AGENTS.md).\n- Run CMD-783’s VS Code steps on Windows again with the fixed extension.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "Cargo.toml",
+        ".github/workflows/release.yml"
+      ],
+      "created_at": "2026-12-16T10:02:34Z",
+      "updated_at": "2026-12-16T10:02:34Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-16T10:02:34Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 784
     }
   ]
 }
