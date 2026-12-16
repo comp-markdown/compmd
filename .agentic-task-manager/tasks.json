@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 789,
+    "next_number": 790,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24556,7 +24556,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-16T18:20:22Z",
-      "updated_at": "2026-12-16T19:01:32Z",
+      "updated_at": "2026-12-16T22:17:27Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24567,7 +24567,29 @@
       ],
       "sprint": "Make it usable",
       "number": 787,
-      "started_at": "2026-12-16T19:01:32Z",
+      "commit": "a563670054ef5554eed8955e1546532cdfd008aa",
+      "attempts": [
+        {
+          "from": "2026-12-16T19:01:32Z",
+          "to": "2026-12-16T19:02:27Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-16T21:10:55Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-16T22:17:27Z",
+          "kind": "note",
+          "text": "Dry runs on a563670: release.yml run 49905752843 green (macOS x86_64 got no runner twice, GitHub capacity, passed on the third attempt). Both Windows lsp jobs pass the C runtime check. cargo make release-packs --dry-run: nothing to release. CI green on a563670 (run 49905748403).",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-16T21:10:57Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
@@ -24607,6 +24629,38 @@
       ],
       "sprint": "Make it usable",
       "number": 788
+    },
+    {
+      "id": "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
+      "name": "Mermaid pack: Mermaid 13",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "The mermaid pack (`compmd-packs/mermaid`, `@comp-markdown/mermaid` 1.0.0) bundles Mermaid 12.2.0; Mermaid 13.0.0 is out (npm `latest`). Upgrade the bundled Mermaid to 13.0.0.\n\n## Work\n1. Read Mermaid 13's release notes and list its breaking changes, and which of them a writer's diagram would notice (syntax, rendering, configuration, the API the pack calls).\n2. Raise `mermaid` to 13.0.0 in `compmd-packs/mermaid/package.json`, and Mermaid's version in the package's description, its README and its document where they name it.\n3. Adapt the pack to API changes. Its `mermaid` grammar (`grammars/`): check it against diagram types or syntax Mermaid 13 adds or drops.\n4. The pack's tests and browser tests (Chrome and WebKit) pass; screenshots that change are looked at, not just updated, and the review names them.\n5. Measure the pack's bundle size before and after, and name both in the review.\n\n## The pack's version\nWith the list from step 1, propose the pack's new version to the maintainer: a minor version when documents render as before, a major one when a writer's diagram changes or breaks. Ask before setting it. Then create the packs' release task, or add this task to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/mermaid/package.json",
+        "compmd-packs/mermaid/README.md",
+        "compmd-packs/mermaid/index.comp.md",
+        "pnpm-lock.yaml"
+      ],
+      "created_at": "2026-12-16T22:32:40Z",
+      "updated_at": "2026-12-16T22:32:40Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: drawing in documents",
+          "from": "2026-12-16T22:32:40Z"
+        }
+      ],
+      "sprint": "Packs 6: drawing in documents",
+      "number": 789
     }
   ]
 }
