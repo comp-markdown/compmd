@@ -24459,14 +24459,14 @@
       "description": "Found by CMD-783’s editor test on a clean Windows 11 (25H2, build 26200, dockur/windows), 2026-12-16.\n\n## What shows\nThe VS Code extension 1.0.2 from the Marketplace (`win32-x64`) starts its bundled `server\\compmd-lsp.exe`, which exits at once with code 3221225781 (0xC0000135, `STATUS_DLL_NOT_FOUND`). After five tries VS Code stops: *The CompMD server crashed 5 times in the last 3 minutes. The server will not be restarted.* The writer gets the TextMate highlighting and nothing else: no diagnostics, completion, hover, formatting or preview. Run by hand, `compmd-lsp.exe --version` exits the same way, with no output.\n\n## Cause\nThe released binary (`compmd-lsp-1.2.0-x86_64-pc-windows-msvc.exe` on the GitHub release `v1.2.0`) imports `VCRUNTIME140.dll` (`objdump -p`), the Visual C++ runtime, which a fresh Windows doesn’t have (`C:\\Windows\\System32\\vcruntime140.dll` is missing in the VM). Nothing in the repository links the C runtime statically for the `*-pc-windows-msvc` targets (no `crt-static`). Once the runtime is installed in the VM (`Microsoft.VCRedist.2015+.x64`), the same binary answers `--version` with 1.2.0.\n\n## Who it hits\nEvery Windows writer without the Visual C++ runtime, in every editor: the binary is the one the VS Code extension bundles, `@compmd/lsp-win32-x64` on npm (Neovim, Helix), and the one Zed and Emacs download from the GitHub release. `aarch64-pc-windows-msvc` too: its 1.2.0 binary imports `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs as well (`llvm-readobj --coff-imports`).\n\n## To do\n- Link the C runtime statically for both Windows targets (`-C target-feature=+crt-static`), and check the binary no longer imports `VCRUNTIME140.dll`.\n- A check in the release workflow that fails when a Windows binary imports `VCRUNTIME140.dll`, so it can’t come back.\n- Shown on Windows before review: a dry run of `release.yml` builds both binaries and passes the check, and its x64 binary starts in the VM with the Visual C++ runtime removed.\n\nThe releases are CMD-787 (CompMD 1.2.1) and CMD-788 (the VS Code extension 1.0.3). The run of every editor on a Windows without the runtime is CMD-783’s, which waits for CMD-788.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "Cargo.toml",
         ".github/workflows/release.yml"
       ],
       "created_at": "2026-12-16T10:02:34Z",
-      "updated_at": "2026-12-16T18:47:53Z",
+      "updated_at": "2026-12-16T19:00:37Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24502,6 +24502,18 @@
           "kind": "review",
           "text": "CR-550: The Windows language server carries its C runtime",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T19:00:32Z",
+          "kind": "note",
+          "text": "Approved: in CR-550 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-16T19:00:37Z",
+          "kind": "outcome",
+          "text": "The Windows binaries link the C runtime in (.cargo/config.toml), and the release fails if one imports its DLLs. Shown by dry run 49871164953 and in the VM without the runtime. CR-550 approved. Released by CMD-787 and CMD-788.",
+          "by": "claude:310896f7"
         }
       ],
       "code_reviews": [
@@ -24511,7 +24523,19 @@
         }
       ],
       "review_requested_at": "2026-12-16T18:47:53Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-16T18:47:53Z",
+          "to": "2026-12-16T19:00:32Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-16T19:00:37Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28015-80ec-77f4-8b18-41a365e4f1f3",
