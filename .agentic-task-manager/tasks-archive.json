@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-15T06:47:50Z",
+    "archived_at": "2026-12-16T00:21:54Z",
     "format": 2
   },
   "tasks": [
@@ -30941,6 +30941,1629 @@
         }
       ],
       "completed_at": "2026-12-01T06:27:24Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68e96cefc8f6",
+      "name": "Website: the Components page, from the pack index",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "website",
+        "index"
+      ],
+      "description": "I10 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 17: the website's Components page, rendered in the browser from the index. Asked by the user (2026-11-08); rewritten on 2026-12-01, when the user chose the pack index over listing `compmd-packs/` alone.\n\n- **One static page**, `compmd.dev/components/`, built with the site: the header (Spec · Guides · Components · Blog · Playground) and footer around an empty main.\n- **The list** (`/components/`): from `packs.json`, grouped by category in the companion's order, each card a pack's picture, name, summary, licence and category, with a filter.\n- **A pack's page** (`/components/?pack=@scope/name`, `&version=` for another): its entry's components with their params and docs, its README (rendered with the processor's `plainHtml`), how to import it, its demo drawn live in the strict sandbox with the pack fetched from npm, and Try it (CMD-509).\n- **Loading and failure:** says it is loading until the index answers; without the script, or when the index can't be reached, says so and links to `index.compmd.dev`.\n- **Checks:** the site's checks open it against an index served from the test (light and dark, desktop and phone); `cargo make site` after the work.\n- **What to remove:** the first design ([website/docs/components.md](website/docs/components.md), now superseded) and what CMD-12 wrote for it that the page doesn't use: `website/build/components.ts`, `component-pages.ts` and their test, uncommitted. The basics' demos go to the index (CMD-506).\n\nCommitted under CMD-12 and kept: the companion's `compmd.category`, each pack's category, `@compmd/registry`'s category helpers and the publish check.\n\nEach push needs the user's go.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e63c5137a7",
+        "01a2302a-d2e2-77d5-b976-5e7d92c81078",
+        "01a23049-2687-7292-98a3-193c49ad2e3a",
+        "01a23049-2687-7292-98a3-1944b7221ccc",
+        "01a23095-d61e-7750-8a7e-ec3549416ff3"
+      ],
+      "files": [
+        "website/src/",
+        "website/build/"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-01T21:54:02Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Rendering optimizations",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-19T10:12:52Z"
+        },
+        {
+          "sprint": "Packs & Blog",
+          "from": "2026-11-19T10:12:52Z",
+          "to": "2026-11-20T10:10:28Z"
+        },
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "with": "user",
+      "number": 12,
+      "sprint": "Packs 2: the basics, and data",
+      "commit": "cb4a13958de743c42b1cfe4f5e52c0daa5ac14e1",
+      "code_reviews": [
+        {
+          "id": "01a23009-4f1c-739c-ac51-2a8f98951f22",
+          "ref": "CR-252"
+        },
+        {
+          "id": "01a2313e-12a6-7278-ac70-7c7dc573647a",
+          "ref": "CR-263"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-01T05:17:26Z",
+          "kind": "review",
+          "text": "CR-252: The Components section: its design",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:34:55Z",
+          "kind": "note",
+          "text": "Approved: Design approved in CR-252, as written; building the section next.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T05:36:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-252 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T05:54:07Z",
+          "kind": "handoff",
+          "text": "Paused at the user’s word (2026-12-01): the section will be built on the pack index (CMD-499), not on compmd-packs/ alone. Committed and kept: compmd.category and the registry helpers. Not committed, for the index builder: website/build/components.ts and its test, component-pages.ts, processor-module.ts, the basics’ demos in npm-packages/sandbox/src/basics/demos/.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T10:54:41Z",
+          "kind": "review",
+          "text": "CR-263: Website: the Components page, from the pack index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:26:56Z",
+          "kind": "rejection",
+          "text": "CR-263 round 1: 1 open comment",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T17:30:35Z",
+          "kind": "review",
+          "text": "CR-263: round 2",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:53:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-263 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T21:54:02Z",
+          "kind": "outcome",
+          "text": "The Components page from the pack index, on the shelf layout with base.css and spec.css; approved in CR-263 round 2. The site-wide reading page is CMD-520.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T05:17:26Z",
+          "to": "2026-12-01T05:36:15Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-01T10:54:41Z",
+          "to": "2026-12-01T17:26:56Z",
+          "outcome": "changes_requested"
+        },
+        {
+          "from": "2026-12-01T17:30:35Z",
+          "to": "2026-12-01T21:53:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-01T05:41:32Z",
+          "to": "2026-12-01T05:54:07Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T17:27:12Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-01T17:30:35Z",
+      "completed_at": "2026-12-01T21:54:02Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a22d82-edf5-7483-8088-405ed3eeccf1",
+      "name": "Design: host object types in the CEL profile",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel",
+        "spec"
+      ],
+      "description": "From the inbox (IN-9). A design document first, settled with the maintainer before any code (decisions first, tested on real examples, gaps listed).\n\n## The need\nA host's data is often a graph of linked records (a book's `author` is another record, a task's `parent` a task, sometimes in cycles). Today a host can only give them to CEL as maps, and none of the representations works: an absent key or `null` makes `book.author.name` an error, an empty map makes `has(book.author)` true when there is none, optionals nest, one-item lists need `[?0]` at every hop; types can't refer to themselves, so two reads of one kind of record have different types and `==` between them is refused; equality is deep, so it never ends on a cycle; messages say `map(string, dyn)`; and every value is built before evaluation.\n\n## What is asked\nCEL's own object types (as cel-go's type provider has them), without protobuf's parts (type URLs, `Any`, enums, construction syntax):\n1. A host declares named object types, each field typed, possibly by an object type, itself included.\n2. The host gives values through a trait called while evaluating: a field's value, or its default when unset (the host decides it); whether a field is set, for `has()`; whether two values are equal, for `==` and `!=` (by identity, so cycles never loop).\n3. The checker types them by name: an unknown field is refused where written, naming the type (`Book has no field 'autor'`); `==` between two values of one type checks.\n4. Evaluation follows CEL's rules for select, `has()`, `==`, `.?` and comprehensions over lists of them.\n5. A field is fetched only when the expression reads it.\n\n## Acceptance (from the request)\nWith `book.author.country`, each link possibly unset: reads through an unset link give the field's default, no error; `has(book.author)` and `has(book.author.country)` follow what is set; `book.author == other.author` is true for the same record read to different depths; `task.parent.parent.name` on a cycle evaluates without looping; `book.autor` is refused when checked, naming `Book`; a field that is a list of objects of its own type works with `exists`, `map` and `filter`.\n\n## The design should settle\nWhere a host declares the types (spec §8.2's profile, the pure expressions of §8.2, a host's configuration), how the trait looks in the processor's Rust API and its WebAssembly build, what a document's own expressions can reach of them, the checker's messages, and the conformance cases.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/host-object-types.md"
+      ],
+      "created_at": "2026-11-30T17:31:25Z",
+      "updated_at": "2026-12-01T08:28:06Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 490,
+      "from": [
+        "IN-9"
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T07:56:21Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T08:03:08Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "02cb4203bcdc3410f5fc50a15ab95565178badbb",
+      "code_reviews": [
+        {
+          "id": "01a230a4-8e10-74df-9731-d7744fcff555",
+          "ref": "CR-261"
+        }
+      ],
+      "review_requested_at": "2026-12-01T08:07:00Z",
+      "notes": [
+        {
+          "at": "2026-12-01T08:07:00Z",
+          "kind": "review",
+          "text": "CR-261: Design: host object types in the CEL profile",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T08:27:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-261 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T08:28:06Z",
+          "kind": "outcome",
+          "text": "Design approved in CR-261 (docs/host-object-types.md); its build is CMD-514, in the backlog.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T08:07:00Z",
+          "to": "2026-12-01T08:27:47Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T08:28:06Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193b47fdb3ff",
+      "name": "Registry companion: compmd.demo and compmd.preview",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "packs",
+        "index"
+      ],
+      "description": "I1 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 11: the registry companion's `compmd.demo` (a CompMD document of the pack that shows its components off, with the files it reads beside it) and `compmd.preview` (an image of the pack, PNG, WebP or JPEG, at most 200 KB, shown at 16:9), with the changelog.\n\n- `compmd-pack build`'s publish check validates both (the demo is a document of the pack and processes without an F diagnostic; the picture is an image within the limits).\n- `create-pack` writes `demo` for a new pack.\n\nThe wording needs the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/pack/src/check.ts",
+        "npm-packages/create-pack/src/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T07:07:25Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 500,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T06:30:00Z",
+      "started_by": "claude:b9a31f8c",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:27Z",
+          "kind": "note",
+          "text": "User gave the go on 2026-12-01 for the wording shown in the batch Q&A: demo and preview as optional keys of the compmd object.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:41:01Z",
+          "kind": "review",
+          "text": "CR-255: Registry companion: compmd.demo and compmd.preview",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:06:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-255 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:07:25Z",
+          "kind": "outcome",
+          "text": "Approved in CR-255: compmd.demo and compmd.preview in the registry companion, checked by compmd-pack build (the demo processed with the pack), named by create-pack.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "a615ec0960201a0a8eda2ec743bb71fe1bf2e2f5",
+      "code_reviews": [
+        {
+          "id": "01a23055-d42e-7778-90e8-1f80bb5ae729",
+          "ref": "CR-255"
+        }
+      ],
+      "review_requested_at": "2026-12-01T06:41:01Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T06:41:01Z",
+          "to": "2026-12-01T07:06:57Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:07:25Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193c49ad2e3a",
+      "name": "Companion spec: The CompMD pack index",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "index"
+      ],
+      "description": "I2 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `spec/compmd-index-v1.md`, the index's format, so any tool can read an index and anyone can run one.\n\n- The files (decision 8): `packs.json`, `names.json`, each entry, the demos' files and pictures.\n- The entry (decision 9), with a JSON Schema for each file.\n- Entries never change but to add `withdrawn` (decision 12); what a client may and may not do with an entry (suggest, never import alone; no trust from listing).\n- The changelog; the website's spec page shows it as it shows the registry companion.\n\nThe wording needs the maintainer's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-index-v1.md",
+        "spec/CHANGELOG.md",
+        "website/build/companion.ts"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T07:08:42Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 501,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:27Z",
+          "kind": "note",
+          "text": "User decided on 2026-12-01: write the spec from the accepted design, commit it and open a review; the approved review is the go.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:47:54Z",
+          "kind": "review",
+          "text": "CR-256: Companion spec: The CompMD pack index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:08:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-256 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:08:42Z",
+          "kind": "outcome",
+          "text": "Approved in CR-256: the pack index is section 6 of the registry companion (merged from a companion of its own at the user’s word), with JSON Schemas in spec/schemas/index-v1/.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T06:41:06Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "9bb77650abb4d027c902edc897c6e47a85a576aa",
+      "code_reviews": [
+        {
+          "id": "01a2305c-22b2-74b8-98cd-ab0a5a602787",
+          "ref": "CR-256"
+        }
+      ],
+      "review_requested_at": "2026-12-01T06:47:54Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T06:47:54Z",
+          "to": "2026-12-01T07:08:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:08:42Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193dab80f32f",
+      "name": "Our packs name their demo and picture",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "index"
+      ],
+      "description": "I3 of [the pack index](docs/pack-index.md#tasks-it-leads-to): each pack of `compmd-packs/` gives `compmd.demo` (its `demo.comp.md`) and `compmd.preview`, a `preview.png` of its demo, taken once by a script in this repository (the playground, light, 16:9, within 200 KB), and published with each pack's next release.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193b47fdb3ff"
+      ],
+      "files": [
+        "compmd-packs/",
+        "tools/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T07:52:31Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 502,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T07:08:04Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "116bdc3b18e578e0293b9a23fd355f8c7488b3d5",
+      "code_reviews": [
+        {
+          "id": "01a2307b-b024-76bd-81ae-a1f736139628",
+          "ref": "CR-258"
+        }
+      ],
+      "review_requested_at": "2026-12-01T07:22:22Z",
+      "notes": [
+        {
+          "at": "2026-12-01T07:22:22Z",
+          "kind": "review",
+          "text": "CR-258: Our packs name their demo and picture",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:51:35Z",
+          "kind": "note",
+          "text": "Approved: in CR-258 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:52:31Z",
+          "kind": "outcome",
+          "text": "Every pack names its demo and preview.png (taken by tools/packs/take-previews.ts); the demo check reads published files and leaves F028 to the reader. CR-258 approved.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T07:22:22Z",
+          "to": "2026-12-01T07:51:35Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:52:31Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-193f8293706d",
+      "name": "The repository comp-markdown/index",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [],
+      "description": "I5 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decisions 13 and 15: a new repository, which the maintainer creates, with its README (what the index is, how to list a pack, what is checked), `listing.json` with CompMD's packs, its licence, GitHub Pages at `index.compmd.dev` (a DNS record in Route 53 beside the site's, the maintainer's), and the root page.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T07:00:50Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 504,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "notes": [
+        {
+          "at": "2026-12-01T06:36:28Z",
+          "kind": "note",
+          "text": "User decided on 2026-12-01: I create comp-markdown/index with gh, public, MIT, and push to it freely; it is a git submodule of this repository at compmd-index. The DNS record for index.compmd.dev stays the user’s.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:56:41Z",
+          "kind": "note",
+          "text": "Done: comp-markdown/index created (public, MIT), first commit 4e7bab6 pushed (README, listing.json with the 16 packs, root page site/index.html), Pages on with a workflow build and the domain index.compmd.dev set; submodule at compmd-index in commit 89910a0. Left: the DNS record, the user’s.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:57:18Z",
+          "kind": "answer",
+          "text": "Please add a CNAME record in Route 53: index.compmd.dev to comp-markdown.github.io. Pages and its domain are set up on the repository already. → Withdrawn by the agent: the DNS record moved to CMD-512, the user’s; nothing else in CMD-504 waits on the user.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T06:57:19Z",
+          "kind": "review",
+          "text": "CR-257: The repository comp-markdown/index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:00:34Z",
+          "kind": "note",
+          "text": "Approved: in CR-257 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:00:50Z",
+          "kind": "outcome",
+          "text": "Approved in CR-257: comp-markdown/index created with its README, listing and root page, Pages on at index.compmd.dev, submodule at compmd-index; the DNS record is CMD-512.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-01T06:56:42Z",
+          "to": "2026-12-01T06:57:18Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-01T06:47:59Z",
+          "to": "2026-12-01T06:56:42Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T06:57:18Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a23064-c116-77e7-9b61-eb03518aacc4",
+          "ref": "CR-257"
+        }
+      ],
+      "review_requested_at": "2026-12-01T06:57:19Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T06:57:19Z",
+          "to": "2026-12-01T07:00:34Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:00:50Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-1944b7221ccc",
+      "name": "The playground opens a listed pack's demo",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "website",
+        "index"
+      ],
+      "description": "I11 of [the pack index](docs/pack-index.md#tasks-it-leads-to): `/playground/?pack=@scope/name` opens the pack's demo from its entry, with its files, the pack fetched from npm, as the Components page's Try it needs.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a"
+      ],
+      "files": [
+        "website/playground/src/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T07:53:13Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 509,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T07:22:26Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "ea7e0fdf22ec584f21dd2ee3446acb4dd74b3a95",
+      "code_reviews": [
+        {
+          "id": "01a23096-2f73-76c9-8d89-ba1b97040c70",
+          "ref": "CR-259"
+        }
+      ],
+      "review_requested_at": "2026-12-01T07:51:18Z",
+      "notes": [
+        {
+          "at": "2026-12-01T07:51:18Z",
+          "kind": "review",
+          "text": "CR-259: The playground opens a listed pack’s demo",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T07:53:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-259 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T07:53:13Z",
+          "kind": "outcome",
+          "text": "?pack= opens a listed pack’s demo from the index, its pack from npm; rendered examples wait on CMD-513. CR-259 approved.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T07:51:18Z",
+          "to": "2026-12-01T07:53:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T07:53:13Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-194504a86f51",
+      "name": "Language server: known packs from the index",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "lsp",
+        "index"
+      ],
+      "description": "I12 of [the pack index](docs/pack-index.md#tasks-it-leads-to), decision 7: a Rust client on `ureq` with a cache; `Packs::known` from `packs.json` and `names.json`; completion, auto-import and quick fixes for names nothing gives; hover docs from the imported version's entry; the `compmd.packs.index` setting, off with `compmd.packs.network: false`; `@comp-markdown` no longer a default suggested scope; [the language server's design](docs/language-server.md), decision 7, updated.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a"
+      ],
+      "files": [
+        "crates/lsp/",
+        "crates/host/",
+        "docs/language-server.md"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T16:49:48Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 510,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T09:13:56Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "b31daa28060d2368bd60fe8f151081e2574b8929",
+      "code_reviews": [
+        {
+          "id": "01a230e2-2c92-71eb-927a-10bea4569651",
+          "ref": "CR-262"
+        }
+      ],
+      "review_requested_at": "2026-12-01T09:14:18Z",
+      "notes": [
+        {
+          "at": "2026-12-01T09:14:18Z",
+          "kind": "review",
+          "text": "CR-262: Language server: known packs from the pack index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T16:49:26Z",
+          "kind": "note",
+          "text": "Approved: in CR-262 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T16:49:48Z",
+          "kind": "outcome",
+          "text": "Known packs from the pack index in the language server, approved in CR-262.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T09:14:18Z",
+          "to": "2026-12-01T16:49:26Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T16:49:48Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23049-2687-7292-98a3-19464d2a6eed",
+      "name": "Developer Tools: a list of packs from the index",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "devtools",
+        "index"
+      ],
+      "description": "I13 of [the pack index](docs/pack-index.md#tasks-it-leads-to): the Developer Tools list the index's packs to browse, open a pack's demo and copy its import.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193c49ad2e3a",
+        "01a23049-2687-7292-98a3-1944b7221ccc"
+      ],
+      "files": [
+        "npm-packages/devtools/src/"
+      ],
+      "created_at": "2026-12-01T06:27:10Z",
+      "updated_at": "2026-12-01T17:25:46Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 511,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:29:17Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "blocks": [
+        {
+          "from": "2026-12-01T10:34:21Z",
+          "to": "2026-12-01T16:51:21Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-01T16:51:21Z",
+          "kind": "answer",
+          "text": "Proposal for the Developer Tools list of packs: a third tab, Packs, beside Page and CompMD Inspector, in the editor (playground) only, not the editors preview, which has no document to replace. It reads packs.json from an index root the host gives (option packIndex; the playground gives index.compmd.dev), grouped by category with a filter; each pack its picture, name, summary, Open demo (the host opens it; the playground goes to ?pack=) and Copy import. Go as proposed, or another shape? → Approved: a Packs tab in the playground’s tools only, not in the editors’ preview.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:23:18Z",
+          "kind": "review",
+          "text": "CR-266: Developer Tools: a list of packs from the index",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:25:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-266 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T17:25:46Z",
+          "kind": "outcome",
+          "text": "The Packs tab in the playground’s tools, and one index reader in @compmd/registry, approved in CR-266.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T16:52:55Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "7ad60fef6a992e795bda19644fdd8dfa88db2ec2",
+      "code_reviews": [
+        {
+          "id": "01a232a1-dad9-71ed-9ddb-061140570b59",
+          "ref": "CR-266"
+        }
+      ],
+      "review_requested_at": "2026-12-01T17:23:18Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T17:23:18Z",
+          "to": "2026-12-01T17:25:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T17:25:46Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23064-8722-71fb-8c0e-b20ac3250d9f",
+      "name": "DNS: index.compmd.dev",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "index"
+      ],
+      "description": "Split from CMD-504: the repository `comp-markdown/index` has GitHub Pages on, built by a workflow, with its domain set to `index.compmd.dev`. What is left is the maintainer's: a `CNAME` record in Route 53, `index.compmd.dev` to `comp-markdown.github.io`, beside the site's records (website/README.md, *Deploying*). The organization's verification of `compmd.dev` covers the subdomain. Then check that the repository's Pages settings show the domain verified and enforce HTTPS.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a23049-2687-7292-98a3-193f8293706d"
+      ],
+      "files": [],
+      "created_at": "2026-12-01T06:57:04Z",
+      "updated_at": "2026-12-01T18:24:02Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T06:57:04Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "with": "user",
+      "number": 512,
+      "started_at": "2026-12-01T17:46:14Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "ecca5d0182134773cf7e9b52632bb30c9383e86c",
+      "code_reviews": [
+        {
+          "id": "01a232c0-e99c-77d8-9f09-cf83da78efbe",
+          "ref": "CR-267"
+        }
+      ],
+      "review_requested_at": "2026-12-01T17:57:13Z",
+      "notes": [
+        {
+          "at": "2026-12-01T17:57:13Z",
+          "kind": "review",
+          "text": "CR-267: DNS: index.compmd.dev",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T18:23:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-267 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T18:24:02Z",
+          "kind": "outcome",
+          "text": "index.compmd.dev served by GitHub Pages over HTTPS, approved in CR-267.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T17:57:13Z",
+          "to": "2026-12-01T18:23:54Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T18:24:02Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23095-d61e-7750-8a7e-ec3549416ff3",
+      "name": "A registry pack's component fails in a rendered example, in frame mode",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "sandbox",
+        "index"
+      ],
+      "description": "Found in CMD-509. In the playground (frame mode), a component of a pack fetched from a registry fails when its use is inside a rendered example (a `compmd {render=both}` block): the page shows the example's source but not what it draws, and the diagnostics list `mermaid: undefined`, a problem with no message. The same use outside an example draws. With the pack as a folder pack, as in `compmd-pack dev` (host mode), the examples draw.\n\nEvery pack's demo is written this way, so the Components page's live demo and the playground's `?pack=` (Try it) need it.\n\n## To reproduce\nOpen `compmd-packs/mermaid/demo.comp.md` in the playground with the pack from a registry: `website/playground/test/npm.test.ts`'s `?pack=` test with the pack's real demo as the entry's demo.\n\n## Where to look\nIn frame mode a registry pack's built module is given as code (`fetchedModules` in `@compmd/devtools`), where a folder pack's loads by URL. A rendered example's components carry `example` (`crates/processor/src/processor/examples.rs`, `host_components`); see how `@compmd/sandbox`'s frame runtime and `Mounts` give an example's component its module's code, and why the error loses its message.\n\n## Tests\nA Chrome test of a registry pack's component in a rendered example, drawn; and the error's message kept when one fails.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/",
+        "npm-packages/devtools/src/",
+        "website/playground/test/npm.test.ts"
+      ],
+      "created_at": "2026-12-01T07:50:55Z",
+      "updated_at": "2026-12-01T08:29:27Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T07:50:55Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 513,
+      "started_at": "2026-12-01T07:51:23Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "3e54477d294c52c8b88848aea42a59ae7396d930",
+      "code_reviews": [
+        {
+          "id": "01a230a0-ea2a-75e0-8b06-10116d2ab621",
+          "ref": "CR-260"
+        }
+      ],
+      "review_requested_at": "2026-12-01T08:03:02Z",
+      "notes": [
+        {
+          "at": "2026-12-01T08:03:02Z",
+          "kind": "review",
+          "text": "CR-260: Rendered examples draw a registry pack’s components",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T08:28:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-260 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T08:29:27Z",
+          "kind": "outcome",
+          "text": "Rendered examples read their mounts at each mount; a module given as code is imported once per place in a frame. CR-260 approved.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T08:03:02Z",
+          "to": "2026-12-01T08:28:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T08:29:27Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a230b7-cdc1-7631-8377-f9b88604eed7",
+      "name": "Host object types: the spec and conformance cases",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel",
+        "spec"
+      ],
+      "description": "The spec part of [the approved design](docs/host-object-types.md) (CMD-490, CR-261), its decision 11:\n\n- §8.2: the type table gains a host's object type; the profile's exclusions say a host's object types are CEL's object types without protobuf's parts; pure expressions may type a variable by an object type; CEL's optional entries in map and list literals.\n- §8.1 and §8.4: showing an optional, by `{{…}}` and `:value`.\n- §8.6, *Host sources*: object types, `$object` reserved, and decisions 3 to 7 written as a processor's rules.\n- The diagnostics catalog: F024's messages for object types and failed reads; a new W code for values that don't fit their field.\n- `spec/CHANGELOG.md` under *Unreleased*, saying the optional display changes no document.\n- Conformance: `context.json` gains `types` and `objects` (failed reads marked); a pure case's `variables` may name an object type; a case for every row of the design's *Examples*. The test harnesses read the new keys once the processor tasks build them.\n\nSpec changes need the maintainer's go: the review of this task is that go. The processor and WebAssembly tasks that depend on this one follow it.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a22d82-edf5-7483-8088-405ed3eeccf1"
+      ],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/processor/src/cel/",
+        "crates/processor/src/host.rs",
+        "crates/processor/src/load/",
+        "npm-packages/wasm/"
+      ],
+      "created_at": "2026-12-01T08:28:01Z",
+      "updated_at": "2026-12-01T16:48:43Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 514,
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T15:32:00Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "started_at": "2026-12-01T15:32:04Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "a2413ddee02af3ed736ef7f5c512af4eaea757fd",
+      "code_reviews": [
+        {
+          "id": "01a23245-ea5d-7618-b42b-6db5df9616ad",
+          "ref": "CR-264"
+        }
+      ],
+      "review_requested_at": "2026-12-01T15:42:52Z",
+      "notes": [
+        {
+          "at": "2026-12-01T15:42:52Z",
+          "kind": "review",
+          "text": "CR-264: Host object types: the spec and conformance cases",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T16:48:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-264 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T16:48:43Z",
+          "kind": "outcome",
+          "text": "Spec and conformance cases for host object types, approved in CR-264.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T15:42:52Z",
+          "to": "2026-12-01T16:48:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T16:48:43Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2323b-fe88-733d-93ed-508d0a8ef3aa",
+      "name": "Host object types: the declarations and Objects",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel"
+      ],
+      "description": "[The design](docs/host-object-types.md), decisions 2 and 7, in `crates/processor/src/host.rs` (a module each):\n\n- the declarations' types: a type's `id`, `label` and `fields`; a field's `id`, `label`, `type` (§7.3 types, `list<T>`, `map<T>`, an object type, `T?`), `doc` and `default`;\n- their check when given: an unknown type, an identifier that isn't one, a duplicate, a type named as a CEL type, a `default` of the wrong type, `list<number?>`, a field with no zero value that is neither optional nor given a `default`;\n- the `Objects` trait and `ReadError`;\n- a `Request` (and a pure expression) carries the declarations and an `Objects`.\n\nUnit tests for every refusal.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a230b7-cdc1-7631-8377-f9b88604eed7"
+      ],
+      "files": [
+        "crates/processor/src/host.rs",
+        "crates/processor/src/host/"
+      ],
+      "created_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T17:25:27Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T15:32:02Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 515,
+      "started_at": "2026-12-01T16:48:46Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "c9e2b5ef35d227b4ca5878b932c846ee670f8f7a",
+      "code_reviews": [
+        {
+          "id": "01a23290-5a83-7609-86c4-4347bf209b02",
+          "ref": "CR-265"
+        }
+      ],
+      "review_requested_at": "2026-12-01T17:04:10Z",
+      "notes": [
+        {
+          "at": "2026-12-01T17:04:10Z",
+          "kind": "review",
+          "text": "CR-265: Host object types: the declarations and Objects",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T17:25:20Z",
+          "kind": "note",
+          "text": "Approved: in CR-265 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T17:25:27Z",
+          "kind": "outcome",
+          "text": "Declarations, their check, Objects and ReadError, approved in CR-265.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T17:04:10Z",
+          "to": "2026-12-01T17:25:20Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T17:25:27Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2323b-fe88-733d-93ed-508e4b9763b1",
+      "name": "Host object types: the checker",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel"
+      ],
+      "description": "[The design](docs/host-object-types.md), decisions 3 to 5, in `crates/processor/src/cel/`:\n\n- `Type::Object(id)` resolved through the declarations in the checker's scope, with `Display` by label (identifier beside it when they differ), `fits` and `join`;\n- select on an object: the field's type, an optional field as `optional(T)`; an unknown field is F024 with the nearest field, for `x.f`, `has(x.f)` and `x.?f`; `.?` on an optional field doesn't nest;\n- `==`/`!=` only between one object type; an object isn't a map (`in`, `size()`, comprehensions refuse it);\n- CEL's optional entries in literals: `{?\"k\": v}` and `[?x]`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a2323b-fe88-733d-93ed-508d0a8ef3aa"
+      ],
+      "files": [
+        "crates/processor/src/cel/"
+      ],
+      "created_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T19:00:55Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T15:32:02Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 516,
+      "started_at": "2026-12-01T17:25:30Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "2378535df28b1004f80f82acc5d9cf3f1d45a75f",
+      "code_reviews": [
+        {
+          "id": "01a232c5-f952-7010-94e8-e74adeb13bbc",
+          "ref": "CR-268"
+        }
+      ],
+      "review_requested_at": "2026-12-01T18:02:45Z",
+      "notes": [
+        {
+          "at": "2026-12-01T18:02:45Z",
+          "kind": "review",
+          "text": "CR-268: Host object types: the checker",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T19:00:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-268 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T19:00:55Z",
+          "kind": "outcome",
+          "text": "The checker types host objects, and optional entries; approved in CR-268.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T18:02:45Z",
+          "to": "2026-12-01T19:00:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T19:00:55Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2323b-fe88-733d-93ed-508f9f797d40",
+      "name": "Host object types: the evaluator and reads",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel"
+      ],
+      "description": "[The design](docs/host-object-types.md), decisions 4 to 7, in `crates/processor/src/cel/`:\n\n- `Value::Object { ty, id }` and the empty object;\n- a field read through `Objects`, once per processing and kept (failures too), costing a step plus the size of the first answer;\n- an unset field: the empty object, none, the `default` or the zero value;\n- a value that doesn't fit its field reads as default/none, counted for one warning per type and field;\n- `has()`, `.?`, identity equality (the empty object equals nothing; different types are false through `dyn`), `in` by identity;\n- a failed read is an error with the host's message;\n- optional entries in literals evaluated.\n\nTests for the *Examples* rows that are expressions, and a cycle (`task.parent.parent.name`).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a2323b-fe88-733d-93ed-508e4b9763b1"
+      ],
+      "files": [
+        "crates/processor/src/cel/"
+      ],
+      "created_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T20:01:05Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T15:32:02Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 517,
+      "started_at": "2026-12-01T19:00:59Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "497392efa147da8ff2b19a6f05109b2eaaa4ae4e",
+      "code_reviews": [
+        {
+          "id": "01a2330d-339c-75b1-9689-f86822d38132",
+          "ref": "CR-269"
+        }
+      ],
+      "review_requested_at": "2026-12-01T19:20:33Z",
+      "notes": [
+        {
+          "at": "2026-12-01T19:20:33Z",
+          "kind": "review",
+          "text": "CR-269: Host object types: the evaluator and reads",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T20:00:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-269 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T20:01:05Z",
+          "kind": "outcome",
+          "text": "The evaluator reads host objects through a per-processing reader; approved in CR-269.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T19:20:33Z",
+          "to": "2026-12-01T20:00:55Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T20:01:05Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2323b-fe88-733d-93ed-509017ce7e2d",
+      "name": "Host object types: documents",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel"
+      ],
+      "description": "[The design](docs/host-object-types.md), decisions 1, 4, 7 and 9, for a document:\n\n- `crates/processor/src/load/`: a `host:` source given as `{\"$object\": …}` (or a list of them) becomes objects; `$object` reserved in plain host data; a source with no record is the empty object;\n- the warning for values that don't fit their field (the W code from the spec);\n- `{{…}}` and `:value` show an optional's value or nothing (§8.1, §8.4), for every optional;\n- `each` binds its variable to an object; an object shown or passed to a param is F024;\n- the conformance harness reads `types` and `objects` from `context.json`; the spec's new cases pass;\n- the processor's README.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a2323b-fe88-733d-93ed-508f9f797d40"
+      ],
+      "files": [
+        "crates/processor/src/load/",
+        "crates/processor/src/",
+        "crates/processor/README.md",
+        "conformance/"
+      ],
+      "created_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T22:36:16Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T15:32:02Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 518,
+      "notes": [
+        {
+          "at": "2026-12-01T16:52:35Z",
+          "kind": "note",
+          "text": "From CMD-515: the processor doesn’t take a host’s `ObjectTypes` and `Objects` yet. This task carries them through `Processor::load` (beside `Data`), and the conformance runner reads `types` and `objects` from `context.json`, with `{\"$readError\": …}` as a failed read.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T16:58:52Z",
+          "kind": "note",
+          "text": "W128 is listed in the developers guide, chapter 26, under *In the catalogue, not reported*: move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:03:37Z",
+          "kind": "answer",
+          "text": "A document checks expressions before host data loads, so `md.data.book` is `dyn` then and `book == \"book-17\"` evaluates to false instead of F024 when checked. All other object rules hold, same F024 at the same column. A) make object vs non-object `==`/`in` an evaluation F024 (at the `==`), and say in §8.6 a document finds these when evaluated; or B) a new host API giving each `host:` source its type before checking. I recommend A. → B and C together (the maintainer, 2026-12-01). B: the host gives each host: source’s object type before checking, so md.data.<source> is typed and `book == \"book-17\"` is refused when checked, F024 where written. C: what still reaches == as dyn compares by CEL’s heterogeneous equality: an object against anything but an object of its type is false, no diagnostic. Spec change approved.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:32:04Z",
+          "kind": "review",
+          "text": "CR-272: Host object types: documents, with the sources typed before checking (B) and heterogeneous equality (C)",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:36:06Z",
+          "kind": "note",
+          "text": "Approved: in CR-272 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T22:36:16Z",
+          "kind": "outcome",
+          "text": "Host objects in documents, with each host: source typed before checking (Processor::declaring, ObjectTypes::with_sources) and heterogeneous equality through dyn; §8.6 says what a host without types finds. The language server is CMD-523. Approved in CR-272.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "048bbbdc462fd02798fc10923601200038c3e150",
+      "blocks": [
+        {
+          "from": "2026-12-01T20:10:51Z",
+          "to": "2026-12-01T22:03:37Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-01T20:01:07Z",
+          "to": "2026-12-01T20:10:51Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T22:05:04Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a233bc-8a68-7494-87d9-2e06d6dc8295",
+          "ref": "CR-272"
+        }
+      ],
+      "review_requested_at": "2026-12-01T22:32:04Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T22:32:04Z",
+          "to": "2026-12-01T22:36:06Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T22:36:16Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2323b-fe88-733d-93ed-509132e1c95e",
+      "name": "Host object types: pure expressions and the WebAssembly build",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "cel"
+      ],
+      "description": "[The design](docs/host-object-types.md), decisions 1 and 8:\n\n- `compmd::cel::Pure`: a variable typed by an object type, its value an object, read through `Objects`; pure conformance cases with object variables;\n- `npm-packages/wasm/`: `Request.types`, a synchronous `objectField(type, id, field)` (returns JSON, `undefined` when unset, throws on a failed read), the same for `pure`;\n- the TypeScript types, tests, and the wasm package's README.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a2323b-fe88-733d-93ed-509017ce7e2d"
+      ],
+      "files": [
+        "crates/processor/src/cel/",
+        "npm-packages/wasm/"
+      ],
+      "created_at": "2026-12-01T15:32:02Z",
+      "updated_at": "2026-12-01T23:25:00Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T15:32:02Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 519,
+      "notes": [
+        {
+          "at": "2026-12-01T16:52:35Z",
+          "kind": "note",
+          "text": "From CMD-515: `Pure` doesn’t take a host’s `ObjectTypes` and `Objects` yet. This task adds them to `Pure`, and the pure runner reads `types` and `objects` from `case.json`.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T20:07:52Z",
+          "kind": "note",
+          "text": "From CMD-518: W128 stays in the developers guide (chapter 26) under *In the catalogue, not reported*, since its trigger goes through the WebAssembly request, which takes object types in this task. Move it to *Stage 4a, `load`* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:20:33Z",
+          "kind": "note",
+          "text": "From CMD-518: W128 is now under *Only in the Rust crate* in the developers guide, chapter 26 (the crate takes types with `Processor::declaring`). Once the WebAssembly request takes `types` and `sources`, move it to *Stage 4a, load* with a trigger in `guides/test/part-5.test.ts`, and add it to the authors guide, chapter 24. The request gives `sources` beside `types` (spec §8.6, §13.2).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T23:20:15Z",
+          "kind": "review",
+          "text": "CR-274: Host object types: pure expressions and the WebAssembly build",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T23:24:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-274 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T23:25:00Z",
+          "kind": "outcome",
+          "text": "Host objects in pure expressions (a variable typed by an object type, read through an ObjectReader) and in @compmd/processor: Request.types and sources, objectField for process, OpenDocument and PureExpression; W128 at stage 4a in the guides. Approved in CR-274.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-01T23:02:17Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "d4710939c550e4b65daa3f9c3b4bc93c5afc6830",
+      "code_reviews": [
+        {
+          "id": "01a233e8-a80e-77fa-a5c1-e399e0d20ae3",
+          "ref": "CR-274"
+        }
+      ],
+      "review_requested_at": "2026-12-01T23:20:15Z",
+      "reviews": [
+        {
+          "from": "2026-12-01T23:20:15Z",
+          "to": "2026-12-01T23:24:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T23:25:00Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23333-ad42-7212-a82b-ff694634a984",
+      "name": "Website: one reading page for every section",
+      "type": "polish",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Agreed with the user in CR-263 (c4 to c6, 2026-12-01): every section that is read, Spec, the guides, the blog and Components, renders through one page, so its title, column and text sit at the same place to the eye.\n\n## What changes\n- **`website/src/ReadingPage.svelte`**: the header, a status bar, the text column, the side lists when a page has them, and the footer; its rules in one stylesheet. The spec page, the guides, the blog's layout and the Components page render through it, and lose their own rules for the frame.\n- **A status bar on every section**, one line saying what it is (Blog: what it is and its feed; Components: the pack index), so every title sits at the same height.\n- **One column, 48 rem, centred in the window.** On the spec and the chapters, the contents in the left margin and *On this page* in the right, beside the column; below 1200 px they fold as now.\n- **Cards in the column**: the guides' books and the packs, two a row.\n- **One body size**, `.spec`'s, the blog's included (15 px today).\n- **Left as they are**: the landing page and the playground.\n\n## Measured before (1440 px)\nTitle's top: Spec and guides 141 px, blog and Components 97 px. Column: chapters 370 px / 749 px, the shelf and Components 208 px / 1024 px, the blog 336 px / 768 px.\n\n## Checks\nA site check that these pages' title and text column start at the same place, at a desktop and a phone width; `cargo make site`; screenshots of each section.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e96cefc8f6"
+      ],
+      "files": [
+        "website/src/",
+        "website/components/",
+        "website/build/",
+        "website/scripts/check.ts"
+      ],
+      "created_at": "2026-12-01T20:02:34Z",
+      "updated_at": "2026-12-01T22:28:19Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T20:02:34Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 520,
+      "started_at": "2026-12-01T21:54:03Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "d224225416ba55b77a5c0eb287346c54b9d4bd67",
+      "code_reviews": [
+        {
+          "id": "01a233ae-02ba-70f2-a771-87d0ed32be55",
+          "ref": "CR-271"
+        }
+      ],
+      "review_requested_at": "2026-12-01T22:16:11Z",
+      "notes": [
+        {
+          "at": "2026-12-01T22:16:11Z",
+          "kind": "review",
+          "text": "CR-271: Website: one reading page for every section",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T22:28:08Z",
+          "kind": "note",
+          "text": "Approved: in CR-271 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T22:28:19Z",
+          "kind": "outcome",
+          "text": "One ReadingPage for the spec, the guides, the blog and Components: a status bar each, one 48 rem column centred, the lists in its margins from 1200 px, cards two a row; the site check holds their places. Approved in CR-271.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T22:16:11Z",
+          "to": "2026-12-01T22:28:08Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T22:28:19Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23346-d78f-76f8-94ee-6bcc5e84bd2a",
+      "name": "Licence: Apache 2.0 for the code, and a CLA for contributions",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "license"
+      ],
+      "description": "Decided by the user (2026-12-01), before the 0.15.0 release: CompMD's code moves from MIT to **Apache 2.0**. Releases already published stay MIT. The user is the code's only author (Dependabot's version bumps aside), so it relicenses cleanly.\n\n## What changes\n- **The licence files**: the root's code licence, and every crate's, package's and pack's `LICENSE`, as Apache 2.0's text; a `NOTICE` at the root.\n- **The fields**: each `Cargo.toml` `license` and each `package.json` `license`, `Apache-2.0`.\n- **Where it is said**: the READMEs (the root's, each package's and pack's), the website's footer and the spec page's, the docs that name the licence, the guides' example packs.\n- **`create-pack`'s template** writes `Apache-2.0` into new packs (the user's choice), with its tests.\n- **The tools** that write placeholders or check licences (`tools/packs`, `deny.toml`) follow.\n- **Kept as they are**: the spec under CC BY 4.0; code that isn't CompMD's own, under its own licence and notice (the `markdown-rs` fork, the grammars' third-party notices, test fixtures' fonts); the review and task history.\n- **The submodules** `compmd-grammars` and `compmd-index` (comp-markdown/index) change too, each in its own repository, pushed before this repository points to them.\n\n## Contributions: a CLA\nThe user chose a contributor licence agreement, so outside contributions can be relicensed or offered under commercial terms later.\n- `CLA.md`, an individual CLA modelled on Apache's ICLA, and `CONTRIBUTING.md` saying how to sign it.\n- Checking it on pull requests needs a bot (CLA Assistant, as a GitHub App or its GitHub Action): the user installs or approves it. The CLA's wording is the user's to confirm, ideally with a lawyer.\n\n## Checks\n`cargo make ci` (cargo-deny, the packages' tests), `cargo make site`, and a search that leaves MIT only where it is someone else's code.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "LICENSE",
+        "LICENSE-CODE",
+        "NOTICE",
+        "CLA.md",
+        "CONTRIBUTING.md",
+        "Cargo.toml",
+        "deny.toml",
+        "README.md"
+      ],
+      "created_at": "2026-12-01T20:23:30Z",
+      "updated_at": "2026-12-01T21:53:20Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T20:23:30Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 521,
+      "started_at": "2026-12-01T20:23:34Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "c56e5efbad18c1401dbee6a8d81364d026622d30",
+      "code_reviews": [
+        {
+          "id": "01a23366-ee13-729f-831a-0828b408765a",
+          "ref": "CR-270"
+        }
+      ],
+      "review_requested_at": "2026-12-01T20:58:33Z",
+      "notes": [
+        {
+          "at": "2026-12-01T20:58:33Z",
+          "kind": "review",
+          "text": "CR-270: Licence: Apache 2.0 for the code, and a CLA for contributions",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:35:15Z",
+          "kind": "note",
+          "text": "Round 2 of CR-270: the submodules under Apache 2.0, pushed. compmd-grammars 5ec9f36 (its LICENSEs, licence fields, READMEs and a NOTICE; 0.2.0 and earlier stay MIT; the tree-sitter-markdown notice and scanner headers stay) and compmd-index e267794 (LICENSE, README, NOTICE); the pointers in 6ad2fcb3.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:50:35Z",
+          "kind": "note",
+          "text": "The CLA bot’s setup (lawyer’s reading, gist, linking the organisation, required license/cla check, test) moved to CMD-522.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T21:53:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-270 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T21:53:20Z",
+          "kind": "outcome",
+          "text": "The code under Apache 2.0 in this repository, compmd-grammars and the pack index; CLA.md and CONTRIBUTING.md for the hosted CLA Assistant. The bot’s setup is CMD-522.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T20:58:33Z",
+          "to": "2026-12-01T21:53:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T21:53:20Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a233ba-c1d8-74b9-80bb-09fecba4b849",
+      "name": "Website: the footer at the window's bottom on every page",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the maintainer (2026-12-01): the site's footer is pinned to the bottom of the window on every page, thin as the playground's, on one line that never wraps: the section's status on its left (the spec's draft and PDF, a guide's PDF, the blog's feed, the pack index), moved from the status bar under the header, and the copyright on its right.\n\n## Change\n\n- `website/src/base.css`: the thin footer for every page (the playground's own rule goes), sticky at the window's bottom on screen, the page a column at least as tall as the window; one line, the status's text ending in an ellipsis and its links whole, the copyright shorter on narrow screens. `--footer` is its height, which `scroll-padding-bottom` and the spec's sticky lists (`spec.css`) keep clear of.\n- `Footer.svelte` takes the status; `ReadingPage.svelte` passes it instead of drawing a status bar; the four statuses put their links after their text.\n- Print and the PDFs are left as they are.\n\n## Checks\n\nThe site check: every page's footer ends at the window's bottom as it opens, one line tall, at a desktop and a phone width, the Components page's too; `cargo make site`; screenshots.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "website/src/base.css",
+        "website/scripts/check.ts",
+        "website/src/spec.css",
+        "website/playground/src/editor.css",
+        "website/src/Footer.svelte",
+        "website/src/ReadingPage.svelte"
+      ],
+      "created_at": "2026-12-01T22:30:07Z",
+      "updated_at": "2026-12-01T23:06:38Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 2: the basics, and data",
+          "from": "2026-12-01T22:30:07Z"
+        }
+      ],
+      "sprint": "Packs 2: the basics, and data",
+      "number": 524,
+      "started_at": "2026-12-01T22:30:12Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "788ca528770744a3012d354d77a9884d19b72032",
+      "code_reviews": [
+        {
+          "id": "01a233d8-22b0-731e-b0a2-7ec05a99592b",
+          "ref": "CR-273"
+        }
+      ],
+      "review_requested_at": "2026-12-01T23:02:12Z",
+      "notes": [
+        {
+          "at": "2026-12-01T23:02:12Z",
+          "kind": "review",
+          "text": "CR-273: Website: the footer pinned, thin and on one line, with the section status on its left",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-01T23:06:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-273 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-01T23:06:38Z",
+          "kind": "outcome",
+          "text": "The footer pinned to the window on every page, thin, one line: the section status on the left (moved from the bar under the header, its text ending in an ellipsis, its links whole), the copyright on the right. Approved in CR-273.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-01T23:02:12Z",
+          "to": "2026-12-01T23:06:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-01T23:06:38Z",
       "completed_by": "claude:b9a31f8c"
     }
   ]
