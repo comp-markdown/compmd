@@ -79,6 +79,33 @@ Each editor's test takes the same steps, each with its screenshots and its outco
    (`documents/music.comp.md`), each typed in a new file. Change the chart's numbers, add a row, change a note of the
    tune, and check, after each change, that the preview follows it.
 
+## Windows
+
+The same steps on Windows 11, in a virtual machine in Docker from `dockur/windows` (6.06, pinned), in `windows/`:
+
+1. **One VM, capped like the containers**: 4 CPUs and 8 GB for its container (6 GB of them Windows'), at a time agreed
+   with the maintainer. Its disk is the Docker volume `compmd-editor-test-windows`, kept between runs, so only the first
+   start downloads Windows from Microsoft and installs it (about half an hour).
+2. **Driven from outside, two ways.** What the screenshots show is driven through a QEMU monitor of the test's own:
+   `shot.sh` writes the display, `keys.sh` presses keys and `type.sh` types text, a key at a time, on a US keyboard.
+   Installing and checking go over Windows' own OpenSSH server (`ssh.sh`, PowerShell), which `oem/setup.ps1` sets up
+   once after Windows' setup, with a key `start.sh` makes in `~/.cache/compmd-editor-test-windows`. Nothing else is
+   set up for the test: each editor is installed as a writer on Windows installs it.
+3. **The test documents** are at `\\host.lan\Data`, read-only, and the report's folder is where `shot.sh` writes.
+
+```sh
+sh tools/editor-tests/windows/start.sh docs/editor-tests/2026-12-16/windows
+sh tools/editor-tests/windows/wait.sh                 # returns once Windows answers over SSH
+sh tools/editor-tests/windows/ssh.sh 'winget --version'
+sh tools/editor-tests/windows/keys.sh meta_l-r        # the Run dialog
+sh tools/editor-tests/windows/type.sh 'code'
+sh tools/editor-tests/windows/keys.sh ret
+sh tools/editor-tests/windows/shot.sh 01-vscode
+sh tools/editor-tests/windows/stop.sh
+```
+
+The web viewer at http://127.0.0.1:8016 shows the display too, for a person watching.
+
 ## Reports
 
 One per editor, in `docs/editor-tests/<date>/<editor>.md`, its screenshots in `docs/editor-tests/<date>/<editor>/`:
