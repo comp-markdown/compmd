@@ -24286,13 +24286,13 @@
       "description": "The VS Code extension 1.0.2, on the language server CompMD 1.2.0 ships (CMD-774): its `package.json` says version 1.0.2 and `compmdLsp` 1.2.0 since CMD-774’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.0` has the language server’s binaries, push the tag `vscode-v1.0.2`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.2 (they take minutes: Open VSX about 3, the Marketplace about 7).\n\nThe checks of the published extension in VS Code (the music packs in the preview, completion after `::: `, a YouTube embed) are CMD-783’s, on the maintainer’s word (2026-12-16).\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.2.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a278b1-7289-7408-b36c-b95a55b312a3"
       ],
       "files": [],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T08:52:16Z",
+      "updated_at": "2026-12-16T08:56:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24323,6 +24323,18 @@
           "kind": "review",
           "text": "CR-549: Release: the VS Code extension 1.0.2",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T08:56:22Z",
+          "kind": "note",
+          "text": "Approved: in CR-549 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-16T08:56:30Z",
+          "kind": "outcome",
+          "text": "The VS Code extension 1.0.2 released: tag vscode-v1.0.2 on 39216680, run 49700745304, Open VSX and the Marketplace list 1.0.2. Its in-editor checks moved to CMD-783. CR-549 approved.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-16T08:51:39Z",
@@ -24338,7 +24350,19 @@
         }
       ],
       "review_requested_at": "2026-12-16T08:52:16Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-16T08:52:16Z",
+          "to": "2026-12-16T08:56:22Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-16T08:56:30Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27c63-f0cc-77c6-9924-9a0a7ea8f4df",
