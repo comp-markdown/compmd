@@ -99,14 +99,14 @@ import { sandbox } from "virtual:compmd";
 import { checkDrawn, type Mode } from "./check.ts";
 
 /** What the app's `document` command gives: the processed document, in the JSON the sandbox reads. */
-interface Processed {
+interface DocumentReply {
   tree: Parameters<View["render"]>[0];
   hostComponents: Parameters<Sandbox["open"]>[1]["components"];
   diagnostics: unknown[];
 }
 
 const mode = await invoke<Mode>("mode");
-const processed = await invoke<Processed>("document");
+const processed = await invoke<DocumentReply>("document");
 const container = document.querySelector<HTMLElement>("#document");
 const hosting = document.querySelector<HTMLElement>("#hosting");
 if (!container || !hosting) throw new Error("the page has no #document or #hosting");
