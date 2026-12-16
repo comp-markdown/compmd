@@ -23546,7 +23546,7 @@
       "description": "The release that takes this sprint’s fixes to writers: CMD-771’s preview fix (`@compmd/devtools`, which `compmd-lsp` embeds as its preview), CMD-773’s completion fix (the processor), CMD-777’s embed default and CMD-779’s renames (three published names deprecated until 2.0), with what waits since v1.1.0 (`cargo make release-status`: CMD-753 and CMD-754 at its creation). The VS Code extension 1.0.2, which ships this language server, has its own release task, which depends on this one.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The implementation*)\n1. The version commit: every package and crate at 1.2.0, the release notes, `cargo make release-check 1.2.0`.\n2. Pushed, and CI green on it.\n3. Both dry runs on that commit, named in a note: `gh workflow run release.yml --ref main` and `cargo make release-packs --dry-run`.\n4. The tag `v1.2.0`, on the maintainer’s decision; the release workflow stages the npm packages.\n5. The maintainer approves: `cargo make approve-release` for the staged `@compmd/` versions, then the `crates-io` environment.\n6. Check: npm has every `@compmd/` package at 1.2.0, `cargo search compmd` gives 1.2.0, and the GitHub release has the language server’s binaries.\n\n## Done\nWhen npm and crates.io have every package and crate at 1.2.0, and the GitHub release `v1.2.0` has the language server’s binaries.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
         "01a278af-08b6-7730-b418-1749f7467b7e",
@@ -23558,7 +23558,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-15T07:53:44Z",
-      "updated_at": "2026-12-16T01:07:39Z",
+      "updated_at": "2026-12-16T02:21:00Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23587,6 +23587,30 @@
           "kind": "note",
           "text": "Dry runs on 39216680 (CI green, run 49681313054): release.yml run 49684571861 passed, cargo make release-packs --dry-run passed (npm has every pack’s version). Waiting for the maintainer’s decision to tag v1.2.0.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T01:33:34Z",
+          "kind": "note",
+          "text": "Release run 49689403089 (v1.2.0): both macOS lsp jobs were never given a runner (GitHub: The job was not acquired by Runner of type hosted even after multiple attempts, macOS arm64 capacity constraints). Nothing was published. The maintainer had the failed jobs re-run.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T02:20:47Z",
+          "kind": "review",
+          "text": "CR-548: Release: CompMD 1.2.0",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-16T02:20:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-548 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-16T02:21:00Z",
+          "kind": "outcome",
+          "text": "CompMD 1.2.0 released (run 49689403089, macOS jobs re-run after GitHub gave them no runner): npm has the 12 @compmd packages and the six lsp platform packages at 1.2.0, crates.io the eight crates, and the GitHub release v1.2.0 the six language server binaries with SHA256SUMS. CR-548 approved.",
+          "by": "claude:310896f7"
         }
       ],
       "commit": "220b8928b690eb74d326b1c1294b004b62d0f5a6",
@@ -23601,6 +23625,26 @@
       "started_at": "2026-12-16T01:07:39Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a27ca6-fbb9-7386-b0ec-2080534e8538",
+          "ref": "CR-548"
+        }
+      ],
+      "review_requested_at": "2026-12-16T02:20:47Z",
+      "reviews": [
+        {
+          "from": "2026-12-16T02:20:47Z",
+          "to": "2026-12-16T02:20:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-16T02:21:00Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -24239,16 +24283,16 @@
         "release",
         "editors"
       ],
-      "description": "The VS Code extension 1.0.2, on the language server CompMD 1.2.0 ships (CMD-774): its `package.json` says version 1.0.2 and `compmdLsp` 1.2.0 since CMD-774’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.0` has the language server’s binaries, push the tag `vscode-v1.0.2`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.2 (they take minutes: Open VSX about 3, the Marketplace about 7).\n4. In the VS Code container (`tools/editor-tests`), the published extension:\n   - CMD-771’s check again: the songbook drawn in the preview, and `chord`, `guitar-tab` and `music-abc` too;\n   - typing `::: ` and a space opens the names list at once, and typing `c` after it keeps `chart` in it, with no Ctrl+Space (CR-538 c3);\n   - a YouTube embed opens at once in the preview, with no configuration (CMD-777).\n   A short report in `docs/editor-tests/<date>/`.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.2 and step 4 passes; a problem it finds becomes a task of its own.",
+      "description": "The VS Code extension 1.0.2, on the language server CompMD 1.2.0 ships (CMD-774): its `package.json` says version 1.0.2 and `compmdLsp` 1.2.0 since CMD-774’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.0` has the language server’s binaries, push the tag `vscode-v1.0.2`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.2 (they take minutes: Open VSX about 3, the Marketplace about 7).\n\nThe checks of the published extension in VS Code (the music packs in the preview, completion after `::: `, a YouTube embed) are CMD-783’s, on the maintainer’s word (2026-12-16).\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.2.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [
         "01a278b1-7289-7408-b36c-b95a55b312a3"
       ],
       "files": [],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T01:07:34Z",
+      "updated_at": "2026-12-16T08:52:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24259,7 +24303,42 @@
       ],
       "sprint": "Make it usable",
       "with": "user",
-      "number": 782
+      "number": 782,
+      "attempts": [
+        {
+          "from": "2026-12-16T02:21:04Z",
+          "to": "2026-12-16T02:21:04Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-16T08:51:37Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-16T08:52:16Z",
+          "kind": "review",
+          "text": "CR-549: Release: the VS Code extension 1.0.2",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-16T08:51:39Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a27e0d-61ef-745f-bcfc-341e6974cf79",
+          "ref": "CR-549"
+        }
+      ],
+      "review_requested_at": "2026-12-16T08:52:16Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a27c63-f0cc-77c6-9924-9a0a7ea8f4df",
@@ -24269,7 +24348,7 @@
       "labels": [
         "editors"
       ],
-      "description": "Asked for by the maintainer on 2026-12-16: CMD-752’s manual test of each editor integration, run again on Windows, once CompMD 1.2.0 and the VS Code extension 1.0.2 are published, to make sure everything works there as a writer would meet it.\n\n## Where\nA Windows virtual machine in Docker, from `dockur/windows`. **The machine is shared** (AGENTS.md): the container is CPU- and memory-capped, set up and timed with the maintainer before the first run, and only one container of this test runs at a time; other people’s containers are left alone. The Dockerfile or compose file and the steps go in `tools/editor-tests/`, beside the Linux ones, so a later release can run the same test.\n\n## Editors\nAs CMD-752, each as a writer installs it on Windows:\n- **VS Code**, the extension from the Marketplace, and from Open VSX in VSCodium;\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750);\n- **Emacs**, `compmd-ts-mode` with `package-vc-install`, as its README says;\n- **Neovim**, `compmd.nvim` with a plugin manager, as its README says;\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks (CMD-752’s steps)\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it on Windows (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor, with frontmatter, headings, a list, a table, a container, a component with params and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor; change their data or notes and check that the preview follows each change.\n\nWindows’ own cases on top: paths with backslashes and spaces, CRLF line endings in a file written there, and the server’s binary for Windows (x64; arm64 too if the VM can).\n\n## Reports\n- One report per editor under `docs/editor-tests/<date>/windows/`: Windows’ version, the editor’s and the integration’s versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed.\n- Each problem becomes a task of its own; it is never worked around in the report.\n- The reports are reviewed with the maintainer.",
+      "description": "Asked for by the maintainer on 2026-12-16: CMD-752’s manual test of each editor integration, run again on Windows, once CompMD 1.2.0 and the VS Code extension 1.0.2 are published, to make sure everything works there as a writer would meet it.\n\n## Where\nA Windows virtual machine in Docker, from `dockur/windows`. **The machine is shared** (AGENTS.md): the container is CPU- and memory-capped, set up and timed with the maintainer before the first run, and only one container of this test runs at a time; other people’s containers are left alone. The Dockerfile or compose file and the steps go in `tools/editor-tests/`, beside the Linux ones, so a later release can run the same test.\n\n## Editors\nAs CMD-752, each as a writer installs it on Windows:\n- **VS Code**, the extension from the Marketplace, and from Open VSX in VSCodium;\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750);\n- **Emacs**, `compmd-ts-mode` with `package-vc-install`, as its README says;\n- **Neovim**, `compmd.nvim` with a plugin manager, as its README says;\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks (CMD-752’s steps)\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it on Windows (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor, with frontmatter, headings, a list, a table, a container, a component with params and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor; change their data or notes and check that the preview follows each change.\n\nWindows’ own cases on top: paths with backslashes and spaces, CRLF line endings in a file written there, and the server’s binary for Windows (x64; arm64 too if the VM can).\n\n## The release’s own checks, in VS Code\nMoved here from CMD-782 on the maintainer’s word (2026-12-16), for the published extension 1.0.2, on Windows and in the Linux container (`tools/editor-tests`, `compmd-editor-test-vscode`):\n- CMD-771’s check again: a songbook with `chord-sheet`, `chord`, `guitar-tab` and `music-abc` drawn in the preview, not shown as code (the document: `docs/editor-tests/2026-12-16/vscode-release/songbook.comp.md`);\n- typing `::: ` and a space opens the names list at once, and typing `c` after it keeps `chart` in it, with no Ctrl+Space (CR-538 c3, CMD-773);\n- a YouTube embed opens at once in the preview, with no configuration (CMD-777; `video.comp.md` beside the songbook).\n\nSeen in the Linux container on 2026-12-16 before the checks moved: VS Code 1.150.0 installs 1.0.2 from the Marketplace, and once the folder is trusted the songbook opens as CompMD with no diagnostics.\n\n## Reports\n- One report per editor under `docs/editor-tests/<date>/windows/`: Windows’ version, the editor’s and the integration’s versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed. The release’s own checks in the Linux container: `docs/editor-tests/<date>/vscode-release.md`.\n- Each problem becomes a task of its own; it is never worked around in the report.\n- The reports are reviewed with the maintainer.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -24282,7 +24361,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T01:07:34Z",
+      "updated_at": "2026-12-16T08:52:02Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
