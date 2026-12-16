@@ -1,6 +1,6 @@
 [package]
 name = "compmd-project"
-version = "1.2.0"
+version = "1.2.1"
 description = "Reading a CompMD project: a document's root, its compmd.config.json, its folder and installed packs, and their integrity from the lock file."
 readme = "README.md"
 homepage = "https://compmd.dev/"

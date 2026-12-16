@@ -20,6 +20,7 @@ Released with CompMD's packages at the same version.
 **Versions:**
 - **1.1.0:** `compmd-lsp` 1.1.0: the spec's version 1.1; nothing else changed.
 - **1.2.0:** `compmd-lsp` 1.2.0: the preview renders in host mode, so embeds open as on a site, and CompMD's player and post embeds open at once unless `"embeds": "confirm"`; a block whose pack imports a library pack draws in the preview; completion and diagnostics fixes.
+- **1.2.1:** `compmd-lsp` 1.2.1: the Windows binaries carry their C runtime, so they start on a Windows without the Visual C++ runtime, where 1.2.0's didn't start; nothing else changed.
 - **1.0.0:** `compmd-lsp` 1.0.0: the spec's version 1.0, and a preview on the sandbox's 1.0.0 ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)). From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** `compmd-lsp` 0.20.0: the spec's draft `1.0-draft.33`, and a preview on the sandbox's 0.20.0 ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).
 - **0.19.0:** `compmd-lsp` 0.19.0: the spec's draft `1.0-draft.31`, and a preview that shows embeds ([the crate's versions](https://github.com/comp-markdown/compmd/blob/main/crates/lsp/README.md)).

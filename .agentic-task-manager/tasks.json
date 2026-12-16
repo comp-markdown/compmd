@@ -24548,7 +24548,7 @@
       "description": "The release that takes CMD-784’s fix to writers: the Windows binaries of `compmd-lsp` with the C runtime linked in, so they start on a Windows without the Visual C++ runtime. With what else waits since v1.2.0 (`cargo make release-status`). The VS Code extension 1.0.3, which ships this language server, has its own release task, which depends on this one.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The implementation*)\n1. The version commit: every package and crate at 1.2.1, the release notes, `cargo make release-check 1.2.1`. The VS Code extension’s `compmdLsp` at 1.2.1 and its version at 1.0.3 in the same commit, as for 1.2.0.\n2. Pushed, and CI green on it.\n3. Both dry runs on that commit, named in a note: `gh workflow run release.yml --ref main` and `cargo make release-packs --dry-run`. The dry run’s `lsp` jobs for both Windows targets pass the new check that the binary imports no C runtime DLL.\n4. The tag `v1.2.1`, on the maintainer’s decision; the release workflow stages the npm packages.\n5. The maintainer approves: `cargo make approve-release` for the staged `@compmd/` versions, then the `crates-io` environment.\n6. Check: npm has every `@compmd/` package at 1.2.1, `cargo search compmd` gives 1.2.1, and the GitHub release has the language server’s binaries.\n\n## Done\nWhen npm and crates.io have every package and crate at 1.2.1, and the GitHub release `v1.2.1` has the language server’s binaries.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a27e4d-c0eb-771d-88ff-07a48089d1b7"
       ],
@@ -24556,7 +24556,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-16T18:20:22Z",
-      "updated_at": "2026-12-16T18:20:22Z",
+      "updated_at": "2026-12-16T19:01:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24566,7 +24566,13 @@
         }
       ],
       "sprint": "Make it usable",
-      "number": 787
+      "number": 787,
+      "started_at": "2026-12-16T19:01:32Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28015-80ec-77f4-8b18-41a4ac7bc8a8",

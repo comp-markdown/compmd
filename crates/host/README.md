@@ -34,6 +34,7 @@ Released with CompMD's packages at the same version.
 **Versions:**
 - **1.1.0:** on the processor's 1.1.0; nothing else changed.
 - **1.2.0:** on the processor's 1.2.0. `registry::Next` is renamed `NextSteps`; the old name stays, deprecated, until 2.0.
+- **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
 - **1.0.0:** on the processor's 1.0.0. A bundle's manifest names every frames' build (`moreFrames`, `Manifest::frames_hashes`), and `respond` serves each. The registry's cache keeps only a release whose tarball matched its integrity (`registry::VerifiedRelease`). Breaking: `route` takes the bundle's hashes and `Route::Frame` has the build's `hash` beside its `path`; `FolderStore::keep` is no longer public; and the types that may grow are `#[non_exhaustive]`, made with their constructors (`Release::new`, `Problem::new`, `MissingPack::new`). From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0; nothing else changed.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.
