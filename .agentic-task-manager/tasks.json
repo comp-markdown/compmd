@@ -24153,15 +24153,15 @@
       "description": "CI run 49675693646 on `7ca13b31` failed in the guides' tests: `guides/test/guide.test.ts`, *19-a-tauri-app.md: its code is its examples' files*. The chapter copies `crates/tauri/examples/tauri-app/src/main.ts` as a snippet, and the test requires the copy to be the file. CMD-779 renamed the file's `Processed` to `DocumentReply`; the chapter still says `Processed` (lines 102 and 109).\n\n## Cause, shown\nThe CI diff is those two lines only; no other guide copies a renamed file (searched for every old name). CMD-779's checks ran the unit tests and every package's lint, not the guides' own tests (`pnpm --dir guides test`), where the snippet check is.\n\n## Change\nThe chapter's two lines say `DocumentReply`; `pnpm --dir guides test` and `cargo make site` (a change to the guides) pass.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "guides/developers/19-a-tauri-app.md"
       ],
       "created_at": "2026-12-15T23:57:45Z",
-      "updated_at": "2026-12-16T00:21:42Z",
+      "updated_at": "2026-12-16T00:22:06Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Make it usable",
@@ -24184,7 +24184,6 @@
         }
       ],
       "review_requested_at": "2026-12-16T00:09:28Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-16T00:09:28Z",
@@ -24197,9 +24196,27 @@
           "kind": "note",
           "text": "Approved: in CR-547 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-16T00:22:06Z",
+          "kind": "outcome",
+          "text": "CR-547 approved: chapter 19 shows the Tauri app’s main.ts as it is after CMD-779.",
+          "by": "claude:310896f7"
         }
       ],
-      "reviewed_at": "2026-12-16T00:21:42Z"
+      "reviews": [
+        {
+          "from": "2026-12-16T00:09:28Z",
+          "to": "2026-12-16T00:21:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-16T00:22:06Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
