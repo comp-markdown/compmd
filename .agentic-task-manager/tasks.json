@@ -24386,7 +24386,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T18:20:25Z",
+      "updated_at": "2026-12-16T18:20:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24398,7 +24398,7 @@
       "sprint": "Make it usable",
       "with": "user",
       "number": 783,
-      "commit": "8f871abfd329456865cf52e63574cdf4843ac32c",
+      "commit": "8a477729c953ca39e56a0fc78ff1029509c45b83",
       "notes": [
         {
           "at": "2026-12-16T10:02:41Z",
