@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 785,
+    "next_number": 789,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24378,14 +24378,15 @@
       "status": "todo",
       "dependencies": [
         "01a278b1-7289-7408-b36c-b95a55b312a3",
-        "01a27c63-f0cc-77c6-9924-9a09a4114a77"
+        "01a27c63-f0cc-77c6-9924-9a09a4114a77",
+        "01a28015-80ec-77f4-8b18-41a4ac7bc8a8"
       ],
       "files": [
         "tools/editor-tests/",
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T18:18:21Z",
+      "updated_at": "2026-12-16T18:20:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24441,7 +24442,7 @@
         "editors",
         "release"
       ],
-      "description": "Found by CMD-783’s editor test on a clean Windows 11 (25H2, build 26200, dockur/windows), 2026-12-16.\n\n## What shows\nThe VS Code extension 1.0.2 from the Marketplace (`win32-x64`) starts its bundled `server\\compmd-lsp.exe`, which exits at once with code 3221225781 (0xC0000135, `STATUS_DLL_NOT_FOUND`). After five tries VS Code stops: *The CompMD server crashed 5 times in the last 3 minutes. The server will not be restarted.* The writer gets the TextMate highlighting and nothing else: no diagnostics, completion, hover, formatting or preview. Run by hand, `compmd-lsp.exe --version` exits the same way, with no output.\n\n## Cause\nThe released binary (`compmd-lsp-1.2.0-x86_64-pc-windows-msvc.exe` on the GitHub release `v1.2.0`) imports `VCRUNTIME140.dll` (`objdump -p`), the Visual C++ runtime, which a fresh Windows doesn’t have (`C:\\Windows\\System32\\vcruntime140.dll` is missing in the VM). Nothing in the repository links the C runtime statically for the `*-pc-windows-msvc` targets (no `crt-static`).\n\n## Who it hits\nEvery Windows writer without the Visual C++ runtime, in every editor: the binary is the one the VS Code extension bundles, `@compmd/lsp-win32-x64` on npm (Neovim, Helix), and the one Zed and Emacs download from the GitHub release. `aarch64-pc-windows-msvc` is built the same way and is likely hit too (to check).\n\n## To do\n- Link the C runtime statically for both Windows targets (`-C target-feature=+crt-static`), and check the binary no longer imports `VCRUNTIME140.dll`.\n- A check in the release workflow that fails when a Windows binary imports `VCRUNTIME140.dll`, so it can’t come back.\n- Releases: CompMD 1.2.1 and the VS Code extension 1.0.3, each with its release task (AGENTS.md).\n- Run CMD-783’s VS Code steps on Windows again with the fixed extension.",
+      "description": "Found by CMD-783’s editor test on a clean Windows 11 (25H2, build 26200, dockur/windows), 2026-12-16.\n\n## What shows\nThe VS Code extension 1.0.2 from the Marketplace (`win32-x64`) starts its bundled `server\\compmd-lsp.exe`, which exits at once with code 3221225781 (0xC0000135, `STATUS_DLL_NOT_FOUND`). After five tries VS Code stops: *The CompMD server crashed 5 times in the last 3 minutes. The server will not be restarted.* The writer gets the TextMate highlighting and nothing else: no diagnostics, completion, hover, formatting or preview. Run by hand, `compmd-lsp.exe --version` exits the same way, with no output.\n\n## Cause\nThe released binary (`compmd-lsp-1.2.0-x86_64-pc-windows-msvc.exe` on the GitHub release `v1.2.0`) imports `VCRUNTIME140.dll` (`objdump -p`), the Visual C++ runtime, which a fresh Windows doesn’t have (`C:\\Windows\\System32\\vcruntime140.dll` is missing in the VM). Nothing in the repository links the C runtime statically for the `*-pc-windows-msvc` targets (no `crt-static`). Once the runtime is installed in the VM (`Microsoft.VCRedist.2015+.x64`), the same binary answers `--version` with 1.2.0.\n\n## Who it hits\nEvery Windows writer without the Visual C++ runtime, in every editor: the binary is the one the VS Code extension bundles, `@compmd/lsp-win32-x64` on npm (Neovim, Helix), and the one Zed and Emacs download from the GitHub release. `aarch64-pc-windows-msvc` too: its 1.2.0 binary imports `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs as well (`llvm-readobj --coff-imports`).\n\n## To do\n- Link the C runtime statically for both Windows targets (`-C target-feature=+crt-static`), and check the binary no longer imports `VCRUNTIME140.dll`.\n- A check in the release workflow that fails when a Windows binary imports `VCRUNTIME140.dll`, so it can’t come back.\n- Shown on Windows before review: a dry run of `release.yml` builds both binaries and passes the check, and its x64 binary starts in the VM with the Visual C++ runtime removed.\n\nThe releases are CMD-787 (CompMD 1.2.1) and CMD-788 (the VS Code extension 1.0.3). The run of every editor on a Windows without the runtime is CMD-783’s, which waits for CMD-788.\n",
       "requirements": [],
       "use_cases": [],
       "status": "in_progress",
@@ -24451,7 +24452,7 @@
         ".github/workflows/release.yml"
       ],
       "created_at": "2026-12-16T10:02:34Z",
-      "updated_at": "2026-12-16T18:18:21Z",
+      "updated_at": "2026-12-16T18:20:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24467,7 +24468,138 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "ec4a86e7e3689baf77de5d4d00120d2a6368678c"
+    },
+    {
+      "id": "01a28015-47c1-735b-96ec-4d6de4f6622b",
+      "name": "Release: the VS Code extension 1.0.2",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "The VS Code extension 1.0.2, on the language server CompMD 1.2.0 ships (CMD-774): its `package.json` says version 1.0.2 and `compmdLsp` 1.2.0 since CMD-774’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.0` has the language server’s binaries, push the tag `vscode-v1.0.2`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.2 (they take minutes: Open VSX about 3, the Marketplace about 7).\n4. In the VS Code container (`tools/editor-tests`), the published extension:\n   - CMD-771’s check again: the songbook drawn in the preview, and `chord`, `guitar-tab` and `music-abc` too;\n   - typing `::: ` and a space opens the names list at once, and typing `c` after it keeps `chart` in it, with no Ctrl+Space (CR-538 c3);\n   - a YouTube embed opens at once in the preview, with no configuration (CMD-777).\n   A short report in `docs/editor-tests/<date>/`.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.2 and step 4 passes; a problem it finds becomes a task of its own.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a278b1-7289-7408-b36c-b95a55b312a3"
+      ],
+      "files": [],
+      "created_at": "2026-12-16T18:20:07Z",
+      "updated_at": "2026-12-16T18:20:07Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-16T18:20:07Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "with": "user",
+      "number": 785
+    },
+    {
+      "id": "01a28015-47c1-735b-96ec-4d6e5c819a5c",
+      "name": "Manual test of every editor integration on Windows (dockur/windows), after CompMD 1.2.0 and the VS Code extension 1.0.2",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked for by the maintainer on 2026-12-16: CMD-752’s manual test of each editor integration, run again on Windows, once CompMD 1.2.0 and the VS Code extension 1.0.2 are published, to make sure everything works there as a writer would meet it.\n\n## Where\nA Windows virtual machine in Docker, from `dockur/windows`. **The machine is shared** (AGENTS.md): the container is CPU- and memory-capped, set up and timed with the maintainer before the first run, and only one container of this test runs at a time; other people’s containers are left alone. The Dockerfile or compose file and the steps go in `tools/editor-tests/`, beside the Linux ones, so a later release can run the same test.\n\n## Editors\nAs CMD-752, each as a writer installs it on Windows:\n- **VS Code**, the extension from the Marketplace, and from Open VSX in VSCodium;\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750);\n- **Emacs**, `compmd-ts-mode` with `package-vc-install`, as its README says;\n- **Neovim**, `compmd.nvim` with a plugin manager, as its README says;\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks (CMD-752’s steps)\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it on Windows (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor, with frontmatter, headings, a list, a table, a container, a component with params and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor; change their data or notes and check that the preview follows each change.\n\nWindows’ own cases on top: paths with backslashes and spaces, CRLF line endings in a file written there, and the server’s binary for Windows (x64; arm64 too if the VM can).\n\n## Reports\n- One report per editor under `docs/editor-tests/<date>/windows/`: Windows’ version, the editor’s and the integration’s versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed.\n- Each problem becomes a task of its own; it is never worked around in the report.\n- The reports are reviewed with the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a278b1-7289-7408-b36c-b95a55b312a3",
+        "01a28015-47c1-735b-96ec-4d6de4f6622b"
+      ],
+      "files": [
+        "tools/editor-tests/",
+        "docs/editor-tests/"
+      ],
+      "created_at": "2026-12-16T18:20:07Z",
+      "updated_at": "2026-12-16T18:20:07Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-16T18:20:07Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "with": "user",
+      "number": 786
+    },
+    {
+      "id": "01a28015-80ec-77f4-8b18-41a365e4f1f3",
+      "name": "Release: CompMD 1.2.1",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release"
+      ],
+      "description": "The release that takes CMD-784’s fix to writers: the Windows binaries of `compmd-lsp` with the C runtime linked in, so they start on a Windows without the Visual C++ runtime. With what else waits since v1.2.0 (`cargo make release-status`). The VS Code extension 1.0.3, which ships this language server, has its own release task, which depends on this one.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The implementation*)\n1. The version commit: every package and crate at 1.2.1, the release notes, `cargo make release-check 1.2.1`. The VS Code extension’s `compmdLsp` at 1.2.1 and its version at 1.0.3 in the same commit, as for 1.2.0.\n2. Pushed, and CI green on it.\n3. Both dry runs on that commit, named in a note: `gh workflow run release.yml --ref main` and `cargo make release-packs --dry-run`. The dry run’s `lsp` jobs for both Windows targets pass the new check that the binary imports no C runtime DLL.\n4. The tag `v1.2.1`, on the maintainer’s decision; the release workflow stages the npm packages.\n5. The maintainer approves: `cargo make approve-release` for the staged `@compmd/` versions, then the `crates-io` environment.\n6. Check: npm has every `@compmd/` package at 1.2.1, `cargo search compmd` gives 1.2.1, and the GitHub release has the language server’s binaries.\n\n## Done\nWhen npm and crates.io have every package and crate at 1.2.1, and the GitHub release `v1.2.1` has the language server’s binaries.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a27e4d-c0eb-771d-88ff-07a48089d1b7"
+      ],
+      "files": [
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-16T18:20:22Z",
+      "updated_at": "2026-12-16T18:20:22Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-16T18:20:22Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 787
+    },
+    {
+      "id": "01a28015-80ec-77f4-8b18-41a4ac7bc8a8",
+      "name": "Release: the VS Code extension 1.0.3",
+      "type": "infra",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "The VS Code extension 1.0.3, on the language server CompMD 1.2.1 ships (its release task): the extension bundles the Windows binaries that start without the Visual C++ runtime (CMD-784). Its `package.json` says version 1.0.3 and `compmdLsp` 1.2.1 from 1.2.1’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.1` has the language server’s binaries, push the tag `vscode-v1.0.3`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.3.\n\nThe check on a Windows without the Visual C++ runtime is CMD-783’s.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.3.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a28015-80ec-77f4-8b18-41a365e4f1f3"
+      ],
+      "files": [
+        "editors/vscode/package.json",
+        "RELEASING.md",
+        ".github/workflows/release-vscode.yml"
+      ],
+      "created_at": "2026-12-16T18:20:22Z",
+      "updated_at": "2026-12-16T18:20:22Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Make it usable",
+          "from": "2026-12-16T18:20:22Z"
+        }
+      ],
+      "sprint": "Make it usable",
+      "number": 788
     }
   ]
 }

@@ -87,8 +87,10 @@ The same steps on Windows 11, in a virtual machine in Docker from `dockur/window
    with the maintainer. Its disk is the Docker volume `compmd-editor-test-windows`, kept between runs, so only the first
    start downloads Windows from Microsoft and installs it (about half an hour).
 2. **Driven from outside, two ways.** What the screenshots show is driven through a QEMU monitor of the test's own:
-   `shot.sh` writes the display, `keys.sh` presses keys and `type.sh` types text, a key at a time, on a US keyboard.
-   Installing and checking go over Windows' own OpenSSH server (`ssh.sh`, PowerShell), which `oem/setup.ps1` sets up
+   `shot.sh` writes the display, `keys.sh` presses keys and `type.sh` types text, a key at a time, on a US keyboard;
+   `type-file.sh` types a file a line at a time, as `type-file` does (a last line without a newline gets no Return, so
+   `documents/typing/` gives text with braces). Installing and checking go over Windows' own OpenSSH server (`ssh.sh`,
+   PowerShell; `copy.sh` copies an editor's test settings in, as the images do on Linux), which `oem/setup.ps1` sets up
    once after Windows' setup, with a key `start.sh` makes in `~/.cache/compmd-editor-test-windows`. Nothing else is
    set up for the test: each editor is installed as a writer on Windows installs it.
 3. **The test documents** are at `\\host.lan\Data`, read-only, and the report's folder is where `shot.sh` writes.
