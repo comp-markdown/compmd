@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 798,
+    "next_number": 799,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -24063,14 +24063,14 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). compmd-ts-mode 1.0.1 pins `compmd-ts-lsp-version` to `1.1.0` ([`editors/emacs/compmd-ts-mode.el`](editors/emacs/compmd-ts-mode.el)), so `compmd-ts-lsp-install`, and Eglot's offer to download, fetch `compmd-lsp-1.1.0-x86_64-pc-windows-msvc.exe`. `dumpbin /dependents` on it lists `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs: on a clean Windows it doesn't start, the bug 1.2.1 fixed (CMD-784). npm's 1.2.1 binary lists only system DLLs.\n\n## Change\nThe pin moves to `1.2.1`, and compmd-ts-mode gets a release with it (its release task, as AGENTS.md says). Check whether a pin that trails the server's releases should instead follow them, as the Zed extension does (`latest_github_release`), and say which in the README.\n\n## Check\nOn the Windows VM without the runtime: `M-x compmd-ts-lsp-install`, then Eglot with no `compmd-lsp` on the PATH.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T03:46:48Z",
+      "updated_at": "2026-12-17T03:47:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 792,
@@ -24086,7 +24086,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "2f8d2ebc50c67fa1ef66fffcc60bccc9b3311129",
+      "code_reviews": [
+        {
+          "id": "01a2821d-032a-728a-a75f-410e6dbeacd2",
+          "ref": "CR-554"
+        }
+      ],
+      "review_requested_at": "2026-12-17T03:47:49Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-17T03:47:49Z",
+          "kind": "review",
+          "text": "CR-554: compmd-ts-mode downloads compmd-lsp 1.2.1, and keeps its pin",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a281a1-1708-702b-806a-698b75856bd6",
@@ -24218,14 +24235,14 @@
       "description": "Found in the Windows editor test (CMD-783, `docs/editor-tests/2026-12-16/windows/`).\n\n## What shows\n\nWith the same server (npm’s `@compmd/lsp`, which has CMD-754’s fix), `> [!NOTE]` in a plain `notes.md` gets the broken-link warning in Helix, which keeps the file’s CRLF and sends it, and none in Emacs, which sends the text with LF (screenshot 147: an empty `publishDiagnostics` for `notes.md`).\n\n## Cause, in the code\n\n`alert_marker` (`crates/processor/src/parse/blocks.rs`) accepts only nothing or `\\n` after the marker and its spaces; after `[!NOTE]\\r\\n` the rest starts with `\\r`, so it returns `None`. Both `mark_alert` and `alert_markers` (CMD-754) use it, so in a CRLF file the quote is not an alert (not drawn or rendered as one) and its marker is a broken reference again. CommonMark reads CRLF as a line ending.\n\n## Change\n\n`alert_marker` takes `\\r\\n` (and a lone `\\r`) as the line ending, with its length. Tests: the alert and the broken-links cases of `unresolved_references.rs` with CRLF, and an alert rendered from a CRLF document. A conformance case with CRLF line endings if the spec’s alert cases have none.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/processor/src/parse/blocks.rs",
         "crates/processor/src/unresolved_references.rs"
       ],
       "created_at": "2026-12-17T02:25:59Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T03:47:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 797,
@@ -24249,7 +24266,46 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T03:47:49Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a2821c-d262-7131-97cd-e5f961327a3a",
+      "name": "Release: compmd-ts-mode 1.0.2",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "Publishes the Emacs mode's fixes from the Windows editor test. Its dependencies are the tasks whose changes it ships; the other Emacs tasks of the sprint (CMD-793, CMD-794, CMD-796, CMD-768) add themselves as they are done, or go in a later release.\n\n## Checklist\n- `compmd-ts-mode.el`'s `Version:` header 1.0.2.\n- `test/lint.el` and the mode repository's CI green.\n- Published as [its README](editors/emacs/README.md) says, as CMD-765 did: the folder pushed as its own repository and tagged `v1.0.2`, with the maintainer's go.\n- CMD-792's check: on the Windows VM without the Visual C++ runtime, `M-x compmd-ts-lsp-install` fetches 1.2.1, and Eglot starts it with no `compmd-lsp` on the PATH (the VM with the maintainer's go).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a281a1-1708-702b-806a-698a365080a9"
+      ],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-17T03:47:36Z",
+      "updated_at": "2026-12-17T03:47:36Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:47:36Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 798
     }
   ]
 }

@@ -84,6 +84,10 @@ mod tests {
         }
         let nested = "> > [!TIP]\n> > Bring a towel.\n";
         assert_eq!(unresolved(&processed("notes.md", nested)), []);
+        let crlf = "# Notes\r\n\r\n> [!NOTE]\r\n> The water goes off on December 15.\r\n";
+        for name in ["notes.md", "notes.comp.md"] {
+            assert_eq!(unresolved(&processed(name, crlf)), [], "CRLF in {name}");
+        }
     }
 
     #[test]

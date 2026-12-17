@@ -635,7 +635,8 @@ pub(super) fn alert_markers(node: &mdast::Node, found: &mut Vec<usize>) {
     }
 }
 
-/// The alert `[!TYPE]` that starts `text` alone on its line, and the bytes it takes with its line ending.
+/// The alert `[!TYPE]` that starts `text` alone on its line, and the bytes it takes with its line ending: `\n`, `\r\n`
+/// or `\r`, each a line ending in CommonMark.
 fn alert_marker(text: &str) -> Option<(Alert, usize)> {
     let name_end = text.strip_prefix("[!")?.find(']')? + 2;
     let alert = match text[2..name_end].to_ascii_lowercase().as_str() {
@@ -651,7 +652,8 @@ fn alert_marker(text: &str) -> Option<(Alert, usize)> {
     let rest = &after[spaces..];
     let ending = match rest.as_bytes() {
         [] => 0,
-        [b'\n', ..] => 1,
+        [b'\r', b'\n', ..] => 2,
+        [b'\n' | b'\r', ..] => 1,
         _ => return None,
     };
     Some((alert, name_end + 1 + spaces + ending))

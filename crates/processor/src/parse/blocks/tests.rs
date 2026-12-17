@@ -16,6 +16,8 @@ fn parsed(text: &str) -> (Vec<Value>, Vec<String>) {
 fn alert_markers_stand_alone_on_their_line() {
     assert_eq!(alert_marker("[!NOTE]"), Some((Alert::Note, 7)));
     assert_eq!(alert_marker("[!tip] \nRest"), Some((Alert::Tip, 8)));
+    assert_eq!(alert_marker("[!NOTE]\r\nRest"), Some((Alert::Note, 9)));
+    assert_eq!(alert_marker("[!NOTE] \rRest"), Some((Alert::Note, 9)));
     assert_eq!(alert_marker("[!Caution]\t"), Some((Alert::Caution, 11)));
     assert_eq!(alert_marker("[!WARNING] text"), None);
     assert_eq!(alert_marker("[!OTHER]"), None);
@@ -33,6 +35,16 @@ fn an_alert_marker_alone_leaves_the_quote_without_its_first_paragraph() {
     assert_eq!(
         nodes[1]["children"][0]["children"][0]["value"],
         "The ferry leaves at nine."
+    );
+}
+
+#[test]
+fn an_alert_in_a_file_with_crlf_line_endings_is_an_alert() {
+    let (nodes, _) = parsed("> [!NOTE]\r\n> The water goes off on December 15.\r\n");
+    assert_eq!(nodes[0]["alert"], "note");
+    assert_eq!(
+        nodes[0]["children"][0]["children"][0]["value"],
+        "The water goes off on December 15."
     );
 }
 

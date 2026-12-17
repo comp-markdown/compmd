@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 26,
+  "next": 27,
   "items": [
     {
       "id": "IN-14",
@@ -223,6 +223,15 @@
       "created_at": "2026-12-16T22:59:58Z",
       "created_by": "claude:04883633",
       "updated_at": "2026-12-16T22:59:58Z",
+      "from_project": "ATM"
+    },
+    {
+      "id": "IN-26",
+      "text": "atm would like a lossless frontmatter parse from CompMD's runtime.\n\natm's dashboard reads a task's own frontmatter (ATM-1102) with its own copy of the `yaml` library, because `frontmatterOf` loses part of what the frontmatter holds. That copy is about 50 KB of the dashboard's single page, which pushed it over its size limit in atm 0.51.0 (raised for now).\n\nIf CompMD's runtime, which the page already loads, offered a parse of a document's frontmatter that keeps every value as written (nested maps and lists, strings that look like numbers or dates, comments not needed), atm could drop its own `yaml` and go back under its old limit.",
+      "state": "created",
+      "created_at": "2026-12-17T03:47:59Z",
+      "created_by": "claude:04883633",
+      "updated_at": "2026-12-17T03:47:59Z",
       "from_project": "ATM"
     }
   ]
