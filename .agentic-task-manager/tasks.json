@@ -16258,13 +16258,13 @@
       "description": "From the Packs 5 retrospective (CMD-684): three browser tests failed only on a busy machine (CMD-679, CMD-680, CMD-681). Each waited for one sign, then read other state separately, and on a loaded runner the state changed in between.\n\n## Change\n\nA rule in `docs/code/playwright.md`, with the word cloud's test (CMD-681) as its example: a test polls for the final state it asserts, not for a sign that it is coming, and reads every value it compares in one `evaluate`, so they are of one moment. A failure that only load shows is reproduced in the CPU-capped container (CMD-683), agreed with the maintainer beforehand, never on the shared machine.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/code/playwright.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-17T04:29:23Z",
+      "updated_at": "2026-12-17T04:29:45Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -16280,7 +16280,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "98cc02f4093e005fbd2ad6908b96947ae5d1934d",
+      "code_reviews": [
+        {
+          "id": "01a28243-691b-72d6-b1db-4d4e7a3c4ab8",
+          "ref": "CR-557"
+        }
+      ],
+      "review_requested_at": "2026-12-17T04:29:45Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-17T04:29:45Z",
+          "kind": "review",
+          "text": "CR-557: Playwright guide: wait for the state checked, read it in one evaluate",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0a29e88b86",
@@ -22413,14 +22430,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/emacs.md)).\n\nThe README tells a writer to install `markdown-mode` for `.md` files (CMD-758). Installing it adds its entry to the front of `auto-mode-alist`, ahead of `compmd-ts-mode`’s `.comp.md` entry, and its pattern `\\.md\\'` also matches `chart.comp.md`. The next `.comp.md` file opened in that session opens in *Markdown* (screenshots `18-chart-file.png`, `19-auto-mode-alist.png`). After a restart it opens in *CompMD* again.\n\nThe first run (2026-12-14) saw the same and left it without a task, as it came from the order the packages were installed in. Now that the README asks for `markdown-mode`, every writer following it meets it.\n\n## To settle\nWhether the mode keeps its entry ahead of others (for example by adding it again once `markdown-mode` loads), or the README says to restart, or something else. Ask the maintainer before choosing.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T06:04:32Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T04:30:00Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 768,
@@ -22430,7 +22447,18 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T04:29:46Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Installing markdown-mode puts its .md entry ahead of compmd-ts-mode’s .comp.md entry until Emacs restarts. Which fix? (a) The mode puts its entry back in front whenever packages are activated or installed, a hook of a few lines, nothing for writers to do. (b) The README says to restart Emacs after installing markdown-mode, no code. (c) Both. I recommend (a), with the README line of (b) only if (a) can’t cover a package installed with use-package or straight.el."
+      ],
+      "blocked_at": "2026-12-17T04:30:00Z"
     },
     {
       "id": "01a2784d-7959-7219-908b-73e522dd9195",
@@ -22473,14 +22501,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/vscode.md)).\n\nVS Code opens a folder it hasn’t been told to trust in Restricted Mode, with a banner. An extension whose `package.json` declares nothing under `capabilities.untrustedWorkspaces` is disabled there ([VS Code’s guide](https://code.visualstudio.com/api/extension-guides/workspace-trust)), and ours declares nothing. So a writer opening their notes folder gets `notes.comp.md` as *Markdown*: no drawing, completion, diagnostics or preview, until they trust the folder (`01-restricted-mode.png`, `02-trusted.png`). VSCodium does the same (`17-codium-restricted.png`).\n\n## To settle\nA security decision, explained to the maintainer before choosing:\n- declare limited support in an untrusted workspace, which runs the bundled `compmd-lsp` on the untrusted folder’s files (what it reads there, such as `compmd.config.json`, and what it can fetch, would have to be weighed);\n- or keep it off and say in the README, and perhaps in a message from the extension, that the folder must be trusted.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "editors/vscode/package.json",
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-15T06:33:12Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T04:33:12Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 770,
@@ -22490,7 +22518,18 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T04:29:55Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Security choice, explained in the conversation of 2026-12-17: (A) keep the extension off in untrusted folders, and say why in the README and in a message when a .comp.md file opens there, or (B) limited support: in an untrusted folder the server runs only the bundled binary, with no network, no preview and settings that pick programs restricted (compmd.server.path, compmd.preview.browser). I recommend A now, B as a later task. Which?"
+      ],
+      "blocked_at": "2026-12-17T04:33:12Z"
     },
     {
       "id": "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
@@ -24003,7 +24042,7 @@
       "description": "The mermaid pack (`compmd-packs/mermaid`, `@comp-markdown/mermaid` 1.0.0) bundles Mermaid 12.2.0; Mermaid 13.0.0 is out (npm `latest`). Upgrade the bundled Mermaid to 13.0.0.\n\n## Work\n1. Read Mermaid 13's release notes and list its breaking changes, and which of them a writer's diagram would notice (syntax, rendering, configuration, the API the pack calls).\n2. Raise `mermaid` to 13.0.0 in `compmd-packs/mermaid/package.json`, and Mermaid's version in the package's description, its README and its document where they name it.\n3. Adapt the pack to API changes. Its `mermaid` grammar (`grammars/`): check it against diagram types or syntax Mermaid 13 adds or drops.\n4. The pack's tests and browser tests (Chrome and WebKit) pass; screenshots that change are looked at, not just updated, and the review names them.\n5. Measure the pack's bundle size before and after, and name both in the review.\n\n## The pack's version\nWith the list from step 1, propose the pack's new version to the maintainer: a minor version when documents render as before, a major one when a writer's diagram changes or breaks. Ask before setting it. Then create the packs' release task, or add this task to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/package.json",
@@ -24012,7 +24051,7 @@
         "pnpm-lock.yaml"
       ],
       "created_at": "2026-12-16T22:32:40Z",
-      "updated_at": "2026-12-16T22:32:40Z",
+      "updated_at": "2026-12-17T04:35:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -24022,7 +24061,19 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 789
+      "number": 789,
+      "started_at": "2026-12-17T04:33:13Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Mermaid 13 is a rewrite that moves ELK, the hand-drawn look, $$ math, icons and tidy-tree and grid layouts into plugins. Measured builds: 12.2.0 now 5.18 MB, plain mermaid 13 2.62 MB, @mermaid-js/mermaid-max 13 6.13 MB, all under the 10 MB cap. Plain 13 passes every test, but a layout elk diagram falls back to Mermaid’s layered layout and those features are gone. Bundle mermaid-max, to keep what 12 drew, or plain mermaid? I recommend mermaid-max.",
+        "The pack’s version: 2.0.0 either way, since 13 redraws every diagram with new geometry (a writer’s diagram changes)? I recommend 2.0.0."
+      ],
+      "blocked_at": "2026-12-17T04:35:08Z"
     },
     {
       "id": "01a28132-968c-747b-9514-f3a44853804e",
@@ -24158,14 +24209,14 @@
       "description": "Found in CMD-783's Windows test (2026-12-17), screenshots `docs/editor-tests/2026-12-16/windows/63-emacs-eglot.png` and `64-emacs-backtrace.png`. Each time Eglot connects in a folder that isn't a git repository, Emacs shows *Error running timer: (error \"File listing failed: FIND: Parameter format not correct\")*. The backtrace: the server registers `workspace/didChangeWatchedFiles`, `eglot--watch-globs` calls `project-files` on the transient project, and project.el runs `find`, which on Windows is the system's `find.exe`, not GNU find. With `find-program` set to Git for Windows' GNU find (by its short path: the long one has a space, which breaks the command), the reconnect is clean. The registration fails, so the server isn't told of changes to files that aren't open (`compmd.config.json`, data files).\n\n## To decide\nWhat the mode does about it: say in the README's Windows notes how to set `find-program`, set it in the mode when Git's find is there, or something else. Then do it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md",
         "editors/emacs/compmd-ts-mode.el"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T04:35:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 793,
@@ -24175,7 +24226,18 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T04:35:08Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Emacs on Windows: Eglot’s file watching runs Windows’ find.exe and fails. (a) README’s Windows notes: set find-program to Git for Windows’ GNU find by its short path. (b) The mode sets find-program itself, a global for every package, not recommended. (c) The mode turns file watching off for compmd-lsp when find isn’t GNU find, so unopened files’ changes go unseen. I recommend (a), with (c) as fallback. Which?"
+      ],
+      "blocked_at": "2026-12-17T04:35:16Z"
     },
     {
       "id": "01a281a1-1708-702b-806a-698c6f953e24",
@@ -24188,13 +24250,13 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). In a fresh Emacs, `M-x eglot` on `notes.comp.md` draws each interpolation's value after it (`= Elm Street Garden`, screenshot `docs/editor-tests/2026-12-16/windows/71-emacs-fresh.png`). After `M-x eglot-reconnect`, the drawing comes back without the values (screenshots `66` to `70`), and neither scrolling nor an edit brings them back. Seen twice, with Windows' find and with GNU find (the file-watching error isn't the cause). Not yet known whether it happens on Linux or macOS too.\n\n## First\nReproduce it on Linux, and see from the `compmd/drawing` replies (Eglot's events buffer) whether the server stops sending the value marks or the mode stops drawing them, before any fix.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-drawing.el"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T04:35:24Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 794,
@@ -24204,7 +24266,18 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T04:35:13Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Reproducing this on Linux needs the Emacs editor-test container (tools/editor-tests, compmd-editor-test-emacs, 4 CPUs and 8 GB), since Emacs isn’t installed on this machine: M-x eglot, then eglot-reconnect, reading the compmd/drawing replies in Eglot’s events buffer. May I build and start it for this, and when?"
+      ],
+      "blocked_at": "2026-12-17T04:35:24Z"
     },
     {
       "id": "01a281a1-1708-702b-806a-698d77fb00ed",
@@ -24217,13 +24290,13 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). `treesit-install-language-grammar` on a clean Windows fails with *Searching for program: No such file or directory, cc*: Windows has no C compiler, and Emacs doesn't use Visual Studio's. With WinLibs' gcc (`winget install BrechtSanders.WinLibs.POSIX.UCRT`) on the PATH, all three grammars build and load. The README says the step needs git and a C compiler; a line for Windows saying where to get one (gcc from WinLibs or MSYS2) would save a writer the search.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T04:35:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 795,
@@ -24233,7 +24306,13 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T04:35:28Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a281cd-6297-7033-a449-145835fdbe18",
@@ -24247,13 +24326,13 @@
       "description": "Found in the Windows editor test (CMD-783, screenshots 131 to 137 in `docs/editor-tests/2026-12-16/windows/`).\n\n## What happens\n\nIn a new `notes.comp.md`, not saved yet, `::: box {colour=red}` gets no diagnostics: Flymake counts 0. The events buffer shows the server sent F004 and F008 for `file:///c%3A/Users/writer/My%20Notes/emacs/notes.comp.md`. Once the file is saved, Flymake shows both. The drawing (`compmd/drawing`, a request of the mode's own) works before the save.\n\n## Cause, shown\n\nOn Windows, `eglot-uri-to-path` returns `\"\"` for a file that does not exist yet and `\"c:/Users/writer/line-endings.ps1\"` for one that does (screenshots 136 and 137): it passes the path through `w32-long-file-name`, which returns nil for a missing file. Eglot then finds no buffer for the diagnostics and drops them. Linux has no such step, and the Linux run showed the diagnostics in an unsaved buffer.\n\n## To decide\n\nThe fix is in Eglot (Emacs), not here: report it upstream, and say in the Emacs README that on Windows a new file shows diagnostics once it is saved, or have `compmd-ts-mode` work around it. A decision for the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T02:20:50Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T04:35:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 796,
@@ -24263,7 +24342,18 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T04:35:24Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "Eglot on Windows drops diagnostics for a file not saved yet (eglot-uri-to-path gives an empty path). (a) Report it to Emacs’ bug tracker, which posts publicly in your name or the project’s, and say in the README that on Windows a new file shows diagnostics once saved. (b) The mode also advises eglot-uri-to-path to keep the path when the file doesn’t exist, a patch of Eglot’s internals that may break with a new Eglot. I recommend (a), with you filing or approving the report. Which?"
+      ],
+      "blocked_at": "2026-12-17T04:35:28Z"
     },
     {
       "id": "01a281d2-1992-77b9-8fa6-e78b4bcee28e",

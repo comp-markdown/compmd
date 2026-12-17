@@ -51,7 +51,9 @@ or with Emacs 30's `use-package`:
 ### The grammars
 
 Once the package is installed, `M-x treesit-install-language-grammar` installs each of `compmd`, `compmd-inline` and
-`cel` from `comp-markdown/compmd-grammars`, as the mode names them; it needs git and a C compiler.
+`cel` from `comp-markdown/compmd-grammars`, as the mode names them; it needs git and a C compiler. Windows has no C
+compiler, and Emacs doesn't use Visual Studio's: install gcc from WinLibs (`winget install BrechtSanders.WinLibs.POSIX.UCRT`)
+or MSYS2, and have it on the `PATH` before Emacs starts.
 
 ### The language server
 
