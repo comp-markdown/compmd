@@ -23475,7 +23475,7 @@
       "description": "Asked for by the maintainer on 2026-12-16: CMD-752’s manual test of each editor integration, run again on Windows, once CompMD 1.2.0 and the VS Code extension 1.0.2 are published, to make sure everything works there as a writer would meet it.\n\n## Where\nA Windows virtual machine in Docker, from `dockur/windows`. **The machine is shared** (AGENTS.md): the container is CPU- and memory-capped, set up and timed with the maintainer before the first run, and only one container of this test runs at a time; other people’s containers are left alone. The Dockerfile or compose file and the steps go in `tools/editor-tests/`, beside the Linux ones, so a later release can run the same test.\n\n## Editors\nAs CMD-752, each as a writer installs it on Windows:\n- **VS Code**, the extension from the Marketplace, and from Open VSX in VSCodium;\n- **Zed**, the extension from `comp-markdown/zed-compmd` as a dev extension, until it is listed (CMD-750);\n- **Emacs**, `compmd-ts-mode` with `package-vc-install`, as its README says;\n- **Neovim**, `compmd.nvim` with a plugin manager, as its README says;\n- **Helix**, the drafted `languages.toml` and queries, as `editors/helix/README.md`’s *Until then* says.\n\n## What each test checks (CMD-752’s steps)\n1. **Installation**, from what a writer installs: the published extension, package or plugin, the grammars, and `compmd-lsp` as that editor gets it on Windows (bundled, downloaded or from npm). No build from the repository.\n2. **Basic functionality, from scratch**: a new, empty `.comp.md` file written in the editor, with frontmatter, headings, a list, a table, a container, a component with params and an interpolation. Check the highlighting, the drawing where the editor has one, completion and templates, hover, diagnostics on a mistake, and formatting. Then the same for a plain `.md` file.\n3. **Preview**: open it beside the editor, and check that it shows the document as written.\n4. **Live editing with the preview beside the editor**: a chart (`@comp-markdown/chart`) and a music sheet (`@comp-markdown/music-abc`), each imported and written in the editor; change their data or notes and check that the preview follows each change.\n\nWindows’ own cases on top: paths with backslashes and spaces, CRLF line endings in a file written there, and the server’s binary for Windows (x64; arm64 too if the VM can).\n\n## The release’s own checks, in VS Code\nMoved here from CMD-782 on the maintainer’s word (2026-12-16), for the published extension 1.0.2, on Windows and in the Linux container (`tools/editor-tests`, `compmd-editor-test-vscode`):\n- CMD-771’s check again: a songbook with `chord-sheet`, `chord`, `guitar-tab` and `music-abc` drawn in the preview, not shown as code (the document: `docs/editor-tests/2026-12-16/vscode-release/songbook.comp.md`);\n- typing `::: ` and a space opens the names list at once, and typing `c` after it keeps `chart` in it, with no Ctrl+Space (CR-538 c3, CMD-773);\n- a YouTube embed opens at once in the preview, with no configuration (CMD-777; `video.comp.md` beside the songbook).\n\nSeen in the Linux container on 2026-12-16 before the checks moved: VS Code 1.150.0 installs 1.0.2 from the Marketplace, and once the folder is trusted the songbook opens as CompMD with no diagnostics.\n\n## Reports\n- One report per editor under `docs/editor-tests/<date>/windows/`: Windows’ version, the editor’s and the integration’s versions, each step with its outcome (pass or fail) and its screenshots, and every problem found, as it showed. The release’s own checks in the Linux container: `docs/editor-tests/<date>/vscode-release.md`.\n- Each problem becomes a task of its own; it is never worked around in the report.\n- The reports are reviewed with the maintainer.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a278b1-7289-7408-b36c-b95a55b312a3",
         "01a27c63-f0cc-77c6-9924-9a09a4114a77",
@@ -23486,7 +23486,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-16T18:20:43Z",
+      "updated_at": "2026-12-17T00:31:03Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23531,7 +23531,13 @@
           "outcome": "lapsed",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-17T00:31:03Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27e4d-c0eb-771d-88ff-07a48089d1b7",
@@ -23732,7 +23738,7 @@
       "description": "The VS Code extension 1.0.3, on the language server CompMD 1.2.1 ships (its release task): the extension bundles the Windows binaries that start without the Visual C++ runtime (CMD-784). Its `package.json` says version 1.0.3 and `compmdLsp` 1.2.1 from 1.2.1’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.1` has the language server’s binaries, push the tag `vscode-v1.0.3`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.3.\n\nThe check on a Windows without the Visual C++ runtime is CMD-783’s.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.3.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a28015-80ec-77f4-8b18-41a365e4f1f3"
       ],
@@ -23742,7 +23748,7 @@
         ".github/workflows/release-vscode.yml"
       ],
       "created_at": "2026-12-16T18:20:22Z",
-      "updated_at": "2026-12-17T00:29:53Z",
+      "updated_at": "2026-12-17T00:31:00Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23766,15 +23772,39 @@
         }
       ],
       "review_requested_at": "2026-12-17T00:29:53Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-17T00:29:53Z",
           "kind": "review",
           "text": "CR-552: Release: the VS Code extension 1.0.3",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T00:29:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-552 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-17T00:31:00Z",
+          "kind": "outcome",
+          "text": "Published to both stores by release-vscode.yml run 49938216854, CR-552 approved. Both stores were still processing 1.0.3 when marked done, on the maintainer’s word.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-17T00:29:53Z",
+          "to": "2026-12-17T00:29:57Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-17T00:31:00Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
