@@ -23732,7 +23732,7 @@
       "description": "The VS Code extension 1.0.3, on the language server CompMD 1.2.1 ships (its release task): the extension bundles the Windows binaries that start without the Visual C++ runtime (CMD-784). Its `package.json` says version 1.0.3 and `compmdLsp` 1.2.1 from 1.2.1’s version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.1` has the language server’s binaries, push the tag `vscode-v1.0.3`.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.3.\n\nThe check on a Windows without the Visual C++ runtime is CMD-783’s.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.3.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a28015-80ec-77f4-8b18-41a365e4f1f3"
       ],
@@ -23742,7 +23742,7 @@
         ".github/workflows/release-vscode.yml"
       ],
       "created_at": "2026-12-16T18:20:22Z",
-      "updated_at": "2026-12-17T00:07:02Z",
+      "updated_at": "2026-12-17T00:29:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23758,7 +23758,23 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "code_reviews": [
+        {
+          "id": "01a28167-cc4b-7360-b22a-0b9b41555610",
+          "ref": "CR-552"
+        }
+      ],
+      "review_requested_at": "2026-12-17T00:29:53Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-17T00:29:53Z",
+          "kind": "review",
+          "text": "CR-552: Release: the VS Code extension 1.0.3",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
