@@ -1277,10 +1277,47 @@
       },
       {
         "id": "Make it usable",
-        "state": "active",
+        "state": "closed",
         "goal": "What a writer runs into first, fixed: editors and previews that work on a first try.",
         "due": "2026-12-16",
-        "start": "2026-12-15T07:49:22Z"
+        "start": "2026-12-15T07:49:22Z",
+        "end": "2026-12-17T03:43:44Z",
+        "report": {
+          "done": [
+            "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
+            "01a278af-08b6-7730-b418-1749f7467b7e",
+            "01a278b1-7289-7408-b36c-b95a55b312a3",
+            "01a278b6-cde6-7793-ad9a-96e8d60f13cf",
+            "01a278b8-4e53-74ce-96c5-e37d1431ef76",
+            "01a278be-590f-771c-85fe-221f21a0f848",
+            "01a27aac-ebda-7327-91bb-2efedb6137a6",
+            "01a27c03-b79c-71dc-9f15-48a8ab147cd9",
+            "01a27c09-f27e-706e-87df-042cae94829a",
+            "01a27c24-07cd-7164-b088-0a6ea138afe2",
+            "01a27c63-f0cc-77c6-9924-9a09a4114a77",
+            "01a27c63-f0cc-77c6-9924-9a0a7ea8f4df",
+            "01a27e4d-c0eb-771d-88ff-07a48089d1b7",
+            "01a28015-80ec-77f4-8b18-41a365e4f1f3",
+            "01a28015-80ec-77f4-8b18-41a4ac7bc8a8"
+          ],
+          "carried": [],
+          "added": [
+            "01a278af-08b6-7730-b418-1749f7467b7e",
+            "01a278b1-7289-7408-b36c-b95a55b312a3",
+            "01a278b6-cde6-7793-ad9a-96e8d60f13cf",
+            "01a278b8-4e53-74ce-96c5-e37d1431ef76",
+            "01a278be-590f-771c-85fe-221f21a0f848",
+            "01a27aac-ebda-7327-91bb-2efedb6137a6",
+            "01a27c03-b79c-71dc-9f15-48a8ab147cd9",
+            "01a27c09-f27e-706e-87df-042cae94829a",
+            "01a27c24-07cd-7164-b088-0a6ea138afe2",
+            "01a27c63-f0cc-77c6-9924-9a09a4114a77",
+            "01a27c63-f0cc-77c6-9924-9a0a7ea8f4df",
+            "01a27e4d-c0eb-771d-88ff-07a48089d1b7",
+            "01a28015-80ec-77f4-8b18-41a365e4f1f3",
+            "01a28015-80ec-77f4-8b18-41a4ac7bc8a8"
+          ]
+        }
       }
     ],
     "archived": 473,
