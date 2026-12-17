@@ -23486,7 +23486,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-17T00:51:28Z",
+      "updated_at": "2026-12-17T01:10:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23498,7 +23498,7 @@
       "sprint": "Make it usable",
       "with": "user",
       "number": 783,
-      "commit": "8a477729c953ca39e56a0fc78ff1029509c45b83",
+      "commit": "1883df1b0528da9fab834b62904391628417a7ad",
       "notes": [
         {
           "at": "2026-12-16T10:02:41Z",
@@ -23533,6 +23533,12 @@
           "at": "2026-12-17T00:51:28Z",
           "kind": "note",
           "text": "VS Code on clean Windows, extension 1.0.3: notes.md typed and formatted (CRLF kept), preview, live editing of the chart and the tune, and the three release checks pass. The songbook’s first preview left the chord sheet and the D chord as their fallback until a reload: CMD-791. Screenshots 13 to 41. Next: VSCodium, Zed, Emacs, Neovim, Helix, with Build Tools and rustup now installed.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T01:10:52Z",
+          "kind": "note",
+          "text": "VSCodium (Open VSX 1.0.3): drawing and preview pass. Zed 1.33.0: the dev extension builds once Windows is restarted after rustup’s install (the desktop didn’t have cargo on its PATH, installed over SSH: the test’s setup), highlighting and diagnostics pass, server from npm on the PATH. Screenshots 42 to 57. Next: Emacs, Neovim, Helix.",
           "by": "claude:310896f7"
         }
       ],
