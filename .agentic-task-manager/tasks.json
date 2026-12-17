@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 792,
+    "next_number": 796,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23498,7 +23498,7 @@
       "sprint": "Make it usable",
       "with": "user",
       "number": 783,
-      "commit": "c80b179e0a6bfd708b9accf716b4b3b7489aba85",
+      "commit": "02d8e6b71f10cbfdf17ccdbf0632c62e503ee231",
       "notes": [
         {
           "at": "2026-12-16T10:02:41Z",
@@ -23905,6 +23905,96 @@
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 791
+    },
+    {
+      "id": "01a281a1-1708-702b-806a-698a365080a9",
+      "name": "Emacs: compmd-ts-mode downloads compmd-lsp 1.1.0, which needs the Visual C++ runtime on Windows",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in CMD-783's Windows test (2026-12-17). compmd-ts-mode 1.0.1 pins `compmd-ts-lsp-version` to `1.1.0` ([`editors/emacs/compmd-ts-mode.el`](editors/emacs/compmd-ts-mode.el)), so `compmd-ts-lsp-install`, and Eglot's offer to download, fetch `compmd-lsp-1.1.0-x86_64-pc-windows-msvc.exe`. `dumpbin /dependents` on it lists `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs: on a clean Windows it doesn't start, the bug 1.2.1 fixed (CMD-784). npm's 1.2.1 binary lists only system DLLs.\n\n## Change\nThe pin moves to `1.2.1`, and compmd-ts-mode gets a release with it (its release task, as AGENTS.md says). Check whether a pin that trails the server's releases should instead follow them, as the Zed extension does (`latest_github_release`), and say which in the README.\n\n## Check\nOn the Windows VM without the runtime: `M-x compmd-ts-lsp-install`, then Eglot with no `compmd-lsp` on the PATH.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T01:32:27Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 792
+    },
+    {
+      "id": "01a281a1-1708-702b-806a-698b75856bd6",
+      "name": "Emacs on Windows: Eglot's file watching fails with Windows' find.exe",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in CMD-783's Windows test (2026-12-17), screenshots `docs/editor-tests/2026-12-16/windows/63-emacs-eglot.png` and `64-emacs-backtrace.png`. Each time Eglot connects in a folder that isn't a git repository, Emacs shows *Error running timer: (error \"File listing failed: FIND: Parameter format not correct\")*. The backtrace: the server registers `workspace/didChangeWatchedFiles`, `eglot--watch-globs` calls `project-files` on the transient project, and project.el runs `find`, which on Windows is the system's `find.exe`, not GNU find. With `find-program` set to Git for Windows' GNU find (by its short path: the long one has a space, which breaks the command), the reconnect is clean. The registration fails, so the server isn't told of changes to files that aren't open (`compmd.config.json`, data files).\n\n## To decide\nWhat the mode does about it: say in the README's Windows notes how to set `find-program`, set it in the mode when Git's find is there, or something else. Then do it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/README.md",
+        "editors/emacs/compmd-ts-mode.el"
+      ],
+      "created_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T01:32:27Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 793
+    },
+    {
+      "id": "01a281a1-1708-702b-806a-698c6f953e24",
+      "name": "Emacs: the drawing's values are gone after eglot-reconnect",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in CMD-783's Windows test (2026-12-17). In a fresh Emacs, `M-x eglot` on `notes.comp.md` draws each interpolation's value after it (`= Elm Street Garden`, screenshot `docs/editor-tests/2026-12-16/windows/71-emacs-fresh.png`). After `M-x eglot-reconnect`, the drawing comes back without the values (screenshots `66` to `70`), and neither scrolling nor an edit brings them back. Seen twice, with Windows' find and with GNU find (the file-watching error isn't the cause). Not yet known whether it happens on Linux or macOS too.\n\n## First\nReproduce it on Linux, and see from the `compmd/drawing` replies (Eglot's events buffer) whether the server stops sending the value marks or the mode stops drawing them, before any fix.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-drawing.el"
+      ],
+      "created_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T01:32:27Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 794
+    },
+    {
+      "id": "01a281a1-1708-702b-806a-698d77fb00ed",
+      "name": "Emacs README: what Windows needs for the grammars",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in CMD-783's Windows test (2026-12-17). `treesit-install-language-grammar` on a clean Windows fails with *Searching for program: No such file or directory, cc*: Windows has no C compiler, and Emacs doesn't use Visual Studio's. With WinLibs' gcc (`winget install BrechtSanders.WinLibs.POSIX.UCRT`) on the PATH, all three grammars build and load. The README says the step needs git and a C compiler; a line for Windows saying where to get one (gcc from WinLibs or MSYS2) would save a writer the search.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T01:32:27Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 795
     }
   ]
 }
