@@ -1047,10 +1047,10 @@
         }
       },
       {
-        "id": "Packs 6: drawing in documents",
+        "id": "Packs 6: editor fixes and drawing",
         "state": "planned",
-        "goal": "From 2026-12-22. State a component keeps, and an Excalidraw pack; a post on using CompMD for developer documentation.",
-        "due": "2026-12-18"
+        "goal": "The editor problems the Windows test found, fixed (CRLF alerts, the first preview, Emacs on Windows, trust and markdown-mode), then drawing in documents: state a component keeps, Excalidraw and lini packs, Mermaid 13, and a post on CompMD for developer documentation.",
+        "due": "2026-12-19"
       },
       {
         "id": "Performance",
@@ -1783,11 +1783,11 @@
           "to": "2026-11-20T10:10:28Z"
         },
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents"
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
@@ -1825,12 +1825,12 @@
           "to": "2026-11-20T10:10:28Z"
         },
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-11-20T10:26:04Z"
         }
       ],
       "number": 18,
-      "sprint": "Packs 6: drawing in documents"
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68f25533b0bc",
@@ -4473,11 +4473,11 @@
       "updated_by": "Hakan Serce",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-11-20T10:26:34Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "number": 344
     },
     {
@@ -14534,7 +14534,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-11T00:33:24Z",
           "to": "2026-12-13T01:28:28Z"
         },
@@ -14639,11 +14639,11 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-11T00:33:24Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "number": 665,
       "from": [
         "IN-20"
@@ -15138,11 +15138,11 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-11T08:14:34Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "number": 672
     },
     {
@@ -15250,7 +15250,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-11T09:25:51Z",
           "to": "2026-12-11T10:40:59Z"
         },
@@ -15815,7 +15815,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-11T21:03:17Z",
           "to": "2026-12-12T08:55:39Z"
         },
@@ -16083,7 +16083,7 @@
           "to": "2026-12-12T08:51:18Z"
         },
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:51:18Z",
           "to": "2026-12-12T08:55:39Z"
         },
@@ -16158,7 +16158,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z",
           "to": "2026-12-12T08:55:39Z"
         },
@@ -16232,11 +16232,11 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "number": 688
     },
     {
@@ -16261,7 +16261,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z",
           "to": "2026-12-12T08:55:39Z"
         },
@@ -16335,7 +16335,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z",
           "to": "2026-12-12T08:55:39Z"
         },
@@ -16411,7 +16411,7 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z",
           "to": "2026-12-12T08:55:39Z"
         },
@@ -16505,11 +16505,11 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "with": "user",
       "number": 692
     },
@@ -16533,11 +16533,11 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-12T08:46:05Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "with": "user",
       "number": 693
     },
@@ -22377,10 +22377,17 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T06:04:32Z",
-      "updated_at": "2026-12-15T06:04:32Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 768
+      "number": 768,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a2784d-7959-7219-908b-73e522dd9195",
@@ -22430,10 +22437,17 @@
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-15T06:33:12Z",
-      "updated_at": "2026-12-15T06:33:12Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 770
+      "number": 770,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
@@ -23960,11 +23974,11 @@
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
-          "sprint": "Packs 6: drawing in documents",
+          "sprint": "Packs 6: editor fixes and drawing",
           "from": "2026-12-16T22:32:40Z"
         }
       ],
-      "sprint": "Packs 6: drawing in documents",
+      "sprint": "Packs 6: editor fixes and drawing",
       "number": 789
     },
     {
@@ -24006,10 +24020,17 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-17T00:50:11Z",
-      "updated_at": "2026-12-17T00:50:11Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 791
+      "number": 791,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a281a1-1708-702b-806a-698a365080a9",
@@ -24029,10 +24050,17 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 792
+      "number": 792,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a281a1-1708-702b-806a-698b75856bd6",
@@ -24052,10 +24080,17 @@
         "editors/emacs/compmd-ts-mode.el"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 793
+      "number": 793,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a281a1-1708-702b-806a-698c6f953e24",
@@ -24074,10 +24109,17 @@
         "editors/emacs/compmd-ts-drawing.el"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 794
+      "number": 794,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a281a1-1708-702b-806a-698d77fb00ed",
@@ -24096,10 +24138,17 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T01:32:27Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 795
+      "number": 795,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a281cd-6297-7033-a449-145835fdbe18",
@@ -24119,10 +24168,17 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T02:20:50Z",
-      "updated_at": "2026-12-17T02:20:50Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 796
+      "number": 796,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     },
     {
       "id": "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
@@ -24143,7 +24199,7 @@
         "crates/processor/src/unresolved_references.rs"
       ],
       "created_at": "2026-12-17T02:25:59Z",
-      "updated_at": "2026-12-17T02:54:46Z",
+      "updated_at": "2026-12-17T03:45:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 797,
@@ -24160,7 +24216,14 @@
           "text": "And in VSCodium (screenshots 190 to 192): the warning on the CRLF buffer, none once Change End of Line Sequence set LF, the file unsaved and otherwise unchanged.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:45:26Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing"
     }
   ]
 }
