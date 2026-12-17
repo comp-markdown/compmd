@@ -1321,7 +1321,7 @@
         }
       }
     ],
-    "archived": 473,
+    "archived": 478,
     "releases": [
       {
         "id": "1.0.0",
@@ -1580,97 +1580,6 @@
           "outcome": "rejected"
         }
       ]
-    },
-    {
-      "id": "01a1ebb5-4120-7007-85a3-68ecc9cfcfc3",
-      "name": "Blog: More CompMD packs, and Component Index",
-      "type": "docs",
-      "priority": "P2",
-      "labels": [
-        "website",
-        "index"
-      ],
-      "description": "A post titled **More CompMD packs, and Component Index** (renamed by the user on 2026-12-01, from \"Where CompMD is, and its roadmap\"). It covers the packs CompMD has now (the basics, which every document gets, and the packs of `compmd-packs/`), and the pack index, which lists them and anyone's: how to find a component on [the Components page](https://compmd.dev/components/), and how to list your own pack ([the pack index](docs/pack-index.md)).\n\nWritten as a CompMD document, drafted and reviewed with the user; what it says beyond what is built is settled with the user, not assumed. It waits for the index to be live (CMD-507) and the Components page (CMD-12), which it links to.\n\nPublishing (the push) needs the user's go.\n",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ea9d5906c3",
-        "01a23049-2687-7292-98a3-19426d740ffe",
-        "01a1ebb5-4120-7007-85a3-68e96cefc8f6",
-        "01a23064-8722-71fb-8c0e-b20ac3250d9f"
-      ],
-      "files": [
-        "website/blog/"
-      ],
-      "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-03T00:13:53Z",
-      "created_by": "Hakan Serce",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Rendering optimizations",
-          "from": "2026-11-17T22:51:26Z",
-          "to": "2026-11-19T10:12:52Z"
-        },
-        {
-          "sprint": "Packs & Blog",
-          "from": "2026-11-19T10:12:52Z",
-          "to": "2026-11-20T10:10:28Z"
-        },
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-11-20T10:26:03Z"
-        }
-      ],
-      "with": "user",
-      "number": 15,
-      "sprint": "Packs 2: the basics, and data",
-      "started_at": "2026-12-02T19:16:31Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "01771c4bdf0fa7812d86af0120a860704631d127",
-      "code_reviews": [
-        {
-          "id": "01a2393f-f37a-74f0-8a63-e54ce6e881a6",
-          "ref": "CR-291"
-        }
-      ],
-      "review_requested_at": "2026-12-03T00:13:42Z",
-      "notes": [
-        {
-          "at": "2026-12-03T00:13:42Z",
-          "kind": "review",
-          "text": "CR-291: The two posts, their social cards and the older posts’ cards",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:13:46Z",
-          "kind": "note",
-          "text": "Approved: in CR-291 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-03T00:13:48Z",
-          "kind": "note",
-          "text": "Approved",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:13:53Z",
-          "kind": "outcome",
-          "text": "Approved in CR-291: two posts, with social cards for every post.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-12-03T00:13:42Z",
-          "to": "2026-12-03T00:13:48Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-12-03T00:13:53Z",
-      "completed_by": "claude:b9a31f8c"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68ed0184b787",
@@ -5314,103 +5223,6 @@
       "completed_by": "claude:b9a31f8c"
     },
     {
-      "id": "01a23396-6424-7161-aa4b-81fe47961436",
-      "name": "Contributions under the Developer Certificate of Origin, in place of the CLA",
-      "type": "infra",
-      "priority": "P1",
-      "labels": [
-        "licence"
-      ],
-      "description": "Decided by the maintainer on 2026-12-02, in place of the CLA of CMD-521: contributions are made under the **Developer Certificate of Origin** (DCO), a `Signed-off-by:` line on each commit. CompMD's core stays under the Apache License 2.0 for good; paid features, if any, live in separate repositories the maintainer writes. Apache 2.0 already gives what the CLA was for: contributions come in under its terms (§5), with a patent licence (§3), and anyone, the maintainer and a future company included, may use them in a closed product. The CLA's right to relicense contributions, which discourages contributors, isn't needed. A CLA would come back only if the core were ever to be dual-licensed or moved to a source-available licence; contributions made before then would need their authors' consent.\n\n## In the repositories\n\n- `CLA.md` goes.\n- `CONTRIBUTING.md`: how to sign off (`git commit -s`, a real name and an email the contributor uses), what the sign-off certifies ([developercertificate.org](https://developercertificate.org/), version 1.1), and that contributions come in under the Apache License 2.0 (the spec's text under CC BY 4.0).\n- The READMEs that point to the CLA (this repository's, `compmd-grammars`' and `compmd-index`'s) point to the DCO section of `CONTRIBUTING.md`; the submodules are pushed before this repository points to them.\n\n## On GitHub (the maintainer's)\n\n1. **A lawyer's quick look** at the approach and `CONTRIBUTING.md`'s section.\n2. **The DCO app** (github.com/apps/dco) installed for the `comp-markdown` organisation, on `compmd`, `compmd-grammars` and `index`.\n3. **Required check:** on each repository's `main` rule, the status check `DCO`, so a pull request with a commit not signed off can't be merged.\n4. **A test:** a pull request with an unsigned commit fails the check and says how to fix it (`git commit --amend --signoff`, or `git rebase --signoff`); signed off, it passes.\n\n## Done when\n\n`CLA.md` is gone, `CONTRIBUTING.md` and the three READMEs describe the DCO, the app is installed with its check required on `main` in the three repositories, and a test pull request showed the check failing and passing.\n",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "CLA.md",
-        "CONTRIBUTING.md",
-        "README.md"
-      ],
-      "created_at": "2026-12-01T21:50:23Z",
-      "updated_at": "2026-12-03T00:13:53Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-12-01T21:50:23Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "with": "user",
-      "number": 522,
-      "commit": "2496d3a77e38a2601c5ba7984776f05e923607d4",
-      "blocks": [
-        {
-          "from": "2026-12-02T23:57:23Z",
-          "to": "2026-12-03T00:03:32Z",
-          "on": "user"
-        }
-      ],
-      "attempts": [
-        {
-          "from": "2026-12-02T23:56:57Z",
-          "to": "2026-12-02T23:57:23Z",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "notes": [
-        {
-          "at": "2026-12-03T00:03:32Z",
-          "kind": "answer",
-          "text": "The repository side is done (CLA.md removed; CONTRIBUTING.md and the three READMEs describe the DCO; compmd-index pushed, compmd-grammars 4839289 waits for your go to push). Left is yours on GitHub: a lawyer’s quick look; install the DCO app (github.com/apps/dco) for comp-markdown on compmd, compmd-grammars and index; require the `DCO` check on each main; a test pull request with an unsigned commit, then signed. Tell me when it is done. → The maintainer installed the DCO app and configured its required check (2026-12-02).",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:13:41Z",
-          "kind": "review",
-          "text": "CR-290: Contributions under the DCO, in place of the CLA",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:13:48Z",
-          "kind": "note",
-          "text": "Approved",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:13:49Z",
-          "kind": "note",
-          "text": "Approved: in CR-290 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-03T00:13:53Z",
-          "kind": "outcome",
-          "text": "Approved in CR-290: contributions under the DCO, in place of the CLA.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "started_at": "2026-12-03T00:03:32Z",
-      "started_by": "claude:b9a31f8c",
-      "code_reviews": [
-        {
-          "id": "01a2393f-f002-70d7-a30a-d3e65efe0eea",
-          "ref": "CR-290"
-        }
-      ],
-      "review_requested_at": "2026-12-03T00:13:41Z",
-      "reviews": [
-        {
-          "from": "2026-12-03T00:13:41Z",
-          "to": "2026-12-03T00:13:49Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-12-03T00:13:53Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
       "id": "01a237f5-fa4d-73ce-98b1-04f728c18a22",
       "name": "Pack index: component summaries in packs.json",
       "type": "feature",
@@ -5818,226 +5630,6 @@
         }
       ],
       "completed_at": "2026-12-05T09:39:33Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a238fb-82d5-7588-933b-059045e40968",
-      "name": "The website's dev server runs out of memory as packages rebuild",
-      "type": "bugfix",
-      "priority": "P2",
-      "labels": [
-        "website"
-      ],
-      "description": "`pnpm --dir website dev` runs out of Node's 4 GB heap and aborts (`FATAL ERROR: Ineffective mark-compacts near heap limit … JavaScript heap out of memory`), and a blog post's charts take seconds each to draw first.\n\n## Cause (found 2026-12-02)\n\nThe blog's dev middleware, `blogInDev` in `website/vite.config.ts`, builds the whole blog again (`buildBlog`: every post processed, its examples, its frames) for **every request under `/blog/`**, not only for a page. One post with framed examples asks for about 50 files at once: the page, about 42 of the sandbox's frame files (`/blog/compmd/frames/…`), the packs' modules, its data and its font. So about 50 full builds run side by side: each frame waits for one, and together they fill the heap in under a minute (seen with no file changed at all). Packages rebuilt under the dev server (`cargo make site`, `compmd-pack build`) only start the same pile-up through reloads.\n\n## Change\n\n- Build the blog once and share the build: concurrent requests wait for the same one; a file the watcher sees change (the blog, a file it shares with the site, the site's header and footer) drops it, so the next request builds again. A page still shows the working tree as it is when asked for, as `docs/blog.md` decision 2 wants.\n- Say so in `docs/blog.md` (decision 2) and in `blogInDev`'s comment.\n\n## Tests\n\nThe middleware with a counting `buildBlog`: 50 requests at once build once; a change builds again on the next request. Then the post `blog/more-components` in the dev server: its charts draw within a second or two, and the server's heap stays well under its limit.\n",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "website/build/plugin.ts",
-        "website/vite.config.ts"
-      ],
-      "created_at": "2026-12-02T22:58:56Z",
-      "updated_at": "2026-12-03T00:12:43Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Editors 2: VS Code and Zed",
-          "from": "2026-12-02T22:58:56Z",
-          "to": "2026-12-02T23:31:18Z"
-        },
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-12-02T23:31:18Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 536,
-      "started_at": "2026-12-02T23:31:18Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "c9aad6d7a0bee8fd162d37401f6f03dabdbe3b48",
-      "code_reviews": [
-        {
-          "id": "01a2391c-8199-7073-84ec-b9575a9eac14",
-          "ref": "CR-288"
-        }
-      ],
-      "review_requested_at": "2026-12-02T23:34:59Z",
-      "notes": [
-        {
-          "at": "2026-12-02T23:34:59Z",
-          "kind": "review",
-          "text": "CR-288: The blog dev servers build once for a page and the files it asks for",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:12:32Z",
-          "kind": "note",
-          "text": "Approved: in CR-288 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-03T00:12:43Z",
-          "kind": "outcome",
-          "text": "Approved in CR-288: the blog dev servers build once for a page and the files it asks for.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-12-02T23:34:59Z",
-          "to": "2026-12-03T00:12:32Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-12-03T00:12:43Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a2392d-d89b-7492-a2fd-5e76de475ea2",
-      "name": "The blog's list shows each post's own social image",
-      "type": "feature",
-      "priority": "P2",
-      "labels": [
-        "website"
-      ],
-      "description": "Asked by the maintainer on 2026-12-02: the list of posts (`@compmd/blog`'s `listPage`, and the tags' pages, which list posts too) shows a post's own `socialImage` in its entry, when it has one and it isn't the blog's `defaultSocialImage`; a post without one shows no picture, rather than the site's card again and again.\n\n## Change\n- `npm-packages/blog/src/pages.ts`: the entry's picture, linked to the post (the title's link stays the one a screen reader follows: the picture's link is hidden from it and out of the tab order), its `alt` empty since the title says what the post is, lazy, at the card's 1200 by 630.\n- The blog's styles (`@compmd/blog`'s own, and the website's `blog/theme.css` if it styles the list): the picture beside the text on a wide page, above it on a phone, rounded as the site's cards are.\n- `docs/blog-tool.md` (decision 4, the list) and `website/docs/blog.md` say so.\n\n## Tests\n`pages.test.ts`: an entry with its own image shows it, linked; one with the default's, or none, shows none. The site check on `/blog/`.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "npm-packages/blog/src/pages.ts",
-        "npm-packages/blog/src/pages.test.ts",
-        "docs/blog-tool.md"
-      ],
-      "created_at": "2026-12-02T23:53:55Z",
-      "updated_at": "2026-12-03T00:12:52Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-12-02T23:53:55Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 537,
-      "started_at": "2026-12-02T23:53:55Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "815f62c25333febc377d5c23b3fa20cb287c3ddb",
-      "code_reviews": [
-        {
-          "id": "01a2392f-fab5-7595-bd33-605b0c998c96",
-          "ref": "CR-289"
-        }
-      ],
-      "review_requested_at": "2026-12-02T23:56:15Z",
-      "notes": [
-        {
-          "at": "2026-12-02T23:56:15Z",
-          "kind": "review",
-          "text": "CR-289: The blog's list shows each post's own social image",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:12:40Z",
-          "kind": "note",
-          "text": "Approved: in CR-289 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-03T00:12:52Z",
-          "kind": "outcome",
-          "text": "Approved in CR-289: the blog list shows each post’s own social image.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-12-02T23:56:15Z",
-          "to": "2026-12-03T00:12:40Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-12-03T00:12:52Z",
-      "completed_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "01a23931-2e12-70df-9c02-aa4d9cf184f9",
-      "name": "Charts in colour by default",
-      "type": "feature",
-      "priority": "P1",
-      "labels": [
-        "packs"
-      ],
-      "description": "Asked by the maintainer on 2026-12-02: a chart written with the fewest params looks good, in colour, never the black or white bars it draws today, unless its author asks for that.\n\nToday a chart without `series` draws every mark in `currentColor` (`plot-options.ts`: `fill: series ?? \"currentColor\"`), so `:: chart[…] {type=bar rows=… x=month y=amount}`, the demo's second example and the first thing most authors write, is a block of black bars (white in dark), and so are a line, an area, a scatter, a histogram and a box without `series`.\n\n## Settle first, with the maintainer\n- **The default palette:** Observable Plot's `tableau10`, which the series already use, or one of CompMD's own, with the theme's `--compmd-accent` as its first colour so a chart takes a host's brand; readable in light and dark, and distinguishable for colour-blind readers.\n- **One series:** all its marks in the palette's first colour (or the accent), or each bar its own colour.\n- **How an author asks for one colour or none:** a param such as `color` (a colour, `accent`, `currentColor`), or `palette=none`; its name and type go in the signature.\n- Whether a single-series line, area or scatter takes the same colour, and the heatmap's scheme stays `ylgnbu`.\n\n## Then\n- `plot-options.ts` and `pie.ts` use it; the signature in `index.comp.md` documents the new param.\n- The demo shows the default and the author's own colour; `preview.png` taken again (`node tools/packs/take-previews.ts chart`).\n- Tests: the default fill of each kind without `series`, the author's colour, the accent from the theme; the page test in Chrome and WebKit, light and dark.\n- A new chart version in `compmd-packs/versions.json`, released.",
-      "requirements": [],
-      "use_cases": [],
-      "status": "done",
-      "dependencies": [],
-      "files": [
-        "compmd-packs/chart/src/plot-options.ts",
-        "compmd-packs/chart/src/pie.ts",
-        "compmd-packs/chart/index.comp.md",
-        "compmd-packs/chart/demo.comp.md"
-      ],
-      "created_at": "2026-12-02T23:57:34Z",
-      "updated_at": "2026-12-03T00:59:47Z",
-      "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:b9a31f8c",
-      "sprint_history": [
-        {
-          "sprint": "Editors 2: VS Code and Zed",
-          "from": "2026-12-02T23:57:34Z",
-          "to": "2026-12-03T00:47:17Z"
-        },
-        {
-          "sprint": "Packs 2: the basics, and data",
-          "from": "2026-12-03T00:47:17Z"
-        }
-      ],
-      "sprint": "Packs 2: the basics, and data",
-      "number": 538,
-      "started_at": "2026-12-03T00:50:58Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "e1886217e56422c2ff64ebddc411e03b8c6e68f9",
-      "code_reviews": [
-        {
-          "id": "01a23967-a6e0-7702-9976-6fabe3770156",
-          "ref": "CR-292"
-        }
-      ],
-      "review_requested_at": "2026-12-03T00:57:04Z",
-      "notes": [
-        {
-          "at": "2026-12-03T00:57:04Z",
-          "kind": "review",
-          "text": "CR-292: Charts in colour by default, with a shine and a shadow; palette and plain",
-          "by": "claude:b9a31f8c"
-        },
-        {
-          "at": "2026-12-03T00:59:34Z",
-          "kind": "note",
-          "text": "Approved: in CR-292 (round 1)",
-          "by": "Hakan Serce"
-        },
-        {
-          "at": "2026-12-03T00:59:47Z",
-          "kind": "outcome",
-          "text": "Approved in CR-292: charts in colour by default (chart 0.2.0), with palette and plain.",
-          "by": "claude:b9a31f8c"
-        }
-      ],
-      "reviews": [
-        {
-          "from": "2026-12-03T00:57:04Z",
-          "to": "2026-12-03T00:59:34Z",
-          "outcome": "approved"
-        }
-      ],
-      "completed_at": "2026-12-03T00:59:47Z",
       "completed_by": "claude:b9a31f8c"
     },
     {
@@ -24290,13 +23882,13 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). `treesit-install-language-grammar` on a clean Windows fails with *Searching for program: No such file or directory, cc*: Windows has no C compiler, and Emacs doesn't use Visual Studio's. With WinLibs' gcc (`winget install BrechtSanders.WinLibs.POSIX.UCRT`) on the PATH, all three grammars build and load. The README says the step needs git and a C compiler; a line for Windows saying where to get one (gcc from WinLibs or MSYS2) would save a writer the search.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T04:35:28Z",
+      "updated_at": "2026-12-17T04:35:37Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 795,
@@ -24312,7 +23904,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "4d7b9831c4f2f70cf771080fb611642ebe3b7f88",
+      "code_reviews": [
+        {
+          "id": "01a28248-c7ac-7432-b944-0e496a1e105b",
+          "ref": "CR-558"
+        }
+      ],
+      "review_requested_at": "2026-12-17T04:35:37Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-17T04:35:37Z",
+          "kind": "review",
+          "text": "CR-558: Emacs README: a C compiler on Windows for the grammars",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a281cd-6297-7033-a449-145835fdbe18",
@@ -24435,14 +24044,15 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a281a1-1708-702b-806a-698a365080a9"
+        "01a281a1-1708-702b-806a-698a365080a9",
+        "01a281a1-1708-702b-806a-698d77fb00ed"
       ],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T03:47:36Z",
-      "updated_at": "2026-12-17T03:47:36Z",
+      "updated_at": "2026-12-17T04:35:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
