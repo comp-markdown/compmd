@@ -1048,9 +1048,10 @@
       },
       {
         "id": "Packs 6: editor fixes and drawing",
-        "state": "planned",
+        "state": "active",
         "goal": "The editor problems the Windows test found, fixed (CRLF alerts, the first preview, Emacs on Windows, trust and markdown-mode), then drawing in documents: state a component keeps, Excalidraw and lini packs, Mermaid 13, and a post on CompMD for developer documentation.",
-        "due": "2026-12-19"
+        "due": "2026-12-19",
+        "start": "2026-12-17T03:46:01Z"
       },
       {
         "id": "Performance",
