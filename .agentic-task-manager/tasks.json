@@ -14628,14 +14628,14 @@
       "description": "Asked for by the maintainer (CMD-IN-20): lini diagrams, as [mdbook-lini](https://crates.io/crates/mdbook-lini) draws them, in a pack of their own, as `mermaid` and `graphviz` draw theirs. What makes lini a good fit: it is written in Rust, it is small, it has fence renderers already, and it has a tree-sitter grammar.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from the crate itself and tried in a page:\n- the language and what it draws, against `mermaid`'s and `graphviz`'s diagrams;\n- how a pack runs it: a WebAssembly build of the renderer, its size, drawing offline in a strict frame, and the colours from the page's scheme;\n- its tree-sitter grammar: whether the editors' grammars (`grammars/compmd-grammars`) can highlight a ```lini fence with it;\n- its licence and maturity (a new crate), and the gaps, listed up front.\n\n## Then\nOnly once the design is approved: the pack, its demo, tests in Chrome and WebKit, print, and its release with the open pack release task.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/",
         "docs/"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-17T03:49:39Z",
+      "updated_at": "2026-12-17T04:29:16Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -14654,7 +14654,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "63ec9635ef39c3bdc16451cd9655f80af750aab5",
+      "code_reviews": [
+        {
+          "id": "01a28242-f704-72f2-bb97-ad44b3f2c6e9",
+          "ref": "CR-556"
+        }
+      ],
+      "review_requested_at": "2026-12-17T04:29:16Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-17T04:29:16Z",
+          "kind": "review",
+          "text": "CR-556: The lini pack: design for review",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a262a5-59e6-7702-9b1d-15ce9ed9e028",
@@ -15130,7 +15147,7 @@
       "description": "Each pack's page test builds its own test page (`previewPack`, CMD-671): 33 builds of the same Developer Tools' preview, renderer, processor and frames, about 1 to 1.5 s each, and a pack is checked by hand one server at a time. One build of every pack's test page, an `index.html` linking to each and one folder per pack (`chart/`, `music-abc/`), would let a person browse them all on one server, and save the packs' tests about 30 to 50 s a run.\n\n## Design first\n\nSettle these in conversation, then write them into a design (or [the pack design](docs/writing-a-pack.md)) before the code:\n\n- **A configuration per folder.** `@compmd/vite` finds its configuration folders by their `compmd.config.json`, and takes one in its options only for the root. Each pack's page needs \"this folder is the folder pack `./`\" without a file written into the pack (decision 3): an option giving each folder its configuration, a change to `@compmd/vite` and its design.\n- **The page's routes** (`/@compmd-pack/events`, `/@compmd-pack/files.json`) are absolute: they move under each pack's folder, asked for relative to the page.\n- **The document's root folder** is the pack's folder: check how a document's relative paths (its images, its data) resolve under `/<pack>/`.\n- **Where it lives:** a tool of this repository (`tools/`), since a pack outside it has no siblings; `previewPack` stays for those.\n- **The packs' tests:** whether they load the site (one build before them, in `cargo make packages` and CI, and one server shared), or keep `previewPack` and the site is for people only. A pack's tests still run alone with `pnpm test` in its folder.\n\n## Tests\n\nThe site's builder and its index; every pack's page in it draws as on its own test page.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [
         "01a2641b-1d94-778e-8056-a3bc751c77fa"
       ],
@@ -15140,7 +15157,7 @@
         "npm-packages/pack/src/dev.ts"
       ],
       "created_at": "2026-12-11T08:14:34Z",
-      "updated_at": "2026-12-11T08:14:34Z",
+      "updated_at": "2026-12-17T04:29:22Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -15150,7 +15167,20 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 672
+      "number": 672,
+      "started_at": "2026-12-17T04:29:17Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "The packs’ tests: should they load the one site (built once before them in cargo make packages and CI, one server shared, about 30 to 50 s saved a run), or keep previewPack, the site being for people browsing only?",
+        "Each pack’s folder needs its own configuration without a file in the pack: may @compmd/vite gain an option that maps each folder to its configuration (a change to its design), or do you prefer another way?",
+        "Where it lives: a tool of this repository in tools/packs/, with previewPack kept for packs outside it. Agreed?"
+      ],
+      "blocked_at": "2026-12-17T04:29:22Z"
     },
     {
       "id": "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
@@ -16228,13 +16258,13 @@
       "description": "From the Packs 5 retrospective (CMD-684): three browser tests failed only on a busy machine (CMD-679, CMD-680, CMD-681). Each waited for one sign, then read other state separately, and on a loaded runner the state changed in between.\n\n## Change\n\nA rule in `docs/code/playwright.md`, with the word cloud's test (CMD-681) as its example: a test polls for the final state it asserts, not for a sign that it is coming, and reads every value it compares in one `evaluate`, so they are of one moment. A failure that only load shows is reproduced in the CPU-capped container (CMD-683), agreed with the maintainer beforehand, never on the shared machine.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/code/playwright.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-17T04:29:23Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -16244,7 +16274,13 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 688
+      "number": 688,
+      "started_at": "2026-12-17T04:29:23Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0a29e88b86",
