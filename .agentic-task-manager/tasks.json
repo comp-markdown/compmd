@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 791,
+    "next_number": 792,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23486,7 +23486,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-17T00:31:03Z",
+      "updated_at": "2026-12-17T00:51:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23522,6 +23522,18 @@
           "at": "2026-12-16T18:18:21Z",
           "kind": "failure",
           "text": "lease expired (claude:310896f7)"
+        },
+        {
+          "at": "2026-12-17T00:36:19Z",
+          "kind": "note",
+          "text": "Clean Windows, 2026-12-17: VS Code (Marketplace) and VSCodium (Open VSX) install the extension 1.0.3, and its bundled compmd-lsp.exe answers 1.2.1, the npm one too. winget installed the Visual C++ runtime as a dependency of one of VSCodium, Zed, Emacs, Neovim, Helix and Git, so it was uninstalled again for these checks.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T00:51:28Z",
+          "kind": "note",
+          "text": "VS Code on clean Windows, extension 1.0.3: notes.md typed and formatted (CRLF kept), preview, live editing of the chart and the tune, and the three release checks pass. The songbook’s first preview left the chord sheet and the D chord as their fallback until a reload: CMD-791. Screenshots 13 to 41. Next: VSCodium, Zed, Emacs, Neovim, Helix, with Build Tools and rustup now installed.",
+          "by": "claude:310896f7"
         }
       ],
       "attempts": [
@@ -23861,6 +23873,26 @@
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 790
+    },
+    {
+      "id": "01a2817a-6439-739d-8341-01109996cde5",
+      "name": "VS Code preview on Windows: on its first load, the songbook's chord sheet and one chord stay as their fallback until a reload",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Seen in CMD-783's Windows run (2026-12-17): Windows 11 in `dockur/windows`, VS Code 1.149.1, the extension 1.0.3 from the Marketplace with its bundled `compmd-lsp` 1.2.1, Edge 159 as the browser, the folder without `compmd.config.json`.\n\n## What showed\n`CompMD: Open Preview in the Browser` on [`songbook.comp.md`](docs/editor-tests/2026-12-16/vscode-release/songbook.comp.md), the first preview of it in that VM:\n- the ` ```chordpro ` block (`chord-sheet`) stayed a code block, and the third `chord` (D) stayed its fallback text `D: xx0232`, while the G and C chords drew ([32](docs/editor-tests/2026-12-16/windows/32-songbook-preview-later.png));\n- it stayed so for more than a minute ([33](docs/editor-tests/2026-12-16/windows/33-songbook-drawn.png)); Edge used about 3 seconds of CPU in that time, so it wasn't working on it;\n- after a reload (F5) all of them drew, the tab below too ([37](docs/editor-tests/2026-12-16/windows/37-songbook-reloaded-full.png), [38](docs/editor-tests/2026-12-16/windows/38-songbook-whole.png)).\n\nThe same document drew in full on its first preview in the Linux container ([vscode-release.md](docs/editor-tests/2026-12-16/vscode-release.md)). The preview's console wasn't open during the first load, so its messages are lost.\n\n## Work\nThe cause isn't known: add the diagnostics that show it (what the preview logs for a component that stays its fallback: the pack's load, its module, its errors), reproduce it (a first load, with no cached pack), and fix the cause the evidence shows. A test that loads a page with several packs for the first time.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-17T00:50:11Z",
+      "updated_at": "2026-12-17T00:50:11Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 791
     }
   ]
 }

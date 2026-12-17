@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 24,
+  "next": 26,
   "items": [
     {
       "id": "IN-14",
@@ -206,6 +206,24 @@
       "created_at": "2026-12-14T10:16:04Z",
       "created_by": "Hakan Serce",
       "updated_at": "2026-12-14T10:16:04Z"
+    },
+    {
+      "id": "IN-24",
+      "text": "**Host guide: what a desktop app's webview needs so CompMD's embeds work (from atm's ATM-1099).**\n\natm's app (Tauri, wry 0.57) kept every navigation of its webview, frames included, on its own page. That left\nCompMD's players blank: the provider's page inside `player.html` was refused (atm's ATM-1017). Opening the web to the\nwhole webview isn't the answer either: the window itself could then load any web page and look like part of the app.\n\nWhat atm settled on, and what other hosts embedding CompMD in a webview will need too:\n- **The main frame goes nowhere but the app's own page.**\n- **Frames get no check from the host:** the page's `frame-src` (from `cspFor`, required by `runCheck`) and\n  `player.html`'s own policy decide where they go, as CompMD intends.\n\nTelling the main frame apart takes per-platform work, since Tauri's `on_navigation` gets only the URL:\n- **Windows (WebView2):** wry wires `on_navigation` to `NavigationStarting`, which fires for the main frame only, so a\n  strict rule there already is a main-frame guard.\n- **Linux (WebKitGTK):** the navigation decision doesn't say which frame it's for. The response decision does,\n  through `is_main_frame_main_resource` (WebKitGTK 2.40), so atm refuses a main-frame response off its page in its own\n  `decide-policy` handler.\n- **macOS (WKWebView):** WebKit gives the frame (`targetFrame.isMainFrame`, `isForMainFrame`), but wry doesn't pass it\n  on. atm will either wrap wry's delegate or ask wry to add a main-frame flag.\n\nWorth saying in CompMD's host docs: a host that guards its webview's navigation must leave frames to CompMD's\npolicies, or the embeds won't draw. atm's write-up is `docs/compmd-guards-removal.md` §1 in agentic-task-manager.",
+      "state": "created",
+      "created_at": "2026-12-16T22:53:42Z",
+      "created_by": "claude:04883633",
+      "updated_at": "2026-12-16T22:53:42Z",
+      "from_project": "ATM"
+    },
+    {
+      "id": "IN-25",
+      "text": "**YouTube embeds show \"Error 153\" in a Tauri app on Linux (and very likely macOS): the frames' custom scheme sends no `Referer`.**\n\nFound in atm's ATM-1099 and ATM-1017 tests (`@comp-markdown/embed-youtube` 1.0.0, CompMD 1.2.0, tauri-plugin-compmd):\n- **atm's app on Linux (WebKitGTK):** the provider's page loads in `player.html`, but YouTube shows \"Video player configuration error, Error 153\". The frames are served on `compmd://localhost`, and WebKit sends no `Referer` from a custom scheme to an `https:` page. YouTube refuses an embed without one.\n- **atm's app on Windows (WebView2):** the frames are on `http://compmd.localhost`, a `Referer` is sent, and the video plays.\n- **In a browser (atm serve):** the frames are on the page's `http://localhost` origin, and it plays.\n- **Spotify** draws everywhere; only YouTube checks the embedder.\n\nmacOS (WKWebView) serves the plugin's scheme the same way as Linux, so it very likely shows the same error (not tested yet).\n\nPossible fixes, CompMD's to choose: serve the frames on an `http(s)` origin on WebKit too, as on Windows; or have the YouTube pack identify the embedder another way YouTube accepts (its player's `origin` or `widget_referrer` parameters, or a `referrerpolicy`). atm's write-up is `docs/test-reports/ATM-1099/report.md` in agentic-task-manager.",
+      "state": "created",
+      "created_at": "2026-12-16T22:59:58Z",
+      "created_by": "claude:04883633",
+      "updated_at": "2026-12-16T22:59:58Z",
+      "from_project": "ATM"
     }
   ]
 }
