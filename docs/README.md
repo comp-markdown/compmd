@@ -63,6 +63,7 @@ The designs behind the spec and its implementation. Each starts with its status 
 - [Wrapping an npm package as a pack](wrapping-an-npm-package.md): built, `npm create @compmd/pack -- --from <package>`: the glue written once, the signature generated at each build from the package's types, and what a strict frame refuses; with [its spike](../spikes/wrap-npm-package/README.md), four packages wrapped and run.
 - [The Developer Tools](devtools.md): `@compmd/devtools`, the playground's tools as a part any page embeds, with the sandbox's observer and tabs for its frames, a console and the messages.
 - [The Mermaid pack](mermaid-pack.md): `@comp-markdown/mermaid`, a code renderer as a registry pack; builds the Mermaid example of *code renderers*.
+- [The lini pack](lini-pack.md): `@comp-markdown/lini`, lini figures drawn by its WebAssembly build in the strict frame, with what the pack takes out of its SVG (proposed).
 
 The processor's own designs are next to it, in [`crates/processor/docs/`](../crates/processor/docs/): [incremental processing](../crates/processor/docs/incremental.md), [param values](../crates/processor/docs/param-values.md) and [positional hints](../crates/processor/docs/positional-hints.md).
 

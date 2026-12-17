@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 799,
+    "next_number": 800,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -14628,14 +14628,14 @@
       "description": "Asked for by the maintainer (CMD-IN-20): lini diagrams, as [mdbook-lini](https://crates.io/crates/mdbook-lini) draws them, in a pack of their own, as `mermaid` and `graphviz` draw theirs. What makes lini a good fit: it is written in Rust, it is small, it has fence renderers already, and it has a tree-sitter grammar.\n\n## First, a design, reviewed with the maintainer\nA design doc in `docs/` that settles, from the crate itself and tried in a page:\n- the language and what it draws, against `mermaid`'s and `graphviz`'s diagrams;\n- how a pack runs it: a WebAssembly build of the renderer, its size, drawing offline in a strict frame, and the colours from the page's scheme;\n- its tree-sitter grammar: whether the editors' grammars (`grammars/compmd-grammars`) can highlight a ```lini fence with it;\n- its licence and maturity (a new crate), and the gaps, listed up front.\n\n## Then\nOnly once the design is approved: the pack, its demo, tests in Chrome and WebKit, print, and its release with the open pack release task.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "compmd-packs/",
         "docs/"
       ],
       "created_at": "2026-12-11T00:33:24Z",
-      "updated_at": "2026-12-11T00:33:24Z",
+      "updated_at": "2026-12-17T03:49:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -14648,7 +14648,13 @@
       "number": 665,
       "from": [
         "IN-20"
-      ]
+      ],
+      "started_at": "2026-12-17T03:49:39Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a262a5-59e6-7702-9b1d-15ce9ed9e028",
@@ -24235,14 +24241,14 @@
       "description": "Found in the Windows editor test (CMD-783, `docs/editor-tests/2026-12-16/windows/`).\n\n## What shows\n\nWith the same server (npm’s `@compmd/lsp`, which has CMD-754’s fix), `> [!NOTE]` in a plain `notes.md` gets the broken-link warning in Helix, which keeps the file’s CRLF and sends it, and none in Emacs, which sends the text with LF (screenshot 147: an empty `publishDiagnostics` for `notes.md`).\n\n## Cause, in the code\n\n`alert_marker` (`crates/processor/src/parse/blocks.rs`) accepts only nothing or `\\n` after the marker and its spaces; after `[!NOTE]\\r\\n` the rest starts with `\\r`, so it returns `None`. Both `mark_alert` and `alert_markers` (CMD-754) use it, so in a CRLF file the quote is not an alert (not drawn or rendered as one) and its marker is a broken reference again. CommonMark reads CRLF as a line ending.\n\n## Change\n\n`alert_marker` takes `\\r\\n` (and a lone `\\r`) as the line ending, with its length. Tests: the alert and the broken-links cases of `unresolved_references.rs` with CRLF, and an alert rendered from a CRLF document. A conformance case with CRLF line endings if the spec’s alert cases have none.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/processor/src/parse/blocks.rs",
         "crates/processor/src/unresolved_references.rs"
       ],
       "created_at": "2026-12-17T02:25:59Z",
-      "updated_at": "2026-12-17T03:47:49Z",
+      "updated_at": "2026-12-17T03:49:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 797,
@@ -24258,6 +24264,12 @@
           "kind": "note",
           "text": "And in VSCodium (screenshots 190 to 192): the warning on the CRLF buffer, none once Change End of Line Sequence set LF, the file unsaved and otherwise unchanged.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T03:49:38Z",
+          "kind": "review",
+          "text": "CR-555: A GFM alert in a CRLF file is an alert",
+          "by": "claude:310896f7"
         }
       ],
       "sprint_history": [
@@ -24272,7 +24284,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "51e9781a67efef15deb96c5235b1fea3490bc6b4",
+      "code_reviews": [
+        {
+          "id": "01a2821e-af1c-72f1-a8cd-1ecfc600869a",
+          "ref": "CR-555"
+        }
+      ],
+      "review_requested_at": "2026-12-17T03:49:38Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a2821c-d262-7131-97cd-e5f961327a3a",
@@ -24306,6 +24327,35 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 798
+    },
+    {
+      "id": "01a2821e-8aed-723c-b853-a213fdd0e7d4",
+      "name": "Release: CompMD 1.2.2",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Publishes the fixes to CompMD's crates and npm packages from the Windows editor test, as [docs/releases.md](docs/releases.md) and [RELEASING.md](RELEASING.md) say, as CMD-787 did for 1.2.1. Its dependencies are the tasks whose changes it ships; a later task that changes what CompMD ships adds itself.\n\n## Checklist\n- The versions 1.2.2, the changelogs, `cargo make ci` green.\n- The release workflow's dry run, then the tag, with the maintainer's go; npm and crates.io checked after.\n- The VS Code extension's release with the new server, a task of its own (as CMD-788 was), once this one is published.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a281d2-1992-77b9-8fa6-e78b4bcee28e"
+      ],
+      "files": [],
+      "created_at": "2026-12-17T03:49:29Z",
+      "updated_at": "2026-12-17T03:49:29Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-17T03:49:29Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 799
     }
   ]
 }
