@@ -23486,7 +23486,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-17T01:10:52Z",
+      "updated_at": "2026-12-17T01:25:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23498,7 +23498,7 @@
       "sprint": "Make it usable",
       "with": "user",
       "number": 783,
-      "commit": "1883df1b0528da9fab834b62904391628417a7ad",
+      "commit": "c80b179e0a6bfd708b9accf716b4b3b7489aba85",
       "notes": [
         {
           "at": "2026-12-16T10:02:41Z",
@@ -23539,6 +23539,12 @@
           "at": "2026-12-17T01:10:52Z",
           "kind": "note",
           "text": "VSCodium (Open VSX 1.0.3): drawing and preview pass. Zed 1.33.0: the dev extension builds once Windows is restarted after rustup’s install (the desktop didn’t have cargo on its PATH, installed over SSH: the test’s setup), highlighting and diagnostics pass, server from npm on the PATH. Screenshots 42 to 57. Next: Emacs, Neovim, Helix.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T01:25:51Z",
+          "kind": "note",
+          "text": "Emacs 31.1 with compmd-ts-mode 1.0.1: installs, grammars build once a C compiler is there (none on clean Windows: WinLibs gcc), drawing, code actions and preview pass. Found: the download fetches compmd-lsp 1.1.0, which needs VCRUNTIME140.dll (dumpbin), Eglot file watching fails with Windows’ find.exe, values gone after eglot-reconnect. Screenshots 58 to 73.",
           "by": "claude:310896f7"
         }
       ],
