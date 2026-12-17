@@ -24017,11 +24017,11 @@
       "description": "Seen in CMD-783's Windows run (2026-12-17): Windows 11 in `dockur/windows`, VS Code 1.149.1, the extension 1.0.3 from the Marketplace with its bundled `compmd-lsp` 1.2.1, Edge 159 as the browser, the folder without `compmd.config.json`.\n\n## What showed\n`CompMD: Open Preview in the Browser` on [`songbook.comp.md`](docs/editor-tests/2026-12-16/vscode-release/songbook.comp.md), the first preview of it in that VM:\n- the ` ```chordpro ` block (`chord-sheet`) stayed a code block, and the third `chord` (D) stayed its fallback text `D: xx0232`, while the G and C chords drew ([32](docs/editor-tests/2026-12-16/windows/32-songbook-preview-later.png));\n- it stayed so for more than a minute ([33](docs/editor-tests/2026-12-16/windows/33-songbook-drawn.png)); Edge used about 3 seconds of CPU in that time, so it wasn't working on it;\n- after a reload (F5) all of them drew, the tab below too ([37](docs/editor-tests/2026-12-16/windows/37-songbook-reloaded-full.png), [38](docs/editor-tests/2026-12-16/windows/38-songbook-whole.png)).\n\nThe same document drew in full on its first preview in the Linux container ([vscode-release.md](docs/editor-tests/2026-12-16/vscode-release.md)). The preview's console wasn't open during the first load, so its messages are lost.\n\n## Work\nThe cause isn't known: add the diagnostics that show it (what the preview logs for a component that stays its fallback: the pack's load, its module, its errors), reproduce it (a first load, with no cached pack), and fix the cause the evidence shows. A test that loads a page with several packs for the first time.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-17T00:50:11Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T03:46:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 791,
@@ -24031,7 +24031,26 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T03:46:06Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-17T03:46:48Z",
+          "kind": "note",
+          "text": "Checked, no code changed: the frame listens for the parent’s hello from its module’s top level, before its load event, so a lost hello isn’t the cause. The preview’s Inspector already records each use frame (connected, failed, threw, its port’s messages), so it shows the cause once a first load leaves a fallback with the Inspector open. That needs the Windows VM again: on Linux the songbook drew in full on its first load.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "waiting_on": "user",
+      "questions": [
+        "Reproducing CMD-791 needs the Windows VM again (compmd-editor-test-windows, 4 CPUs, 8 GB): a first preview of the songbook with Edge’s cache cleared and the Inspector open, to see which frame doesn’t draw and why. May I start it for this?"
+      ],
+      "blocked_at": "2026-12-17T03:46:48Z"
     },
     {
       "id": "01a281a1-1708-702b-806a-698a365080a9",
@@ -24044,14 +24063,14 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). compmd-ts-mode 1.0.1 pins `compmd-ts-lsp-version` to `1.1.0` ([`editors/emacs/compmd-ts-mode.el`](editors/emacs/compmd-ts-mode.el)), so `compmd-ts-lsp-install`, and Eglot's offer to download, fetch `compmd-lsp-1.1.0-x86_64-pc-windows-msvc.exe`. `dumpbin /dependents` on it lists `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs: on a clean Windows it doesn't start, the bug 1.2.1 fixed (CMD-784). npm's 1.2.1 binary lists only system DLLs.\n\n## Change\nThe pin moves to `1.2.1`, and compmd-ts-mode gets a release with it (its release task, as AGENTS.md says). Check whether a pin that trails the server's releases should instead follow them, as the Zed extension does (`latest_github_release`), and say which in the README.\n\n## Check\nOn the Windows VM without the runtime: `M-x compmd-ts-lsp-install`, then Eglot with no `compmd-lsp` on the PATH.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T03:45:26Z",
+      "updated_at": "2026-12-17T03:46:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 792,
@@ -24061,7 +24080,13 @@
           "from": "2026-12-17T03:45:26Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-17T03:46:48Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a281a1-1708-702b-806a-698b75856bd6",

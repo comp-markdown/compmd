@@ -45,8 +45,10 @@
   :group 'languages
   :prefix "compmd-ts-")
 
-(defcustom compmd-ts-lsp-version "1.1.0"
-  "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads."
+(defcustom compmd-ts-lsp-version "1.2.1"
+  "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads.
+Each release of this mode names the server's latest release, the one
+its drawing was tested with."
   :type 'string)
 
 (defcustom compmd-ts-lsp-install-directory (locate-user-emacs-file "compmd-lsp")

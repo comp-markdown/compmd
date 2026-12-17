@@ -59,6 +59,10 @@ When `compmd-lsp` isn't found, Eglot asks whether to download it: `compmd-ts-lsp
 for the platform into `compmd-ts-lsp-install-directory` and checks its SHA-256 sum against the release's `SHA256SUMS`.
 `npm i -g @compmd/lsp` or `cargo install compmd-lsp` puts it on the path instead.
 
+The release it fetches is `compmd-ts-lsp-version`, not the latest: the drawing is a request of this mode's own, so the
+mode names the server release it was tested with, and each release of the mode moves it to the server's latest. To
+take a newer server before then, set `compmd-ts-lsp-version`, or install it with npm or cargo.
+
 ## Markdown files
 
 Eglot starts the same server for `markdown-mode` and `markdown-ts-mode` buffers, by default, and they are drawn too.
