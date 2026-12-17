@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 796,
+    "next_number": 798,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23486,7 +23486,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-17T02:08:31Z",
+      "updated_at": "2026-12-17T02:32:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23498,7 +23498,7 @@
       "sprint": "Make it usable",
       "with": "user",
       "number": 783,
-      "commit": "2f53bde22855ba7c9484f1df4672017d9d41d7b1",
+      "commit": "c91b43f79dedc5ae2d9593601f356631140cdd93",
       "notes": [
         {
           "at": "2026-12-16T10:02:41Z",
@@ -23557,6 +23557,12 @@
           "at": "2026-12-17T02:08:31Z",
           "kind": "note",
           "text": "Neovim steps 2 to 4 pass as on Linux: typed and drawn, completion, F004 and F008, hover, format (CRLF kept, nomodified), preview, chart and tune live, notes.md. CMD-759 again: the npm question moved a dash of the chart’s frontmatter to the end and took a Return, fixed by hand. Screenshots 99 to 120. The VM clock jumped from 01:56 on the 17th to 18:03 on the 16th mid-run. Left: steps 2 and 4 in VSCodium, Zed, Emacs.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T02:32:39Z",
+          "kind": "note",
+          "text": "Emacs steps 2 and 4 (121 to 157): typed and drawn, completion, hover, format (CRLF kept), notes.md with markdown-mode, chart 42 to 60 and tune C to G live. New: CMD-796 (a new file’s diagnostics dropped until saved, Eglot’s w32-long-file-name) and CMD-797 (an alert in a CRLF file isn’t one: Helix warns, Emacs sends LF). Seen again: CMD-768, CMD-769, CMD-793, CMD-760. ~/.emacs shadows .emacs.d/init.el, so the test’s settings load from it.",
           "by": "claude:310896f7"
         }
       ],
@@ -24007,6 +24013,53 @@
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 795
+    },
+    {
+      "id": "01a281cd-6297-7033-a449-145835fdbe18",
+      "name": "Emacs on Windows: a new file shows no diagnostics until it is saved (Eglot's URI to path)",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors",
+        "windows"
+      ],
+      "description": "Found in the Windows editor test (CMD-783, screenshots 131 to 137 in `docs/editor-tests/2026-12-16/windows/`).\n\n## What happens\n\nIn a new `notes.comp.md`, not saved yet, `::: box {colour=red}` gets no diagnostics: Flymake counts 0. The events buffer shows the server sent F004 and F008 for `file:///c%3A/Users/writer/My%20Notes/emacs/notes.comp.md`. Once the file is saved, Flymake shows both. The drawing (`compmd/drawing`, a request of the mode's own) works before the save.\n\n## Cause, shown\n\nOn Windows, `eglot-uri-to-path` returns `\"\"` for a file that does not exist yet and `\"c:/Users/writer/line-endings.ps1\"` for one that does (screenshots 136 and 137): it passes the path through `w32-long-file-name`, which returns nil for a missing file. Eglot then finds no buffer for the diagnostics and drops them. Linux has no such step, and the Linux run showed the diagnostics in an unsaved buffer.\n\n## To decide\n\nThe fix is in Eglot (Emacs), not here: report it upstream, and say in the Emacs README that on Windows a new file shows diagnostics once it is saved, or have `compmd-ts-mode` work around it. A decision for the maintainer.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-17T02:20:50Z",
+      "updated_at": "2026-12-17T02:20:50Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 796
+    },
+    {
+      "id": "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
+      "name": "A GFM alert in a file with CRLF line endings isn’t read as an alert",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors",
+        "windows"
+      ],
+      "description": "Found in the Windows editor test (CMD-783, `docs/editor-tests/2026-12-16/windows/`).\n\n## What shows\n\nWith the same server (npm’s `@compmd/lsp`, which has CMD-754’s fix), `> [!NOTE]` in a plain `notes.md` gets the broken-link warning in Helix, which keeps the file’s CRLF and sends it, and none in Emacs, which sends the text with LF (screenshot 147: an empty `publishDiagnostics` for `notes.md`).\n\n## Cause, in the code\n\n`alert_marker` (`crates/processor/src/parse/blocks.rs`) accepts only nothing or `\\n` after the marker and its spaces; after `[!NOTE]\\r\\n` the rest starts with `\\r`, so it returns `None`. Both `mark_alert` and `alert_markers` (CMD-754) use it, so in a CRLF file the quote is not an alert (not drawn or rendered as one) and its marker is a broken reference again. CommonMark reads CRLF as a line ending.\n\n## Change\n\n`alert_marker` takes `\\r\\n` (and a lone `\\r`) as the line ending, with its length. Tests: the alert and the broken-links cases of `unresolved_references.rs` with CRLF, and an alert rendered from a CRLF document. A conformance case with CRLF line endings if the spec’s alert cases have none.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/parse/blocks.rs",
+        "crates/processor/src/unresolved_references.rs"
+      ],
+      "created_at": "2026-12-17T02:25:59Z",
+      "updated_at": "2026-12-17T02:25:59Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "number": 797
     }
   ]
 }
