@@ -23486,7 +23486,7 @@
         "docs/editor-tests/"
       ],
       "created_at": "2026-12-16T01:07:34Z",
-      "updated_at": "2026-12-17T01:45:09Z",
+      "updated_at": "2026-12-17T02:08:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23498,7 +23498,7 @@
       "sprint": "Make it usable",
       "with": "user",
       "number": 783,
-      "commit": "02d8e6b71f10cbfdf17ccdbf0632c62e503ee231",
+      "commit": "2f53bde22855ba7c9484f1df4672017d9d41d7b1",
       "notes": [
         {
           "at": "2026-12-16T10:02:41Z",
@@ -23551,6 +23551,12 @@
           "at": "2026-12-17T01:45:09Z",
           "kind": "note",
           "text": "Neovim 0.13 (vim.pack, TSInstall with the tree-sitter CLI from npm and gcc): highlighting, server and preview pass, screenshots 74 to 79. Helix: all four steps pass as on Linux (typed from scratch, completion, F004 and F008, hover, code actions, format with CRLF kept, chart and tune live), screenshots 80 to 98. type-file.sh takes keys after each Return. Left: steps 2 and 4 in VSCodium, Zed, Emacs, Neovim.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-17T02:08:31Z",
+          "kind": "note",
+          "text": "Neovim steps 2 to 4 pass as on Linux: typed and drawn, completion, F004 and F008, hover, format (CRLF kept, nomodified), preview, chart and tune live, notes.md. CMD-759 again: the npm question moved a dash of the chart’s frontmatter to the end and took a Return, fixed by hand. Screenshots 99 to 120. The VM clock jumped from 01:56 on the 17th to 18:03 on the 16th mid-run. Left: steps 2 and 4 in VSCodium, Zed, Emacs.",
           "by": "claude:310896f7"
         }
       ],
