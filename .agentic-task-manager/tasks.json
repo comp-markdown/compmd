@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 804,
+    "next_number": 805,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -22937,7 +22937,7 @@
       "description": "IANA registered `compmd` in its Markdown Variants registry on 2026-12-16: [the entry](https://www.iana.org/assignments/markdown-variants/compmd). [docs/iana-registration.md](docs/iana-registration.md), *After it is registered*, lists what follows.\n\n## Change\n1. The spec's §2 table (`spec/compmd-spec-v1.md`, the MIME type row): `compmd` is registered in IANA's Markdown Variants registry, 2026-12-16, with the entry's address. It cites RFC 7763, whose section 6.1 made the registry, in place of RFC 7764.\n2. Its entry in `spec/CHANGELOG.md`, under `### Unreleased`. No behaviour changes, so no conformance case.\n3. `docs/iana-registration.md`: its status says it was registered on 2026-12-16, with the entry's address.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22945,7 +22945,7 @@
         "docs/iana-registration.md"
       ],
       "created_at": "2026-12-17T22:37:56Z",
-      "updated_at": "2026-12-18T09:58:57Z",
+      "updated_at": "2026-12-18T10:02:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22961,7 +22961,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "5fb9f5f6f2735fd85f25bbc3a4904721ced1f2f6",
+      "code_reviews": [
+        {
+          "id": "01a2889a-097f-735d-be8d-479d1332f1a8",
+          "ref": "CR-562"
+        }
+      ],
+      "review_requested_at": "2026-12-18T10:02:06Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-18T10:02:06Z",
+          "kind": "review",
+          "text": "CR-562: The spec says compmd is registered with IANA",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2862a-9771-703d-87f0-b7e218345afa",
@@ -23070,6 +23087,45 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a2889a-352b-7766-bdf0-84dea482dadd",
+      "name": "Documents that import the Mermaid pack’s version 1 fail in the workspace, which has only 2.0.0",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "Found by `cargo make site` for CMD-801. CMD-789 moved the Mermaid pack to 2.0.0 and its own documents to `@comp-markdown/mermaid@2`, but other documents still import `@1`, and the workspace resolves the pack to its own 2.0.0, so they fail:\n\n```\nposts/diagramming-with-compmd.comp.md:30:13: F026 no release of `@comp-markdown/mermaid` matches `@comp-markdown/mermaid@1`\n```\n\n## Where `@1` is\n\n- The blog: `website/blog/posts/diagramming-with-compmd.comp.md`, `component-index-is-live.comp.md`.\n- The playground: `website/playground/examples/npm/npm.comp.md`, `website/playground/test/npm.test.ts`.\n- The guides: `guides/authors/` 16, 17 and 24 and their examples `a-pack/`, `code-blocks/`; `guides/developers/` 09, 16 and 18 and their examples `packs-from-npm/`, `other-hosts/`.\n- `crates/tauri/examples/tauri-app/src-tauri/document.comp.md`, `editors/vscode/test/workspace.ts`.\n- The pack’s own README, in its 1.x release notes (stays).\n\n## To decide\n\nMoving them to `@2` fixes the workspace, but a document or test that loads the pack from npm needs 2.0.0 published, and CMD-800 waits for Excalidraw (CMD-18). The maintainer chooses: release 2.0.0 now, or keep `@1` where the pack comes from npm.\n\n## Tests\n\n`cargo make site` passes, and so do the guides’ tests and the playground’s.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "blocked",
+      "dependencies": [],
+      "files": [
+        "website/blog/posts/diagramming-with-compmd.comp.md",
+        "website/blog/posts/component-index-is-live.comp.md",
+        "website/playground/examples/npm/npm.comp.md",
+        "website/playground/test/npm.test.ts",
+        "crates/tauri/examples/tauri-app/src-tauri/document.comp.md",
+        "editors/vscode/test/workspace.ts"
+      ],
+      "created_at": "2026-12-18T10:02:17Z",
+      "updated_at": "2026-12-18T10:02:26Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-18T10:02:17Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 804,
+      "waiting_on": "user",
+      "questions": [
+        "Moving the documents to @2 fixes the workspace, but the guides tell readers to npm install the pack, and npm has only 1.x until CMD-800 releases 2.0.0, which waits for Excalidraw. Release Mermaid 2.0.0 now, on its own, and move every document to @2 (recommended)? Or move only the workspace documents now, and the guides once 2.0.0 is out?"
+      ],
+      "blocked_at": "2026-12-18T10:02:26Z"
     }
   ]
 }

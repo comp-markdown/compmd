@@ -1,0 +1,35 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "blockquote",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "Run the migration first."
+            }
+          ]
+        }
+      ],
+      "alert": "warning"
+    },
+    {
+      "type": "blockquote",
+      "children": [
+        {
+          "type": "paragraph",
+          "children": [
+            {
+              "type": "text",
+              "value": "A space after the marker, then CRLF."
+            }
+          ]
+        }
+      ],
+      "alert": "note"
+    }
+  ]
+}

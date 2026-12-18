@@ -1,0 +1,2 @@
+# The case's input keeps its CRLF line endings, whatever the clone's settings.
+base-syntax/alert-crlf/input.comp.md -text

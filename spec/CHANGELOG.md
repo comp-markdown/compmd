@@ -6,6 +6,7 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ### Unreleased
 
+- **A conformance case for an alert in a file with CRLF line endings (§2.3).** `base-syntax/alert-crlf` has a GFM alert whose marker line ends in CRLF, one with a space before it: each is an alert, as CommonMark reads CRLF as a line ending. Processors read only LF after the marker, so in a file saved on Windows the quote wasn't an alert. Not breaking: it says what the spec said. Conformance: `base-syntax/alert-crlf`, its input kept in CRLF by `conformance/.gitattributes`.
 - **`compmd` is registered with IANA (§2).** IANA registered `compmd` in its Markdown Variants registry on 2026-12-16 ([the entry](https://www.iana.org/assignments/markdown-variants/compmd)), and §2's table says so, citing RFC 7763, whose section 6.1 made the registry. Before, it said `compmd` was to be registered, and cited RFC 7764, which describes variants but didn't make the registry. Not breaking: the media type is unchanged. No conformance case: it states no rule.
 
 ### 1.1, 2026-12-14
