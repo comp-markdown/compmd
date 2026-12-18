@@ -3709,14 +3709,22 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-11-24T22:07:41Z",
-      "updated_at": "2026-11-24T22:07:41Z",
+      "updated_at": "2026-12-18T08:16:29Z",
       "created_by": "claude:e419ca2a",
-      "updated_by": "claude:e419ca2a",
+      "updated_by": "claude:310896f7",
       "related": [
         "01a20ef2-635a-746c-b513-73d8c2567029",
         "01a20f4c-1cff-76ea-9acb-85b4ebe4e8fa"
       ],
-      "number": 404
+      "number": 404,
+      "notes": [
+        {
+          "at": "2026-12-18T08:16:29Z",
+          "kind": "note",
+          "text": "From CMD-672, skipped 2026-12-18: each pack’s page test builds its own copy of the same test page (previewPack), 33 builds of about 1 to 1.5 s. One build shared by the packs’ tests would save about 30 to 50 s a run, at the cost of a per-folder configuration option in @compmd/vite and moved routes. Weigh it with the CI’s other costs.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2100b-573e-7070-9ed2-297c3fd05671",
@@ -13342,7 +13350,7 @@
       "description": "Each pack's page test builds its own test page (`previewPack`, CMD-671): 33 builds of the same Developer Tools' preview, renderer, processor and frames, about 1 to 1.5 s each, and a pack is checked by hand one server at a time. One build of every pack's test page, an `index.html` linking to each and one folder per pack (`chart/`, `music-abc/`), would let a person browse them all on one server, and save the packs' tests about 30 to 50 s a run.\n\n## Design first\n\nSettle these in conversation, then write them into a design (or [the pack design](docs/writing-a-pack.md)) before the code:\n\n- **A configuration per folder.** `@compmd/vite` finds its configuration folders by their `compmd.config.json`, and takes one in its options only for the root. Each pack's page needs \"this folder is the folder pack `./`\" without a file written into the pack (decision 3): an option giving each folder its configuration, a change to `@compmd/vite` and its design.\n- **The page's routes** (`/@compmd-pack/events`, `/@compmd-pack/files.json`) are absolute: they move under each pack's folder, asked for relative to the page.\n- **The document's root folder** is the pack's folder: check how a document's relative paths (its images, its data) resolve under `/<pack>/`.\n- **Where it lives:** a tool of this repository (`tools/`), since a pack outside it has no siblings; `previewPack` stays for those.\n- **The packs' tests:** whether they load the site (one build before them, in `cargo make packages` and CI, and one server shared), or keep `previewPack` and the site is for people only. A pack's tests still run alone with `pnpm test` in its folder.\n\n## Tests\n\nThe site's builder and its index; every pack's page in it draws as on its own test page.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "skipped",
       "dependencies": [
         "01a2641b-1d94-778e-8056-a3bc751c77fa"
       ],
@@ -13352,7 +13360,7 @@
         "npm-packages/pack/src/dev.ts"
       ],
       "created_at": "2026-12-11T08:14:34Z",
-      "updated_at": "2026-12-17T04:29:22Z",
+      "updated_at": "2026-12-18T08:16:29Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -13369,13 +13377,22 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "waiting_on": "user",
-      "questions": [
-        "The packs’ tests: should they load the one site (built once before them in cargo make packages and CI, one server shared, about 30 to 50 s saved a run), or keep previewPack, the site being for people browsing only?",
-        "Each pack’s folder needs its own configuration without a file in the pack: may @compmd/vite gain an option that maps each folder to its configuration (a change to its design), or do you prefer another way?",
-        "Where it lives: a tool of this repository in tools/packs/, with previewPack kept for packs outside it. Agreed?"
+      "blocks": [
+        {
+          "from": "2026-12-17T04:29:22Z",
+          "to": "2026-12-18T08:16:29Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-17T04:29:22Z"
+      "skipped_at": "2026-12-18T08:16:29Z",
+      "notes": [
+        {
+          "at": "2026-12-18T08:16:29Z",
+          "kind": "note",
+          "text": "Skipped: Skipped on the maintainer’s word (2026-12-18): it mixed two concerns. Browsing every pack is the pack index’s Components page, with each demo drawn live, the playground and the Developer Tools, and a pack’s working copy is pnpm dev in its folder. The 30 to 50 s it would save is weighed in CMD-404.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2644f-9e33-74d8-98e0-b0d1974ba9a8",
@@ -20649,14 +20666,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/emacs.md)).\n\nThe README tells a writer to install `markdown-mode` for `.md` files (CMD-758). Installing it adds its entry to the front of `auto-mode-alist`, ahead of `compmd-ts-mode`’s `.comp.md` entry, and its pattern `\\.md\\'` also matches `chart.comp.md`. The next `.comp.md` file opened in that session opens in *Markdown* (screenshots `18-chart-file.png`, `19-auto-mode-alist.png`). After a restart it opens in *CompMD* again.\n\nThe first run (2026-12-14) saw the same and left it without a task, as it came from the order the packages were installed in. Now that the README asks for `markdown-mode`, every writer following it meets it.\n\n## To settle\nWhether the mode keeps its entry ahead of others (for example by adding it again once `markdown-mode` loads), or the README says to restart, or something else. Ask the maintainer before choosing.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T06:04:32Z",
-      "updated_at": "2026-12-17T04:30:00Z",
+      "updated_at": "2026-12-18T08:46:23Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 768,
@@ -20667,17 +20684,34 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "started_at": "2026-12-17T04:29:46Z",
+      "blocks": [
+        {
+          "from": "2026-12-17T04:30:00Z",
+          "to": "2026-12-18T08:46:15Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-17T04:29:46Z",
+          "to": "2026-12-17T04:30:00Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-18T08:46:15Z",
+          "kind": "answer",
+          "text": "Installing markdown-mode puts its .md entry ahead of compmd-ts-mode’s .comp.md entry until Emacs restarts. Which fix? (a) The mode puts its entry back in front whenever packages are activated or installed, a hook of a few lines, nothing for writers to do. (b) The README says to restart Emacs after installing markdown-mode, no code. (c) Both. I recommend (a), with the README line of (b) only if (a) can’t cover a package installed with use-package or straight.el. → README note: restart once after installing markdown-mode, plus an optional init-file line that adds the .comp.md entry after markdown-mode loads. No eval-after-load in the package.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-18T08:46:23Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "waiting_on": "user",
-      "questions": [
-        "Installing markdown-mode puts its .md entry ahead of compmd-ts-mode’s .comp.md entry until Emacs restarts. Which fix? (a) The mode puts its entry back in front whenever packages are activated or installed, a hook of a few lines, nothing for writers to do. (b) The README says to restart Emacs after installing markdown-mode, no code. (c) Both. I recommend (a), with the README line of (b) only if (a) can’t cover a package installed with use-package or straight.el."
-      ],
-      "blocked_at": "2026-12-17T04:30:00Z"
+      }
     },
     {
       "id": "01a2784d-7959-7219-908b-73e522dd9195",
@@ -22261,7 +22295,7 @@
       "description": "The mermaid pack (`compmd-packs/mermaid`, `@comp-markdown/mermaid` 1.0.0) bundles Mermaid 12.2.0; Mermaid 13.0.0 is out (npm `latest`). Upgrade the bundled Mermaid to 13.0.0.\n\n## Work\n1. Read Mermaid 13's release notes and list its breaking changes, and which of them a writer's diagram would notice (syntax, rendering, configuration, the API the pack calls).\n2. Raise `mermaid` to 13.0.0 in `compmd-packs/mermaid/package.json`, and Mermaid's version in the package's description, its README and its document where they name it.\n3. Adapt the pack to API changes. Its `mermaid` grammar (`grammars/`): check it against diagram types or syntax Mermaid 13 adds or drops.\n4. The pack's tests and browser tests (Chrome and WebKit) pass; screenshots that change are looked at, not just updated, and the review names them.\n5. Measure the pack's bundle size before and after, and name both in the review.\n\n## The pack's version\nWith the list from step 1, propose the pack's new version to the maintainer: a minor version when documents render as before, a major one when a writer's diagram changes or breaks. Ask before setting it. Then create the packs' release task, or add this task to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/package.json",
@@ -22270,7 +22304,7 @@
         "pnpm-lock.yaml"
       ],
       "created_at": "2026-12-16T22:32:40Z",
-      "updated_at": "2026-12-18T00:49:54Z",
+      "updated_at": "2026-12-18T08:08:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22324,6 +22358,18 @@
           "kind": "review",
           "text": "CR-559: Mermaid pack 2.0.0: Mermaid 13 with its plugins (mermaid-max)",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T08:08:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-559 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-18T08:08:26Z",
+          "kind": "outcome",
+          "text": "Approved in CR-559: the pack bundles Mermaid 13.0.0 as @mermaid-js/mermaid-max, version 2.0.0. CMD-800 releases it.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-18T00:49:14Z",
@@ -22340,7 +22386,19 @@
         }
       ],
       "review_requested_at": "2026-12-18T00:49:54Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-18T00:49:54Z",
+          "to": "2026-12-18T08:08:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-18T08:08:26Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28132-968c-747b-9514-f3a44853804e",
@@ -22782,13 +22840,14 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a280fc-7c9d-76ab-8244-ebad9f45bf99"
+        "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
+        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
       ],
       "files": [
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-17T06:10:00Z",
-      "updated_at": "2026-12-17T06:10:00Z",
+      "updated_at": "2026-12-18T08:12:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22799,7 +22858,15 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "with": "user",
-      "number": 800
+      "number": 800,
+      "notes": [
+        {
+          "at": "2026-12-18T08:12:48Z",
+          "kind": "note",
+          "text": "The maintainer’s word (2026-12-18): released together with the Excalidraw pack (CMD-18). When CMD-18 writes its version, it adds excalidraw to this task’s name, and the new pack’s steps (placeholder, listing) join the checklist.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a28627-ab17-7135-952c-28e5e27e7122",

@@ -70,8 +70,18 @@ take a newer server before then, set `compmd-ts-lsp-version`, or install it with
 Eglot starts the same server for `markdown-mode` and `markdown-ts-mode` buffers, by default, and they are drawn too.
 Emacs 30 has neither mode, so a `.md` file opens in Fundamental mode and gets nothing: install `markdown-mode` from NonGNU
 ELPA, which Emacs lists by default (`M-x package-install RET markdown-mode`), or use `markdown-ts-mode` where your Emacs
-has it. A
-`.md` file is CompMD when its frontmatter has an `md` key, as the spec says; otherwise it is plain Markdown and gets
+has it.
+
+Installing `markdown-mode` in a running Emacs puts its `.md` entry first in `auto-mode-alist`, and it matches
+`.comp.md` too: until Emacs restarts, a `.comp.md` file opens in Markdown. Restart Emacs once after installing it. To
+keep `.comp.md` in CompMD whatever loads first, add its entry in your init file, after your packages:
+
+```elisp
+(with-eval-after-load 'markdown-mode
+  (add-to-list 'auto-mode-alist '("\\.comp\\.md\\'" . compmd-ts-mode)))
+```
+
+A `.md` file is CompMD when its frontmatter has an `md` key, as the spec says; otherwise it is plain Markdown and gets
 Markdown's part only: the drawing, tables aligned as they are typed and their code actions, links and headings, folding
 and the preview, with the code action *Read as CompMD*. Its Markdown mode still highlights it.
 
