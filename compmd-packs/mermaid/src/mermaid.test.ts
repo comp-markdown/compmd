@@ -1,21 +1,21 @@
 // The component with Mermaid stubbed, since happy-dom can't lay a diagram out: which theme it draws with, and how it
 // fails when Mermaid can't read the source. The browser tests draw real diagrams.
 import { mountForTest } from "@compmd/pack/testing";
-import mermaid from "mermaid";
+import mermaid from "@mermaid-js/mermaid-max";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import component, { themeOf, type Theme } from "./mermaid.ts";
 
-vi.mock("mermaid", () => ({ default: { initialize: vi.fn(), render: vi.fn() } }));
+vi.mock("@mermaid-js/mermaid-max", () =>({ default: { initialize: vi.fn(), render: vi.fn() } }));
 
 const render = vi.mocked(mermaid.render);
 const initialize = vi.mocked(mermaid.initialize);
-const themes = () => initialize.mock.calls.map(([config]) => config.theme);
+const themes = () => initialize.mock.calls.map(([config]) => config?.theme);
 
 beforeEach(() => {
   vi.clearAllMocks();
   // Mermaid's answer to `code`: an SVG that names it, or a parse error for `bad`.
   render.mockImplementation((_id, code) =>
-    code === "bad" ? Promise.reject(new Error("Parse error on line 1:\nbad\n^\nExpecting 'NEWLINE'")) : Promise.resolve({ svg: `<svg data-code="${code}"></svg>`, diagramType: "flowchart" }),
+    code === "bad" ? Promise.reject(new Error("Parse error on line 1:\nbad\n^\nExpecting 'NEWLINE'")) : Promise.resolve({ svg: `<svg data-code="${code}"></svg>`, diagramType: "flowchart", width: 100, height: 50, warnings: [] }),
   );
 });
 

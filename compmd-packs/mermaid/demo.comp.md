@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -15,7 +15,7 @@ A `mermaid` code block draws its code; `alt` is what a screen reader reads, and 
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -33,7 +33,7 @@ Any of Mermaid's diagrams.
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -52,7 +52,7 @@ As a leaf, its `code` computed.
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 steps: [Draft, Review, Published]
 ---
@@ -68,7 +68,7 @@ Which Mermaid bundles.
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -92,7 +92,7 @@ flowchart LR
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -110,7 +110,7 @@ Fitted in a box 3rem tall, smaller than it, and at the start of a box. A diagram
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -138,7 +138,7 @@ Its code shows instead, and the host reports what Mermaid found.
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 

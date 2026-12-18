@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next": 27,
+  "next": 29,
   "items": [
     {
       "id": "IN-14",
@@ -233,6 +233,23 @@
       "created_by": "claude:04883633",
       "updated_at": "2026-12-17T03:47:59Z",
       "from_project": "ATM"
+    },
+    {
+      "id": "IN-27",
+      "text": "We need to write a document describing new component ideas, some below to get it kiskstarted, for each we need a mock, usecases, value, risk analysis:\n- Countdown timer for launches and events ​\n- Progress bar/step indicator ​\n- Kanban board for tasks or status ​\n- File tree for project structure ​\n- Quote block with attribution and source link ​\n- FAQ accordion ​\n- Comments thread anchored to a section ​\n- Map: drop a location pin or full route in the doc; good for travel write-ups and local guides ​\n- Slideshow/carousel with auto-advance ​\n- Tiered pricing table ​\n- Feature comparison table ​\n- Editable spreadsheet/table beyond the current data table ​\n- Audio transcript component synced to audio with timestamps ​\n- Terminal/shell component with fake typed output, good for tutorials ​\n- Gantt chart for timelines and dependencies ​\n- CodePen-style live playground: readers tweak code and see results without leaving the page ​\n- Diff viewer: makes pull request summaries readable, side by side or inline ​\n- Generic video embed handling any source, beyond YouTube and Vimeo ​\n- Form component to collect input (signup, poll) ​\n- Math editor component rendering inline and block LaTeX ​\n- Poll/voting widget ​\n- Code execution sandbox (for example Pyodide-backed Python) ​\n- Heatmap for matrix-style data ​\n- 3D model viewer (for example Three.js) ​\n- Chessboard for puzzles and game analysis ​\n- Flashcards for study docs ​\n- Multiple choice quiz written in markdown, checked client side, with a score at the end ​\n- Fill-in-the-blank variant for language and vocab docs ​\n- Spaced repetition tracker that remembers missed flashcards ​\n- Interactive diagram with clickable regions revealing labels or definitions, such as an anatomy figure ​\n- Code tracing component that steps through a program line by line, showing variable state ​\n- Concept map builder where readers drag nodes to match relationships",
+      "state": "created",
+      "created_at": "2026-12-17T18:57:54Z",
+      "created_by": "Hakan Serce",
+      "updated_at": "2026-12-17T19:00:27Z",
+      "updated_by": "Hakan Serce"
+    },
+    {
+      "id": "IN-28",
+      "text": "Inbox UI is clunky. Adding longer text, and especially editing is a weird ux.",
+      "state": "created",
+      "created_at": "2026-12-17T19:01:16Z",
+      "created_by": "Hakan Serce",
+      "updated_at": "2026-12-17T19:01:16Z"
     }
   ]
 }

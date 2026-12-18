@@ -1,6 +1,6 @@
 # @comp-markdown/mermaid
 
-A [CompMD](https://compmd.dev/) pack that draws [Mermaid](https://mermaid.js.org/) diagrams in any document that imports it, with no support from the host: ` ```mermaid ` blocks, and diagrams computed from the document's data. It bundles Mermaid 12.2.0 as one module, which runs in the host's strict sandbox. The design is [docs/mermaid-pack.md](https://github.com/comp-markdown/compmd/blob/main/docs/mermaid-pack.md).
+A [CompMD](https://compmd.dev/) pack that draws [Mermaid](https://mermaid.js.org/) diagrams in any document that imports it, with no support from the host: ` ```mermaid ` blocks, and diagrams computed from the document's data. It bundles Mermaid 13.0.0 with every first-party plugin and layout (`@mermaid-js/mermaid-max`: ELK, the hand-drawn look, math, icons, the tidy-tree and grid layouts) as one module, which runs in the host's strict sandbox. The design is [docs/mermaid-pack.md](https://github.com/comp-markdown/compmd/blob/main/docs/mermaid-pack.md).
 
 ## Use it in a document
 
@@ -8,7 +8,7 @@ A [CompMD](https://compmd.dev/) pack that draws [Mermaid](https://mermaid.js.org
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 steps: [Draft, Review, Published]
 ---
@@ -32,7 +32,7 @@ The pack ships Mermaid's grammars, so an editor or a highlighter that reads a pa
 
 ## Size
 
-`dist/mermaid.js` is 5.2 MB minified; the published package is 1.5 MB gzipped (measured 2026-11-02): all of Mermaid's diagram types, with the ELK layout engine (2.5 MB of it before minifying), in one file, so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
+`dist/mermaid.js` is 6.1 MB minified; the published package is 2.2 MB gzipped (measured 2026-12-17): all of Mermaid's diagram types, with every first-party plugin and layout engine, ELK among them, in one file (Mermaid 13 alone, without its plugins, is 2.6 MB), so a host can load it by URL or as text. A host fetches it once per version, and only for documents that import it. `@compmd/registry`'s default size cap is 10 MB.
 
 ## Licences
 
@@ -54,6 +54,7 @@ The build, its checks and the test page are [`@compmd/pack`](https://github.com/
 
 The pack has its own version, for its component's params and forms; a new Mermaid is a new version of the pack. A tag `mermaid-v<version>` publishes it from CI (`RELEASING.md`).
 
+- **2.0.0:** Mermaid 13.0.0, with its first-party plugins and layouts (`@mermaid-js/mermaid-max`), so ELK, the hand-drawn look, math and icons draw as with 12. Mermaid 13 redraws every diagram: new geometry, and new `default` and `dark` themes (12's are Mermaid's `classic` and `classic-dark` now); a tag a label doesn't draw, such as `<span>`, shows as text instead of being dropped. The component's params and forms are the same. Documents import it as `@comp-markdown/mermaid@2`.
 - **1.0.0:** for CompMD 1.0: it names the spec version it is written for, 1.0 (`compmd.spec`), and documents import it as `@comp-markdown/mermaid@1`.
 - **0.4.1:** `keywords` in its signature (diagram, flowchart, design, …), which a list of components searches. Nothing else changed.
 - **0.4.0:** Mermaid's grammars for editors and highlighters, a TextMate and a tree-sitter one, in `compmd.languages`. Nothing else changed.

@@ -1,6 +1,7 @@
 // `mermaid`: draws a Mermaid diagram from a ```mermaid block, its text the `code` param, or from a leaf whose `code` is
-// computed from data (docs/mermaid-pack.md). Mermaid is bundled in, and runs in the host's strict sandbox.
-import mermaid from "mermaid";
+// computed from data (docs/mermaid-pack.md). Mermaid is bundled in, with every first-party plugin and layout
+// (`@mermaid-js/mermaid-max`), and runs in the host's strict sandbox.
+import mermaid from "@mermaid-js/mermaid-max";
 import { draw, type Scheme } from "@compmd/pack/component";
 
 /** `auto` follows the page's colour scheme; the others are Mermaid's themes. */

@@ -1,8 +1,13 @@
 {
   "name": "@comp-markdown/mermaid",
-  "version": "1.0.0",
-  "description": "A CompMD pack that draws Mermaid diagrams, ```mermaid blocks and diagrams computed from data, with Mermaid 12.2.0 bundled in, in the host's strict sandbox.",
-  "keywords": ["compmd", "compmd-pack", "mermaid", "diagrams"],
+  "version": "2.0.0",
+  "description": "A CompMD pack that draws Mermaid diagrams, ```mermaid blocks and diagrams computed from data, with Mermaid 13.0.0 and its first-party plugins bundled in, in the host's strict sandbox.",
+  "keywords": [
+    "compmd",
+    "compmd-pack",
+    "mermaid",
+    "diagrams"
+  ],
   "homepage": "https://compmd.dev/",
   "bugs": "https://github.com/comp-markdown/compmd/issues",
   "repository": {
@@ -23,13 +28,25 @@
         "id": "mermaid",
         "textmate": "grammars/mermaid.tmLanguage.json",
         "treeSitter": "grammars/tree-sitter-mermaid.wasm",
-        "aliases": ["mmd"],
-        "extensions": [".mmd", ".mermaid"]
+        "aliases": [
+          "mmd"
+        ],
+        "extensions": [
+          ".mmd",
+          ".mermaid"
+        ]
       }
     ],
     "spec": "1.0"
   },
-  "files": ["dist", "grammars", "index.comp.md", "README.md", "demo.comp.md", "preview.png"],
+  "files": [
+    "dist",
+    "grammars",
+    "index.comp.md",
+    "README.md",
+    "demo.comp.md",
+    "preview.png"
+  ],
   "scripts": {
     "build": "compmd-pack build",
     "dev": "compmd-pack dev",
@@ -44,9 +61,9 @@
     "@compmd/registry": "workspace:*",
     "@compmd/sandbox": "workspace:*",
     "@compmd/vite": "workspace:*",
+    "@mermaid-js/mermaid-max": "13.0.0",
     "@types/node": "26.6.5",
     "happy-dom": "21.0.3",
-    "mermaid": "12.2.0",
     "playwright": "1.64.1",
     "typescript": "6.0.3",
     "vite": "8.3.4",
