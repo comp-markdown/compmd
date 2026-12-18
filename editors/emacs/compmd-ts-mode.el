@@ -45,11 +45,12 @@
   :group 'languages
   :prefix "compmd-ts-")
 
-(defcustom compmd-ts-lsp-version "1.2.1"
+(defcustom compmd-ts-lsp-version nil
   "The release of `compmd-lsp' that `compmd-ts-lsp-install' downloads.
-Each release of this mode names the server's latest release, the one
-its drawing was tested with."
-  :type 'string)
+nil, the default, downloads the latest release; a version such as
+\"1.2.1\" holds that one."
+  :type '(choice (const :tag "The latest release" nil)
+                 (string :tag "A release, such as 1.2.1")))
 
 (defcustom compmd-ts-lsp-install-directory (locate-user-emacs-file "compmd-lsp")
   "Where `compmd-ts-lsp-install' puts the language server."
@@ -57,6 +58,9 @@ its drawing was tested with."
 
 (defconst compmd-ts--releases "https://github.com/comp-markdown/compmd/releases/download"
   "Where the language server's releases are, each under its tag.")
+
+(defconst compmd-ts--releases-latest "https://github.com/comp-markdown/compmd/releases/latest/download"
+  "Where the latest release's files are, which GitHub redirects to.")
 
 ;; The grammars' recipes, from comp-markdown/compmd-grammars, in the positional form (URL REVISION SOURCE-DIR): Emacs 30
 ;; reads no keywords in them.  Autoloaded, so `treesit-install-language-grammar' offers them once the package is
@@ -271,10 +275,23 @@ parsers, which an embedded language's can be."
       ('windows-nt (concat arch "-pc-windows-msvc"))
       (_ (concat arch "-unknown-linux-musl")))))
 
-(defun compmd-ts--lsp-binary-name ()
-  "The release's binary for this platform."
-  (format "compmd-lsp-%s-%s%s" compmd-ts-lsp-version (compmd-ts--lsp-target)
+(defun compmd-ts--lsp-binary-name (version)
+  "The binary for this platform in the release VERSION."
+  (format "compmd-lsp-%s-%s%s" version (compmd-ts--lsp-target)
           (if (eq system-type 'windows-nt) ".exe" "")))
+
+(defun compmd-ts--version-in-sums (sums)
+  "The release's version, as SUMS, its `SHA256SUMS' file's text, names
+this platform's binary; nil when it names none."
+  (let ((name (concat "\\`[0-9a-f]\\{64\\} [ *]?compmd-lsp-\\([0-9]+\\.[0-9]+\\.[0-9]+\\)-"
+                      (regexp-quote (compmd-ts--lsp-target))
+                      (if (eq system-type 'windows-nt) "\\.exe" "")
+                      "\\'")))
+    (catch 'found
+      (dolist (line (split-string sums "\n" t))
+        (when (string-match name line)
+          (throw 'found (match-string 1 line))))
+      nil)))
 
 (defun compmd-ts--lsp-installed ()
   "The server `compmd-ts-lsp-install' put in place, if it did."
@@ -301,28 +318,34 @@ parsers, which an embedded language's can be."
 ;;;###autoload
 (defun compmd-ts-lsp-install ()
   "Download `compmd-lsp' for this platform and put it in place.
-The binary is `compmd-ts-lsp-version' release's, its SHA-256 sum
-checked against the release's SHA256SUMS.  Return its path.  Signal
-an error when the sum doesn't match, keeping nothing."
+The binary is the latest release's, or `compmd-ts-lsp-version' release's
+when it names one, its SHA-256 sum checked against the release's
+SHA256SUMS.  Return its path.  Signal an error when the sum doesn't
+match, keeping nothing."
   (interactive)
-  (let* ((name (compmd-ts--lsp-binary-name))
-         (base (format "%s/v%s/" compmd-ts--releases compmd-ts-lsp-version))
+  (let* ((sums (with-temp-buffer
+                 (url-insert-file-contents
+                  (if compmd-ts-lsp-version
+                      (format "%s/v%s/SHA256SUMS" compmd-ts--releases compmd-ts-lsp-version)
+                    (concat compmd-ts--releases-latest "/SHA256SUMS")))
+                 (buffer-string)))
+         (version (or compmd-ts-lsp-version
+                      (compmd-ts--version-in-sums sums)
+                      (error "The latest release has no compmd-lsp for %s" (compmd-ts--lsp-target))))
+         (name (compmd-ts--lsp-binary-name version))
          (target (expand-file-name (if (eq system-type 'windows-nt) "compmd-lsp.exe" "compmd-lsp")
                                    compmd-ts-lsp-install-directory))
-         (download (make-temp-file "compmd-lsp-"))
-         (sums (with-temp-buffer
-                 (url-insert-file-contents (concat base "SHA256SUMS"))
-                 (buffer-string))))
+         (download (make-temp-file "compmd-lsp-")))
     (unwind-protect
         (let ((expected (or (compmd-ts--expected-sum sums name)
-                            (error "The release %s lists no %s" compmd-ts-lsp-version name))))
-          (url-copy-file (concat base name) download t)
+                            (error "The release %s lists no %s" version name))))
+          (url-copy-file (format "%s/v%s/%s" compmd-ts--releases version name) download t)
           (unless (equal (compmd-ts--sum-of download) expected)
             (error "%s doesn't match its sum: not installed" name))
           (make-directory compmd-ts-lsp-install-directory t)
           (copy-file download target t)
           (set-file-modes target #o755)
-          (message "compmd-lsp %s installed in %s" compmd-ts-lsp-version target)
+          (message "compmd-lsp %s installed in %s" version target)
           target)
       (delete-file download))))
 
@@ -333,8 +356,10 @@ When there is none and INTERACTIVE, ask whether to download it.  The
 server is a `compmd-ts-server', which plans the drawing."
   (let ((found (or (executable-find "compmd-lsp") (compmd-ts--lsp-installed))))
     (when (and (not found) interactive
-               (yes-or-no-p (format "The language server compmd-lsp isn't installed: download its release %s? "
-                                    compmd-ts-lsp-version)))
+               (yes-or-no-p (format "The language server compmd-lsp isn't installed: download its %s? "
+                                    (if compmd-ts-lsp-version
+                                        (concat "release " compmd-ts-lsp-version)
+                                      "latest release"))))
       (setq found (compmd-ts-lsp-install)))
     (list 'compmd-ts-server (or found "compmd-lsp") "--stdio")))
 

@@ -22672,13 +22672,13 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). `treesit-install-language-grammar` on a clean Windows fails with *Searching for program: No such file or directory, cc*: Windows has no C compiler, and Emacs doesn't use Visual Studio's. With WinLibs' gcc (`winget install BrechtSanders.WinLibs.POSIX.UCRT`) on the PATH, all three grammars build and load. The README says the step needs git and a C compiler; a line for Windows saying where to get one (gcc from WinLibs or MSYS2) would save a writer the search.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T04:35:37Z",
+      "updated_at": "2026-12-18T20:35:11Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 795,
@@ -22695,7 +22695,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "4d7b9831c4f2f70cf771080fb611642ebe3b7f88",
+      "commit": "db5e51ed76ffec446e2f36a8640ac400326403b2",
       "code_reviews": [
         {
           "id": "01a28248-c7ac-7432-b944-0e496a1e105b",
@@ -22703,15 +22703,39 @@
         }
       ],
       "review_requested_at": "2026-12-17T04:35:37Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-17T04:35:37Z",
           "kind": "review",
           "text": "CR-558: Emacs README: a C compiler on Windows for the grammars",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T20:35:05Z",
+          "kind": "note",
+          "text": "Approved: in CR-558 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-18T20:35:11Z",
+          "kind": "outcome",
+          "text": "Approved in CR-558, round 2: the usual way first, then a Windows note. Goes out with compmd-ts-mode 1.0.2 (CMD-798).",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-17T04:35:37Z",
+          "to": "2026-12-18T20:35:05Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-18T20:35:11Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a281cd-6297-7033-a449-145835fdbe18",
@@ -22766,14 +22790,14 @@
       "description": "Found in the Windows editor test (CMD-783, `docs/editor-tests/2026-12-16/windows/`).\n\n## What shows\n\nWith the same server (npm’s `@compmd/lsp`, which has CMD-754’s fix), `> [!NOTE]` in a plain `notes.md` gets the broken-link warning in Helix, which keeps the file’s CRLF and sends it, and none in Emacs, which sends the text with LF (screenshot 147: an empty `publishDiagnostics` for `notes.md`).\n\n## Cause, in the code\n\n`alert_marker` (`crates/processor/src/parse/blocks.rs`) accepts only nothing or `\\n` after the marker and its spaces; after `[!NOTE]\\r\\n` the rest starts with `\\r`, so it returns `None`. Both `mark_alert` and `alert_markers` (CMD-754) use it, so in a CRLF file the quote is not an alert (not drawn or rendered as one) and its marker is a broken reference again. CommonMark reads CRLF as a line ending.\n\n## Change\n\n`alert_marker` takes `\\r\\n` (and a lone `\\r`) as the line ending, with its length. Tests: the alert and the broken-links cases of `unresolved_references.rs` with CRLF, and an alert rendered from a CRLF document. A conformance case with CRLF line endings if the spec’s alert cases have none.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/processor/src/parse/blocks.rs",
         "crates/processor/src/unresolved_references.rs"
       ],
       "created_at": "2026-12-17T02:25:59Z",
-      "updated_at": "2026-12-18T10:03:36Z",
+      "updated_at": "2026-12-18T20:37:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 797,
@@ -22794,6 +22818,18 @@
           "at": "2026-12-17T03:49:38Z",
           "kind": "review",
           "text": "CR-555: A GFM alert in a CRLF file is an alert",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T20:37:27Z",
+          "kind": "note",
+          "text": "Approved: in CR-555 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-18T20:37:38Z",
+          "kind": "outcome",
+          "text": "Approved in CR-555, round 2 with the conformance case base-syntax/alert-crlf. Goes out with CompMD 1.2.2 (CMD-799).",
           "by": "claude:310896f7"
         }
       ],
@@ -22818,7 +22854,19 @@
         }
       ],
       "review_requested_at": "2026-12-17T03:49:38Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-17T03:49:38Z",
+          "to": "2026-12-18T20:37:27Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-18T20:37:38Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2821c-d262-7131-97cd-e5f961327a3a",
