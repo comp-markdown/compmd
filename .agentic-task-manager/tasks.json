@@ -22773,7 +22773,7 @@
         "crates/processor/src/unresolved_references.rs"
       ],
       "created_at": "2026-12-17T02:25:59Z",
-      "updated_at": "2026-12-17T03:49:38Z",
+      "updated_at": "2026-12-18T10:03:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 797,
@@ -22810,7 +22810,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "51e9781a67efef15deb96c5235b1fea3490bc6b4",
+      "commit": "653459b66ce61f2d76c309d09452c327e9694831",
       "code_reviews": [
         {
           "id": "01a2821e-af1c-72f1-a8cd-1ecfc600869a",
@@ -22937,7 +22937,7 @@
       "description": "IANA registered `compmd` in its Markdown Variants registry on 2026-12-16: [the entry](https://www.iana.org/assignments/markdown-variants/compmd). [docs/iana-registration.md](docs/iana-registration.md), *After it is registered*, lists what follows.\n\n## Change\n1. The spec's §2 table (`spec/compmd-spec-v1.md`, the MIME type row): `compmd` is registered in IANA's Markdown Variants registry, 2026-12-16, with the entry's address. It cites RFC 7763, whose section 6.1 made the registry, in place of RFC 7764.\n2. Its entry in `spec/CHANGELOG.md`, under `### Unreleased`. No behaviour changes, so no conformance case.\n3. `docs/iana-registration.md`: its status says it was registered on 2026-12-16, with the entry's address.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22945,7 +22945,7 @@
         "docs/iana-registration.md"
       ],
       "created_at": "2026-12-17T22:37:56Z",
-      "updated_at": "2026-12-18T10:02:06Z",
+      "updated_at": "2026-12-18T10:09:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22970,15 +22970,39 @@
         }
       ],
       "review_requested_at": "2026-12-18T10:02:06Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-18T10:02:06Z",
           "kind": "review",
           "text": "CR-562: The spec says compmd is registered with IANA",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T10:09:23Z",
+          "kind": "note",
+          "text": "Approved: in CR-562 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-18T10:09:31Z",
+          "kind": "outcome",
+          "text": "Approved in CR-562. The site build waits on CMD-804 (the Mermaid imports), not on this change.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-18T10:02:06Z",
+          "to": "2026-12-18T10:09:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-18T10:09:31Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2862a-9771-703d-87f0-b7e218345afa",
@@ -23110,7 +23134,7 @@
         "editors/vscode/test/workspace.ts"
       ],
       "created_at": "2026-12-18T10:02:17Z",
-      "updated_at": "2026-12-18T10:02:26Z",
+      "updated_at": "2026-12-18T10:12:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23121,11 +23145,32 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 804,
+      "blocks": [
+        {
+          "from": "2026-12-18T10:02:26Z",
+          "to": "2026-12-18T10:11:30Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-18T10:11:30Z",
+          "kind": "answer",
+          "text": "Moving the documents to @2 fixes the workspace, but the guides tell readers to npm install the pack, and npm has only 1.x until CMD-800 releases 2.0.0, which waits for Excalidraw. Release Mermaid 2.0.0 now, on its own, and move every document to @2 (recommended)? Or move only the workspace documents now, and the guides once 2.0.0 is out? → Mermaid 2.0.0 waits for Excalidraw (CMD-800). Move to @2 only the documents resolved against the workspace now. The ones that load the pack from npm keep @1 until 2.0.0 is published.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-18T10:11:30Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
       "waiting_on": "user",
       "questions": [
-        "Moving the documents to @2 fixes the workspace, but the guides tell readers to npm install the pack, and npm has only 1.x until CMD-800 releases 2.0.0, which waits for Excalidraw. Release Mermaid 2.0.0 now, on its own, and move every document to @2 (recommended)? Or move only the workspace documents now, and the guides once 2.0.0 is out?"
+        "Every document here is resolved against the workspace in its tests, the guides too, so all need @2 to pass. But a push to main deploys the site: the guides would tell readers to npm install the pack and import @2, which npm lacks until 2.0.0, and the playground’s npm example would fetch @2 from npm. Revert CMD-789 on main and keep it on a branch until the Excalidraw release (recommended), or move all to @2 and push nothing that deploys the site until 2.0.0 is out?"
       ],
-      "blocked_at": "2026-12-18T10:02:26Z"
+      "blocked_at": "2026-12-18T10:12:01Z"
     }
   ]
 }
