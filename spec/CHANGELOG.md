@@ -4,6 +4,10 @@ Changes to the [CompMD specification](compmd-spec-v1.md) and its companion, [*Co
 
 ## Version 1
 
+### Unreleased
+
+- **`compmd` is registered with IANA (§2).** IANA registered `compmd` in its Markdown Variants registry on 2026-12-16 ([the entry](https://www.iana.org/assignments/markdown-variants/compmd)), and §2's table says so, citing RFC 7763, whose section 6.1 made the registry. Before, it said `compmd` was to be registered, and cited RFC 7764, which describes variants but didn't make the registry. Not breaking: the media type is unchanged. No conformance case: it states no rule.
+
 ### 1.1, 2026-12-14
 
 - **A library pack's version is its author's (companion, section 5).** The companion no longer says a library pack SHOULD take the library's version as its own; its author versions it as any package, and its README SHOULD say which version of the library it holds. Taking the library's version left a library pack no version of its own for a change of its own: a fix to its module, or a field its `package.json` gains, waited for the library's next release. Not breaking: a library pack versioned as its library stays valid, and hosts choose its version by the ranges packs ask for, as before. No conformance case: the processor reads a library pack's version, never compares it with its library's.

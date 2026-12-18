@@ -1,6 +1,6 @@
 # The compmd media type's registration
 
-**Status:** drafted, for the maintainer to submit (Release 1.0.0, step 13, decision 6; CMD-706).
+**Status:** registered on 2026-12-16: [iana.org/assignments/markdown-variants/compmd](https://www.iana.org/assignments/markdown-variants/compmd) (Release 1.0.0, step 13, decision 6; CMD-706; the spec says so since CMD-801).
 
 ## Decisions
 

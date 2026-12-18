@@ -60,7 +60,7 @@ A CompMD document is a CommonMark + GFM document, usually with a `.comp.md` exte
 | Property       | Value                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | File extension | `.comp.md`                                                                                      |
-| MIME type      | `text/markdown; variant=compmd` (RFC 7763 media type; `compmd` to be registered in IANA's Markdown Variants registry, RFC 7764, when version 1 is published) |
+| MIME type      | `text/markdown; variant=compmd` (RFC 7763 media type; `compmd` is registered in IANA's Markdown Variants registry, made by RFC 7763 §6.1, since 2026-12-16: https://www.iana.org/assignments/markdown-variants/compmd) |
 | Base syntax    | CommonMark 0.31, GFM as GitHub renders it, alerts and math (section 2.3)                       |
 | Encoding       | UTF-8                                                                                          |
 

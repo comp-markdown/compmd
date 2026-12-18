@@ -14789,14 +14789,14 @@
       "description": "From the Packs 5 retrospective (CMD-684): `compmd-index`'s remote is `https://github.com/comp-markdown/index.git`, which has no credentials on the maintainer's machine, so its push went to the SSH address by hand.\n\nWith the maintainer, who makes the change since it is their git config: the submodule's push address set to `git@github.com:comp-markdown/index.git` (fetching may stay HTTPS), and whether `.gitmodules` should name the SSH address for the other submodules too, or only the local config. Note in the README's submodule lines what was decided.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         ".gitmodules",
         "README.md"
       ],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-18T09:58:42Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -14807,7 +14807,16 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "with": "user",
-      "number": 692
+      "number": 692,
+      "skipped_at": "2026-12-18T09:58:42Z",
+      "notes": [
+        {
+          "at": "2026-12-18T09:58:42Z",
+          "kind": "note",
+          "text": "Skipped: Already so: every submodule fetches and pushes over SSH in the maintainer’s local config. The .gitmodules file keeps HTTPS so anyone can clone without an SSH key.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2696e-4acd-7350-bbd4-cf0e88e367c4",
@@ -14820,11 +14829,11 @@
       "description": "From the Packs 5 retrospective (CMD-684): `atm vcs commit` refuses `compmd-index` (\"is a directory: name the files in it\"), so a commit moving a submodule (the pack index's listing, CMD-651's `4652bc38`) is made with git and isn't recorded on its task.\n\nThe maintainer adds an item to atm's inbox (adding inbox items is theirs): `atm vcs commit` taking a submodule's path as the gitlink it is, committing the move and recording it on the task.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-12T08:46:05Z",
-      "updated_at": "2026-12-12T08:46:05Z",
+      "updated_at": "2026-12-18T09:56:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -14835,7 +14844,16 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "with": "user",
-      "number": 693
+      "number": 693,
+      "skipped_at": "2026-12-18T09:56:59Z",
+      "notes": [
+        {
+          "at": "2026-12-18T09:56:59Z",
+          "kind": "note",
+          "text": "Skipped: The maintainer says atm already works on a submodule’s path in its commit, so nothing is left to tell it.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a269d0-260e-774d-989d-45eb4c97d648",
@@ -20666,14 +20684,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/emacs.md)).\n\nThe README tells a writer to install `markdown-mode` for `.md` files (CMD-758). Installing it adds its entry to the front of `auto-mode-alist`, ahead of `compmd-ts-mode`’s `.comp.md` entry, and its pattern `\\.md\\'` also matches `chart.comp.md`. The next `.comp.md` file opened in that session opens in *Markdown* (screenshots `18-chart-file.png`, `19-auto-mode-alist.png`). After a restart it opens in *CompMD* again.\n\nThe first run (2026-12-14) saw the same and left it without a task, as it came from the order the packages were installed in. Now that the README asks for `markdown-mode`, every writer following it meets it.\n\n## To settle\nWhether the mode keeps its entry ahead of others (for example by adding it again once `markdown-mode` loads), or the README says to restart, or something else. Ask the maintainer before choosing.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-15T06:04:32Z",
-      "updated_at": "2026-12-18T08:46:23Z",
+      "updated_at": "2026-12-18T09:01:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 768,
@@ -20704,11 +20722,50 @@
           "kind": "answer",
           "text": "Installing markdown-mode puts its .md entry ahead of compmd-ts-mode’s .comp.md entry until Emacs restarts. Which fix? (a) The mode puts its entry back in front whenever packages are activated or installed, a hook of a few lines, nothing for writers to do. (b) The README says to restart Emacs after installing markdown-mode, no code. (c) Both. I recommend (a), with the README line of (b) only if (a) can’t cover a package installed with use-package or straight.el. → README note: restart once after installing markdown-mode, plus an optional init-file line that adds the .comp.md entry after markdown-mode loads. No eval-after-load in the package.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T08:46:36Z",
+          "kind": "review",
+          "text": "CR-561: Emacs README: restart after installing markdown-mode, or keep .comp.md in the init file",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T09:01:37Z",
+          "kind": "note",
+          "text": "Approved: in CR-561 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-18T09:01:47Z",
+          "kind": "outcome",
+          "text": "Approved in CR-561: the Emacs README says to restart once after installing markdown-mode, with optional init-file lines.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-18T08:46:23Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "5cb7c45f971afa85aa6277455e47ed1ae31ec1db",
+      "code_reviews": [
+        {
+          "id": "01a28854-ea2f-70e3-aac5-67cd9a45444d",
+          "ref": "CR-561"
+        }
+      ],
+      "review_requested_at": "2026-12-18T08:46:36Z",
+      "reviews": [
+        {
+          "from": "2026-12-18T08:46:36Z",
+          "to": "2026-12-18T09:01:37Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-18T09:01:47Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -22778,14 +22835,15 @@
       "status": "todo",
       "dependencies": [
         "01a281a1-1708-702b-806a-698a365080a9",
-        "01a281a1-1708-702b-806a-698d77fb00ed"
+        "01a281a1-1708-702b-806a-698d77fb00ed",
+        "01a2784d-7959-7219-908b-73e4926ed88b"
       ],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T03:47:36Z",
-      "updated_at": "2026-12-17T04:35:32Z",
+      "updated_at": "2026-12-18T09:01:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22879,7 +22937,7 @@
       "description": "IANA registered `compmd` in its Markdown Variants registry on 2026-12-16: [the entry](https://www.iana.org/assignments/markdown-variants/compmd). [docs/iana-registration.md](docs/iana-registration.md), *After it is registered*, lists what follows.\n\n## Change\n1. The spec's §2 table (`spec/compmd-spec-v1.md`, the MIME type row): `compmd` is registered in IANA's Markdown Variants registry, 2026-12-16, with the entry's address. It cites RFC 7763, whose section 6.1 made the registry, in place of RFC 7764.\n2. Its entry in `spec/CHANGELOG.md`, under `### Unreleased`. No behaviour changes, so no conformance case.\n3. `docs/iana-registration.md`: its status says it was registered on 2026-12-16, with the entry's address.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22887,7 +22945,7 @@
         "docs/iana-registration.md"
       ],
       "created_at": "2026-12-17T22:37:56Z",
-      "updated_at": "2026-12-17T22:37:56Z",
+      "updated_at": "2026-12-18T09:58:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22897,7 +22955,13 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 801
+      "number": 801,
+      "started_at": "2026-12-18T09:58:57Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2862a-9771-703d-87f0-b7e218345afa",
