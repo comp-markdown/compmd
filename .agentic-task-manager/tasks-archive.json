@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-17T04:35:46Z",
+    "archived_at": "2026-12-18T03:50:27Z",
     "format": 2
   },
   "tasks": [
@@ -33886,6 +33886,1428 @@
         }
       ],
       "completed_at": "2026-12-03T00:59:47Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68f25533b0bc",
+      "name": "A TextMate grammar",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user (2026-11-17): a TextMate grammar for CompMD, for VS Code (and Shiki, which reads the same grammars), beside the tree-sitter grammar (CMD-20) for Neovim, Helix, Zed and Emacs.\n\n## First, the combined design\n\nOne design for both grammars, shown to the user before either is built (CMD-20's design, widened; it is now `docs/editor-support.md`): what they share (the syntax's tokens, the scope and capture names, the injected languages, the tests from the spec and conformance set), what each does on its own, and where they live and are published.\n\n## Then\n\nBuild it, extending a Markdown TextMate grammar, with tests from the shared set, so it highlights what the spec says.\n\n## Notes\n\nEach push needs the user's go.\n\n## From earlier work\n\nFrom CMD-37: a ` ```compmd ` block's text is CompMD (an example, spec §7.8, when it has `render=output` or `both`): embed the grammar in it, and highlight its param list as a rendered block's.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T04:58:59Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 21,
+      "started_at": "2026-12-03T02:11:04Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a239c2-e473-7031-ab3b-d84da77b8360",
+          "ref": "CR-293"
+        }
+      ],
+      "review_requested_at": "2026-12-03T02:36:43Z",
+      "notes": [
+        {
+          "at": "2026-12-03T02:36:43Z",
+          "kind": "review",
+          "text": "CR-293: The TextMate grammar, generated from syntax/, in compmd-grammars",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T04:58:25Z",
+          "kind": "note",
+          "text": "Approved: in CR-293 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T04:58:59Z",
+          "kind": "outcome",
+          "text": "Approved in CR-293: the TextMate grammar in compmd-grammars textmate/ (174a647 there); this repository’s submodule pointer follows once compmd-grammars is pushed.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T02:36:43Z",
+          "to": "2026-12-03T04:58:25Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T04:58:59Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68f3362597b7",
+      "name": "A pack's content languages in its manifest, checked",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs"
+      ],
+      "description": "A part of [content-languages.md](docs/content-languages.md), decisions 2 and 3: `compmd.languages` in a pack's `package.json` (its `id`, `textmate`, `treeSitter`, and the optional `aliases`, `languageId`, `extensions`), checked by `compmd-pack check` (each grammar parses; its `id` is a language the pack's renderers `renders`). The Mermaid pack ships a Mermaid grammar as the first.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/pack/"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T05:00:54Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 22,
+      "notes": [
+        {
+          "at": "2026-12-03T02:11:01Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): the Mermaid pack bundles existing MIT-licensed Mermaid grammars (a TextMate grammar and tree-sitter-mermaid), unmodified, with their licence notices; check each one’s licence and upkeep first and name them in the review.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T04:54:12Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-03T04:54:52Z",
+          "kind": "review",
+          "text": "CR-294: The Mermaid pack ships its grammars for editors, in compmd.languages",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:00:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-294 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T05:00:54Z",
+          "kind": "outcome",
+          "text": "Approved in CR-294: the Mermaid pack (0.4.0) ships its TextMate and tree-sitter grammars in compmd.languages.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T02:36:47Z",
+          "to": "2026-12-03T02:36:47Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T04:54:15Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "5bcd49ba0cb6088c12521c681716e5835f8e9cdc",
+      "code_reviews": [
+        {
+          "id": "01a23a41-5e80-722a-b304-3197a722373a",
+          "ref": "CR-294"
+        }
+      ],
+      "review_requested_at": "2026-12-03T04:54:52Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T04:54:52Z",
+          "to": "2026-12-03T05:00:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T05:00:54Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68f60d5336b0",
+      "name": "A VS Code extension",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user (2026-11-17), and a part of [content-languages.md](docs/content-languages.md), decision 4: `vscode-compmd`, with the TextMate grammar (CMD-21), each imported pack's grammar embedded for its renderer's blocks, and the language server's client. In its own repository, as the editor-support design (`docs/editor-support.md`) says; published to the VS Code Marketplace and Open VSX with the user's go.\n\nThe browser preview (CMD-30) from the editor: a button in the editor's title bar and a command, beside VS Code's own Markdown preview.\n\nThe language server (CMD-32's release) comes in the extension: published once per platform with the binary in it.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f25533b0bc",
+        "01a1ebb5-4120-7007-85a3-68f3362597b7",
+        "01a1ebb5-4120-7007-85a3-68f5234f8107",
+        "01a1ebb5-4120-7007-85a3-68fba28f75de",
+        "01a1ebb5-4120-7007-85a3-68fdcd069437",
+        "01a213e2-b119-7415-ab12-36dfe9a09740",
+        "01a213e2-b119-7415-ab12-36e0b033cfb9",
+        "01a213e2-b119-7415-ab12-36e163e4eb1f",
+        "01a213e2-b119-7415-ab12-36e289aa51ba"
+      ],
+      "files": [],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T09:40:59Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 25,
+      "notes": [
+        {
+          "at": "2026-12-03T02:10:59Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): built in `editors/vscode/` as the other editors are; the agent creates `comp-markdown/vscode-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. The Marketplace and Open VSX are the maintainer’s step.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:29:48Z",
+          "kind": "review",
+          "text": "CR-310: A VS Code extension: the language, the server, a pack’s grammars for its blocks, the preview",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:40:04Z",
+          "kind": "note",
+          "text": "Approved: in CR-310 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T09:40:59Z",
+          "kind": "outcome",
+          "text": "The VS Code extension in editors/vscode/: the language, the server client, pack grammars for rendered blocks via semantic tokens (content-languages decision 7), the preview command; approved in CR-310. Its repository and publishing are CMD-543.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T05:02:27Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "f5654390a6d098b19a162c01808342d2788dbd0d",
+      "code_reviews": [
+        {
+          "id": "01a23b3d-151e-7498-b91f-d93d59d1e3d0",
+          "ref": "CR-310"
+        }
+      ],
+      "review_requested_at": "2026-12-03T09:29:48Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T09:29:48Z",
+          "to": "2026-12-03T09:40:04Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T09:40:59Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68f99f7e17b0",
+      "name": "A Zed extension",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user (2026-11-17): `zed-compmd`, the tree-sitter grammar (CMD-20) with its queries and the language server, in its own repository as the editor-support design (`docs/editor-support.md`) says, listed in Zed's extensions with the user's go.\n\nThe browser preview (CMD-30) through the language server's code action, and a command where Zed's extensions can add one.\n\nThe language server (CMD-32's release) downloaded by the extension for the platform the first time a document opens, its sum checked.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f1c63d6537",
+        "01a1ebb5-4120-7007-85a3-68f5234f8107",
+        "01a1ebb5-4120-7007-85a3-68fba28f75de",
+        "01a1ebb5-4120-7007-85a3-68fdcd069437",
+        "01a213e2-b119-7415-ab12-36dfe9a09740",
+        "01a213e2-b119-7415-ab12-36e0b033cfb9",
+        "01a213e2-b119-7415-ab12-36e163e4eb1f",
+        "01a213e2-b119-7415-ab12-36e289aa51ba"
+      ],
+      "files": [],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T06:00:03Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 28,
+      "notes": [
+        {
+          "at": "2026-12-03T02:11:00Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): built in `editors/zed/` as the other editors are; the agent creates `comp-markdown/zed-compmd` (empty, public) with gh when it is ready and pushes to it on the maintainer’s go. Listing in Zed’s extensions is the maintainer’s step.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:02:03Z",
+          "kind": "review",
+          "text": "CR-295: The Zed extension: grammars, queries in Zed’s names, compmd-lsp checked by its sum",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:38:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-295 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T05:39:19Z",
+          "kind": "answer",
+          "text": "Approved in CR-295. Left: publishing. Go to create comp-markdown/zed-compmd (public, empty) with gh and push editors/zed to it by `git subtree split` (README, *Publishing*)? The listing in Zed’s extensions (a pull request to zed-industries/extensions) stays yours. → Go (maintainer, 2026-12-03): comp-markdown/zed-compmd created and editors/zed pushed to its main by git subtree split.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:45:46Z",
+          "kind": "review",
+          "text": "CR-296: The Zed extension, published as comp-markdown/zed-compmd",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T05:59:29Z",
+          "kind": "note",
+          "text": "Approved: in CR-296 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:00:03Z",
+          "kind": "outcome",
+          "text": "Zed extension built in editors/zed and published to comp-markdown/zed-compmd (CR-295, CR-296); the listing in Zed’s extensions is CMD-541, with the maintainer.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "04d2f5e4891bc1eba0b4f9cedeaf3b1bb73dc479",
+      "code_reviews": [
+        {
+          "id": "01a23a47-f1c1-75e0-9676-ebdbc9e08b17",
+          "ref": "CR-295"
+        },
+        {
+          "id": "01a23a6f-f793-77db-b2a6-32599117c0d1",
+          "ref": "CR-296"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:02:03Z",
+          "to": "2026-12-03T05:38:12Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-03T05:45:46Z",
+          "to": "2026-12-03T05:59:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-03T05:38:22Z",
+          "to": "2026-12-03T05:39:19Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T05:38:22Z",
+          "to": "2026-12-03T05:38:22Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T05:39:20Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-03T05:45:46Z",
+      "completed_at": "2026-12-03T06:00:03Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68fc858593ce",
+      "name": "Highlighting CompMD with Shiki, on the site, the guides, the playground and the Developer Tools",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "website"
+      ],
+      "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md#who-uses-what): the TextMate grammar (CMD-21) in Shiki wherever CompMD is shown as code.\n\n- The site's and the guides' examples, at build time, and the books (PDF) with them.\n- The playground's and the Developer Tools' source, in the frames' Shiki.\n- A document's own ```` ```compmd ```` blocks, by the sandbox's code highlighting.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f25533b0bc"
+      ],
+      "files": [
+        "website/",
+        "npm-packages/devtools/",
+        "npm-packages/editor/",
+        "npm-packages/sandbox/"
+      ],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T08:11:35Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 31,
+      "blocks": [
+        {
+          "from": "2026-12-03T05:02:33Z",
+          "to": "2026-12-03T05:26:56Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-03T05:28:32Z",
+          "to": "2026-12-03T07:15:19Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-03T07:29:27Z",
+          "to": "2026-12-03T07:31:57Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T05:02:05Z",
+          "to": "2026-12-03T05:02:33Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-03T05:28:26Z",
+          "to": "2026-12-03T05:28:32Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-03T07:15:32Z",
+          "to": "2026-12-03T07:29:27Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-03T05:26:56Z",
+          "kind": "answer",
+          "text": "How does this repo’s Shiki get the TextMate grammar (CMD-21)? (a) Publish @compmd/textmate in compmd-grammars’ release (release.yml stages it; you create its npm placeholder), then depend on it; or (b) keep a copy here generated from the submodule, checked current, as @compmd/lezer copies syntax/. I recommend (a). Either way compmd-grammars is pushed first. → Publish: @compmd/textmate joins compmd-grammars’ release, then this repository depends on it at a version (maintainer, 2026-12-03).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:15:19Z",
+          "kind": "answer",
+          "text": "Waiting for @compmd/textmate 0.3.0 on npm: push compmd-grammars (TextMate grammar 174a647, 0.3.0 db7f57f), run `cargo make release-placeholders @compmd/textmate` here, push the tag v0.3.0 in compmd-grammars within 2 days, approve the staged packages. Then this task depends on it in the sandbox, the site and @compmd/blog. → @compmd/textmate 0.3.0 is on npm (compmd-grammars v0.3.0, released 2026-12-03, approved by the maintainer).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:31:57Z",
+          "kind": "answer",
+          "text": "CompMD’s grammar colours more of each example, so /blog/first-packs/ grows by 0.6 KB of HTML, to 100.6 KB gzipped against the 100 KB budget. It was already at ~100.0 KB live; the blog client script is 70.7 KB of it. Raise the posts’ budget (to 110 KB?), trim the client script (a task of its own), or something else? → Raise the limit (maintainer, 2026-12-03): a post’s budget becomes 110 KB gzipped.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:36:56Z",
+          "kind": "review",
+          "text": "CR-305: CompMD’s TextMate grammar in every Shiki: sandbox, spec page, blog and guides",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T08:02:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-305 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T08:02:54Z",
+          "kind": "outcome",
+          "text": "CompMD’s TextMate grammar (@compmd/textmate 0.3.0) in the sandbox, the spec page and the blog; a post’s budget 110 KB. Approved in CR-305.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "7529fc0a10c6ca11de8aff4f38689e7378c8a45c",
+      "started_at": "2026-12-03T07:31:57Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a23ad5-c0ff-7058-9dcd-b27601eb182c",
+          "ref": "CR-305"
+        }
+      ],
+      "review_requested_at": "2026-12-03T07:36:56Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T07:36:56Z",
+          "to": "2026-12-03T08:02:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T08:02:54Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68feb5c241b6",
+      "name": "Templates in the language server",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: snippets in completion and code actions that insert a construct ready to fill: a container, a multi-column `row`, a leaf or inline component with its signature's params, a slot, a component definition, and a signature block for a host-language component.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f5234f8107",
+        "01a213e2-b119-7415-ab12-36dfe9a09740"
+      ],
+      "files": [],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T06:01:20Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 33,
+      "from": [
+        "IN-1"
+      ],
+      "started_at": "2026-12-03T05:46:29Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "c9398a70d140a563efb197874089e5760e55615e",
+      "code_reviews": [
+        {
+          "id": "01a23a74-dbed-73da-bc41-bc9e5f6f328b",
+          "ref": "CR-297"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:51:06Z",
+      "notes": [
+        {
+          "at": "2026-12-03T05:51:06Z",
+          "kind": "review",
+          "text": "CR-297: Templates in the language server, from the signatures the document can name",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:01:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-297 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:01:20Z",
+          "kind": "outcome",
+          "text": "Templates from the signatures the document can name (c9398a70), approved in CR-297.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:51:06Z",
+          "to": "2026-12-03T06:01:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:01:20Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-68ff5f211bc8",
+      "name": "A formatter, in the language server",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5: the document formatted to one canonical form (a component line's params, a continuation's indentation, a table's columns), for the document and a range.\n\n## First\n\nThe formatting rules, written and shown to the user before they are built; they leave Markdown's own text as the writer wrote it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f5234f8107",
+        "01a213e2-b119-7415-ab12-36dfe9a09740",
+        "01a21a7e-adcc-7418-a299-826ce78a7e08"
+      ],
+      "files": [],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T08:15:53Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 34,
+      "commit": "68293483dcc77d76f96f44e33dcb3eab6adeea0a",
+      "code_reviews": [
+        {
+          "id": "01a23a75-727d-7191-b6f0-2e88136e455c",
+          "ref": "CR-298"
+        },
+        {
+          "id": "01a23ae1-1310-715a-96ac-8a79f89a50cd",
+          "ref": "CR-306"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-03T05:51:45Z",
+          "kind": "review",
+          "text": "CR-298: The formatter’s rules, for review before they are built",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:10:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-298 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:49:09Z",
+          "kind": "answer",
+          "text": "The formatter’s rules are approved (CR-298). One question is left from c4: keep decisions 2, 3 and 5 (the spaces inside component lines, their indentation, the info string’s spaces), or drop them? Dropping them leaves only aligning tables and adding §3.3’s blank line where W108 would apply. → Keep decisions 2, 3 and 5 (maintainer, 2026-12-03): the spaces inside component lines, their indentation and the info string’s spaces are formatted as docs/formatting.md says.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:49:18Z",
+          "kind": "review",
+          "text": "CR-306: The formatter: component lines in their canonical form, from the tree",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T08:15:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-306 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T08:15:53Z",
+          "kind": "outcome",
+          "text": "The formatter, from the tree: component lines in their canonical form, blank lines by rule 4, tables aligned; idempotent and meaning-preserving over the conformance set. Approved in CR-306.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:51:45Z",
+          "to": "2026-12-03T06:10:01Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-03T07:49:18Z",
+          "to": "2026-12-03T08:15:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-03T06:10:20Z",
+          "to": "2026-12-03T06:49:09Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T06:10:20Z",
+          "to": "2026-12-03T06:10:20Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T07:37:03Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-03T07:49:18Z",
+      "completed_at": "2026-12-03T08:15:53Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ebb5-4120-7007-85a3-6900be5dd164",
+      "name": "Refactorings in the language server",
+      "type": "feature",
+      "priority": "P2",
+      "description": "Asked by the user in the editor-support review (2026-11-17), [editor-support.md](docs/editor-support.md) decision 5, as code actions:\n\n- extract a component's definition into a file of its own, and import it;\n- inline a `compmd` component's use as what it expands to;\n- extract a selection into a new component;\n- rename a component across the document and the files that import it;\n- turn a leaf into a container, and back, where its slots allow.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68f5234f8107",
+        "01a213e2-b119-7415-ab12-36dfe9a09740",
+        "01a213e2-b119-7415-ab12-36de50dedae0"
+      ],
+      "files": [],
+      "created_at": "2026-11-17T22:51:26Z",
+      "updated_at": "2026-12-03T07:16:05Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editor support",
+          "from": "2026-11-17T22:51:26Z",
+          "to": "2026-11-20T10:26:03Z"
+        },
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 35,
+      "from": [
+        "IN-1"
+      ],
+      "started_at": "2026-12-03T06:06:58Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "bb88d88b17bfe35362827f0a7eb5e9105e74d825",
+      "code_reviews": [
+        {
+          "id": "01a23a78-0bf2-7563-be96-3ea338a49ba6",
+          "ref": "CR-299"
+        },
+        {
+          "id": "01a23aa9-1b00-7509-833b-896ce67ddd91",
+          "ref": "CR-304"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-03T05:54:35Z",
+          "kind": "review",
+          "text": "CR-299: The refactorings’ rules, for review before they are built",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:05:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-299 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:48:10Z",
+          "kind": "review",
+          "text": "CR-304: Refactorings: rename, inline, leaf and container, and the extracts",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:15:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-304 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T07:16:05Z",
+          "kind": "outcome",
+          "text": "The five refactorings of docs/refactorings.md, approved in CR-304 as built: inline writes no box for a use without box params; rename starts at a name in the body; the VS Code side of compmd.renameAt goes in with CMD-25.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:54:35Z",
+          "to": "2026-12-03T06:05:51Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-03T06:48:10Z",
+          "to": "2026-12-03T07:15:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-12-03T06:48:10Z",
+      "completed_at": "2026-12-03T07:16:05Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1ecbd-e0a0-77c1-ac79-47fffc282c89",
+      "name": "The first block of a language highlights without blocking the page in WebKit",
+      "type": "bugfix",
+      "priority": "P2",
+      "description": "In WebKit (Safari, and the atm app's WKWebView), the first code block of a language on a page takes about **1.3 to 1.5 s** to highlight, and the page is blocked meanwhile; Chromium takes a few ms. Found measuring a large review in the atm app (atm's ATM-587, CR-1 there): of every run highlighted, the first TypeScript one (662 characters) took 2.2 s to render; the rest a few ms each.\n\n## Likely cause\nShiki readying the TypeScript grammar's regular expressions with the Oniguruma (WASM) engine, which WebKit compiles slowly the first time. Confirm first: a page with one TypeScript block, in Safari, timed with and without the grammar already loaded.\n\n## What could change, in order of preference\n1. Highlight in a **Web Worker**, so a slow grammar never blocks the page: the block shows as written and is coloured when ready.\n2. Shiki's **JavaScript regex engine** for the grammars it supports, which starts without compiling WASM: measure whether it is faster in WebKit.\n3. Ready the grammars a page needs **in idle time**, before its first block needs them.\n\n## Done when\nThe first TypeScript block in WebKit blocks the page for under 100 ms, measured the same way.\n\n## To reproduce\natm's `dashboard/tests/e2e/real-review.spec.ts` measures a real review in WebKit and Chromium (its *opening* line names each long frame and when the grammars arrived).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-18T03:40:29Z",
+      "updated_at": "2026-12-03T06:09:46Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "number": 249,
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T02:07:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "started_at": "2026-12-03T05:54:37Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "585efcfef9e38ae3a6ccdd6e3bb25c45be6010f7",
+      "code_reviews": [
+        {
+          "id": "01a23a7b-80e7-7741-8740-dae79ca190cf",
+          "ref": "CR-300"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:58:22Z",
+      "notes": [
+        {
+          "at": "2026-12-03T05:58:22Z",
+          "kind": "review",
+          "text": "CR-300: WebKit’s first highlight, measured again: under 100 ms",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:09:17Z",
+          "kind": "note",
+          "text": "Approved: in CR-300 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:09:46Z",
+          "kind": "outcome",
+          "text": "WebKit’s first block blocks 3–5 ms (longest frame 53–55 ms) where the host page compiles WebAssembly; measured again in the spike, approved in CR-300.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:58:22Z",
+          "to": "2026-12-03T06:09:17Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:09:46Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1f300-ea72-7291-b97f-c3d75b6dc73e",
+      "name": "Code highlighting: the JavaScript engine's wrong tokens in WebKit",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "highlighting"
+      ],
+      "description": "In CMD-257's browser test (`npm-packages/sandbox/test/highlight-policy.test.ts`), the frames' highlighter with Shiki's JavaScript engine gave wrong tokens in WebKit for one TypeScript block:\n\n```ts\nexport async function load(url: string): Promise<number> {\n  return (await fetch(url)).status; // done\n}\n```\n\nIts light theme's colours disagreed with its dark theme's on the same tokens (`Promise` `#005CC5` in the light theme, a constant's colour, where the dark theme gave a type's, `#B392F0`; `return` and `await` a function's colour), and some tokens were split differently (`(url)).status; ` as one token). Oniguruma's tokens were right, in WebKit as in Chromium, and the JavaScript engine's were right in Chromium. Seen in one run; not looked into.\n\nThe frames highlight with the JavaScript engine until CMD-260, and a host-mode page whose policy refuses WebAssembly does always, so their code may show in wrong colours in WebKit.\n\n## To do\n- Reproduce it: the block above, with the JavaScript engine, in WebKit, in a test; find whether it is the same each time, or depends on what was tokenized before (the two themes are tokenized one after the other).\n- Find the cause: a grammar pattern the forgiving engine turns into a regex WebKit runs differently, or the engine's own state between runs.\n- Fix it where it is ours, or report it upstream (Shiki, or WebKit) with the smallest case, and record what was found here.\n\n## Tests\nA browser test in WebKit and Chrome: the JavaScript engine's tokens for the block above are Oniguruma's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/highlight/highlight.ts",
+        "npm-packages/sandbox/test/highlight-policy.test.ts"
+      ],
+      "created_at": "2026-11-19T08:51:25Z",
+      "updated_at": "2026-12-03T06:09:55Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "number": 261,
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T02:07:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "started_at": "2026-12-03T05:58:24Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "4acd819edee798aee42401005d23015e247481a1",
+      "code_reviews": [
+        {
+          "id": "01a23a7c-e789-7548-bb04-76859e5a7bbe",
+          "ref": "CR-301"
+        }
+      ],
+      "review_requested_at": "2026-12-03T05:59:54Z",
+      "notes": [
+        {
+          "at": "2026-12-03T05:59:54Z",
+          "kind": "review",
+          "text": "CR-301: The JavaScript engine’s WebKit tokens: Shiki’s time limit, tested",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:09:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-301 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:09:55Z",
+          "kind": "outcome",
+          "text": "Cause: Shiki’s per-line time limit cut WebKit’s first line in one theme; fixed since 0.14 (tokenizeTimeLimit: 0), now tested (CR-301).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T05:59:54Z",
+          "to": "2026-12-03T06:09:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:09:55Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a20f4c-1cff-76ea-9acb-85b4ebe4e8fa",
+      "name": "Blog: the watch tests wait for the watcher, not a fixed time",
+      "type": "bugfix",
+      "priority": "P2",
+      "description": "Two of the blog's watch tests failed in `cargo make ci` on 2026-11-24, with the machine's load average at 7–11. Both pass alone.\n\n- `src/blog-watch.test.ts`, \"says once that the pages changed, for the saves of a post that come together\": no change was reported at all (`expected [] to deeply equal [ 'page' ]`).\n- `test/reload.test.ts`, \"a post open in Chrome > follows a save of the post\": the page never showed the save (\"Matcher did not succeed in time\").\n\nCMD-400 gave the first test a wider window (`TOGETHER = 400`). The failure here is different: no event came within the test's wait, so the file system's events arrive later than the tests allow under load.\n\n## Change\nFind what the tests wait for. Wait for the watcher's own signal, or poll with a timeout that holds under load, rather than fixed times. Change the watcher only if it really drops a save.\n\n## Tests\nBoth tests pass in `cargo make ci` with other work running on the machine.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-11-24T20:42:56Z",
+      "updated_at": "2026-12-03T06:14:17Z",
+      "created_by": "claude:e419ca2a",
+      "updated_by": "claude:b9a31f8c",
+      "related": [
+        "01a20e91-09bb-7167-b5ee-bd3a71f298a7"
+      ],
+      "number": 403,
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T02:07:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "started_at": "2026-12-03T06:00:05Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "3b3b5b73bb0aa9285348a5af2d8dda400b98bfeb",
+      "code_reviews": [
+        {
+          "id": "01a23a80-e698-76d4-bf56-48855830271d",
+          "ref": "CR-302"
+        }
+      ],
+      "review_requested_at": "2026-12-03T06:04:15Z",
+      "notes": [
+        {
+          "at": "2026-12-03T06:04:15Z",
+          "kind": "review",
+          "text": "CR-302: The blog’s watch tests wait for the watcher and the page’s stream",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:13:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-302 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:14:17Z",
+          "kind": "outcome",
+          "text": "The blog’s watch tests wait for the watcher and the page’s stream, and hold under load (3b3b5b7), approved in CR-302.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T06:04:15Z",
+          "to": "2026-12-03T06:13:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:14:17Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a21a7e-adcc-7418-a299-827280812e47",
+      "name": "VS Code: the renderer",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "T10 of [a document drawn in the editor](docs/editor-rendering.md): decorations for `insert`, `prefix` and `style`; `hide` and `replace` by CSS in `textDecoration` behind `compmd.render.vscodeHiding` (decision 8); a theme colour per style; `.md` files beside VS Code's own Markdown features, with the README saying which of them ours repeat. Its check in VS Code.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a21a7e-adcc-7418-a299-826ac0eefec8",
+        "01a21a7e-adcc-7418-a299-826bffb4fd3e",
+        "01a1ebb5-4120-7007-85a3-68f60d5336b0"
+      ],
+      "files": [
+        "editors/vscode/"
+      ],
+      "created_at": "2026-11-27T00:53:59Z",
+      "updated_at": "2026-12-03T10:38:54Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-27T00:53:59Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 447,
+      "started_at": "2026-12-03T09:41:36Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "20208409c94266e83508b9b8ad0dbd27416615cf",
+      "code_reviews": [
+        {
+          "id": "01a23b6f-b60f-741a-8923-93bd6b006156",
+          "ref": "CR-311"
+        }
+      ],
+      "review_requested_at": "2026-12-03T10:25:06Z",
+      "notes": [
+        {
+          "at": "2026-12-03T10:25:06Z",
+          "kind": "review",
+          "text": "CR-311: VS Code: the renderer, the server’s plan drawn by decorations",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T10:38:41Z",
+          "kind": "note",
+          "text": "Approved: in CR-311 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T10:38:54Z",
+          "kind": "outcome",
+          "text": "The VS Code renderer: the server’s plan drawn by decorations (insert, prefix, style; hide and replace by CSS behind render.vscodeHiding), theme colours per style, Markdown files served and drawn, padding kept with no-break spaces. Approved in CR-311.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T10:25:06Z",
+          "to": "2026-12-03T10:38:41Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T10:38:54Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a21a7e-adcc-7418-a299-82733588be01",
+      "name": "Zed: CompMD's server for Markdown files",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "T11 of [a document drawn in the editor](docs/editor-rendering.md): the extension gives `compmd-lsp` for Markdown too, with its settings (`lsp.compmd-lsp.settings`), in the README: what Markdown files get without drawing, and how to turn it off (decision 13).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a21a7e-adcc-7418-a299-826bffb4fd3e",
+        "01a1ebb5-4120-7007-85a3-68f99f7e17b0"
+      ],
+      "files": [
+        "editors/zed/"
+      ],
+      "created_at": "2026-11-27T00:53:59Z",
+      "updated_at": "2026-12-03T06:13:47Z",
+      "created_by": "claude:89a77ee9",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-27T00:53:59Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 448,
+      "started_at": "2026-12-03T06:04:21Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "23903e4af7dad816ea04c7652869c8f3472c5cbf",
+      "code_reviews": [
+        {
+          "id": "01a23a83-4ed6-7650-9744-3bb6c99d199c",
+          "ref": "CR-303"
+        }
+      ],
+      "review_requested_at": "2026-12-03T06:06:53Z",
+      "notes": [
+        {
+          "at": "2026-12-03T06:06:53Z",
+          "kind": "review",
+          "text": "CR-303: Zed: compmd-lsp for Markdown files, with lsp.compmd-lsp.settings",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T06:13:21Z",
+          "kind": "note",
+          "text": "Approved: in CR-303 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T06:13:47Z",
+          "kind": "outcome",
+          "text": "compmd-lsp for Zed’s Markdown with lsp.compmd-lsp.settings (23903e4), approved in CR-303; Markdown kept, argued in the listing PR (CMD-541).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T06:06:53Z",
+          "to": "2026-12-03T06:13:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T06:13:47Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a229cf-7f3b-724d-a232-2ddae6778ec9",
+      "name": "Hover and documentation for CEL's operators and syntax in expressions",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "lsp",
+        "editors"
+      ],
+      "description": "Asked by the user (2026-11-29): CEL's documentation in the language server and the editors.\n\n## Today\n\nThe expression functions are covered: the catalog (`compmd::functions::all()`, the `md.` functions, CEL's functions and methods the profile takes, and its macros, with signatures, descriptions, examples and spec sections) gives the hover on a function's name, completion's documentation after `md.` and on a value's methods, and signature help in a call; paths (`md.doc`, `md.data.x`, `md.loop.index`, a macro's variable) and type names have hovers too. Every editor shows them through LSP.\n\n## The gap\n\nWhat isn't a function has no hover: the operators (`+ - * / %`, the comparisons, `in`, `!`, `&&`, `||`, `?:`), optional selection and indexing (`.?`, `[?`), and the literals' forms (single, double, triple-quoted and raw strings, `u` for an unsigned int, a double's forms, `null`). A writer who meets `x.?y` or `a in b` in a document has nothing to go on.\n\n## Work\n\n- A catalog of the profile's operators and syntax beside the functions' (spec §8.2): each with how it is written, what it does and gives for which types, an example with its result, and the spec's section; a test that it covers every operator the parser takes, and that its examples evaluate to what they say (as the functions' do).\n- The processor's hint at a place in an expression on an operator or a literal, and the language server's hover from it; the Developer Tools' hint line from the same hint.\n- Settle with the user first: whether completion offers anything for syntax (likely not), and whether the website's reference page reads the same catalog.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/functions.rs",
+        "crates/processor/src/hints/expression.rs",
+        "crates/lsp/src/features/hover.rs"
+      ],
+      "created_at": "2026-11-30T00:16:34Z",
+      "updated_at": "2026-12-03T09:18:00Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-11-30T00:16:34Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 486,
+      "notes": [
+        {
+          "at": "2026-12-03T02:11:02Z",
+          "kind": "note",
+          "text": "Settled with the maintainer (2026-12-03): completion offers the operators and the literals’ forms too, with their documentation, besides the hovers. The website’s reference page was not settled: leave it as it is.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T07:15:31Z",
+          "kind": "handoff",
+          "text": "Read only so far, no changes. Plan: a syntax catalog beside functions (crates/processor/src/syntax.rs: operators from ops.rs plus &&, ||, ?:, .?, [?; literals); hints from the token under the caret (cel lexer); Subject::Syntax; hover in lsp; completions carry doc; devtools hint.ts line.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T08:11:52Z",
+          "kind": "review",
+          "text": "CR-307: Hover and completion for CEL’s operators and literals, from a syntax catalog",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:17:46Z",
+          "kind": "note",
+          "text": "Approved: in CR-307 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T09:18:00Z",
+          "kind": "outcome",
+          "text": "Hover and completion for CEL operators and literals from a syntax catalog; the grammars share CEL literals and operators and are tested on the catalog. Approved in CR-307.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-03T06:48:17Z",
+          "to": "2026-12-03T07:15:31Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-03T07:49:26Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "2dcfa3c4b5562a18ceb56544edf29a1a526d6847",
+      "code_reviews": [
+        {
+          "id": "01a23af5-b94e-71aa-9a86-c7c6355671c6",
+          "ref": "CR-307"
+        }
+      ],
+      "review_requested_at": "2026-12-03T08:11:52Z",
+      "reviews": [
+        {
+          "from": "2026-12-03T08:11:52Z",
+          "to": "2026-12-03T09:17:46Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T09:18:00Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23a46-78fa-7304-8808-3280d7578f1c",
+      "name": "The wireframe pack ships grammars for its language, in compmd.languages",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "editors"
+      ],
+      "description": "Asked by the maintainer in CR-294 (2026-12-03): as the Mermaid pack does (CMD-22), the wireframe pack ships grammars for ` ```wireframe ` blocks, so editors and highlighters colour them ([content languages](docs/content-languages.md), decision 2).\n\nThe wireframe language is CompMD's own (`compmd-packs/wireframe/LANGUAGE.md`), so there is no grammar to bundle: both are written here.\n\n## Work\n- A TextMate grammar (`grammars/wireframe.tmLanguage.json`, scope `source.wireframe`): the parts' names, their labels and options, as `LANGUAGE.md` describes them, line by line as the language is.\n- A tree-sitter grammar (`grammars/tree-sitter-wireframe.wasm`), with `highlights.scm`; its source where the pack keeps it, and how it is built again.\n- `compmd.languages` in the pack's `package.json` (`id: wireframe`), the grammars published, checked by `compmd-pack build`; the README's *In editors* and its release line; a new version in `compmd-packs/versions.json`.\n\n## Tests\nEach grammar on the examples of `LANGUAGE.md` and the demo: each kind of line gets its scope or capture.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/wireframe/grammars/",
+        "compmd-packs/wireframe/package.json",
+        "compmd-packs/wireframe/README.md"
+      ],
+      "created_at": "2026-12-03T05:00:26Z",
+      "updated_at": "2026-12-03T08:47:57Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T05:00:26Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 540,
+      "started_at": "2026-12-03T08:11:55Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "4f9fcc66e85473069bff0e17c5a3cc7266d5a482",
+      "code_reviews": [
+        {
+          "id": "01a23af9-25c9-76b2-96bc-9d007b8009d6",
+          "ref": "CR-308"
+        }
+      ],
+      "review_requested_at": "2026-12-03T08:15:36Z",
+      "notes": [
+        {
+          "at": "2026-12-03T08:15:36Z",
+          "kind": "review",
+          "text": "CR-308: The wireframe pack’s grammars: TextMate and tree-sitter, in compmd.languages",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T08:47:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-308 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T08:47:57Z",
+          "kind": "outcome",
+          "text": "The wireframe pack 0.4.0 ships a TextMate and a tree-sitter grammar of its language in compmd.languages, tested on every example. Approved in CR-308.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T08:15:36Z",
+          "to": "2026-12-03T08:47:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T08:47:57Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23afd-e051-75c6-8c6d-515b354e61e8",
+      "name": "Templates' snippets show literal $ and braces in VS Code",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Reported by the user on 2026-12-03: VS Code's completions inserted `$`, `{`, `|` as text.\n\n## Cause\n\nVS Code's snippet parser (`snippetParser.ts`, `_parseChoiceElement`) rejects a choice with an empty option. The container template offered the optional params as `${N|,key=,…|}`, with an empty option first meaning *none*, so the whole choice was inserted as literal text. An object param's default `${N:{}}` also ended at its first `}`.\n\n## Fix\n\nIn `crates/lsp/src/features/templates/snippet.rs`:\n- the optional params leave the snippet, since the param completion inside the braces offers them;\n- `}` is escaped in placeholder text;\n- `\\`, `,` and `|` are escaped in choice options.\n\nThe design line in `docs/language-server.md` is updated, and there are tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/lsp/src/features/templates/snippet.rs",
+        "crates/lsp/src/features/templates/tests.rs",
+        "docs/language-server.md"
+      ],
+      "created_at": "2026-12-03T08:20:46Z",
+      "updated_at": "2026-12-03T09:04:14Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T08:20:46Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 542,
+      "started_at": "2026-12-03T08:20:48Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "f913e6cd0e781e63bfa31d0969811319a5d0a580",
+      "code_reviews": [
+        {
+          "id": "01a23afe-402a-733b-9bdc-21f68db6839b",
+          "ref": "CR-309"
+        }
+      ],
+      "review_requested_at": "2026-12-03T08:21:11Z",
+      "notes": [
+        {
+          "at": "2026-12-03T08:21:11Z",
+          "kind": "review",
+          "text": "CR-309: Templates: no empty choice option, braces escaped, so VS Code inserts snippets",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T09:03:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-309 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T09:04:14Z",
+          "kind": "outcome",
+          "text": "Templates no longer offer the optional params in a choice with an empty option (VS Code inserted it as text); braces and choice options are escaped. Approved in CR-309.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T08:21:11Z",
+          "to": "2026-12-03T09:03:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T09:04:14Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a23b7d-6a6e-70d5-b6cd-2725cf3e6a6d",
+      "name": "Release 0.16.0, with the spec's draft 27",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "Asked by the maintainer (2026-12-03), after CR-311: the implementation's release `v0.16.0` ([RELEASING.md](RELEASING.md)), which the VS Code extension's publishing (CMD-543) waits for.\n\n## What it holds since 0.15.0\n\n- The language server: templates (CMD-33), refactorings (CMD-35), the formatter (CMD-34), hover and completion for CEL's operators and literals (CMD-486), templates' snippets fixed for VS Code (CMD-542), and `compmd/blocks`' grammars with the wider token legend (CMD-25).\n- The processor: the syntax catalog (`compmd::syntax`), and the spec's draft 27 (W118 for a component that throws later).\n- The sandbox: CompMD's TextMate grammar in Shiki (CMD-31), and `uncaught` (W118, protocol 6).\n- The Developer Tools, the blog, the registry and the pack tool: their changes since.\n\n## Steps\n\n- `SPEC_VERSION` and the READMEs at `1.0-draft.27`.\n- Each package's README says what changed.\n- The version in every manifest, in one commit.\n- The sandbox on `@compmd/textmate` 0.4.0.\n- Checks: `cargo make ci`, and the Linux checks.\n- The push and the tag `v0.16.0` on the maintainer's go; the maintainer approves the staged packages and the crates.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "crates/processor/src/lib.rs",
+        "npm-packages/wasm/src/index.ts",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-03T10:40:04Z",
+      "updated_at": "2026-12-03T18:09:59Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Editors 2: VS Code and Zed",
+          "from": "2026-12-03T10:40:04Z"
+        }
+      ],
+      "sprint": "Editors 2: VS Code and Zed",
+      "number": 544,
+      "started_at": "2026-12-03T10:40:10Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "7ed78bedf546c87e742273aa703aae59af13eac0",
+      "code_reviews": [
+        {
+          "id": "01a23d13-b1ee-728c-a7a1-5daab3652776",
+          "ref": "CR-312"
+        }
+      ],
+      "review_requested_at": "2026-12-03T18:03:50Z",
+      "notes": [
+        {
+          "at": "2026-12-03T18:03:50Z",
+          "kind": "review",
+          "text": "CR-312: Release 0.16.0, with the spec’s draft 27",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-03T18:09:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-312 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-03T18:09:59Z",
+          "kind": "outcome",
+          "text": "Released 0.16.0 with the spec draft 27: npm packages, crates and the compmd-lsp binaries on the GitHub release. Approved in CR-312; the flaky observer test fix (7ed78be) awaits a push.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-03T18:03:50Z",
+          "to": "2026-12-03T18:09:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-03T18:09:59Z",
       "completed_by": "claude:b9a31f8c"
     }
   ]
