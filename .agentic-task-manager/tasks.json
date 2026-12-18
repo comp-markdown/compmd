@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 803,
+    "next_number": 804,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23683,7 +23683,7 @@
       "description": "The mermaid pack (`compmd-packs/mermaid`, `@comp-markdown/mermaid` 1.0.0) bundles Mermaid 12.2.0; Mermaid 13.0.0 is out (npm `latest`). Upgrade the bundled Mermaid to 13.0.0.\n\n## Work\n1. Read Mermaid 13's release notes and list its breaking changes, and which of them a writer's diagram would notice (syntax, rendering, configuration, the API the pack calls).\n2. Raise `mermaid` to 13.0.0 in `compmd-packs/mermaid/package.json`, and Mermaid's version in the package's description, its README and its document where they name it.\n3. Adapt the pack to API changes. Its `mermaid` grammar (`grammars/`): check it against diagram types or syntax Mermaid 13 adds or drops.\n4. The pack's tests and browser tests (Chrome and WebKit) pass; screenshots that change are looked at, not just updated, and the review names them.\n5. Measure the pack's bundle size before and after, and name both in the review.\n\n## The pack's version\nWith the list from step 1, propose the pack's new version to the maintainer: a minor version when documents render as before, a major one when a writer's diagram changes or breaks. Ask before setting it. Then create the packs' release task, or add this task to the open one as a dependency ([RELEASING.md](RELEASING.md), *The release task*).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/package.json",
@@ -23692,7 +23692,7 @@
         "pnpm-lock.yaml"
       ],
       "created_at": "2026-12-16T22:32:40Z",
-      "updated_at": "2026-12-18T00:49:14Z",
+      "updated_at": "2026-12-18T00:49:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23740,6 +23740,12 @@
           "kind": "note",
           "text": "Done but not committed, on the maintainer’s word: wait until Mermaid 13 is a day old (after 2026-12-17 20:53 UTC). Then remove the 47 minimumReleaseAgeExclude entries pnpm added to pnpm-workspace.yaml, reinstall, run the pack’s test and lint, and commit with docs/mermaid-pack.md and compmd-packs/versions.json. CMD-800 releases it.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T00:49:54Z",
+          "kind": "review",
+          "text": "CR-559: Mermaid pack 2.0.0: Mermaid 13 with its plugins (mermaid-max)",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-18T00:49:14Z",
@@ -23747,7 +23753,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "62bda42967feb177e8c02ff9c58871fcdb0136f8",
+      "code_reviews": [
+        {
+          "id": "01a286a0-7c29-7409-a0e7-6952089d2a1e",
+          "ref": "CR-559"
+        }
+      ],
+      "review_requested_at": "2026-12-18T00:49:54Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a28132-968c-747b-9514-f3a44853804e",
@@ -24269,6 +24284,42 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 802
+    },
+    {
+      "id": "01a28729-e567-72a2-81aa-e2f33f0f2d6c",
+      "name": "An independent review of the spec: consistency, gaps, missed opportunities, security",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "security"
+      ],
+      "description": "Asked for by the maintainer (2026-12-18): an independent, thorough review of the spec (`spec/compmd-spec-v1.md`) and its companion (`spec/compmd-registry-v1.md`), as written, without regard to the implementation.\n\n## The review\n- **Consistency:** sections that contradict each other, terms used in two senses, rules stated twice differently, references that don't resolve, the spec against its changelog and its conformance cases' names.\n- **Gaps:** behaviour a second implementer couldn't derive from the text, undefined edge cases, diagnostics without a rule and rules without a diagnostic.\n- **Missed opportunities:** what other Markdown variants and document formats offer that CompMD could (MDX, Markdoc, MyST, Djot, Quarto, AsciiDoc, the CommonMark directive proposals), each weighed, not only listed.\n- **Security:** the threat model as the spec states it (packs, the sandbox, remote resources, expressions, registries), against web security practice (CSP, sandboxed frames, supply chain, resource limits), with each risk explained.\n\n## Result\nA report in `docs/`, its findings ranked by severity, each with the spec's section, the evidence and a proposed change. It changes nothing in the spec: each finding the maintainer accepts becomes a task. Sent as a code review.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [
+        "docs/"
+      ],
+      "created_at": "2026-12-18T03:19:59Z",
+      "updated_at": "2026-12-18T03:20:02Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-18T03:19:59Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 803,
+      "started_at": "2026-12-18T03:20:02Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

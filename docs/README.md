@@ -75,4 +75,5 @@ The processor's own designs are next to it, in [`crates/processor/docs/`](../cra
   - [What 1.0 promises](compatibility.md): accepted, what 1.x keeps for documents, packs and hosts, the stable surface, deprecation, and support for the latest release only.
   - [Release 1.0.0](release-1.0.md): decided, what goes in before version 1.0 of the spec and 1.0.0 of the packages and crates, what it promises, and its steps.
   - [The compmd media type's registration](iana-registration.md): drafted, `compmd` in IANA's Markdown Variants registry, the text for the maintainer to submit.
+- [An independent review of the spec, December 2026](spec-review-2026-12/README.md): a report for the maintainer to decide on, spec 1.1 reviewed for consistency, gaps, missed opportunities and security, with the four analyses in full.
 - How code is written here: [Rust](code/rust.md), [Svelte and the TypeScript packages](code/svelte.md), [Playwright](code/playwright.md); the overall rules are in [AGENTS.md](../AGENTS.md).
