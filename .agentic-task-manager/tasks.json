@@ -1681,7 +1681,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-19T09:18:05Z",
+      "updated_at": "2026-12-19T09:28:02Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -1704,7 +1704,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "c231dbe61656e21fc0252ae50be2a322f02ae942",
+      "commit": "acbfe0a530a7aa79e50c16e2dea7653373bb0723",
       "code_reviews": [
         {
           "id": "01a28d8e-784c-7211-af8c-b05393b9e16d",
@@ -22489,7 +22489,9 @@
       "requirements": [],
       "use_cases": [],
       "status": "todo",
-      "dependencies": [],
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68ee6b325353"
+      ],
       "files": [
         "spec/compmd-spec-v1.md",
         "spec/compmd-registry-v1.md",
@@ -22498,7 +22500,7 @@
         "npm-packages/wasm/src/index.ts"
       ],
       "created_at": "2026-12-19T08:57:34Z",
-      "updated_at": "2026-12-19T08:57:34Z",
+      "updated_at": "2026-12-19T09:29:20Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
