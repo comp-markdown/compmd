@@ -1672,7 +1672,7 @@
       "description": "Asked by the user, 2026-11-10. An interactive drawing in a document (an Excalidraw diagram the reader draws in place) has **state the component itself manages**: the drawing, which isn't a param the author writes and isn't an input (spec §8.7: values of a few types the document reads). Today a component only gets params and slots and can `set` its bound inputs (spec §7.4), so a drawing has nowhere to live.\n\n## Questions to settle, with examples\n- **Where the state lives:** in the document (a fenced block the component owns, the way a signature fence belongs to a component), beside it (a file, like an image the document links), or in the host's storage, named from the document.\n- **The likeness to attachments:** a drawing is a file the document owns, as an image is; can one mechanism serve both (a component's own files, which a host stores the way it stores a document's images and attachments)?\n- **The host contract:** what the component gets (its state, a way to save it, size limits), when it saves (debounced, on close), and conflicts when two people draw at once.\n- **Trust and safety:** a strict component may write only its own state, never other content; what a plain Markdown renderer shows (spec §14: a fallback image or text).\n- **Full screen:** whether a component may ask the host to show it full screen, and how the host keeps it a document's content (spec §15).\n\n## Do\nA topic design in `docs/`, with real example documents and the spec change it needs (§7.4, §8.7, §14, §15, with a CHANGELOG entry), reviewed with the user. How an application that hosts CompMD stores such state is that application's own decision, once CompMD's design is accepted.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/component-state.md",
@@ -1681,7 +1681,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-19T09:02:54Z",
+      "updated_at": "2026-12-19T09:07:34Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -1703,7 +1703,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "d924af08bda42bb18f235462772e068021eb8088",
+      "code_reviews": [
+        {
+          "id": "01a28d8e-784c-7211-af8c-b05393b9e16d",
+          "ref": "CR-567"
+        }
+      ],
+      "review_requested_at": "2026-12-19T09:07:34Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-19T09:07:34Z",
+          "kind": "review",
+          "text": "CR-567: State a component keeps: a file the use names, written back with save",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",

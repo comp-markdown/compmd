@@ -1,7 +1,7 @@
 # State a component keeps
 
-- **Status:** Proposed (2026-12-19, CMD-17). Decisions 1, 9 and 10 settled with the maintainer on 2026-12-19; the
-  rest follow from them, for review. Builds on [a component's files](component-files.md). The spec change comes with
+- **Status:** Proposed (2026-12-19, CMD-17). Decisions 1, 7, 9, 10 and 14 to 17 settled with the maintainer on
+  2026-12-19; the rest follow from them, for review. Builds on [a component's files](component-files.md). The spec change comes with
   the next revision of the spec, with the Excalidraw pack (CMD-18).
 
 Some components have state of their own that the document's author doesn't write: the drawing in an Excalidraw
@@ -50,14 +50,13 @@ gives it a place: a file the use names, which the component writes back.
 
    ```ts
    save(param: string, contents: Blob): Promise<void>, // writes the use's state file of a writable file param (below)
-   writable: boolean,                                // whether the host writes this use's state files (below)
+   mode: "edit" | "view",                            // whether the component offers editing and saves (decision 7)
    ```
 
    The host writes `contents` to the use's state file of `param`, a writable file param of that use, and fulfils the
    promise once it is written. It rejects, writing nothing, when `param` isn't a writable file param of the use, when
-   `writable` is `false`, when the contents are larger than the host's cap for a read file (25 MB unless the host sets
-   another, as for reading), or when writing fails. The component keeps its own state either way, and SHOULD say so in
-   its box when a save is rejected.
+   `mode` is `view`, when the contents are larger than the host's cap for a saved file (decision 15), or when writing
+   fails. The component keeps its own state either way, and SHOULD say so in its box when a save is rejected.
 5. **Only after the reader has acted in the box.** The host accepts a save only after a reader's click, touch or key
    press in the component's box since `mount`, and never while `mount` or `update` runs: a component can't rewrite its
    file because it was shown. One action allows the saves after it, so a drawing saves as the reader draws, at its own
@@ -66,10 +65,21 @@ gives it a place: a file the use names, which the component writes back.
    with no W133 and no W134 (the language server's missing file): the first save creates it. So a writer starts a
    drawing by naming its file. A file there that can't be read (too large, of a type `accept` doesn't list) is W133,
    as any file param's.
-7. **A host that doesn't write says so up front.** `writable` is `false` where the host keeps no file: a static site
-   built from the document, a viewer of someone else's document, a print, a processor with no folder. The component
-   then shows its state read-only (Excalidraw's `viewModeEnabled`), and its saves reject. Whether a host writes is its
-   own choice, per document: an editor's preview and an application's own documents do, a site's reader doesn't.
+7. **The component gets a mode, `edit` or `view`, never why** (settled 2026-12-19). With `edit`, the component offers
+   its editing (Excalidraw's tools) and its saves are written; with `view`, it shows its state without them
+   (Excalidraw's `viewModeEnabled`), and its saves reject. Every reason a host doesn't write gives `view`, and the
+   component can't tell them apart:
+
+   | Reason | For example |
+   | --- | --- |
+   | the host has no way to write | a static site built from the document, a viewer with no folder |
+   | the host's configuration denies the pack saving | a pack the host doesn't trust with it (decision 15) |
+   | the host shows a read-only view | a reader's view beside a writer's, a view kept light for speed, a reader without the right to change the document |
+   | the document is printed | a print, for its length (§14) |
+   | the state file can't be written | larger than the cap, of a type `accept` doesn't list, a destination the host can't write |
+
+   Not telling the component why keeps the host's configuration from a strict component, and leaves one thing for it
+   to do: show its state, with or without editing. A use whose component has no writable file param gets `view`.
 8. **A changed file comes as an update.** When the state file changes other than by the use's own save (the writer
    edits it in Excalidraw's app, another view saves it), the host gives the component the new file through `update`,
    as for any file param whose file changes. A save of its own isn't sent back.
@@ -90,6 +100,26 @@ gives it a place: a file the use names, which the component writes back.
     it can spoil that drawing, nothing else. §15 says so where it lists what the contract gives.
 13. **One direction stays.** Inputs still flow one way (§8.7). A state file is a param's file, not an input: no
     expression reads it, and a save doesn't render the document again.
+14. **The reason is for troubleshooting** (settled 2026-12-19). The processor gives the host, for each use in `view`,
+    the reason of decision 7's table, and the host's developer tools show it beside the use (`@compmd/devtools`), as
+    they show its diagnostics. It never reaches the component. The reader learns why from the host's own interface,
+    when the host chooses to say.
+15. **Saving is allowed by default, with a cap** (settled 2026-12-19). Where a host writes, any pack may save, since
+    it writes only its use's state file, of a kind its `accept` lists (decisions 2 and 12). The host's configuration
+    may deny a pack saving, which then gets `view`, and sets the cap on a saved file, 25 MB unless it sets another, for
+    every pack or for one: a save larger than it rejects (decision 4). Low friction by default, the stricter setting a
+    switch, as for the other grants of §15.
+16. **The mode changes through `update`** (settled 2026-12-19). A host that switches a document between editing and
+    reading, and a print, sets `mode` and calls `update` with the same params and slots, as for `scheme` and
+    `expanded` (§7.4): the component keeps its state, its history and its zoom. When the mode turns to `view`, a save
+    still pending rejects; a print sets `view` for its length and sets back the mode it had.
+17. **On a website, the reader views; the writer edits through the site** (settled 2026-12-19). A site that renders
+    documents others keep (a code host showing a repository's `README.md`, a blog) gives its readers `view`: they see
+    the drawing as saved with the document, and have no right to change it. A site with an editing of its own, its
+    writer signed in (a code host's edit of a file), MAY give that writer `edit`, and stores a save as it stores the
+    writer's other changes (in a commit, a pull request), through its own scheme (decision 3); how is the site's.
+    A reader's own copy, saved in the reader's browser and never in the document (a worksheet each reader draws on),
+    is left out (see *Gaps*).
 
 ## What it gives
 
@@ -112,9 +142,9 @@ The plan for next year, as we drew it in November. Draw on it: it saves as you g
 
 - **The first time**, `garden-plan.excalidraw` isn't there: the component shows an empty canvas, and the first stroke
   creates the file (decision 6).
-- **In the editor's preview** the host writes the file in the document's folder (`writable: true`); the drawing is
+- **In the editor's preview** the host writes the file in the document's folder (`mode: "edit"`); the drawing is
   versioned with the post.
-- **On the blog**, built from the folder, the reader sees the drawing as it was saved, read-only (`writable: false`),
+- **On the blog**, built from the folder, the reader sees the drawing as it was saved, read-only (`mode: "view"`, decision 17),
   and opens it full screen with the box's control (decision 11).
 - **On GitHub**, the line reads as its fallback text.
 
@@ -131,8 +161,12 @@ The application resolves `app:` and stores the file as it stores the notes' atta
 
 - **Naming a new drawing's file is the writer's.** The component can't pick a file name or add a param to the
   document. An editor could offer a code action that writes one (`src=./drawing-1.excalidraw`); left for later.
-- **Two views of one file** may overwrite each other in a host that lets the last save win (decision 9). Hosts that
-  show one file twice SHOULD refuse a stale save; the spec leaves it to them.
+- **Two views of one file** may overwrite each other in a host that lets the last save win (decision 9). Refusing a
+  stale save is the host's choice; the spec says nothing.
+- **A reader's own copy** (decision 17, left out on 2026-12-19): a page each reader draws on, a worksheet or a
+  tutorial, its saves kept in the reader's browser and never in the document. It needs rules of its own (the copy
+  when the document's file changes, a way to start again, privacy), and would add nothing to the contract: the
+  component sees `edit` either way. A later design, if a pack needs it.
 - **Large drawings.** An Excalidraw scene with pasted images can pass 25 MB; the cap rejects the save, and the
   component says so (decision 4). Measured with the pack (CMD-18).
 - **Undo across saves** is the component's (Excalidraw's own history), for as long as it is mounted; reopening the
@@ -143,10 +177,12 @@ The application resolves `app:` and stores the file as it stores the notes' atta
 ## Changes, once approved
 
 - **Spec**, with the next revision (CMD-806 is the dirty spec it joins): §7.3 (`write`, and W127 for its misuses),
-  §7.4 (`save`, `writable`, a writable param's missing file as `null`, a changed file as an update), §8.7 (the
-  sentence on components' outputs), §15 (rule 1, and what `save` costs), F009 for a writable param's remote or pack
+  §7.4 (`save`, `mode` and how it changes, a writable param's missing file as `null`, a changed file as an update),
+  §8.7 (the sentence on components' outputs), §14 (a print in `view`), §15 (rule 1, what `save` costs, saving
+  allowed by default and the cap a configuration sets), F009 for a writable param's remote or pack
   destination; the changelog; conformance cases for the declarations, F009 and W127.
 - **Processor:** checking `write`, F009 and W127; no W134 for a writable param's missing file in the language server.
-- **Render and sandbox:** `save` and `writable` through the frame's protocol, kept to the use's writable params and
+- **Devtools:** each use's reason for `view` (decision 14).
+- **Render and sandbox:** `save` and `mode` through the frame's protocol, kept to the use's writable params and
   to after a reader's action, the host's writer (a folder in the editors' preview, none on a static site).
 - **The Excalidraw pack** (CMD-18) on top.
