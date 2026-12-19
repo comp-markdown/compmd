@@ -20,6 +20,9 @@ afterEach(() => {
 
 const MODES = ["frame", "host"] as const;
 
+/** The longest a poll waits (docs/code/playwright.md, *Waiting*). */
+const POLL = { timeout: 4000 };
+
 /** Where the document is, for its relative destinations. */
 const FOLDER = new URL("/test/fixtures/", location.href).href;
 const resolve = (destination: string) => new URL(destination, FOLDER).href;
@@ -102,10 +105,10 @@ describe("a use's state file", () => {
       const { stateFiles, texts } = writer();
       const { view, reports, frame } = open(mode, { stateFiles });
       view.render(doc(drawing()));
-      await expect.poll(() => reports, { timeout: 10_000 }).toEqual([{ mode: "edit", src: null }]);
+      await expect.poll(() => reports, POLL).toEqual([{ mode: "edit", src: null }]);
       await view.settled();
       await clickIn(frame().getByText("Draw"));
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ saved: "drawn 1" });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ saved: "drawn 1" });
       expect(await texts()).toEqual([{ url: "plans/garden.excalidraw", text: "drawn 1", component: "sketch" }]);
     });
   }
@@ -115,7 +118,7 @@ describe("a use's state file", () => {
       const { stateFiles, written } = writer();
       const { view, reports } = open(mode, { stateFiles }, eager);
       view.render(doc(drawing()));
-      await expect.poll(() => reports.at(-1), { timeout: 10_000 }).toEqual({ refused: "sketch: the save to src is refused: the reader hasn't clicked, touched or pressed a key in its box yet" });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ refused: "sketch: the save to src is refused: the reader hasn't clicked, touched or pressed a key in its box yet" });
       expect(written).toEqual([]);
     });
   }
@@ -124,10 +127,10 @@ describe("a use's state file", () => {
     it(`is in view without a writer, and refuses a save after a click (${mode} mode)`, async () => {
       const { view, reports, frame } = open(mode);
       view.render(doc(drawing()));
-      await expect.poll(() => reports, { timeout: 10_000 }).toEqual([{ mode: "view", src: null }]);
+      await expect.poll(() => reports, POLL).toEqual([{ mode: "view", src: null }]);
       await view.settled();
       await clickIn(frame().getByText("Draw"));
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ refused: "sketch: the save to src is refused: the use is in view mode" });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ refused: "sketch: the save to src is refused: the use is in view mode" });
     });
   }
 
@@ -136,10 +139,10 @@ describe("a use's state file", () => {
       const { stateFiles, written } = writer(4);
       const { view, reports, frame } = open(mode, { stateFiles });
       view.render(doc(drawing()));
-      await expect.poll(() => reports, { timeout: 10_000 }).toEqual([{ mode: "edit", src: null }]);
+      await expect.poll(() => reports, POLL).toEqual([{ mode: "edit", src: null }]);
       await view.settled();
       await clickIn(frame().getByText("Draw"));
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ refused: "sketch: the save to src is refused: its contents are 7 bytes, more than the cap of 4" });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ refused: "sketch: the save to src is refused: its contents are 7 bytes, more than the cap of 4" });
       expect(written).toEqual([]);
     });
   }
@@ -149,17 +152,17 @@ describe("a use's state file", () => {
       const { stateFiles, texts } = writer();
       const { view, reports, frame } = open(mode, { stateFiles });
       view.render(doc(drawing()));
-      await expect.poll(() => reports, { timeout: 10_000 }).toEqual([{ mode: "edit", src: null }]);
+      await expect.poll(() => reports, POLL).toEqual([{ mode: "edit", src: null }]);
       view.readOnly(true);
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ mode: "view", src: null });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ mode: "view", src: null });
       await view.settled();
       await clickIn(frame().getByText("Draw"));
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ refused: "sketch: the save to src is refused: the use is in view mode" });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ refused: "sketch: the save to src is refused: the use is in view mode" });
       view.readOnly(false);
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ mode: "edit", src: null });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ mode: "edit", src: null });
       await view.settled();
       await clickIn(frame().getByText("Draw"));
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ saved: "drawn 2" });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ saved: "drawn 2" });
       expect(await texts()).toEqual([{ url: "plans/garden.excalidraw", text: "drawn 2", component: "sketch" }]);
     });
   }
@@ -169,12 +172,12 @@ describe("a use's state file", () => {
       const { stateFiles } = writer();
       const { view, reports } = open(mode, { stateFiles });
       view.render(doc(drawing()));
-      await expect.poll(() => reports, { timeout: 10_000 }).toEqual([{ mode: "edit", src: null }]);
+      await expect.poll(() => reports, POLL).toEqual([{ mode: "edit", src: null }]);
       const printed: unknown[] = [];
       vi.stubGlobal("print", () => printed.push(reports.at(-1)));
       await view.print();
       expect(printed).toEqual([{ mode: "view", src: null }]);
-      await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ mode: "edit", src: null });
+      await expect.poll(() => reports.at(-1), POLL).toEqual({ mode: "edit", src: null });
     });
   }
 
@@ -183,9 +186,9 @@ describe("a use's state file", () => {
     const stateFiles: StateFiles = { write: () => Promise.resolve(), viewReason: () => (own ? undefined : "not-own") };
     const { view, reports } = open("host", { stateFiles });
     view.render(doc(drawing()));
-    await expect.poll(() => reports, { timeout: 10_000 }).toEqual([{ mode: "view", src: null }]);
+    await expect.poll(() => reports, POLL).toEqual([{ mode: "view", src: null }]);
     own = true;
     view.remode();
-    await expect.poll(() => reports.at(-1), { timeout: 5000 }).toEqual({ mode: "edit", src: null });
+    await expect.poll(() => reports.at(-1), POLL).toEqual({ mode: "edit", src: null });
   });
 });

@@ -22636,7 +22636,7 @@
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T10:14:11Z",
+      "updated_at": "2026-12-19T10:46:13Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22660,7 +22660,8 @@
           "text": "Built on CMD-807 (CR-569, in review): the dependency is lifted so the work toward the Excalidraw pack can go on, since the maintainer reviews CMD-807, CMD-808, CMD-809 and CMD-18 together.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "commit": "265f661e397c6de365e4e91f5cec037566145026"
     },
     {
       "id": "01a28db9-48a7-7438-a281-d0865a135533",
