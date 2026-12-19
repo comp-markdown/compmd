@@ -22950,13 +22950,13 @@
       "description": "Publishes the fixes to CompMD's crates and npm packages from the Windows editor test, as [docs/releases.md](docs/releases.md) and [RELEASING.md](RELEASING.md) say, as CMD-787 did for 1.2.1. Its dependencies are the tasks whose changes it ships; a later task that changes what CompMD ships adds itself.\n\n## Checklist\n- The versions 1.2.2, the changelogs, `cargo make ci` green.\n- The release workflow's dry run, then the tag, with the maintainer's go; npm and crates.io checked after.\n- The VS Code extension's release with the new server, a task of its own (as CMD-788 was), once this one is published.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a281d2-1992-77b9-8fa6-e78b4bcee28e"
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T04:52:25Z",
+      "updated_at": "2026-12-19T05:03:52Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22972,7 +22972,13 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "fcf79dfab5a20bd9772e2e0d09053cc2ccd38e33",
+      "waiting_on": "user",
+      "questions": [
+        "Version commit fcf79df: every package and crate at 1.2.2, VS Code extension 1.0.4 on compmdLsp 1.2.2, release notes for CMD-797’s CRLF alert fix. release-check and cargo make ci green. Next: push main (17 commits), then both dry runs, then the tag v1.2.2. May I push and run the dry runs?"
+      ],
+      "blocked_at": "2026-12-19T05:03:52Z"
     },
     {
       "id": "01a2829f-3284-7435-aaa4-b50b5bc29dc0",
@@ -23105,7 +23111,7 @@
       "description": "Asked for by the maintainer (2026-12-17). A short post sharing that IANA registered `compmd` in its Markdown Variants registry on 2026-12-16 ([the entry](https://www.iana.org/assignments/markdown-variants/compmd)): what the registry is (RFC 7763), what `text/markdown; variant=compmd` means for tools and servers that send or receive CompMD, and where the spec says so (§2, CMD-801). [docs/iana-registration.md](docs/iana-registration.md) has the background.\n\nWritten as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published. Publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a28627-ab17-7135-952c-28e5e27e7122"
       ],
@@ -23113,7 +23119,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-17T22:41:07Z",
-      "updated_at": "2026-12-17T22:41:07Z",
+      "updated_at": "2026-12-19T05:03:54Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23123,7 +23129,13 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 802
+      "number": 802,
+      "started_at": "2026-12-19T05:03:54Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28729-e567-72a2-81aa-e2f33f0f2d6c",
