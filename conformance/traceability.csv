@@ -452,7 +452,7 @@ section,area,cases
 §7.3,definitions,10
 §7.3,degradation,0
 §7.3,examples,2
-§7.3,expand,5
+§7.3,expand,6
 §7.3,frontmatter,0
 §7.3,inline,0
 §7.3,interpolation,0
@@ -462,13 +462,13 @@ section,area,cases
 §7.3,params,0
 §7.3,pure,0
 §7.3,resolve,9
-§7.3,validate,9
+§7.3,validate,10
 §7.4,base-syntax,0
 §7.4,containers,0
 §7.4,definitions,0
 §7.4,degradation,0
 §7.4,examples,1
-§7.4,expand,3
+§7.4,expand,4
 §7.4,frontmatter,0
 §7.4,inline,0
 §7.4,interpolation,0
@@ -948,7 +948,7 @@ section,area,cases
 §12.3,definitions,0
 §12.3,degradation,0
 §12.3,examples,1
-§12.3,expand,35
+§12.3,expand,36
 §12.3,frontmatter,0
 §12.3,inline,0
 §12.3,interpolation,0

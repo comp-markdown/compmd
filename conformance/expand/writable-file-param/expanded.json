@@ -1,0 +1,25 @@
+{
+  "type": "root",
+  "children": [
+    {
+      "type": "componentLeaf",
+      "name": "sketch",
+      "params": [
+        {
+          "key": "src",
+          "breakpoint": null,
+          "value": "./garden-plan.excalidraw",
+          "destination": "file",
+          "accept": [".excalidraw"],
+          "write": true
+        }
+      ],
+      "fallback": [
+        {
+          "type": "text",
+          "value": "Garden plan: the beds, the shed and the paths"
+        }
+      ]
+    }
+  ]
+}

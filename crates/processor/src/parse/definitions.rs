@@ -256,6 +256,7 @@ fn code_declaration() -> Declaration {
         doc: None,
         accept: None,
         read: None,
+        write: None,
         refused_at: None,
         type_at: None,
         refused_default_at: None,
@@ -355,6 +356,7 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
                 doc: None,
                 accept: None,
                 read: None,
+                write: None,
                 refused_at,
                 type_at,
                 refused_default_at: None,
@@ -370,9 +372,15 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
             .get(key)
             .filter(|_| declared == DeclaredType::Name(TypeName::File))
     };
+    let accept = file_key("accept").and_then(strings);
+    let read = file_key("read").and_then(Value::as_bool);
+    let write = file_key("write")
+        .and_then(Value::as_bool)
+        .filter(|write| *write && writable(accept.as_deref(), read));
     let declaration = Declaration {
-        accept: file_key("accept").and_then(strings),
-        read: file_key("read").and_then(Value::as_bool),
+        accept,
+        read,
+        write,
         name: name.to_string(),
         refused_at: refused_at(&declared, type_text, type_at),
         type_at,
@@ -387,6 +395,21 @@ pub(crate) fn declaration(name: &str, written: &Value, type_at: Option<Location>
             .map(str::to_string),
     };
     without_destination_default(declaration, type_at)
+}
+
+/// Whether a `file` param declared `write: true`, with `accept` and `read` as given, is writable (spec §7.3): it is
+/// read, and its `accept` is given and names no document's extension, so a component never writes a document.
+pub(crate) fn writable(accept: Option<&[String]>, read: Option<bool>) -> bool {
+    read != Some(false)
+        && accept.is_some_and(|accept| {
+            !accept.is_empty() && !accept.iter().any(|kind| names_document(kind))
+        })
+}
+
+/// Whether `kind`, an entry of `accept`, is a document's extension, `.md` or `.comp.md`, in any case.
+pub(crate) fn names_document(kind: &str) -> bool {
+    let kind = kind.to_ascii_lowercase();
+    kind == ".md" || kind == ".comp.md"
 }
 
 /// `declaration` without its default when it is a `file` or `url` param, which has none (spec §7.3): where it is

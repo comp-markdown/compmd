@@ -2,6 +2,7 @@
 //! `examples`, and what tools list it by, `parent`, `category` and `keywords`, each kept with where it is written; one
 //! whose value has the wrong type is W127, and ignored, as is a `file` param's `accept` or `read` misused.
 
+use super::definitions::names_document;
 use crate::diagnostic::Location;
 use crate::tree::{Documentation, ExampleLines, SignatureExample, strings};
 use serde_json::Value;
@@ -103,8 +104,9 @@ impl<'p> DocumentationKeys<'p> {
         None
     }
 
-    /// The param `name`'s `accept` and `read`, as its long form `declared` writes them (spec §7.3): found when the
-    /// param isn't a `file` param (`file` false), or when `accept` isn't a list of strings or `read` a boolean.
+    /// The param `name`'s `accept`, `read` and `write`, as its long form `declared` writes them (spec §7.3): found when
+    /// the param isn't a `file` param (`file` false), when `accept` isn't a list of strings or `read` or `write` a
+    /// boolean, or when `write: true` can't make it writable ([`Self::unwritable`]).
     pub(super) fn file_keys(&mut self, name: &str, declared: &Value, file: bool) {
         let keys = [
             (
@@ -117,6 +119,11 @@ impl<'p> DocumentationKeys<'p> {
             (
                 "read",
                 declared.get("read").is_some_and(Value::is_boolean),
+                "`true` or `false`",
+            ),
+            (
+                "write",
+                declared.get("write").is_some_and(Value::is_boolean),
                 "`true` or `false`",
             ),
         ];
@@ -133,6 +140,28 @@ impl<'p> DocumentationKeys<'p> {
             };
             self.found(&format!("/params/{name}/{key}"), why);
         }
+        if file && declared.get("write") == Some(&Value::Bool(true)) {
+            self.unwritable(name, declared);
+        }
+    }
+
+    /// The `file` param `name`, declared `write: true`: found when it reads only the file's details, has no `accept`,
+    /// or accepts a document, any of which leaves it unwritable (spec §7.3).
+    fn unwritable(&mut self, name: &str, declared: &Value) {
+        let accept = declared.get("accept").and_then(strings);
+        let why = if declared.get("read") == Some(&Value::Bool(false)) {
+            "is declared `read: false`, and a writable param is read"
+        } else if accept.as_ref().is_none_or(Vec::is_empty) {
+            "has no `accept`, which says which files may be written"
+        } else if accept.iter().flatten().any(|kind| names_document(kind)) {
+            "accepts a document (`.md` or `.comp.md`), which a component never writes"
+        } else {
+            return;
+        };
+        self.found(
+            &format!("/params/{name}/write"),
+            format!("the param `{name}` {why}, so it isn't writable"),
+        );
     }
 
     /// `examples`, `value`: none when it isn't a list of strings.

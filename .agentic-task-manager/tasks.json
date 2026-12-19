@@ -1672,7 +1672,7 @@
       "description": "Asked by the user, 2026-11-10. An interactive drawing in a document (an Excalidraw diagram the reader draws in place) has **state the component itself manages**: the drawing, which isn't a param the author writes and isn't an input (spec §8.7: values of a few types the document reads). Today a component only gets params and slots and can `set` its bound inputs (spec §7.4), so a drawing has nowhere to live.\n\n## Questions to settle, with examples\n- **Where the state lives:** in the document (a fenced block the component owns, the way a signature fence belongs to a component), beside it (a file, like an image the document links), or in the host's storage, named from the document.\n- **The likeness to attachments:** a drawing is a file the document owns, as an image is; can one mechanism serve both (a component's own files, which a host stores the way it stores a document's images and attachments)?\n- **The host contract:** what the component gets (its state, a way to save it, size limits), when it saves (debounced, on close), and conflicts when two people draw at once.\n- **Trust and safety:** a strict component may write only its own state, never other content; what a plain Markdown renderer shows (spec §14: a fallback image or text).\n- **Full screen:** whether a component may ask the host to show it full screen, and how the host keeps it a document's content (spec §15).\n\n## Do\nA topic design in `docs/`, with real example documents and the spec change it needs (§7.4, §8.7, §14, §15, with a CHANGELOG entry), reviewed with the user. How an application that hosts CompMD stores such state is that application's own decision, once CompMD's design is accepted.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/component-state.md",
@@ -1681,7 +1681,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-19T09:52:36Z",
+      "updated_at": "2026-12-19T10:04:20Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -1704,11 +1704,15 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "fdd7a28dae3f78dd05cdfeb64e869906d90cb18f",
+      "commit": "951b05c5ab97e0dcbee4ac74fa102c4eed462315",
       "code_reviews": [
         {
           "id": "01a28d8e-784c-7211-af8c-b05393b9e16d",
           "ref": "CR-567"
+        },
+        {
+          "id": "01a28dbe-ca1a-7068-8268-51e892186b0f",
+          "ref": "CR-568"
         }
       ],
       "notes": [
@@ -1723,6 +1727,24 @@
           "kind": "note",
           "text": "Approved: in CR-567 (round 5)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T10:00:20Z",
+          "kind": "review",
+          "text": "CR-568: The spec text for a component’s state: write, save and mode",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T10:04:10Z",
+          "kind": "note",
+          "text": "Approved: in CR-568 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T10:04:20Z",
+          "kind": "outcome",
+          "text": "The design (docs/component-state.md, CR-567) and its spec text (§7.3, §7.4, §8.7, §14, §15, the catalog, CR-568) approved. The implementation is CMD-807, CMD-808 and CMD-809, then the Excalidraw pack, CMD-18.",
+          "by": "claude:310896f7"
         }
       ],
       "reviews": [
@@ -1730,8 +1752,20 @@
           "from": "2026-12-19T09:07:34Z",
           "to": "2026-12-19T09:52:21Z",
           "outcome": "approved"
+        },
+        {
+          "from": "2026-12-19T10:00:20Z",
+          "to": "2026-12-19T10:04:10Z",
+          "outcome": "approved"
         }
-      ]
+      ],
+      "review_requested_at": "2026-12-19T10:00:20Z",
+      "completed_at": "2026-12-19T10:04:20Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
@@ -22005,7 +22039,7 @@
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T09:02:49Z",
+      "updated_at": "2026-12-19T10:02:55Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22047,6 +22081,12 @@
           "at": "2026-12-19T09:02:49Z",
           "kind": "handoff",
           "text": "Waits for the spec revision that comes with CMD-17/18 (the maintainer, 2026-12-19): main is pushed (b0b64ed), but the release workflow refuses the dirty spec (dry run 50466846609, CMD-806). Next: once the revision is cut and pushed, both dry runs again, then the tag v1.2.2.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T10:02:55Z",
+          "kind": "note",
+          "text": "Decided 2026-12-19: the next release is 1.3.0, not 1.2.2, shipping with the component state work (CMD-807, CMD-808) and the spec revision 1.2 (CMD-806). The version commit fcf79df (1.2.2) is redone at 1.3.0 then.",
           "by": "claude:310896f7"
         }
       ]
@@ -22536,10 +22576,8 @@
       "description": "The processor's part of [state a component keeps](docs/component-state.md) (spec §7.3, as CMD-17 wrote it):\n\n- `write` in a file param's long form, the param marked writable in the signature and the expanded tree, so a renderer knows which of a use's files it may write.\n- W127 for `write` that isn't a boolean, on a type other than `file`, with `read: false`, without `accept`, or with `.md` or `.comp.md` in `accept`; the param then isn't writable.\n- F009 for a writable param's destination that is an `https:` or `http:` URL, or a pack's own file.\n- No W134 in the CLI and the language server for a writable param whose file doesn't exist.\n- Conformance cases for each, under `conformance/`, and the changelog's conformance line naming them.\n- The language server's completion and hover know `write`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
-      "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ee6b325353"
-      ],
+      "status": "in_progress",
+      "dependencies": [],
       "files": [
         "crates/processor/src/",
         "crates/lsp/src/",
@@ -22547,7 +22585,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T09:54:19Z",
+      "updated_at": "2026-12-19T10:02:56Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22557,7 +22595,13 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 807
+      "number": 807,
+      "started_at": "2026-12-19T10:02:56Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28db9-48a7-7438-a281-d085350e6c55",

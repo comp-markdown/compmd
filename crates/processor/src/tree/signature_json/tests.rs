@@ -134,6 +134,21 @@ fn reads_back_what_a_file_param_takes() {
 }
 
 #[test]
+fn reads_back_a_writable_file_param() {
+    let json = json!({
+        "params": [{
+            "name": "src", "type": "file", "optional": false, "default": null, "doc": null,
+            "accept": [".excalidraw"], "write": true
+        }],
+        "slots": null,
+        "headings": "relative",
+    });
+    let signature = Signature::from_json(&json).expect("a signature");
+    assert_eq!(signature.params[0].write, Some(true));
+    assert_eq!(serde_json::to_value(&signature).unwrap(), json);
+}
+
+#[test]
 fn reads_a_signature_with_only_what_it_needs() {
     let signature = Signature::from_json(&json!({ "params": [] })).expect("a signature");
     assert_eq!(signature, Signature::default());
@@ -185,6 +200,7 @@ fn refuses_what_isnt_a_signature() {
         declaration(json!({ "name": "n", "type": "string", "optional": false, "doc": 2 })),
         declaration(json!({ "name": "n", "type": "file", "optional": false, "accept": ".pdf" })),
         declaration(json!({ "name": "n", "type": "file", "optional": false, "read": "no" })),
+        declaration(json!({ "name": "n", "type": "file", "optional": false, "write": "yes" })),
         declaration(
             json!({ "name": "n", "type": "string", "optional": false, "default": { "kind": "other", "value": 1 } }),
         ),

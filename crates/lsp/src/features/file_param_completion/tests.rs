@@ -3,8 +3,8 @@ use lsp_types::{CompletionItem, CompletionTextEdit};
 use super::super::completion::completions;
 use crate::features::testing::{asking_in_project, caret, project_folder};
 
-/// `tab`, whose `src` takes tabs and `any` any file, and whose `page` is a page.
-const TAB: &str = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, application/vnd.recordare.musicxml+xml]\n  any: file?\n  page: url?\n---\nThe tab.\n```\n\n";
+/// `tab`, whose `src` takes tabs and `any` any file, whose `page` is a page, and whose `marks` is a tab it saves to.
+const TAB: &str = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, application/vnd.recordare.musicxml+xml]\n  any: file?\n  page: url?\n  marks: {type: file?, write: true, accept: [.gp5]}\n---\nThe tab.\n```\n\n";
 
 /// The completions at the caret `|` of `marked`, the document `songs/index.comp.md` of a folder with tabs, a score,
 /// notes and files outside it.
@@ -78,6 +78,25 @@ fn a_file_param_without_accept_is_offered_every_file_but_the_document() {
             "./solo.musicxml"
         ]
     );
+}
+
+#[test]
+fn a_writable_params_files_say_the_component_saves_to_them() {
+    let details = |marked: &str| -> Vec<Option<String>> {
+        completed("saved", marked)
+            .into_iter()
+            .filter(|item| item.kind == Some(lsp_types::CompletionItemKind::FILE))
+            .map(|item| item.detail)
+            .collect()
+    };
+    let saved = details(":: tab[] {marks=|}\n");
+    assert_eq!(saved.len(), 2, "the tabs only");
+    assert!(
+        saved
+            .iter()
+            .all(|detail| detail.as_deref() == Some("the component saves to this file"))
+    );
+    assert!(details(":: tab[] {src=|}\n").iter().all(Option::is_none));
 }
 
 #[test]

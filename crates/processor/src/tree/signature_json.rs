@@ -135,7 +135,7 @@ fn documentation(json: &Value) -> Result<Option<Box<Documentation>>, NotASignatu
     }))
 }
 
-/// A declared param, `{name, type, optional, default, doc}`, with a `file` param's `accept` and `read`.
+/// A declared param, `{name, type, optional, default, doc}`, with a `file` param's `accept`, `read` and `write`.
 fn declaration(json: &Value) -> Option<Declaration> {
     let default = match json.get("default") {
         None | Some(Value::Null) => None,
@@ -154,6 +154,10 @@ fn declaration(json: &Value) -> Option<Declaration> {
         read: match json.get("read") {
             None => None,
             Some(read) => Some(read.as_bool()?),
+        },
+        write: match json.get("write") {
+            None => None,
+            Some(write) => Some(write.as_bool()?),
         },
         refused_at: None,
         refused_default_at: None,

@@ -80,6 +80,9 @@ pub(crate) fn param(param: &ParameterHint) -> String {
     if param.breakpoints {
         text.push_str(", with breakpoints");
     }
+    if param.file.as_ref().is_some_and(|file| file.write) {
+        text.push_str(", the file the component saves to, created by its first save");
+    }
     if let Some(doc) = &param.doc {
         let _ = write!(text, ". {doc}");
     }

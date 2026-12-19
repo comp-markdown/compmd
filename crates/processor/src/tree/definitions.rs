@@ -281,6 +281,10 @@ pub struct Declaration {
     /// A `file` param's `read`: `false` when the component only shows the file and offers it (spec §7.3).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub read: Option<bool>,
+    /// A `file` param's `write`: `Some(true)` when the component may write its file back, its state file (spec §7.3);
+    /// only when the declaration makes it writable, with `accept` and without `read: false` (W127 otherwise).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub write: Option<bool>,
     /// Where the name F037 refuses in its type is written ([`DeclaredType::refused`]), in the document that declares
     /// it.
     #[serde(skip)]

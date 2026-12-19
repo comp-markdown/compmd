@@ -244,6 +244,7 @@ impl<'r> Expander<'r> {
             read: declaration
                 .and_then(|declaration| declaration.read)
                 .filter(|read| !read),
+            write: declaration.is_some_and(|declaration| declaration.write == Some(true)),
         };
         (Value::string(&url), Some(marks))
     }

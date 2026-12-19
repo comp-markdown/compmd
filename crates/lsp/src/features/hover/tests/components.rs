@@ -53,6 +53,22 @@ fn a_components_name_its_params_and_its_slots() {
     );
 }
 
+#[test]
+fn a_writable_param_says_the_component_saves_to_its_file() {
+    let sketch = "```compmd component=sketch\nparams:\n  src: {type: file, write: true, accept: [.excalidraw]}\n  page: {type: file?, accept: [.excalidraw]}\n---\nA sketch.\n```\n\n";
+    let saved = text_at(&format!(
+        "{sketch}:: sketch[Plan] {{sr|c=./plan.excalidraw}}\n"
+    ));
+    assert!(
+        saved.contains("the file the component saves to, created by its first save"),
+        "{saved}"
+    );
+    let read = text_at(&format!(
+        "{sketch}:: sketch[Plan] {{src=./plan.excalidraw pa|ge=./a.excalidraw}}\n"
+    ));
+    assert!(!read.contains("saves to"), "{read}");
+}
+
 /// A card documented in its signature: its `doc`, a slot's, and two examples, one with backticks in it. (No `|` in
 /// it, which marks the caret.)
 const DOCUMENTED: &str = "```compmd component=card\ndoc: A box for one thing, such as a recipe.\nslots:\n  default:\n    doc: The card's text.\n  footer: {}\nexamples:\n  - \"::: card\\nThe harbour at dusk.\\n::: /card\\n\"\n  - \"::: card\\nA fence: ```\\n::: /card\"\n---\n{{md.slot}}\n```\n\n";

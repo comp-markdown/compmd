@@ -94,7 +94,7 @@ fn a_declared_param_has_its_declaration() {
 
 #[test]
 fn a_file_param_says_what_it_accepts() {
-    let definition = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, .musicxml]\n  any: file?\n  page: url?\n---\nThe tab.\n```\n\n";
+    let definition = "```compmd component=tab\nparams:\n  src:\n    type: file\n    accept: [.gp5, .musicxml]\n  any: file?\n  page: url?\n  marks: {type: file?, write: true, accept: [.gp5]}\n---\nThe tab.\n```\n\n";
     let param = |key: &str| {
         hint(&format!("{definition}:: tab[] {{{key}={CARET}}}\n"))["subject"]["param"].clone()
     };
@@ -104,6 +104,11 @@ fn a_file_param_says_what_it_accepts() {
     );
     assert_eq!(param("any")["file"], json!({ "accept": [] }), "any file");
     assert_eq!(param("page").get("file"), None, "a page isn't a file");
+    assert_eq!(
+        param("marks")["file"],
+        json!({ "accept": [".gp5"], "write": true }),
+        "the file it saves to"
+    );
 }
 
 #[test]

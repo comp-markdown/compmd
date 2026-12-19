@@ -7,6 +7,7 @@ mod fence;
 mod font_family;
 mod missing_file;
 mod slots;
+mod state_file;
 
 use super::Checker;
 use super::scope::Scope;
@@ -418,7 +419,11 @@ impl<'r> Checker<'r, '_> {
                 if !kind.accepts(value) && !self.of_own_scheme(value, declared_type) {
                     return self.refused(param, key, &kind);
                 }
-                if *declared_type == DeclaredType::Name(TypeName::File) {
+                if declared.write == Some(true) {
+                    if !self.state_file(key, value, value_range) {
+                        return Verdict::Refused;
+                    }
+                } else if *declared_type == DeclaredType::Name(TypeName::File) {
                     self.missing_file(value, at);
                 }
                 if let (ParamValue::Bare(bound), DeclaredType::Name(TypeName::Name)) =

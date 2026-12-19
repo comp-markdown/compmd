@@ -25,6 +25,27 @@ fn a_long_form_file_param_has_no_default() {
 }
 
 #[test]
+fn a_file_param_is_writable_only_when_its_declaration_lets_it_be() {
+    use serde_json::json;
+    let written = |declared: serde_json::Value| super::declaration("src", &declared, None).write;
+    assert_eq!(
+        written(json!({"type": "file", "write": true, "accept": [".excalidraw"]})),
+        Some(true)
+    );
+    for unwritable in [
+        json!({"type": "file", "write": false, "accept": [".excalidraw"]}),
+        json!({"type": "file", "write": true}),
+        json!({"type": "file", "write": true, "accept": []}),
+        json!({"type": "file", "write": true, "read": false, "accept": [".excalidraw"]}),
+        json!({"type": "file", "write": true, "accept": [".excalidraw", ".Comp.MD"]}),
+        json!({"type": "string", "write": true, "accept": [".excalidraw"]}),
+        json!("file"),
+    ] {
+        assert_eq!(written(unwritable.clone()), None, "{unwritable}");
+    }
+}
+
+#[test]
 fn renders_and_slots_of_the_wrong_kind_are_none() {
     let text = "```compmd component=chip\nrenders: 3\nslots: 3\n---\nChip.\n```\n\n:: chip[Chip]\n";
     assert_eq!(

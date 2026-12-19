@@ -18,7 +18,8 @@ use crate::project_walk::project_walk;
 /// How many files a completion offers at most, so a folder of thousands doesn't stall the editor.
 const MOST_FILES: usize = 1000;
 
-/// The files the file param `file` takes, each replacing `range`; none for a document with no folder.
+/// The files the file param `file` takes, each replacing `range`; none for a document with no folder. A writable
+/// param's say that the component saves to the file (spec §7.3).
 pub(super) fn file_param_completions(
     file: &FileHint,
     range: Range,
@@ -27,6 +28,9 @@ pub(super) fn file_param_completions(
     let Some(folder) = asked.path.parent().filter(|folder| folder.is_dir()) else {
         return Vec::new();
     };
+    let detail = file
+        .write
+        .then(|| "the component saves to this file".to_owned());
     project_walk(folder)
         .flatten()
         .filter(|entry| entry.file_type().is_some_and(|kind| kind.is_file()))
@@ -34,7 +38,7 @@ pub(super) fn file_param_completions(
         .filter(|path| path != asked.path && accepts(&file.accept, path))
         .take(MOST_FILES)
         .map(|path| written(&path, folder))
-        .map(|path| completion_item(path, CompletionItemKind::FILE, None, range))
+        .map(|path| completion_item(path, CompletionItemKind::FILE, detail.clone(), range))
         .collect()
 }
 

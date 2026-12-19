@@ -20,4 +20,8 @@ pub struct ParamDestination {
     /// `Some(true)`, the default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub read: Option<bool>,
+    /// Whether the `file` param is writable (spec §7.3): its file is the use's state file, which the renderer writes
+    /// back on the component's `save` (spec §7.4).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub write: bool,
 }
