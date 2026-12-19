@@ -23,6 +23,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **1.1.0:** on `compmd-host`'s 1.1.0; nothing else changed.
 - **1.2.0:** on `compmd-host`'s 1.2.0; nothing else changed.
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
+- **1.2.2:** nothing changed; released with `compmd` 1.2.2, which reads a GFM alert in a file with CRLF line endings.
 - **1.0.0:** serving the sandbox's 1.0.0 frames, which speak the protocol's version 9, on `compmd-host`'s 1.0.0. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** serving the sandbox's 0.20.0 frames, which speak the protocol's version 8. Nothing else changed.
 
