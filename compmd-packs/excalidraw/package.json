@@ -1,0 +1,66 @@
+{
+  "name": "@comp-markdown/excalidraw",
+  "version": "1.0.0",
+  "description": "A CompMD pack: excalidraw, a drawing the reader draws in the document, kept in a .excalidraw file beside it, with Excalidraw 0.18.1 bundled in, in the host's strict sandbox; its fallback is a line of text.",
+  "keywords": [
+    "compmd",
+    "compmd-pack",
+    "excalidraw",
+    "drawing",
+    "whiteboard",
+    "sketch"
+  ],
+  "homepage": "https://compmd.dev/",
+  "bugs": "https://github.com/comp-markdown/compmd/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/comp-markdown/compmd.git",
+    "directory": "compmd-packs/excalidraw"
+  },
+  "author": "Hakan Serce",
+  "license": "Apache-2.0",
+  "type": "module",
+  "compmd": {
+    "document": "./index.comp.md",
+    "category": "diagrams",
+    "demo": "./demo.comp.md",
+    "preview": "./preview.png",
+    "spec": "1.2"
+  },
+  "files": [
+    "dist",
+    "index.comp.md",
+    "README.md",
+    "FONTS.md",
+    "demo.comp.md",
+    "preview.png",
+    "files"
+  ],
+  "scripts": {
+    "build": "compmd-pack build",
+    "dev": "compmd-pack dev",
+    "test": "compmd-pack build && compmd-pack test && vitest run --dir test",
+    "lint": "eslint . && tsc --noEmit",
+    "prepublishOnly": "compmd-pack build && compmd-pack test"
+  },
+  "devDependencies": {
+    "@compmd/browser-test": "workspace:*",
+    "@compmd/pack": "workspace:*",
+    "@compmd/processor": "workspace:*",
+    "@excalidraw/excalidraw": "0.18.1",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "happy-dom": "21.0.3",
+    "playwright": "1.64.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  }
+}

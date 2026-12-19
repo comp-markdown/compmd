@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { RUNTIMES } from "@compmd/sandbox/build";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { build, type InlineConfig, type Plugin } from "vite";
+import { build, esmExternalRequirePlugin, type InlineConfig, type Plugin } from "vite";
 import { PackError, type Manifest, type Pack } from "./pack.ts";
 import { readWrap } from "./wrap/config.ts";
 import { generateSignature } from "./wrap/generate.ts";
@@ -18,9 +18,14 @@ const RUNTIME_IMPORTS = new Set(RUNTIMES.flatMap((runtime) => runtime.imports));
 
 const manifestOf = (dir: string): Manifest => JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Manifest;
 
-/** Whether `id` stays an import of a built module: a runtime, or a library pack it shares, or one of its paths. */
-export function isExternal(id: string, shared: readonly string[]): boolean {
-  return RUNTIME_IMPORTS.has(id) || shared.some((name) => id === name || id.startsWith(`${name}/`));
+/**
+ * What stays an import of a built module, as Rolldown's patterns: each runtime's import names, and each library pack
+ * it shares, with its paths. A CommonJS library's `require` of one becomes an import too (`esmExternalRequirePlugin`),
+ * since a frame has no `require`: `use-sync-external-store` requires React, and Excalidraw bundles it.
+ */
+export function externalPatterns(shared: readonly string[]): (string | RegExp)[] {
+  const escape = (name: string) => name.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  return [...RUNTIME_IMPORTS, ...shared, ...shared.map((name) => new RegExp(`^${escape(name)}/`))];
 }
 
 /**
@@ -93,7 +98,8 @@ export function moduleConfig(pack: Pack, module: Pack["modules"][number], option
       // Minified in full: Vite's `minify` keeps an ES library's whitespace, and the comments naming the files the module
       // was built from, which hold the author's paths. A frame loads the module as it is, with no bundler after it that
       // would need the annotations kept for it.
-      rolldownOptions: { external: (id: string) => isExternal(id, shared), plugins: [manifest(pack)], output: { codeSplitting: false, minify: true } },
+      // The externals are the plugin's own, as it needs, so a CommonJS `require` of one is an import too.
+      rolldownOptions: { plugins: [esmExternalRequirePlugin({ external: externalPatterns(shared) }), manifest(pack)], output: { codeSplitting: false, minify: true } },
     },
   };
 }

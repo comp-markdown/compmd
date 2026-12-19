@@ -5,7 +5,8 @@ import { rm } from "node:fs/promises";
 import type { ViteDevServer } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { documentOf, folder, write } from "../test/folders.ts";
-import { changedLine, demoFiles, pageConfig, pageHtml, pageScript, servePack } from "./dev.ts";
+import { changedLine, demoFiles, pageConfig, pageHtml, pageScript, SAVED_FILES, servePack } from "./dev.ts";
+import { savedFiles } from "./test-page.ts";
 import { readPack } from "./pack.ts";
 
 let dir: string;
@@ -100,6 +101,20 @@ describe("the test page", () => {
 
   it("asks the host for the document it renders, by its path", () => {
     expect(pageScript("test/two.comp.md")).toContain('path: "test/two.comp.md"');
+  });
+
+  it("saves the uses' state files in the page's memory, where savedFiles reads them", () => {
+    const script = pageScript("demo.comp.md");
+    expect(script).toContain(`globalThis.${SAVED_FILES} = saved;`);
+    expect(script).toContain("stateFiles: { write:");
+    (globalThis as Record<string, unknown>)[SAVED_FILES] = new Map([["./plan.excalidraw", "{}"]]);
+    try {
+      expect(savedFiles()).toEqual({ "./plan.excalidraw": "{}" });
+    } finally {
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+      delete (globalThis as Record<string, unknown>)[SAVED_FILES];
+    }
+    expect(savedFiles()).toEqual({});
   });
 
   it("is titled by the pack, escaped", () => {

@@ -28,6 +28,8 @@ const RESOLVED_PAGE = "\0compmd-pack-page";
 const EVENTS = "/@compmd-pack/events";
 const FILES = "/@compmd-pack/files.json";
 const HOST_STYLES = "/@compmd-pack/host-styles/";
+/** Where the test page keeps the state files its uses saved, by their destination: `savedFiles` reads it. */
+export const SAVED_FILES = "compmdPackSavedFiles";
 
 /** The files a document reads (spec §8.6): its data and the documents it imports. */
 export const READ = "**/*.{comp.md,md,yaml,yml,json,toml,csv,tsv,txt}";
@@ -59,13 +61,18 @@ export function pageHtml(title: string): string {
  * The test page's script: the preview, on the routes beside it, with the request a host gives `document`, a path in
  * the pack's folder. The pack's folder is the document's root folder: its data files and the documents it imports are
  * there, as a host's are (spec §8.6). The preview is in an element of its own, not the body, where the sandbox puts its
- * dialog asking about an origin.
+ * dialog asking about an origin. The uses' state files (docs/component-state.md) are saved in the page's memory, never
+ * in the pack's folder, so a component that saves is in `edit` and its files stay as written; `savedFiles` reads them.
  */
 export const pageScript = (document: string): string => `import { mountPreview } from "@compmd/devtools";
 import { request, sandbox } from "virtual:compmd";
 
+const saved = new Map();
+globalThis.${SAVED_FILES} = saved;
+
 mountPreview(document.getElementById("preview"), {
   sandbox: { ...sandbox, page: "host" },
+  stateFiles: { write: async (param, contents) => { saved.set(param.url, await contents.text()); } },
   // The page's look, chosen from the host styles, as in the editors' preview: the page and each use's frame link it.
   hostStyles: new URL("${HOST_STYLES}", location.href).href,
   events: "${EVENTS}",

@@ -148,3 +148,17 @@ export function reported(): string[] {
   const failures = lines.filter((line) => ["problem", "fallback", "threw", "refused", "stopped"].some((kind) => line.classList.contains(kind))).map((line) => textOf(line.querySelector(":scope > span")));
   return [...new Set([...now, ...failures])];
 }
+
+/**
+ * The state files the test page's uses saved (docs/component-state.md), by their destination as the document writes
+ * it, each as text: the page keeps them in its memory, never in the pack's folder. Runs in the page: pass it to the
+ * browser's `evaluate`.
+ *
+ * @example
+ * await expect.poll(() => page.evaluate(savedFiles)).toHaveProperty(["./files/plan.excalidraw"]);
+ */
+export function savedFiles(): Record<string, string> {
+  // `SAVED_FILES` in `dev.ts`: a function the browser runs can't import it.
+  const saved = (globalThis as { compmdPackSavedFiles?: Map<string, string> }).compmdPackSavedFiles;
+  return Object.fromEntries(saved ?? []);
+}

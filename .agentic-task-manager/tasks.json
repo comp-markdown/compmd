@@ -1778,10 +1778,9 @@
       "description": "Asked by the user, 2026-11-10: a component that embeds an **interactive Excalidraw diagram** in a document: the reader draws on it in place, opens it full screen, and the drawing is kept as the component's state (the design it depends on, CMD-17). An npm package in `compmd-packs/`, built like [the Mermaid pack](docs/mermaid-pack.md) (`@compmd/pack`, one built module under the size cap, its licences published, light and dark following the page).\n\n## Check first\n- Excalidraw's licence (MIT), its size as one module, whether it runs in a strict frame (no network: its fonts and assets bundled), and its React version against the frames' runtime.\n- What a plain renderer and a host without the state feature show: the fallback the design chose (an exported image or text).\n\n## Tests\nThe pack's tests and test page: drawing, saving and reloading the state, full screen, the fallback.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ee6b325353",
-        "01a28db9-48a7-7438-a281-d085350e6c55"
+        "01a1ebb5-4120-7007-85a3-68ee6b325353"
       ],
       "files": [
         "docs/excalidraw-pack.md",
@@ -1789,7 +1788,7 @@
         "compmd-packs/excalidraw/src/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-19T09:54:25Z",
+      "updated_at": "2026-12-19T22:00:09Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -1809,7 +1808,34 @@
         }
       ],
       "number": 18,
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "notes": [
+        {
+          "at": "2026-12-19T10:59:43Z",
+          "kind": "note",
+          "text": "Built on CMD-808 (CR-570) and CMD-809 (CR-571), both in review: the dependency is lifted so the work can go on, since the maintainer reviews CMD-807, CMD-808, CMD-809 and CMD-18 together.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T18:45:32Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-19T10:59:43Z",
+          "to": "2026-12-19T10:59:43Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-19T22:00:09Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a1f531-c90d-709d-8f34-b9e20b74ceb8",
@@ -22037,11 +22063,13 @@
         "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
         "01a28d85-5365-756e-b483-493b174c612a",
         "01a28db9-48a7-7438-a281-d085350e6c55",
-        "01a28db9-48a7-7438-a281-d084a37018be"
+        "01a28db9-48a7-7438-a281-d084a37018be",
+        "01a28db9-48a7-7438-a281-d0865a135533",
+        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T10:47:18Z",
+      "updated_at": "2026-12-19T21:59:57Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22095,26 +22123,29 @@
     },
     {
       "id": "01a2829f-3284-7435-aaa4-b50b5bc29dc0",
-      "name": "Release: mermaid 2.0.0",
+      "name": "Release: mermaid 2.0.0 and excalidraw 1.0.0",
       "type": "infra",
       "priority": "P1",
       "labels": [
         "release",
         "packs"
       ],
-      "description": "Release `@comp-markdown/mermaid` 2.0.0 (Mermaid 13, CMD-789) to npm, as [RELEASING.md](RELEASING.md) says under *The packs* and *The release task*. No new pack, so no placeholders and no change to the index's listing.\n\n## Steps\n1. `cargo make release-packs --dry-run`, then `cargo make release-packs`.\n2. `cargo make approve-packs`, with the maintainer's one-time code.\n3. `cargo make deprecate-placeholders`.\n\n## Done\nOnce npm has `@comp-markdown/mermaid@2.0.0`.",
+      "description": "Release `@comp-markdown/mermaid` 2.0.0 (Mermaid 13, CMD-789) and the new pack `@comp-markdown/excalidraw` 1.0.0 (CMD-18) to npm, as [RELEASING.md](RELEASING.md) says under *The packs*, *A new pack* and *The release task*.\n\nThe Excalidraw pack needs CompMD 1.3.0 (its writable file param, and `@compmd/pack` 1.3.0's build), so this task follows CompMD's release (CMD-799).\n\n## Steps\n1. The placeholder for `@comp-markdown/excalidraw` (`cargo make pack-placeholders`, *A new pack*), with the maintainer's one-time code.\n2. `cargo make release-packs --dry-run`, then `cargo make release-packs`.\n3. `cargo make approve-packs`, with the maintainer's one-time code.\n4. `@comp-markdown/excalidraw` in the index's `listing.json`, the index pushed, the submodule moved here, and `excalidraw` taken out of `compmd-packs/unreleased.json`.\n5. `cargo make deprecate-placeholders`.\n\n## Done\nOnce npm has `@comp-markdown/mermaid@2.0.0` and `@comp-markdown/excalidraw@1.0.0`, and the index lists the Excalidraw pack.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [
         "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
-        "01a2889a-352b-7766-bdf0-84dea482dadd"
+        "01a2889a-352b-7766-bdf0-84dea482dadd",
+        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
+        "01a2821e-8aed-723c-b853-a213fdd0e7d4"
       ],
       "files": [
-        "compmd-packs/versions.json"
+        "compmd-packs/versions.json",
+        "compmd-packs/unreleased.json"
       ],
       "created_at": "2026-12-17T06:10:00Z",
-      "updated_at": "2026-12-19T08:51:24Z",
+      "updated_at": "2026-12-19T22:00:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22132,14 +22163,21 @@
           "kind": "note",
           "text": "The maintainer’s word (2026-12-18): released together with the Excalidraw pack (CMD-18). When CMD-18 writes its version, it adds excalidraw to this task’s name, and the new pack’s steps (placeholder, listing) join the checklist.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T18:45:32Z",
+          "kind": "failure",
+          "text": "lease expired (claude:310896f7)"
         }
       ],
-      "started_at": "2026-12-19T08:51:24Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      }
+      "attempts": [
+        {
+          "from": "2026-12-19T08:51:24Z",
+          "to": "2026-12-19T08:51:24Z",
+          "outcome": "lapsed",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a28627-ab17-7135-952c-28e5e27e7122",
@@ -22545,17 +22583,19 @@
       "status": "todo",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ee6b325353",
-        "01a28db9-48a7-7438-a281-d084a37018be"
+        "01a28db9-48a7-7438-a281-d084a37018be",
+        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
       ],
       "files": [
         "spec/compmd-spec-v1.md",
         "spec/compmd-registry-v1.md",
         "spec/CHANGELOG.md",
         "crates/processor/src/lib.rs",
-        "npm-packages/wasm/src/index.ts"
+        "npm-packages/wasm/src/index.ts",
+        "compmd-packs/excalidraw/test/page.test.ts"
       ],
       "created_at": "2026-12-19T08:57:34Z",
-      "updated_at": "2026-12-19T09:54:36Z",
+      "updated_at": "2026-12-19T20:42:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22565,7 +22605,15 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 806
+      "number": 806,
+      "notes": [
+        {
+          "at": "2026-12-19T20:42:25Z",
+          "kind": "note",
+          "text": "Decided 2026-12-19: no revision before CMD-18 is done, so 1.2 is cut once, with whatever CMD-18 still changes in the spec. Until then the Excalidraw pack’s browser test expects W110 on each use (WRITTEN_FOR_1_2 in compmd-packs/excalidraw/test/page.test.ts). This task removes that expectation with the revision.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a28db9-48a7-7438-a281-d084a37018be",
@@ -22578,7 +22626,7 @@
       "description": "The processor's part of [state a component keeps](docs/component-state.md) (spec §7.3, as CMD-17 wrote it):\n\n- `write` in a file param's long form, the param marked writable in the signature and the expanded tree, so a renderer knows which of a use's files it may write.\n- W127 for `write` that isn't a boolean, on a type other than `file`, with `read: false`, without `accept`, or with `.md` or `.comp.md` in `accept`; the param then isn't writable.\n- F009 for a writable param's destination that is an `https:` or `http:` URL, or a pack's own file.\n- No W134 in the CLI and the language server for a writable param whose file doesn't exist.\n- Conformance cases for each, under `conformance/`, and the changelog's conformance line naming them.\n- The language server's completion and hover know `write`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/processor/src/",
@@ -22587,7 +22635,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T10:13:51Z",
+      "updated_at": "2026-12-19T18:45:56Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22612,15 +22660,39 @@
         }
       ],
       "review_requested_at": "2026-12-19T10:13:51Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-19T10:13:51Z",
           "kind": "review",
           "text": "CR-569: Writable file params in the processor: write, W127, F009, no W134, conformance cases",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T18:45:32Z",
+          "kind": "note",
+          "text": "Approved: in CR-569 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T18:45:56Z",
+          "kind": "outcome",
+          "text": "CR-569 approved: writable file params, W127, F009 and the conformance cases are in.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-19T10:13:51Z",
+          "to": "2026-12-19T18:45:32Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T18:45:56Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28db9-48a7-7438-a281-d085350e6c55",
@@ -22630,7 +22702,7 @@
       "description": "The rendering part of [state a component keeps](docs/component-state.md) (spec §7.4, §14, §15):\n\n- `save(param, contents)` and `mode` in the host contract, in the page and through the strict and permissive frames' protocol, in the plain, React and Svelte bindings.\n- A save written only for a writable file param of the use, while `mode` is `edit`, after a reader's click, touch or key press in the box since mount, never during `mount` or `update`, up to the cap (25 MB unless the host sets another, per pack too); rejected otherwise.\n- The host's writer: an option of the renderer the host gives (none by default, so `view`), the configuration denying a pack saving, and whether a document is the reader's own.\n- `mode` set and `update` called when it changes, a pending save rejected; `view` while printing.\n- A writable param's missing file given as `null`; its file changed other than by its own save comes as `update`.\n- Each use's reason for `view` given to the host, and shown by `@compmd/devtools` beside the use.\n- Unit and browser tests (Chrome and WebKit): a save after a click, one refused before it, one refused in `view`, the cap, the mode changing, a print.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/",
@@ -22638,7 +22710,7 @@
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T10:47:08Z",
+      "updated_at": "2026-12-19T18:47:43Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22667,6 +22739,18 @@
           "kind": "review",
           "text": "CR-570: Renderer and sandbox: save and mode for a use’s state files",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T18:47:31Z",
+          "kind": "note",
+          "text": "Approved: in CR-570 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T18:47:43Z",
+          "kind": "outcome",
+          "text": "CR-570 approved: the renderer and the sandbox save a use’s state files and give it its mode.",
+          "by": "claude:310896f7"
         }
       ],
       "commit": "a9432618929c3f4f9accd267ef595c4af7cb1f4f",
@@ -22677,7 +22761,19 @@
         }
       ],
       "review_requested_at": "2026-12-19T10:47:08Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-19T10:47:08Z",
+          "to": "2026-12-19T18:47:31Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T18:47:43Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28db9-48a7-7438-a281-d0865a135533",
@@ -22690,14 +22786,14 @@
       "description": "The language server's preview is a host that writes ([state a component keeps](docs/component-state.md), decision 1 and case 1): it gives the renderer a writer for the document's folder, so a drawing saved in the preview lands beside the document, in `edit` for a document in the folder the editor opened (in VS Code, a trusted one), and `view` otherwise. A file changed in the folder by someone else comes to the use as an update. Tests with the preview's server.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/lsp/src/",
         "editors/"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T10:47:26Z",
+      "updated_at": "2026-12-19T18:48:40Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22714,11 +22810,50 @@
           "kind": "note",
           "text": "Built on CMD-808 (CR-570, in review): the dependency is lifted so the work toward the Excalidraw pack can go on, since the maintainer reviews CMD-807, CMD-808, CMD-809 and CMD-18 together.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T10:59:32Z",
+          "kind": "review",
+          "text": "CR-571: Editors’ preview: write a use’s state files in the document’s folder",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T18:48:29Z",
+          "kind": "note",
+          "text": "Approved: in CR-571 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T18:48:40Z",
+          "kind": "outcome",
+          "text": "CR-571 approved: the editors’ preview writes a use’s state files in the document’s folder, own documents only, 25 MB cap.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-19T10:47:26Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "2308b1d4288397f20d758cb296b547e34af10424",
+      "code_reviews": [
+        {
+          "id": "01a28df4-fc89-752a-a31d-091048344287",
+          "ref": "CR-571"
+        }
+      ],
+      "review_requested_at": "2026-12-19T10:59:32Z",
+      "reviews": [
+        {
+          "from": "2026-12-19T10:59:32Z",
+          "to": "2026-12-19T18:48:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T18:48:40Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
