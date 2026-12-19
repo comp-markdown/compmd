@@ -22619,7 +22619,7 @@
       "description": "CI run 50466837256 on `main` (b0b64ed) fails its `spec-revision` job, and the release dry run 50466846609 fails the same check (*The spec is a revision*):\n\n```\nspec/compmd-spec-v1.md changed since spec-v1.1: cut a revision with `cargo make spec-revision`\nspec/CHANGELOG.md has entries under \"### Unreleased\": cut a revision with `cargo make spec-revision`\n```\n\n## Cause, shown\n\nTwo spec changes, CMD-801 (5fb9f5f6, IANA's registration in §2) and CMD-797 (653459b6, the CRLF alert's conformance case), were pushed to `main` in one push without a revision cut first, which [docs/releases.md](docs/releases.md) decision 1 asks for before a push of spec changes. `cargo make ci` doesn't check it (the spec may be dirty locally), so nothing before the push showed it.\n\n## Fix, decided 2026-12-19\n\nNo revision for these two alone: the revision comes with CMD-17's spec change (a component's state). It is the minor release **1.2**, `cargo make spec-revision --release`, all three changes adding and nothing breaking, once the processor implements it (CMD-807), with `compmd::SPEC_VERSION` and `@compmd/processor`'s `SPEC_VERSION` at `1.2`, since a release implements the spec's revision at its commit. Then CI and the release dry run again on the pushed commit; CompMD's next release follows it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ee6b325353",
         "01a28db9-48a7-7438-a281-d084a37018be",
@@ -22634,7 +22634,7 @@
         "compmd-packs/excalidraw/test/page.test.ts"
       ],
       "created_at": "2026-12-19T08:57:34Z",
-      "updated_at": "2026-12-19T22:42:25Z",
+      "updated_at": "2026-12-19T22:54:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22651,6 +22651,12 @@
           "kind": "note",
           "text": "Decided 2026-12-19: no revision before CMD-18 is done, so 1.2 is cut once, with whatever CMD-18 still changes in the spec. Until then the Excalidraw pack’s browser test expects W110 on each use (WRITTEN_FOR_1_2 in compmd-packs/excalidraw/test/page.test.ts). This task removes that expectation with the revision.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T22:54:58Z",
+          "kind": "review",
+          "text": "CR-573: The spec’s minor release 1.2, and the processor at SPEC_VERSION 1.2",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-19T22:42:25Z",
@@ -22658,7 +22664,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "09b763ba99d77446631e9e983760ff4367e514ba",
+      "code_reviews": [
+        {
+          "id": "01a29083-f9d9-7799-a3f9-20b9800933b6",
+          "ref": "CR-573"
+        }
+      ],
+      "review_requested_at": "2026-12-19T22:54:58Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a28db9-48a7-7438-a281-d084a37018be",
