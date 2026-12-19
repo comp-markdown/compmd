@@ -21873,7 +21873,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T03:47:36Z",
-      "updated_at": "2026-12-19T08:35:48Z",
+      "updated_at": "2026-12-19T08:41:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21884,7 +21884,7 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 798,
-      "commit": "94037e64639b31a02dfabe4d151fd227d3913866",
+      "commit": "cf84a7b2506bb9fafc2333b703a1ae7885c8064a",
       "blocks": [
         {
           "from": "2026-12-19T04:52:23Z",
