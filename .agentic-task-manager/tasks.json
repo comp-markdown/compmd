@@ -19645,14 +19645,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/vscode.md)).\n\nVS Code opens a folder it hasn’t been told to trust in Restricted Mode, with a banner. An extension whose `package.json` declares nothing under `capabilities.untrustedWorkspaces` is disabled there ([VS Code’s guide](https://code.visualstudio.com/api/extension-guides/workspace-trust)), and ours declares nothing. So a writer opening their notes folder gets `notes.comp.md` as *Markdown*: no drawing, completion, diagnostics or preview, until they trust the folder (`01-restricted-mode.png`, `02-trusted.png`). VSCodium does the same (`17-codium-restricted.png`).\n\n## To settle\nA security decision, explained to the maintainer before choosing:\n- declare limited support in an untrusted workspace, which runs the bundled `compmd-lsp` on the untrusted folder’s files (what it reads there, such as `compmd.config.json`, and what it can fetch, would have to be weighed);\n- or keep it off and say in the README, and perhaps in a message from the extension, that the folder must be trusted.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/vscode/package.json",
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-15T06:33:12Z",
-      "updated_at": "2026-12-19T07:52:40Z",
+      "updated_at": "2026-12-19T07:54:21Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 770,
@@ -19683,6 +19683,12 @@
           "kind": "answer",
           "text": "Security choice, explained in the conversation of 2026-12-17: (A) keep the extension off in untrusted folders, and say why in the README and in a message when a .comp.md file opens there, or (B) limited support: in an untrusted folder the server runs only the bundled binary, with no network, no preview and settings that pick programs restricted (compmd.server.path, compmd.preview.browser). I recommend A now, B as a later task. Which? → Limited mode without the server: in an untrusted folder the extension declares limited support, .comp.md stays CompMD with its highlighting, the language server and preview don’t start, and a message says to trust the folder for completion, diagnostics and the preview, with a button to manage trust.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T07:54:21Z",
+          "kind": "review",
+          "text": "CR-565: VS Code: limited mode in an untrusted folder, with a message to trust it",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-19T07:52:40Z",
@@ -19690,7 +19696,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "ca7fa36daba9f4ca85242f473920007fdf067db0",
+      "code_reviews": [
+        {
+          "id": "01a28d4b-7011-76b0-a181-edbbfd2052fc",
+          "ref": "CR-565"
+        }
+      ],
+      "review_requested_at": "2026-12-19T07:54:21Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
@@ -21343,11 +21358,11 @@
       "description": "Seen in CMD-783's Windows run (2026-12-17): Windows 11 in `dockur/windows`, VS Code 1.149.1, the extension 1.0.3 from the Marketplace with its bundled `compmd-lsp` 1.2.1, Edge 159 as the browser, the folder without `compmd.config.json`.\n\n## What showed\n`CompMD: Open Preview in the Browser` on [`songbook.comp.md`](docs/editor-tests/2026-12-16/vscode-release/songbook.comp.md), the first preview of it in that VM:\n- the ` ```chordpro ` block (`chord-sheet`) stayed a code block, and the third `chord` (D) stayed its fallback text `D: xx0232`, while the G and C chords drew ([32](docs/editor-tests/2026-12-16/windows/32-songbook-preview-later.png));\n- it stayed so for more than a minute ([33](docs/editor-tests/2026-12-16/windows/33-songbook-drawn.png)); Edge used about 3 seconds of CPU in that time, so it wasn't working on it;\n- after a reload (F5) all of them drew, the tab below too ([37](docs/editor-tests/2026-12-16/windows/37-songbook-reloaded-full.png), [38](docs/editor-tests/2026-12-16/windows/38-songbook-whole.png)).\n\nThe same document drew in full on its first preview in the Linux container ([vscode-release.md](docs/editor-tests/2026-12-16/vscode-release.md)). The preview's console wasn't open during the first load, so its messages are lost.\n\n## Work\nThe cause isn't known: add the diagnostics that show it (what the preview logs for a component that stays its fallback: the pack's load, its module, its errors), reproduce it (a first load, with no cached pack), and fix the cause the evidence shows. A test that loads a page with several packs for the first time.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-17T00:50:11Z",
-      "updated_at": "2026-12-17T03:46:48Z",
+      "updated_at": "2026-12-19T08:04:31Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 791,
@@ -21358,25 +21373,47 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "started_at": "2026-12-17T03:46:06Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
       "notes": [
         {
           "at": "2026-12-17T03:46:48Z",
           "kind": "note",
           "text": "Checked, no code changed: the frame listens for the parent’s hello from its module’s top level, before its load event, so a lost hello isn’t the cause. The preview’s Inspector already records each use frame (connected, failed, threw, its port’s messages), so it shows the cause once a first load leaves a fallback with the Inspector open. That needs the Windows VM again: on Linux the songbook drew in full on its first load.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T07:56:39Z",
+          "kind": "answer",
+          "text": "Reproducing CMD-791 needs the Windows VM again (compmd-editor-test-windows, 4 CPUs, 8 GB): a first preview of the songbook with Edge’s cache cleared and the Inspector open, to see which frame doesn’t draw and why. May I start it for this? → Go (2026-12-19): one Windows VM, up to 8 GB and 4 cores, used when a task needs it without asking again.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T08:04:31Z",
+          "kind": "note",
+          "text": "Skipped: Not reproduced on 2026-12-19: two first loads of the songbook on Windows, with the server’s and Edge’s caches empty and VS Code restarted, drew every part. Skipped by the maintainer as not worth the time now.",
+          "by": "claude:310896f7"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "Reproducing CMD-791 needs the Windows VM again (compmd-editor-test-windows, 4 CPUs, 8 GB): a first preview of the songbook with Edge’s cache cleared and the Inspector open, to see which frame doesn’t draw and why. May I start it for this?"
+      "blocks": [
+        {
+          "from": "2026-12-17T03:46:48Z",
+          "to": "2026-12-19T07:56:39Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-17T03:46:48Z"
+      "attempts": [
+        {
+          "from": "2026-12-17T03:46:06Z",
+          "to": "2026-12-17T03:46:48Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-19T07:56:40Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "skipped_at": "2026-12-19T08:04:31Z"
     },
     {
       "id": "01a281a1-1708-702b-806a-698a365080a9",
@@ -21466,14 +21503,14 @@
       "description": "Found in CMD-783's Windows test (2026-12-17), screenshots `docs/editor-tests/2026-12-16/windows/63-emacs-eglot.png` and `64-emacs-backtrace.png`. Each time Eglot connects in a folder that isn't a git repository, Emacs shows *Error running timer: (error \"File listing failed: FIND: Parameter format not correct\")*. The backtrace: the server registers `workspace/didChangeWatchedFiles`, `eglot--watch-globs` calls `project-files` on the transient project, and project.el runs `find`, which on Windows is the system's `find.exe`, not GNU find. With `find-program` set to Git for Windows' GNU find (by its short path: the long one has a space, which breaks the command), the reconnect is clean. The registration fails, so the server isn't told of changes to files that aren't open (`compmd.config.json`, data files).\n\n## To decide\nWhat the mode does about it: say in the README's Windows notes how to set `find-program`, set it in the mode when Git's find is there, or something else. Then do it.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md",
         "editors/emacs/compmd-ts-mode.el"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T04:35:16Z",
+      "updated_at": "2026-12-19T08:10:25Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 793,
@@ -21490,11 +21527,22 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "waiting_on": "user",
-      "questions": [
-        "Emacs on Windows: Eglot’s file watching runs Windows’ find.exe and fails. (a) README’s Windows notes: set find-program to Git for Windows’ GNU find by its short path. (b) The mode sets find-program itself, a global for every package, not recommended. (c) The mode turns file watching off for compmd-lsp when find isn’t GNU find, so unopened files’ changes go unseen. I recommend (a), with (c) as fallback. Which?"
+      "blocks": [
+        {
+          "from": "2026-12-17T04:35:16Z",
+          "to": "2026-12-19T08:10:25Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-17T04:35:16Z"
+      "skipped_at": "2026-12-19T08:10:25Z",
+      "notes": [
+        {
+          "at": "2026-12-19T08:10:25Z",
+          "kind": "note",
+          "text": "Skipped: A general Emacs on Windows problem (Eglot, project.el and Windows’ find.exe), hit by any language server that watches files in a folder without git. Nothing in it is specific to CompMD. Skipped by the maintainer.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a281a1-1708-702b-806a-698c6f953e24",
@@ -21507,13 +21555,13 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). In a fresh Emacs, `M-x eglot` on `notes.comp.md` draws each interpolation's value after it (`= Elm Street Garden`, screenshot `docs/editor-tests/2026-12-16/windows/71-emacs-fresh.png`). After `M-x eglot-reconnect`, the drawing comes back without the values (screenshots `66` to `70`), and neither scrolling nor an edit brings them back. Seen twice, with Windows' find and with GNU find (the file-watching error isn't the cause). Not yet known whether it happens on Linux or macOS too.\n\n## First\nReproduce it on Linux, and see from the `compmd/drawing` replies (Eglot's events buffer) whether the server stops sending the value marks or the mode stops drawing them, before any fix.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-drawing.el"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T04:35:24Z",
+      "updated_at": "2026-12-19T08:29:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 794,
@@ -21524,17 +21572,41 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "started_at": "2026-12-17T04:35:13Z",
+      "blocks": [
+        {
+          "from": "2026-12-17T04:35:24Z",
+          "to": "2026-12-19T08:10:51Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-17T04:35:13Z",
+          "to": "2026-12-17T04:35:24Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-19T08:10:51Z",
+          "kind": "answer",
+          "text": "Reproducing this on Linux needs the Emacs editor-test container (tools/editor-tests, compmd-editor-test-emacs, 4 CPUs and 8 GB), since Emacs isn’t installed on this machine: M-x eglot, then eglot-reconnect, reading the compmd/drawing replies in Eglot’s events buffer. May I build and start it for this, and when? → Reproduce it on the Windows VM, which has Emacs from the last test (2026-12-19).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T08:29:17Z",
+          "kind": "note",
+          "text": "Skipped: Reproduced on Windows (2026-12-19): the values are LSP inlay hints, and after eglot-reconnect Eglot sends no textDocument/inlayHint though the server offers them and eglot-inlay-hints-mode is on. An Eglot problem, not specific to CompMD. Skipped by the maintainer.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-19T08:10:51Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "waiting_on": "user",
-      "questions": [
-        "Reproducing this on Linux needs the Emacs editor-test container (tools/editor-tests, compmd-editor-test-emacs, 4 CPUs and 8 GB), since Emacs isn’t installed on this machine: M-x eglot, then eglot-reconnect, reading the compmd/drawing replies in Eglot’s events buffer. May I build and start it for this, and when?"
-      ],
-      "blocked_at": "2026-12-17T04:35:24Z"
+      "skipped_at": "2026-12-19T08:29:17Z"
     },
     {
       "id": "01a281a1-1708-702b-806a-698d77fb00ed",
@@ -22243,13 +22315,14 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a2821e-8aed-723c-b853-a213fdd0e7d4"
+        "01a2821e-8aed-723c-b853-a213fdd0e7d4",
+        "01a27867-b4ab-746a-b15a-59afe12f677d"
       ],
       "files": [
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-19T04:53:58Z",
-      "updated_at": "2026-12-19T04:53:58Z",
+      "updated_at": "2026-12-19T07:54:20Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
