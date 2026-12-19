@@ -1,6 +1,7 @@
 //! The project files the preview's page was served, watched so the page can fetch one again when it changes
 //! (docs/component-files.md, decision 14). A change is told once the file has been still for `SETTLED`: a file written
-//! in pieces, by an export or a save that takes a while, is told once, whole.
+//! in pieces, by an export or a save that takes a while, is told once, whole. A state file the page wrote is watched as
+//! it wrote it (docs/component-state.md): only someone else's change is told.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -35,6 +36,19 @@ impl FileWatch {
                 told: stamp,
                 seen: None,
             });
+    }
+
+    /// The page wrote the file at `path` (a use's state file), `relative` as in `served`, and has it as it is now,
+    /// `stamp`: watched from now, its own write never told as a change.
+    pub(crate) fn written(&mut self, path: &Path, relative: &str, stamp: Option<FileStamp>) {
+        self.files.insert(
+            path.to_owned(),
+            WatchedFile {
+                relative: relative.to_owned(),
+                told: stamp,
+                seen: None,
+            },
+        );
     }
 
     /// The paths under the root, in order, of the files whose change has settled by `now`, each stamp read by
@@ -159,6 +173,37 @@ mod tests {
             watch.changed(start + SETTLED * 6, read),
             Vec::<String>::new(),
             "as the page has it"
+        );
+    }
+
+    #[test]
+    fn a_file_the_page_wrote_is_watched_as_written_and_only_a_change_after_is_told() {
+        let (mut watch, stamp) = watching();
+        let start = Instant::now();
+        let read = |_: &Path| *stamp.borrow();
+        *stamp.borrow_mut() = Some(FileStamp::sized(2));
+        watch.changed(start, read);
+        watch.written(
+            Path::new("/site/songs/tune.gp"),
+            "songs/tune.gp",
+            Some(FileStamp::sized(2)),
+        );
+        watch.written(
+            Path::new("/site/plan.excalidraw"),
+            "plan.excalidraw",
+            Some(FileStamp::sized(2)),
+        );
+        assert_eq!(
+            watch.changed(start + SETTLED * 2, read),
+            Vec::<String>::new(),
+            "its own writes"
+        );
+        *stamp.borrow_mut() = Some(FileStamp::sized(7));
+        watch.changed(start + SETTLED * 3, read);
+        assert_eq!(
+            watch.changed(start + SETTLED * 4, read),
+            ["plan.excalidraw", "songs/tune.gp"],
+            "someone else's change after"
         );
     }
 

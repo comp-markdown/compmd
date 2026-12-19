@@ -124,6 +124,9 @@ pub(crate) struct Document {
     pub(crate) path: PathBuf,
     /// Its root folder, which its relative paths resolve in (decision 3).
     pub(crate) root: PathBuf,
+    /// Whether it is in a folder the editor opened: the reader's own, whose preview writes its uses' state files
+    /// (docs/component-state.md, decision 18).
+    pub(crate) own: bool,
     /// Its root's project index, which its worker keeps its entry of (decision 15).
     pub(crate) index: Arc<ProjectIndex>,
     /// Its text, as the editor holds it.
@@ -594,8 +597,13 @@ impl Worker {
     /// The writer asks for the preview, as the request `id`: opened if it isn't, and its address posted for the
     /// server to open; or why it can't be.
     fn open_preview(&mut self, id: RequestId) {
-        let Document { root, text, .. } = &self.document;
-        let output = match self.preview.open(root, text, self.registries.as_ref()) {
+        let Document {
+            root, own, text, ..
+        } = &self.document;
+        let output = match self
+            .preview
+            .open(root, *own, text, self.registries.as_ref())
+        {
             Ok(url) => Output::Preview { id, url },
             Err(why) => Output::Response(Response::new_err(
                 id,

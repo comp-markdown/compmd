@@ -3,7 +3,7 @@
      bring each change, which the Developer Tools' worker processes and the page splices, as the editor's do. -->
 <script lang="ts">
   import type { Request } from "@compmd/processor";
-  import { createSandbox, type DocumentFolderOptions, type SandboxOptions, type View } from "@compmd/sandbox";
+  import { createSandbox, type DocumentFolderOptions, type SandboxOptions, type View, type ViewOptions } from "@compmd/sandbox";
   import { untrack } from "svelte";
   import type { DevtoolsDocument } from "./document.ts";
   import { Editor } from "./editor.ts";
@@ -24,9 +24,10 @@
     hostStyles?: string;
     inspector?: boolean;
     resolve?: DocumentFolderOptions["resolve"];
+    stateFiles?: ViewOptions["stateFiles"];
   }
 
-  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles, inspector: withInspector = true, resolve }: Props = $props();
+  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles, inspector: withInspector = true, resolve, stateFiles }: Props = $props();
 
   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
   const hostMode = untrack(() => sandboxOptions.page === "host");
@@ -65,7 +66,7 @@
     });
     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
-    const view = sandbox.open(container, { components: [], resolve });
+    const view = sandbox.open(container, { components: [], resolve, stateFiles });
     page = view;
     applyStylesheets();
     // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.

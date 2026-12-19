@@ -22035,11 +22035,13 @@
       "status": "todo",
       "dependencies": [
         "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
-        "01a28d85-5365-756e-b483-493b174c612a"
+        "01a28d85-5365-756e-b483-493b174c612a",
+        "01a28db9-48a7-7438-a281-d085350e6c55",
+        "01a28db9-48a7-7438-a281-d084a37018be"
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T10:02:55Z",
+      "updated_at": "2026-12-19T10:47:18Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22628,7 +22630,7 @@
       "description": "The rendering part of [state a component keeps](docs/component-state.md) (spec §7.4, §14, §15):\n\n- `save(param, contents)` and `mode` in the host contract, in the page and through the strict and permissive frames' protocol, in the plain, React and Svelte bindings.\n- A save written only for a writable file param of the use, while `mode` is `edit`, after a reader's click, touch or key press in the box since mount, never during `mount` or `update`, up to the cap (25 MB unless the host sets another, per pack too); rejected otherwise.\n- The host's writer: an option of the renderer the host gives (none by default, so `view`), the configuration denying a pack saving, and whether a document is the reader's own.\n- `mode` set and `update` called when it changes, a pending save rejected; `view` while printing.\n- A writable param's missing file given as `null`; its file changed other than by its own save comes as `update`.\n- Each use's reason for `view` given to the host, and shown by `@compmd/devtools` beside the use.\n- Unit and browser tests (Chrome and WebKit): a save after a click, one refused before it, one refused in `view`, the cap, the mode changing, a print.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/",
@@ -22636,7 +22638,7 @@
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T10:46:13Z",
+      "updated_at": "2026-12-19T10:47:08Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22659,9 +22661,23 @@
           "kind": "note",
           "text": "Built on CMD-807 (CR-569, in review): the dependency is lifted so the work toward the Excalidraw pack can go on, since the maintainer reviews CMD-807, CMD-808, CMD-809 and CMD-18 together.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T10:47:08Z",
+          "kind": "review",
+          "text": "CR-570: Renderer and sandbox: save and mode for a use’s state files",
+          "by": "claude:310896f7"
         }
       ],
-      "commit": "265f661e397c6de365e4e91f5cec037566145026"
+      "commit": "a9432618929c3f4f9accd267ef595c4af7cb1f4f",
+      "code_reviews": [
+        {
+          "id": "01a28de9-a35e-72e5-aebb-02aea80b70a0",
+          "ref": "CR-570"
+        }
+      ],
+      "review_requested_at": "2026-12-19T10:47:08Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a28db9-48a7-7438-a281-d0865a135533",
@@ -22674,16 +22690,14 @@
       "description": "The language server's preview is a host that writes ([state a component keeps](docs/component-state.md), decision 1 and case 1): it gives the renderer a writer for the document's folder, so a drawing saved in the preview lands beside the document, in `edit` for a document in the folder the editor opened (in VS Code, a trusted one), and `view` otherwise. A file changed in the folder by someone else comes to the use as an update. Tests with the preview's server.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
-      "dependencies": [
-        "01a28db9-48a7-7438-a281-d085350e6c55"
-      ],
+      "status": "in_progress",
+      "dependencies": [],
       "files": [
         "crates/lsp/src/",
         "editors/"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T09:54:19Z",
+      "updated_at": "2026-12-19T10:47:26Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22693,7 +22707,21 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 809
+      "number": 809,
+      "notes": [
+        {
+          "at": "2026-12-19T10:47:26Z",
+          "kind": "note",
+          "text": "Built on CMD-808 (CR-570, in review): the dependency is lifted so the work toward the Excalidraw pack can go on, since the maintainer reviews CMD-807, CMD-808, CMD-809 and CMD-18 together.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-19T10:47:26Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

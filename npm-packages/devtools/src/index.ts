@@ -5,7 +5,7 @@
 // language server's page of the document a writer edits elsewhere (docs/editor-support.md, decision 8).
 
 import type { Request } from "@compmd/processor";
-import type { DocumentFolderOptions, SandboxOptions, View } from "@compmd/sandbox";
+import type { DocumentFolderOptions, SandboxOptions, View, ViewOptions } from "@compmd/sandbox";
 import { mount, unmount } from "svelte";
 import Devtools from "./Devtools.svelte";
 import css from "./devtools.css?inline";
@@ -128,6 +128,11 @@ export interface PreviewOptions {
    * `http:` or `mailto:` address opens in a new tab.
    */
   resolve?: DocumentFolderOptions["resolve"];
+  /**
+   * Where the page's uses save their state files (`@compmd/sandbox`'s `stateFiles`, docs/component-state.md), and why
+   * they may not; without it, they are in `view`.
+   */
+  stateFiles?: ViewOptions["stateFiles"];
 }
 
 /** The preview, mounted. */

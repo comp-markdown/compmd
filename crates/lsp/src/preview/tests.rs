@@ -10,7 +10,7 @@ use std::path::Path;
 
 use compmd_host::{Bundle, MANIFEST, NoStore};
 
-use super::testing::{ScriptedLooks, ask, get, listen, next_event};
+use super::testing::{ScriptedLooks, ask, get, listen, next_event, put};
 use super::*;
 
 const HASH: &str = "1df336e75685de8c";
@@ -24,6 +24,11 @@ fn preview(proxy: Option<Proxy>) -> Preview {
 
 /// A preview as [`preview`]'s, of the project in `project`, its files looked at as `looks` says.
 fn preview_of(proxy: Option<Proxy>, project: &Path, looks: ScriptedLooks) -> Preview {
+    preview_with(proxy, ProjectFiles::new(project), looks)
+}
+
+/// A preview as [`preview`]'s, of the project files `project`, looked at as `looks` says.
+fn preview_with(proxy: Option<Proxy>, project: ProjectFiles, looks: ScriptedLooks) -> Preview {
     let manifest = format!(r#"{{"format": 1, "frames": {{"hash": "{HASH}"}}}}"#);
     let bundle = Bundle::from_files([
         (MANIFEST.to_owned(), manifest.into_bytes()),
@@ -49,7 +54,7 @@ fn preview_of(proxy: Option<Proxy>, project: &Path, looks: ScriptedLooks) -> Pre
         PreviewFiles::new(page, bundle),
         Box::new(NoStore),
         proxy,
-        ProjectFiles::new(project),
+        project,
         Box::new(looks),
     )
     .expect("started")

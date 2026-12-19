@@ -253,13 +253,13 @@ export interface ViewOptions extends DocumentFolderOptions {
   /**
    * The host's writer of this document's state files, the files its writable file params name (spec §7.4;
    * docs/component-state.md): a use with one is in `edit`, and its component's saves are written, each checked in the
-   * host's page first. Give it only for a document that is the reader's own (decision 18); without it, every use is in
-   * `view`.
+   * host's page first. For a document that isn't the reader's own, its `viewReason` says `not-own` (decision 18);
+   * without it, every use is in `view`.
    *
    * @example
    * stateFiles: { write: (param, contents) => folder.write(new URL(param.url, documentUrl), contents) }
    */
-  stateFiles?: StateFiles;
+  stateFiles?: StateFiles | undefined;
   /** Whether the host shows a read-only view of the document at first; `View.readOnly` switches it. */
   readOnly?: boolean;
 }

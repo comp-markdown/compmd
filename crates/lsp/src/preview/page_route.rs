@@ -1,6 +1,6 @@
 //! What a request on the preview page's port asks for (docs/editor-support.md, decision 8): everything is under the
 //! token, `/<token>/`: the page and its files, and the routes it reads beside it, `events`, `request.json`,
-//! `registry/` and `files/`.
+//! `registry/` and `files/`, which it writes to as well.
 
 /// A request on the page's port.
 #[derive(Debug, PartialEq, Eq)]
@@ -44,11 +44,14 @@ pub(crate) fn page_route<'a>(url: &'a str, token: &str) -> PageRoute<'a> {
     }
 }
 
-/// The page `html` with the script that gives it the frames' `origin`, as `createSandbox` reads it, first in its head.
-pub(crate) fn with_origin(html: &str, origin: &str) -> String {
+/// The page `html` with the script that gives it the frames' `origin`, as `createSandbox` reads it, and whether the
+/// project is the reader's `own`, whose state files the page writes (docs/component-state.md, decision 18), first in
+/// its head.
+pub(crate) fn with_globals(html: &str, origin: &str, own: bool) -> String {
     let origin = serde_json::Value::String(origin.to_owned());
-    let script =
-        format!("<script>globalThis.__COMPMD__ = Object.freeze({{ origin: {origin} }});</script>");
+    let script = format!(
+        "<script>globalThis.__COMPMD__ = Object.freeze({{ origin: {origin}, own: {own} }});</script>"
+    );
     match html.find("<head>") {
         Some(at) => {
             let after = at + "<head>".len();
@@ -103,15 +106,17 @@ mod tests {
     }
 
     #[test]
-    fn the_page_gets_the_frames_origin_first_in_its_head() {
-        let page = with_origin(
+    fn the_page_gets_the_frames_origin_and_whether_it_is_own_first_in_its_head() {
+        let page = with_globals(
             "<!doctype html><html><head><title>P</title></head></html>",
             "http://127.0.0.1:4000",
+            true,
         );
         assert_eq!(
             page,
-            "<!doctype html><html><head><script>globalThis.__COMPMD__ = Object.freeze({ origin: \"http://127.0.0.1:4000\" });</script><title>P</title></head></html>"
+            "<!doctype html><html><head><script>globalThis.__COMPMD__ = Object.freeze({ origin: \"http://127.0.0.1:4000\", own: true });</script><title>P</title></head></html>"
         );
-        assert!(with_origin("<p>", "x").starts_with("<script>"));
+        assert!(with_globals("<p>", "x", false).starts_with("<script>"));
+        assert!(with_globals("<p>", "x", false).contains("own: false"));
     }
 }

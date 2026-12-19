@@ -76,6 +76,27 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
     let (_, _, body) = get(port, &format!("{token}request.json"));
     let request: Value = serde_json::from_str(&body).expect("JSON");
     assert_eq!(request["files"]["wind.csv"], "speed\n12\n");
+    let (_, _, page) = get(port, &token);
+    assert!(
+        page.contains("own: false"),
+        "in no folder the editor opened"
+    );
+    client.stop();
+}
+
+#[test]
+fn a_document_in_a_folder_the_editor_opened_has_a_preview_that_writes_its_state_files() {
+    let dir = folder("preview-own");
+    let uri = uri_of(&dir.join("notes.comp.md"));
+    let settings = json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }], "initializationOptions": { "preview": { "browser": "firefox" } } });
+    let (client, _) = Client::start(settings);
+    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": "# Notes\n" } }));
+    let url = preview(&client, 3, &uri)
+        .result
+        .expect("the page's address");
+    let (port, token) = page_of(url.as_str().expect("an address"));
+    let (_, _, page) = get(port, &token);
+    assert!(page.contains("own: true"), "{page}");
     client.stop();
 }
 

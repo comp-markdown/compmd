@@ -151,6 +151,12 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      *Settled with the user (2026-12-07, CMD-635):* the server watches the files it served under `files/`, and once a
      file's size and time have been still for half a second it sends `files` with their paths, so the page shows an
      image or a component's file as the writer saved it ([a component's files](component-files.md), decision 14).
+     *Settled with the user (2026-12-19, CMD-809):* for a document in a folder the editor opened (in VS Code, the
+     server runs only in a trusted one), the page writes its uses' state files with `PUT` under `files/`, never
+     outside the project's folder, up to 25 MB ([state a component keeps](component-state.md), decisions 1 and 18).
+     The file is written beside its place and then moved there, so the editor and the watch never read half of it, and
+     the watch takes it as written: only someone else's change to it comes back as `files`. For any other document the
+     uses are in `view` (`not-own`), and the server refuses a `PUT`.
    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).
@@ -168,7 +174,7 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      their provider's origin, so they open at once, unless it writes `"embeds": "confirm"` (embeds.md, decision 16). In frame mode, the sandbox's default, the whole page is one strict frame,
      where a permissive use shows its fallback and an embed can't ask for its player (embeds.md, decision 8).
      - **No trusted component runs in the preview.** A trusted component runs in the host's page, which here can read
-       every route the page has: the project's files under `files/`, the request and the registries' proxy. A trusted
+       every route the page has: the project's files under `files/` (and writes them, in the reader's own project), the request and the registries' proxy. A trusted
        component is code the page's own build compiles in, and the preview's build has none, so a project's
        configuration can't put code there: a use of a pack it marks trusted shows its fallback (`not-here`). The
        preview gives the sandbox no trusted components, so this holds whatever its build holds.

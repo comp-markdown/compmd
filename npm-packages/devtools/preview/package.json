@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@compmd/browser-test": "workspace:*",
+    "@compmd/pack": "workspace:*",
     "@compmd/vite": "workspace:*",
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.5",

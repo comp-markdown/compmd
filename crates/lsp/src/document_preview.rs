@@ -87,7 +87,8 @@ impl DocumentPreview {
     }
 
     /// The preview's address, opening it first when it isn't: for the document at `root` whose text is `text`, the
-    /// page's `registry/` passing on to `registries`.
+    /// page's `registry/` passing on to `registries`. In the reader's `own` project, the page writes its uses' state
+    /// files (docs/component-state.md, decisions 1 and 18).
     ///
     /// # Errors
     ///
@@ -95,6 +96,7 @@ impl DocumentPreview {
     pub(crate) fn open(
         &mut self,
         root: &Path,
+        own: bool,
         text: &str,
         registries: Option<&Options>,
     ) -> Result<String, String> {
@@ -110,7 +112,11 @@ impl DocumentPreview {
             files,
             Box::new(project_store(root)),
             proxy,
-            ProjectFiles::new(root),
+            if own {
+                ProjectFiles::own(root)
+            } else {
+                ProjectFiles::new(root)
+            },
             Box::new(LookInterval::default()),
         )
         .map_err(|error| format!("the preview can't be started: {error}"))?;
@@ -155,11 +161,11 @@ mod tests {
     #[test]
     fn a_build_without_the_preview_says_so() {
         let mut preview = DocumentPreview::new(|| None);
-        let opened = preview.open(Path::new("/site"), "# A\n", None);
+        let opened = preview.open(Path::new("/site"), true, "# A\n", None);
         assert!(opened.is_err_and(|why| why.contains("has no preview")));
         let broken = || Some(Err("the bundle can't be used".to_owned()));
         assert_eq!(
-            DocumentPreview::new(broken).open(Path::new("/site"), "# A\n", None),
+            DocumentPreview::new(broken).open(Path::new("/site"), true, "# A\n", None),
             Err("the bundle can't be used".to_owned())
         );
     }

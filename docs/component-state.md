@@ -2,7 +2,7 @@
 
 - **Status:** Approved (2026-12-19, CMD-17, CR-567). The spec change is written (§7.3, §7.4, §8.7, §14, §15, the
   catalog); the processor's checks are CMD-807, `save` and `mode` in the renderer and the sandbox CMD-808, the
-  editors' preview CMD-809. Builds on [a component's files](component-files.md). The spec change comes with
+  editors' preview CMD-809 ([editor support](editor-support.md), decision 8). Builds on [a component's files](component-files.md). The spec change comes with
   the next revision of the spec, with the Excalidraw pack (CMD-18).
 
 Some components have state of their own that the document's author doesn't write: the drawing in an Excalidraw

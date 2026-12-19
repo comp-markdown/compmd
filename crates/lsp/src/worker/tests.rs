@@ -62,6 +62,7 @@ fn worker_processing(
         uri,
         path,
         root: root.to_owned(),
+        own: true,
         index: crate::project_index::ProjectIndex::new(root.to_path_buf()),
         text: text.to_owned(),
         version: 1,

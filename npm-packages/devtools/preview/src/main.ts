@@ -2,10 +2,12 @@
 // on the routes the server serves beside it, under the page's path with its token: `events`, the changes in the
 // writer's editor and in the files the page was served; `request.json`, the document's request but its text, with the files and packs it reads;
 // `registry/`, the proxy of the registries its configuration names; `files/`, the project's files, which the
-// document's relative addresses (its images, its fonts) are read against, as on a site.
+// document's relative addresses (its images, its fonts) are read against, as on a site, and which its uses' state
+// files are written to with `PUT` in the reader's own project (docs/component-state.md, decision 1).
 
 import { mountPreview, projectFileUrl } from "@compmd/devtools";
 import type { Request } from "@compmd/processor";
+import type { ViewOptions } from "@compmd/sandbox";
 import { sandbox } from "virtual:compmd";
 
 /** The URL of the server's route `path`, beside the page. */
@@ -33,8 +35,26 @@ function baseAtFolderOf(path: string): void {
 const opened = await request().catch(() => undefined);
 if (opened) baseAtFolderOf(opened.path);
 
-/** The frames' origin, which the server gives the page first in its head, as `createSandbox` reads it. */
-const frames = (globalThis as { __COMPMD__?: { origin?: string } }).__COMPMD__?.origin ?? location.origin;
+/**
+ * What the server gives the page first in its head: the frames' origin, as `createSandbox` reads it, and whether the
+ * document is in a folder the editor opened, the reader's own (docs/component-state.md, decision 18).
+ */
+const given = (globalThis as { __COMPMD__?: { origin?: string; own?: boolean } }).__COMPMD__;
+const frames = given?.origin ?? location.origin;
+
+/**
+ * The page's uses' state files, written beside the document with `PUT` under `files/`, which the server takes only in
+ * the reader's own project; elsewhere they are in `view`.
+ */
+const stateFiles: ViewOptions["stateFiles"] = {
+  write: async (param, contents) => {
+    const url = new URL(param.url, document.baseURI);
+    if (!url.href.startsWith(route("files/"))) throw new Error(`${param.url} isn't a file of the project`);
+    const response = await fetch(url, { method: "PUT", body: contents });
+    if (!response.ok) throw new Error(`the preview's server didn't write ${param.url}: ${await response.text()}`);
+  },
+  viewReason: () => (given?.own === true ? undefined : "not-own"),
+};
 
 // In an element of its own: the sandbox asks about a data origin with a dialog in the body, which a body holding the
 // preview's shadow root wouldn't show.
@@ -51,4 +71,5 @@ mountPreview(element, {
   request,
   // A pack the request doesn't hold yet, through the server's proxy of the configuration's registries.
   registries: { registries: { "*": route("registry/") }, fetch: "host" },
+  stateFiles,
 });

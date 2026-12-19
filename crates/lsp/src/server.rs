@@ -726,6 +726,10 @@ impl Server {
             ));
         };
         let root = root_of(&path, &self.workspace_folders, &DiskFiles);
+        let own = self
+            .workspace_folders
+            .iter()
+            .any(|folder| path.starts_with(folder));
         if self.settings.trace != Trace::Off {
             self.log(format!(
                 "{} opened, its root {}",
@@ -739,6 +743,7 @@ impl Server {
             uri: text_document.uri.clone(),
             path,
             root,
+            own,
             index,
             text: text_document.text,
             version: text_document.version,

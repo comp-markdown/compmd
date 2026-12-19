@@ -60,6 +60,26 @@ pub(crate) fn ask(
         "{method} {path} HTTP/1.1\r\n{host}Connection: close\r\n\r\n"
     )
     .expect("asked");
+    answer_of(stream)
+}
+
+/// A `PUT` of `body` to `path` on `port`, as the browser that opened it sends it: its status and its body.
+pub(crate) fn put(port: u16, path: &str, body: &[u8]) -> (u16, String) {
+    let mut stream = connected(port);
+    write!(
+        stream,
+        "PUT {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    )
+    .expect("asked");
+    // A server that refuses before the whole body is read may close the connection on what is left.
+    drop(stream.write_all(body));
+    let (status, _, text) = answer_of(stream);
+    (status, text)
+}
+
+/// The answer read from `stream`: its status, its head and its body.
+fn answer_of(mut stream: TcpStream) -> (u16, String, String) {
     let mut bytes = Vec::new();
     stream.read_to_end(&mut bytes).expect("an answer");
     // A tarball isn't text: what isn't is replaced, as the tests only read text bodies.

@@ -1,10 +1,12 @@
 // The preview page in Chrome and WebKit, built as a site beforehand (`preview.setup.ts`) and served, with the language
-// server's routes played by the test: its events (each change in the writer's editor) and the document's request. The
-// page renders the text in host mode, follows an edit, scrolls to the line being edited, and shows the CompMD Inspector
-// behind its tab.
+// server's routes played by the test: its events (each change in the writer's editor), the document's request, and the
+// project's files, which the page writes its uses' state files to. The page renders the text in host mode, follows an
+// edit, scrolls to the line being edited, saves a use's state file in the reader's own project, and shows the CompMD
+// Inspector behind its tab.
 import { guardOutside, outsideOf } from "@compmd/browser-test";
+import { clickIn } from "@compmd/pack/test-page";
 import type { Request } from "@compmd/processor";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
 import { preview, type Plugin, type PreviewServer } from "vite";
@@ -19,11 +21,37 @@ const OTHER_PORT = 4252;
 const listening = new Set<ServerResponse>();
 const REQUEST: Request = { path: "notes.comp.md", files: {}, now: "2026-11-26T09:00:00Z" };
 
-/** The language server's routes beside the page: `events`, and `request.json`. */
+/** The project's files the page wrote, by their path under `files/`. */
+const written = new Map<string, string>();
+
+/**
+ * The project's files under `files/`, as the language server serves them: those the page wrote, any other missing; a
+ * `PUT` writes one.
+ */
+function projectFile(request: IncomingMessage, response: ServerResponse, path: string): void {
+  if (request.method === "PUT") {
+    let body = "";
+    request.on("data", (chunk: Buffer) => (body += chunk.toString()));
+    request.on("end", () => {
+      written.set(path, body);
+      response.writeHead(204).end();
+    });
+    return;
+  }
+  const file = written.get(path);
+  if (file === undefined) response.writeHead(404).end("no such file in the project");
+  else response.writeHead(200, { "content-type": "application/octet-stream" }).end(file);
+}
+
+/** The language server's routes beside the page: `events`, `request.json` and `files/`. */
 const server: Plugin = {
   name: "language-server",
   configurePreviewServer(preview) {
     preview.middlewares.use((request, response, next) => {
+      if (request.url?.startsWith("/files/")) {
+        projectFile(request, response, request.url.slice("/files/".length));
+        return;
+      }
       if (request.url === "/events") {
         response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
         response.write(": open\n\n");
@@ -59,6 +87,33 @@ afterAll(async () => {
   await otherSite.close();
 });
 
+/**
+ * A document with a use of `sketch`, whose state file is `garden-plan.excalidraw` beside it: its button says its mode
+ * and whether its file is new, and on a click saves `drawn`, then says `saved` or why the save was refused.
+ */
+const SKETCH = [
+  "```js component=sketch",
+  "export default function mount(target, context) {",
+  '  const button = document.createElement("button");',
+  '  const show = () => { button.textContent = context.mode + (context.params.src === null ? " new" : " kept"); };',
+  '  button.addEventListener("click", () => {',
+  '    context.save("src", new Blob(["drawn"])).then(() => { button.textContent = "saved"; }, (error) => { button.textContent = error.message; });',
+  "  });",
+  "  show();",
+  "  target.append(button);",
+  "  return { update: show };",
+  "}",
+  "```",
+  "",
+  "```compmd component=sketch signature",
+  "params:",
+  "  src: {type: file, write: true, accept: [.excalidraw]}",
+  "```",
+  "",
+  ":: sketch[Garden plan: the beds, the shed and the paths] {src=./garden-plan.excalidraw}",
+  "",
+].join("\n");
+
 /** The document's text: a title, then `count` paragraphs, each a line of its own after a blank one. */
 const paragraphs = (count: number) => ["# Harbour notes", ...Array.from({ length: count }, (_, i) => `Paragraph ${String(i + 1)}.`)].join("\n\n") + "\n";
 
@@ -83,6 +138,16 @@ describe.each([
   /** A new page of the preview in `colorScheme`, once it listens to the events. */
   async function opened(colorScheme: "light" | "dark" = "light"): Promise<Page> {
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 }, colorScheme });
+    await goTo(page, PORT);
+    return page;
+  }
+
+  /** A new page of the preview of a document in the reader's own project, as the server says it in the page's head. */
+  async function openedOwn(): Promise<Page> {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    await page.addInitScript(() => {
+      (globalThis as { __COMPMD__?: unknown }).__COMPMD__ = Object.freeze({ own: true });
+    });
     await goTo(page, PORT);
     return page;
   }
@@ -263,6 +328,36 @@ describe.each([
       await expect.poll(look, { timeout: 4_000, message: style }).toEqual(expected);
     }
     await page.close();
+  });
+
+  it("saves a use's state file beside the document after the reader's click, in the reader's own project", async () => {
+    written.clear();
+    const page = await openedOwn();
+    try {
+      change(SKETCH, 1);
+      const button = shown(page).locator("iframe").contentFrame().getByRole("button");
+      await expect.poll(() => button.textContent(), { timeout: 4_000 }).toBe("edit new");
+      await clickIn(button);
+      await expect.poll(() => button.textContent(), { timeout: 4_000 }).toBe("saved");
+      expect(Object.fromEntries(written)).toEqual({ "garden-plan.excalidraw": "drawn" });
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("keeps a use in view in a project that isn't the reader's own, and writes nothing", async () => {
+    written.clear();
+    const page = await opened();
+    try {
+      change(SKETCH, 1);
+      const button = shown(page).locator("iframe").contentFrame().getByRole("button");
+      await expect.poll(() => button.textContent(), { timeout: 4_000 }).toBe("view new");
+      await clickIn(button);
+      await expect.poll(() => button.textContent(), { timeout: 4_000 }).toBe("sketch: the save to src is refused: the use is in view mode");
+      expect(written.size).toBe(0);
+    } finally {
+      await page.close();
+    }
   });
 
   it("shows the CompMD Inspector behind its tab, and the page again", async () => {

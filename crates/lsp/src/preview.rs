@@ -1,7 +1,8 @@
 //! The preview's server ([editor support], decision 8; [the language server], decision 13): a document's page in the
 //! browser, a host of its own. It listens on `127.0.0.1` alone, on two ports chosen when it starts: the page's, under a
 //! random token, with the routes the page reads beside it (`events`, `request.json`, `registry/`, and the project's
-//! files under `files/`); and the frames', so
+//! files under `files/`, which the page writes its uses' state files to with `PUT` in the reader's own project); and
+//! the frames', so
 //! they have an origin of their own, served by `compmd-host`'s routes and headers. A request whose `Host` isn't the
 //! port's own is refused, so a page elsewhere can't reach it by naming `127.0.0.1` otherwise.
 //!
@@ -11,6 +12,7 @@
 mod events;
 mod file_stamp;
 mod file_watch;
+mod file_write_error;
 mod files;
 mod look_schedule;
 mod page_request;
@@ -21,7 +23,7 @@ mod project_store;
 pub(crate) mod testing;
 mod token;
 
-use std::io::{self, Cursor};
+use std::io::{self, Cursor, Read};
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
@@ -38,12 +40,16 @@ pub(crate) use project_files::ProjectFiles;
 pub(crate) use project_store::ProjectStore;
 
 use events::Events;
-use page_route::{PageRoute, page_route, with_origin};
+use file_write_error::FileWriteError;
+use page_route::{PageRoute, page_route, with_globals};
 use token::token;
 
 /// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
 /// origin, as a host's stylesheets are.
 const HOST_STYLES: &str = "/host-styles/";
+
+/// The largest state file the page writes, in bytes: the renderer's cap (docs/component-state.md, decision 15), 25 MB.
+const SAVE_CAP: u64 = 25 * 1024 * 1024;
 
 /// What the page's requests and the frames' are answered from.
 struct PreviewContent {
@@ -133,10 +139,21 @@ impl PreviewContent {
         if !is_own_host(&request, self.page_port) {
             return drop(request.respond(plain(403, "this isn't the preview's host")));
         }
-        if request.method().as_str() != "GET" {
-            return drop(request.respond(plain(405, "the preview answers GET only")));
+        let route = page_route(request.url(), &self.token);
+        match (request.method().as_str(), &route) {
+            ("GET", _) => {}
+            ("PUT", PageRoute::Project(path)) => {
+                let path = (*path).to_owned();
+                return self.write(request, &path);
+            }
+            _ => {
+                return drop(request.respond(plain(
+                    405,
+                    "the preview answers GET, and PUT for a project file",
+                )));
+            }
         }
-        let response = match page_route(request.url(), &self.token) {
+        let response = match route {
             PageRoute::File(path) => self.page_file(path),
             PageRoute::Events => return self.events.listen(request.into_writer()),
             PageRoute::Request => self.request(),
@@ -158,14 +175,42 @@ impl PreviewContent {
         drop(request.respond(response));
     }
 
-    /// The page's file at `path`: the page itself with the frames' origin.
+    /// Writes the body of `request`, a `PUT`, as the project file at `path` (its URL's path under `files/`): a use's
+    /// state file the page saves (docs/component-state.md, decision 1), up to `SAVE_CAP` bytes. Only another site that
+    /// knew the token could ask: the page's port takes no request without it, and another site's `PUT` can't be sent
+    /// without the preflight it doesn't answer.
+    fn write(&self, mut request: Request, path: &str) {
+        let mut body = Vec::new();
+        let read = request
+            .as_reader()
+            .take(SAVE_CAP + 1)
+            .read_to_end(&mut body);
+        let response = if read.is_err() {
+            plain(400, "the file's contents couldn't be read")
+        } else if u64::try_from(body.len()).unwrap_or(u64::MAX) > SAVE_CAP {
+            plain(413, "the file is larger than the cap of 25 MB")
+        } else {
+            match self.project.write(path, &body) {
+                Ok(()) => Response::from_data(Vec::new()).with_status_code(204),
+                Err(error @ FileWriteError::Io(_)) => plain(500, &error.to_string()),
+                Err(error) => plain(403, &error.to_string()),
+            }
+        };
+        drop(request.respond(response));
+    }
+
+    /// The page's file at `path`: the page itself with the frames' origin, and whether the project is the reader's own.
     fn page_file(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
         let Some(bytes) = self.files.page_file(path) else {
             return plain(404, "no such file in the preview");
         };
         if path == "index.html" {
             let origin = format!("http://127.0.0.1:{}", self.frames_port);
-            let page = with_origin(&String::from_utf8_lossy(bytes), &origin);
+            let page = with_globals(
+                &String::from_utf8_lossy(bytes),
+                &origin,
+                self.project.is_own(),
+            );
             return typed(page.into_bytes(), content_type(path));
         }
         typed(bytes.to_vec(), content_type(path))
