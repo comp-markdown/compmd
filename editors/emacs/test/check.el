@@ -118,7 +118,14 @@
   (compmd-check (looking-at-p "::: nowhere") "and on to the container")
   (outline-minor-mode -1)
 
-  (setq-default eglot-workspace-configuration '(:compmd (:preview (:browser "true"))))
+  ;; The preview's browser, a program that does nothing: `true', which Windows doesn't have, so there a script of the
+  ;; check's own that writes nothing and reads nothing, since it shares the server's standard streams.
+  (let ((browser (if (eq system-type 'windows-nt)
+                     (let ((script (expand-file-name "browser.cmd" folder)))
+                       (with-temp-file script (insert "@exit /b 0\r\n"))
+                       script)
+                   "true")))
+    (setq-default eglot-workspace-configuration `(:compmd (:preview (:browser ,browser)))))
   (setq eglot-server-programs `((,compmd-ts-lsp-modes compmd-ts-server ,server "--stdio")))
   (eglot compmd-ts-lsp-modes (project-current) 'compmd-ts-server (list server "--stdio") '("compmd" "markdown" "markdown"))
   (let ((managed (compmd-check--wait #'eglot-current-server)))

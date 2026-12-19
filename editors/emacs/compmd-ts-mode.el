@@ -281,8 +281,8 @@ parsers, which an embedded language's can be."
           (if (eq system-type 'windows-nt) ".exe" "")))
 
 (defun compmd-ts--version-in-sums (sums)
-  "The release's version, as SUMS, its `SHA256SUMS' file's text, names
-this platform's binary; nil when it names none."
+  "The release's version, read from SUMS, its `SHA256SUMS' file's text.
+SUMS names it in this platform's binary's name; nil when it names none."
   (let ((name (concat "\\`[0-9a-f]\\{64\\} [ *]?compmd-lsp-\\([0-9]+\\.[0-9]+\\.[0-9]+\\)-"
                       (regexp-quote (compmd-ts--lsp-target))
                       (if (eq system-type 'windows-nt) "\\.exe" "")

@@ -19645,14 +19645,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/vscode.md)).\n\nVS Code opens a folder it hasn’t been told to trust in Restricted Mode, with a banner. An extension whose `package.json` declares nothing under `capabilities.untrustedWorkspaces` is disabled there ([VS Code’s guide](https://code.visualstudio.com/api/extension-guides/workspace-trust)), and ours declares nothing. So a writer opening their notes folder gets `notes.comp.md` as *Markdown*: no drawing, completion, diagnostics or preview, until they trust the folder (`01-restricted-mode.png`, `02-trusted.png`). VSCodium does the same (`17-codium-restricted.png`).\n\n## To settle\nA security decision, explained to the maintainer before choosing:\n- declare limited support in an untrusted workspace, which runs the bundled `compmd-lsp` on the untrusted folder’s files (what it reads there, such as `compmd.config.json`, and what it can fetch, would have to be weighed);\n- or keep it off and say in the README, and perhaps in a message from the extension, that the folder must be trusted.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/vscode/package.json",
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-15T06:33:12Z",
-      "updated_at": "2026-12-19T07:54:21Z",
+      "updated_at": "2026-12-19T08:34:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 770,
@@ -19689,6 +19689,18 @@
           "kind": "review",
           "text": "CR-565: VS Code: limited mode in an untrusted folder, with a message to trust it",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T08:34:07Z",
+          "kind": "note",
+          "text": "Approved: in CR-565 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T08:34:17Z",
+          "kind": "outcome",
+          "text": "Limited mode in an untrusted folder: highlighting stays, no server, a message with Manage Workspace Trust, the server starts on trust. Checked on Windows (docs/editor-tests/2026-12-19/windows/). CR-565 approved. Ships with the extension 1.0.4 (CMD-805).",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-19T07:52:40Z",
@@ -19697,7 +19709,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "ca7fa36daba9f4ca85242f473920007fdf067db0",
+      "commit": "6e53f2dc93bc9812cb9c08cfd365d4ad4aca6d0d",
       "code_reviews": [
         {
           "id": "01a28d4b-7011-76b0-a181-edbbfd2052fc",
@@ -19705,7 +19717,19 @@
         }
       ],
       "review_requested_at": "2026-12-19T07:54:21Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-19T07:54:21Z",
+          "to": "2026-12-19T08:34:07Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T08:34:17Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
@@ -21696,13 +21720,13 @@
       "description": "Found in the Windows editor test (CMD-783, screenshots 131 to 137 in `docs/editor-tests/2026-12-16/windows/`).\n\n## What happens\n\nIn a new `notes.comp.md`, not saved yet, `::: box {colour=red}` gets no diagnostics: Flymake counts 0. The events buffer shows the server sent F004 and F008 for `file:///c%3A/Users/writer/My%20Notes/emacs/notes.comp.md`. Once the file is saved, Flymake shows both. The drawing (`compmd/drawing`, a request of the mode's own) works before the save.\n\n## Cause, shown\n\nOn Windows, `eglot-uri-to-path` returns `\"\"` for a file that does not exist yet and `\"c:/Users/writer/line-endings.ps1\"` for one that does (screenshots 136 and 137): it passes the path through `w32-long-file-name`, which returns nil for a missing file. Eglot then finds no buffer for the diagnostics and drops them. Linux has no such step, and the Linux run showed the diagnostics in an unsaved buffer.\n\n## To decide\n\nThe fix is in Eglot (Emacs), not here: report it upstream, and say in the Emacs README that on Windows a new file shows diagnostics once it is saved, or have `compmd-ts-mode` work around it. A decision for the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T02:20:50Z",
-      "updated_at": "2026-12-17T04:35:28Z",
+      "updated_at": "2026-12-19T08:34:58Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 796,
@@ -21719,11 +21743,22 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "waiting_on": "user",
-      "questions": [
-        "Eglot on Windows drops diagnostics for a file not saved yet (eglot-uri-to-path gives an empty path). (a) Report it to Emacs’ bug tracker, which posts publicly in your name or the project’s, and say in the README that on Windows a new file shows diagnostics once saved. (b) The mode also advises eglot-uri-to-path to keep the path when the file doesn’t exist, a patch of Eglot’s internals that may break with a new Eglot. I recommend (a), with you filing or approving the report. Which?"
+      "blocks": [
+        {
+          "from": "2026-12-17T04:35:28Z",
+          "to": "2026-12-19T08:34:58Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-17T04:35:28Z"
+      "skipped_at": "2026-12-19T08:34:58Z",
+      "notes": [
+        {
+          "at": "2026-12-19T08:34:58Z",
+          "kind": "note",
+          "text": "Skipped: An Eglot bug on Windows (eglot-uri-to-path returns an empty path for a file not saved yet, so its diagnostics are dropped), hit by every language server. Nothing specific to CompMD. Skipped by the maintainer.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
@@ -21827,7 +21862,7 @@
       "description": "Publishes the Emacs mode's fixes from the Windows editor test. Its dependencies are the tasks whose changes it ships; the other Emacs tasks of the sprint (CMD-793, CMD-794, CMD-796, CMD-768) add themselves as they are done, or go in a later release.\n\n## Checklist\n- `compmd-ts-mode.el`'s `Version:` header 1.0.2.\n- `test/lint.el` and the mode repository's CI green.\n- Published as [its README](editors/emacs/README.md) says, as CMD-765 did: the folder pushed as its own repository and tagged `v1.0.2`, with the maintainer's go.\n- CMD-792's check: on the Windows VM without the Visual C++ runtime, `M-x compmd-ts-lsp-install` fetches 1.2.1, and Eglot starts it with no `compmd-lsp` on the PATH (the VM with the maintainer's go).",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [
         "01a281a1-1708-702b-806a-698a365080a9",
         "01a281a1-1708-702b-806a-698d77fb00ed",
@@ -21838,7 +21873,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T03:47:36Z",
-      "updated_at": "2026-12-19T04:52:23Z",
+      "updated_at": "2026-12-19T08:35:48Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21849,18 +21884,35 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 798,
-      "started_at": "2026-12-19T04:52:07Z",
+      "commit": "94037e64639b31a02dfabe4d151fd227d3913866",
+      "blocks": [
+        {
+          "from": "2026-12-19T04:52:23Z",
+          "to": "2026-12-19T08:35:47Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-19T04:52:07Z",
+          "to": "2026-12-19T04:52:23Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-19T08:35:47Z",
+          "kind": "answer",
+          "text": "Version is 1.0.2 (94037e6). Emacs isn’t installed here, so check.el and lint.el need a container with Emacs: may I run one, and when? Then the publish (push the folder to its repository, tag v1.0.2) and the CMD-792 check on the Windows VM each need your go and a time. → Run check.el and lint.el on the Windows VM, which has Emacs, then go on with the release (2026-12-19).",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-19T08:35:48Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "commit": "94037e64639b31a02dfabe4d151fd227d3913866",
-      "waiting_on": "user",
-      "questions": [
-        "Version is 1.0.2 (94037e6). Emacs isn’t installed here, so check.el and lint.el need a container with Emacs: may I run one, and when? Then the publish (push the folder to its repository, tag v1.0.2) and the CMD-792 check on the Windows VM each need your go and a time."
-      ],
-      "blocked_at": "2026-12-19T04:52:23Z"
+      }
     },
     {
       "id": "01a2821e-8aed-723c-b853-a213fdd0e7d4",
