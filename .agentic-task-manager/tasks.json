@@ -19645,14 +19645,14 @@
       "description": "Found in the editor test of 2026-12-15 ([report](docs/editor-tests/2026-12-15/vscode.md)).\n\nVS Code opens a folder it hasn’t been told to trust in Restricted Mode, with a banner. An extension whose `package.json` declares nothing under `capabilities.untrustedWorkspaces` is disabled there ([VS Code’s guide](https://code.visualstudio.com/api/extension-guides/workspace-trust)), and ours declares nothing. So a writer opening their notes folder gets `notes.comp.md` as *Markdown*: no drawing, completion, diagnostics or preview, until they trust the folder (`01-restricted-mode.png`, `02-trusted.png`). VSCodium does the same (`17-codium-restricted.png`).\n\n## To settle\nA security decision, explained to the maintainer before choosing:\n- declare limited support in an untrusted workspace, which runs the bundled `compmd-lsp` on the untrusted folder’s files (what it reads there, such as `compmd.config.json`, and what it can fetch, would have to be weighed);\n- or keep it off and say in the README, and perhaps in a message from the extension, that the folder must be trusted.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/vscode/package.json",
         "editors/vscode/README.md"
       ],
       "created_at": "2026-12-15T06:33:12Z",
-      "updated_at": "2026-12-17T04:33:12Z",
+      "updated_at": "2026-12-19T07:52:40Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 770,
@@ -19663,17 +19663,34 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "started_at": "2026-12-17T04:29:55Z",
+      "blocks": [
+        {
+          "from": "2026-12-17T04:33:12Z",
+          "to": "2026-12-19T07:52:39Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-17T04:29:55Z",
+          "to": "2026-12-17T04:33:12Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-19T07:52:39Z",
+          "kind": "answer",
+          "text": "Security choice, explained in the conversation of 2026-12-17: (A) keep the extension off in untrusted folders, and say why in the README and in a message when a .comp.md file opens there, or (B) limited support: in an untrusted folder the server runs only the bundled binary, with no network, no preview and settings that pick programs restricted (compmd.server.path, compmd.preview.browser). I recommend A now, B as a later task. Which? → Limited mode without the server: in an untrusted folder the extension declares limited support, .comp.md stays CompMD with its highlighting, the language server and preview don’t start, and a message says to trust the folder for completion, diagnostics and the preview, with a button to manage trust.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-19T07:52:40Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "waiting_on": "user",
-      "questions": [
-        "Security choice, explained in the conversation of 2026-12-17: (A) keep the extension off in untrusted folders, and say why in the README and in a message when a .comp.md file opens there, or (B) limited support: in an untrusted folder the server runs only the bundled binary, with no network, no preview and settings that pick programs restricted (compmd.server.path, compmd.preview.browser). I recommend A now, B as a later task. Which?"
-      ],
-      "blocked_at": "2026-12-17T04:33:12Z"
+      }
     },
     {
       "id": "01a2789d-0ec1-721a-bd2a-c02f7578eccc",
@@ -21945,7 +21962,7 @@
       "description": "Asked for by the maintainer (2026-12-17). A short post sharing that IANA registered `compmd` in its Markdown Variants registry on 2026-12-16 ([the entry](https://www.iana.org/assignments/markdown-variants/compmd)): what the registry is (RFC 7763), what `text/markdown; variant=compmd` means for tools and servers that send or receive CompMD, and where the spec says so (§2, CMD-801). [docs/iana-registration.md](docs/iana-registration.md) has the background.\n\nWritten as a CompMD document in `website/blog/posts/`, drafted and reviewed with the user before it is published. Publishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a28627-ab17-7135-952c-28e5e27e7122"
       ],
@@ -21953,7 +21970,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-17T22:41:07Z",
-      "updated_at": "2026-12-19T07:44:17Z",
+      "updated_at": "2026-12-19T07:48:00Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21970,7 +21987,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "833e2c14a961c894ade6c025125ed5fd5bc823d1",
+      "commit": "99b9e2c55c2ee29277c7248533ac1445e8ba077a",
       "code_reviews": [
         {
           "id": "01a28cb4-cacc-7041-8088-94c13bc69dbe",
@@ -21978,15 +21995,39 @@
         }
       ],
       "review_requested_at": "2026-12-19T05:09:48Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-19T05:09:48Z",
           "kind": "review",
           "text": "CR-564: Blog: compmd is a registered Markdown variant",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T07:47:51Z",
+          "kind": "note",
+          "text": "Approved: in CR-564 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T07:48:00Z",
+          "kind": "outcome",
+          "text": "The post is committed (99b9e2c), CR-564 approved. It goes live with the next push of main, which waits for the maintainer’s go.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-19T05:09:48Z",
+          "to": "2026-12-19T07:47:51Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T07:48:00Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28729-e567-72a2-81aa-e2f33f0f2d6c",

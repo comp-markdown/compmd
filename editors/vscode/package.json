@@ -22,6 +22,13 @@
   "keywords": ["compmd", "markdown", "components"],
   "activationEvents": ["onLanguage:compmd", "onLanguage:markdown"],
   "main": "./dist/extension.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In a folder not trusted yet, CompMD files keep their highlighting, and the language server, which completion, diagnostics, the drawing and the preview need, doesn't run on the folder's files until you trust it.",
+      "restrictedConfigurations": ["compmd.server.path"]
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -57,14 +64,14 @@
       "editor/title": [
         {
           "command": "compmd.openPreview",
-          "when": "editorLangId == compmd || editorLangId == markdown",
+          "when": "isWorkspaceTrusted && (editorLangId == compmd || editorLangId == markdown)",
           "group": "navigation"
         }
       ],
       "commandPalette": [
         {
           "command": "compmd.openPreview",
-          "when": "editorLangId == compmd || editorLangId == markdown"
+          "when": "isWorkspaceTrusted && (editorLangId == compmd || editorLangId == markdown)"
         }
       ]
     },

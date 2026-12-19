@@ -61,6 +61,10 @@ The extension runs `compmd-lsp --stdio`: the one its setting `compmd.server.path
 your platform (each platform's package has its own), else `compmd-lsp` on your `PATH` (`npm i -g @compmd/lsp`, or
 `cargo install compmd-lsp`).
 
+In a folder VS Code doesn't trust yet (Restricted Mode), `.comp.md` files keep their highlighting, but the language
+server doesn't run on the folder's files. So completion, diagnostics, the drawing and the preview are off, and the first
+CompMD file you open says so, with a button to trust the folder. Once you trust it, they turn on.
+
 ## Check
 
 `cargo make vscode-check`, in `comp-markdown/compmd`: builds `compmd-lsp` and the extension, then runs
