@@ -17,7 +17,8 @@ import type { ProviderPage } from "./provider-page.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
 import type { Observer } from "./observer.ts";
 import { boundInputs } from "./protocol/inputs.ts";
-import { fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ComponentCode, type Level, type Scheme } from "./protocol/messages.ts";
+import { FrameSaves, type SaveSink } from "./frame-saves.ts";
+import { fileKeyOf, fileParamOfKey, HELLO, SANDBOX_VERSION, type ComponentCode, type FrameModes, type Level, type Scheme } from "./protocol/messages.ts";
 import { connectChild, type ChildEnd, type ChildEvents } from "./protocol/parent-end.ts";
 import { sentFiles } from "./sent-files.ts";
 import { sizerIn } from "./sizer.ts";
@@ -64,6 +65,16 @@ export interface UseFrameOptions {
    * origin its last part's files were refused for. Once allowed, the frame's `allowed` sends the part again.
    */
   allowOrigin?: (origin: string) => void;
+  /**
+   * Writes a save of the frame's component to its use's state file (spec §7.4), once the frame's parent checked it: a
+   * state file of the use or its slots' uses it sent, of the component that asks, after a reader's action in the frame
+   * (`FrameSaves`). The host's writer, through its modes, or the parent's own parent. Without it, every save is refused.
+   */
+  save?: SaveSink;
+  /** The reader acted in the frame, as this window confirmed: for a parent that tells its own parent. */
+  acted?: () => void;
+  /** Why the frame's uses may not save, at first (`mode`); `UseFrame.mode` changes it. */
+  modes?: FrameModes;
   on: { [T in keyof ChildEvents]?: (event: ChildEvents[T]) => void };
   /** The observer of the window the frame is made in, which records the frame and the messages on its port. */
   observer?: Observer;
@@ -100,6 +111,8 @@ export interface UseFrame {
   filesChanged(changed: (param: FileParam) => boolean): void;
   /** The use's box shows over the window, or is back in its place: the frame's component that asked is told. */
   expanded(on: boolean): void;
+  /** Why the frame's uses may not save now (`mode`): sent, and again after each load. */
+  mode(modes: FrameModes): void;
   /**
    * Shows `page` in the use's box in place of the component's frame, which stays, hidden, until the use's node or code
    * changes: then the page goes, and the component shows again (docs/embeds.md).
@@ -155,6 +168,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
   /** The file params of the node sent, which alone the frame may offer the reader. */
   const files = sentFiles();
   files.rendered([node]);
+  /** The saves of the frame, checked against the node sent and the reader's actions in the frame. */
+  const saves = new FrameSaves(iframe, options.save ?? ((component, param) => Promise.reject(new Error(`${component}: the save to ${param.key} is refused: the host writes no state files`))), options.acted);
+  saves.rendered([node]);
+  let modes: FrameModes = options.modes ?? {};
   /** The parts sent, counted, so only the latest is sent once its files are answered. */
   let parts = 0;
   /** Resolves once the latest part is sent: its files take a while to answer. */
@@ -255,7 +272,12 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
             },
           }
         : {}),
+      acted: () => {
+        saves.acted();
+      },
+      save: (component, param, contents) => saves.save(component, param, contents),
     });
+    saves.loaded();
     if (observer && id !== undefined) {
       observer.connected(id, end);
       // Before the use's own listener, which removes the frame: it went because it failed.
@@ -298,6 +320,8 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     end.lang(sentLang);
     end.code([...code]);
     if (tokens) end.send({ type: "theme", tokens: { ...tokens } });
+    // Before the part, so its use mounts in the mode it has.
+    end.mode(modes);
     sendPart(end);
     end.box(sizer.getBoundingClientRect().width);
     child = end;
@@ -356,6 +380,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       bound = boundInputs([next]);
       blocks.rendered([next]);
       files.rendered([next]);
+      saves.rendered([next]);
       // After the render that updates this, once the page has flushed the box's new params.
       queueMicrotask(restyle);
       if (child) sendPart(child);
@@ -415,6 +440,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     },
     expanded: (on) => {
       child?.expanded(on);
+    },
+    mode: (next) => {
+      modes = next;
+      child?.mode(next);
     },
     showPage: (next) => {
       cover(playerFrame(document, next, iframe.title, player));

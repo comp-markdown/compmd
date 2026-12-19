@@ -4,6 +4,7 @@
 // starts its own, and a frame's starts when its parent asks. What it keeps while stopped is only what is live, the
 // frames and mounted components, so that a start reports the tree as it is.
 
+import type { ViewReason } from "@compmd/render";
 import type { ErrorReason, Level, Port } from "./protocol/messages.ts";
 import { copyOf, now, observedOf, shortened, within, type FrameId, type GoneReason, type ObserverEntry, type Renders } from "./protocol/observed.ts";
 import type { ChildEnd } from "./protocol/parent-end.ts";
@@ -152,6 +153,11 @@ export class Observer {
   /** The window dropped a `set` of `input` from its frame `frame`, which none of its uses binds. */
   refused(frame: FrameId, input: string): void {
     this.#record({ type: "refused", frame, input, at: now() });
+  }
+
+  /** A use of `component` with a state file in the window turned to `view` for `reason`, or to `edit` without one. */
+  mode(component: string, reason: ViewReason | undefined, use?: string): void {
+    this.#record({ type: "mode", frame: "", component, ...(use === undefined ? {} : { use }), ...(reason === undefined ? {} : { reason }), at: now() });
   }
 
   #record(event: ObserverEntry): void {

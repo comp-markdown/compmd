@@ -16,6 +16,8 @@ export interface FileParam {
   accept?: readonly string[];
   /** `false` when the component gets the file's details only (spec §7.3). */
   read: boolean;
+  /** `true` for a writable file param, whose file is the use's state file (spec §7.3); absent otherwise. */
+  write?: true;
 }
 
 /**
@@ -60,9 +62,18 @@ export function fileParamsOf(params: readonly ExpandedParam[]): FileParam[] {
   return params.flatMap((param) => {
     const { key, value, destination } = param;
     if (destination === undefined || param.breakpoint !== null || typeof value !== "string") return [];
-    return [{ key, url: value, destination, pack: param.pack === true, ...(param.accept ? { accept: param.accept } : {}), read: param.read !== false }];
+    const write = destination === "file" && param.write === true ? { write: true as const } : {};
+    return [{ key, url: value, destination, pack: param.pack === true, ...(param.accept ? { accept: param.accept } : {}), read: param.read !== false, ...write }];
   });
 }
+
+/**
+ * The writable file params of a use's params: its state files (spec §7.3).
+ *
+ * @example
+ * stateFilesOf(node.params); // [{ key: "src", url: "./garden-plan.excalidraw", destination: "file", pack: false, read: true, write: true, … }]
+ */
+export const stateFilesOf = (params: readonly ExpandedParam[]): FileParam[] => fileParamsOf(params).filter((param) => param.write === true);
 
 /**
  * Every file param of the uses in `nodes`, an example's included: what a host may give a frame it sent them to.
@@ -79,6 +90,24 @@ export function fileSources(nodes: readonly ExpandedNode[]): FileParam[] {
     if (use) params.push(...fileParamsOf(use.params));
   });
   return params;
+}
+
+/**
+ * The state files of `nodes`' uses, an example's too, each with the name of the component whose use it is: what a
+ * parent sent a frame, which alone a save from it may write (docs/component-state.md, decision 12).
+ *
+ * @example
+ * stateFileUses(tree.children); // [{ component: "excalidraw", param: { key: "src", url: "./plan.excalidraw", write: true, … } }]
+ */
+export function stateFileUses(nodes: readonly ExpandedNode[]): { component: string; param: FileParam }[] {
+  const uses: { component: string; param: FileParam }[] = [];
+  walk(nodes, (node) => {
+    const example = node.type === "code" ? (node as ExpandedCode).document : undefined;
+    if (example) uses.push(...stateFileUses(example.children));
+    const use = isComponent(node) ? node : rendererOf(node);
+    if (use) uses.push(...stateFilesOf(use.params).map((param) => ({ component: use.name, param })));
+  });
+  return uses;
 }
 
 /** Whether `answer` is a file's details, as a host gives them for a file not read. */

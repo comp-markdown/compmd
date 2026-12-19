@@ -5,6 +5,7 @@ import { applySplices, createPage, fallbackMessage, reveal, type Change, type Ex
 import { connectFrame, type FrameConnection } from "@compmd/render/frame";
 import type { DocumentFolder } from "./document-folder.ts";
 import { frameAsks } from "./frame-asks.ts";
+import { FrameSaves } from "./frame-saves.ts";
 import { followLoads, sandboxedFrame } from "./frame-loads.ts";
 import { frameUrl } from "./frame-url.ts";
 import { packFileOf } from "./found.ts";
@@ -89,6 +90,11 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     },
     // The trusted components in this page get `host` as the runtime gives it; framed ones get theirs from their frame.
     ...(runtime.host ? { host: runtime.host } : {}),
+    // The document's modes, which the runtime's frames share: one read-only view, one print, one writer.
+    modes: runtime.modes,
+    onMode: ({ component, use, reason }) => {
+      observer.mode(component, reason, use);
+    },
     onSet: (input, value) => {
       emit("set", { input, value });
     },
@@ -197,6 +203,8 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
   const blocks = sentBlocks();
   /** The file params of the trees and splices sent, which alone the frame gets files for, or offers. */
   const files = sentFiles();
+  /** The page frame's saves, checked against the trees sent and the reader's actions in the frame. */
+  const saves = new FrameSaves(iframe, (component, param, contents) => runtime.save(component, param, contents));
   // A page's origin is never asked about here: the frame can't load it (spec §15).
   images.alsoAskAbout((origin) =>
     files.some((key) => {
@@ -224,6 +232,15 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
       // On the reader's click in the page's frame, never one elsewhere on the host's page.
       if (files.has(fileKeyOf(param)) && readerClickIn(iframe)) runtime.offer(param, how);
     },
+    acted: () => {
+      saves.acted();
+    },
+    save: (component, param, contents) => saves.save(component, param, contents),
+  });
+  // Before the first tree, so its uses mount in the mode they have.
+  child.mode(runtime.frameModes());
+  const unfollowModes = runtime.onModes((modes) => {
+    child.mode(modes);
   });
   const unfollowAllowed = runtime.gate.onAllowed((origin) => {
     child.imagesAllowed(origin);
@@ -296,6 +313,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
       images.rendered(tree);
       blocks.rendered(tree.children);
       files.rendered(tree.children);
+      saves.rendered(tree.children);
       frame.render(tree, change);
     },
     splice: (splices, change, spliceOptions = {}) => {
@@ -303,6 +321,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
       images.spliced(splices);
       blocks.spliced(splices);
       files.spliced(splices);
+      saves.spliced(splices);
       frame.splice(splices, change, spliceOptions.replace ? { replace: true } : {});
     },
     code: () => {
@@ -353,6 +372,7 @@ export function framePage(container: HTMLElement, runtime: HostRuntime, options:
     destroy: () => {
       unfollowAllowed();
       unfollowChanged();
+      unfollowModes();
       loads.stop();
       frame.close();
       child.close();

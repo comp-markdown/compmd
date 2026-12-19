@@ -36,6 +36,12 @@ export type Scheme = "light" | "dark";
 export type FileOffer = "save" | "view";
 
 /**
+ * Whether a component offers its editing and its saves are written (`edit`), or it shows its state without them
+ * (`view`), spec §7.4. A use whose component has no writable file param is always `view`.
+ */
+export type Mode = "edit" | "view";
+
+/**
  * How a component fits a drawing with an aspect ratio of its own in its box (spec §7.4): `contain` (as large as
  * fits), `cover` (the box filled, the rest cropped) or `fill` (stretched); and where it sits, as fractions of the free
  * space before it, from the left (`x`) and from the top (`y`), the box's direction counted in. A component whose
@@ -131,6 +137,22 @@ export interface MountContext {
    * context.frame("https://www.youtube-nocookie.com/embed/abc", ["fullscreen"]);
    */
   frame: (url: string, allow?: readonly string[]) => void;
+  /**
+   * Writes `contents` to the use's state file of the writable file param `param` (spec §7.3, §7.4), fulfilled once it
+   * is written. It rejects, writing nothing, when `param` isn't a writable file param of the use, when `mode` is
+   * `view`, before a reader's click, touch or key press in the box since `mount`, during `mount` or `update`, when the
+   * contents are larger than the host's cap, or when writing fails; and when the mode turns to `view` before it is
+   * written. A save of the use's own doesn't come back through `update`.
+   *
+   * @example
+   * excalidraw.onChange(debounce((scene) => context.save("src", new Blob([serialize(scene)])), 500));
+   */
+  save: (param: string, contents: Blob) => Promise<void>;
+  /**
+   * `edit` when the component may offer its editing and its saves are written, `view` when it shows its state without
+   * them (spec §7.4), never why; when it changes, the renderer sets it and calls `update`.
+   */
+  mode: Mode;
   /** What the host gives components it trusts; absent otherwise. */
   host?: unknown;
 }

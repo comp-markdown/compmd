@@ -2,6 +2,7 @@
 // events, a check of each one, which code of a lower level may have written, and the ids that nest a frame's events
 // under it, so a frame can only report on its own part of the tree.
 
+import { VIEW_REASONS, type ViewReason } from "@compmd/render";
 import { ERROR_REASONS, type ErrorReason, type Level } from "./messages.ts";
 
 /**
@@ -39,6 +40,11 @@ export type ObserverEntry =
   | { type: "threw"; frame: FrameId; component: string; message: string; at: number }
   /** The window dropped a `set` of `input` from its frame `frame`: none of the frame's uses binds it. */
   | { type: "refused"; frame: FrameId; input: string; at: number }
+  /**
+   * A use `use` of `component` with a state file in the window `frame` turned to `view` for `reason`, or to `edit`
+   * without one (docs/component-state.md, decision 14): for the host's developer tools, never its component.
+   */
+  | { type: "mode"; frame: FrameId; component: string; use?: string; reason?: ViewReason; at: number }
   /** The window `frame` dropped `count` events it couldn't keep. */
   | { type: "dropped"; frame: FrameId; count: number; at: number };
 
@@ -136,6 +142,11 @@ export function observedOf(data: unknown): ObserverEntry | undefined {
     }
     case "refused":
       return isText(event.input) ? { type: "refused", frame, input: event.input, at } : undefined;
+    case "mode": {
+      const { component, use, reason } = event;
+      if (!isText(component) || (use !== undefined && !isText(use, 200)) || (reason !== undefined && !VIEW_REASONS.includes(reason as ViewReason))) return undefined;
+      return { type: "mode", frame, component, ...(use === undefined ? {} : { use }), ...(reason === undefined ? {} : { reason: reason as ViewReason }), at };
+    }
     case "dropped":
       return isCount(event.count) ? { type: "dropped", frame, count: event.count, at } : undefined;
     default:

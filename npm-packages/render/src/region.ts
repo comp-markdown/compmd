@@ -1,7 +1,10 @@
 // The region layer: any list of expanded nodes rendered into a target and updated in place by key, with
 // components through the component layer. A page is the region at the root; an editor can put regions in its widgets.
 import { DrawingTracker } from "./busy.ts";
+import type { ModeReport } from "./component.ts";
 import type { ComponentError, ComponentRecovered, FileOffer, Mount, RenderError } from "./contract.ts";
+import { Modes } from "./modes.ts";
+import type { StateFiles } from "./state-files.ts";
 import type { DestinationKind } from "./destination.ts";
 import type { ExpansionHost } from "./expansion-host.ts";
 import type { LinkDefinition } from "./document.ts";
@@ -113,6 +116,25 @@ export interface SurfaceOptions {
    */
   openFrame?(url: string, allow: readonly string[]): void;
   /**
+   * The host's writer of the uses' state files, the files their writable file params name (spec §7.3, §7.4): a use
+   * with one is in `edit`, and its component's saves are written, unless the host shows a read-only view, the page
+   * prints, `stateFiles` says why not, or the file can't be written (docs/component-state.md, decision 7). Without it,
+   * every use is in `view`: a host with no way to write.
+   */
+  stateFiles?: StateFiles;
+  /** Whether the host shows a read-only view at first (decision 7); `Page.readOnly` switches it. Default `false`. */
+  readOnly?: boolean;
+  /**
+   * The page's modes, shared with what else answers its uses' saves (a sandbox's frames), in place of `stateFiles`
+   * and `readOnly`: its owner switches them, and the page leaves them as they are when it goes.
+   */
+  modes?: Modes;
+  /**
+   * Why a use with a state file is in `view`, or `undefined` once it may edit: at its mount, and each time it changes.
+   * For the host's developer tools (decision 14); the component never learns it.
+   */
+  onMode?(report: ModeReport): void;
+  /**
    * What the page or region shows may have moved, so its `lines()` may have: after a render or splice is painted, when
    * its root or a block in it changes size, when fonts finish loading. At most once an animation frame.
    */
@@ -170,17 +192,26 @@ export interface Region {
   imagesAllowed(origin: string): void;
   /** Files the region shows changed: its images and uses that read them read them again, as a page's `filesChanged`. */
   filesChanged(changes: FileChanges): void;
+  /** The host shows a read-only view (`on`), or its editing again: as a page's `readOnly`. */
+  readOnly(on: boolean): void;
+  /** The host's writer answers otherwise (`StateFiles.viewReason`): as a page's `remode`. */
+  remode(): void;
   destroy(): void;
   readonly stylesheet: Stylesheet;
 }
 
+/** The page's modes, from its options: those it is given, or its own, of its host's writer and its read-only view. */
+export const modesOf = (document: Document, options: SurfaceOptions): Modes => options.modes ?? new Modes(document.defaultView, options.stateFiles, options.readOnly === true);
+
 /** The parts of a surface every caller shares, from its options. */
-export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: Schemes, options: SurfaceOptions): Surface {
+export function surfaceOf(document: Document, stylesheet: Stylesheet, schemes: Schemes, modes: Modes, options: SurfaceOptions): Surface {
   return {
     document,
     stylesheet,
     pending: new PendingMounts(),
     schemes,
+    modes,
+    ...(options.onMode ? { onMode: (report: ModeReport) => options.onMode?.(report) } : {}),
     components: options.components ?? {},
     examples: options.examples ?? {},
     onSet: (input, value) => options.onSet?.(input, value),
@@ -234,7 +265,8 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}): 
   const document = target.ownerDocument;
   const stylesheet = options.stylesheet ?? new Stylesheet(styleRootOf(target));
   const schemes = new Schemes(target);
-  const surface = { ...surfaceOf(document, stylesheet, schemes, options), part: options.part === true };
+  const modes = modesOf(document, options);
+  const surface = { ...surfaceOf(document, stylesheet, schemes, modes, options), part: options.part === true };
   let views: View[] = [];
   let rendered: readonly ExpandedNode[] = [];
   const placed = () => placedOf(rendered, surface.drawn, target, ({ start, end }) => ({ start, end }));
@@ -288,9 +320,16 @@ export function createRegion(target: HTMLElement, options: RegionOptions = {}): 
     filesChanged: (changes) => {
       surface.readers.changed(changes);
     },
+    readOnly: (on) => {
+      modes.readOnly(on);
+    },
+    remode: () => {
+      modes.remode();
+    },
     destroy() {
       layout?.destroy();
       schemes.destroy();
+      if (!options.modes) modes.destroy();
       destroyAll(views);
       views = [];
       rendered = [];

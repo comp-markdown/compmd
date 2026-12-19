@@ -70,6 +70,8 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "highlighted", id: 3, lines: [[{ text: "let ", color: { light: "#d73a49", dark: "#f97583" } }, { text: "a", italic: true }]] },
   { type: "box", width: 464 },
   { type: "expanded", on: true },
+  { type: "mode", reason: "print", reasons: { excalidraw: "denied" } },
+  { type: "saved", id: 2, refused: "excalidraw: the save to src is refused: the use is in view mode" },
   { type: "ready", sandbox: 3 },
   { type: "loaded" },
   { type: "set", input: "region", value: "eu" },
@@ -95,6 +97,7 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
       { type: "fallback", frame: "", component: "legend", reason: "threw", message: "boom", at: 7 },
       { type: "threw", frame: "1", component: "chart", message: "boom later", at: 7 },
       { type: "refused", frame: "1", input: "secret", at: 8 },
+      { type: "mode", frame: "1", component: "excalidraw", use: "u2", reason: "not-own", at: 8 },
       { type: "dropped", frame: "", count: 12, at: 9 },
     ],
   },
@@ -105,6 +108,8 @@ const MESSAGES: (ToFrame | FromFrame)[] = [
   { type: "open", param: { key: "src", url: "./minutes.pdf", destination: "file", pack: false, read: false }, how: "view" },
   { type: "expand", on: true },
   { type: "frame", url: "https://player.example.com/embed/1", allow: ["fullscreen"] },
+  { type: "acted" },
+  { type: "save", id: 2, component: "excalidraw", param: { key: "src", url: "./garden-plan.excalidraw", destination: "file", pack: false, read: true, write: true, accept: [".excalidraw"] }, contents: new Blob(["{}"]) },
   { type: "settled", seen: 3 },
 ];
 

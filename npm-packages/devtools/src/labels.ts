@@ -1,6 +1,21 @@
 // How the observer tabs name frames and times, as text only (docs/devtools.md, O1).
 
-import type { FrameId, Renders } from "@compmd/sandbox";
+import type { FrameId, ObservedEvent, Renders } from "@compmd/sandbox";
+
+type ViewReason = NonNullable<Extract<ObservedEvent, { type: "mode" }>["reason"]>;
+
+/** Why a use is in `view`, as the developer reads it (docs/component-state.md, decision 14). */
+const VIEW_REASONS: Record<ViewReason, string> = {
+  "no-writer": "the host writes no state files",
+  denied: "the host doesn't let it save",
+  "not-own": "the document isn't the reader's own",
+  "read-only": "the view is read-only",
+  print: "the page is printing",
+  unwritable: "its state file can't be written",
+};
+
+/** A use's mode, with why it is in `view`: `edit`, or `view: the view is read-only`. */
+export const modeText = (reason: ViewReason | undefined): string => (reason === undefined ? "edit" : `view: ${VIEW_REASONS[reason]}`);
 
 /** A frame by its id: the host's page, or `frame 3/1`. */
 export const frameName = (id: FrameId): string => (id === "" ? "the host's page" : `frame ${id}`);

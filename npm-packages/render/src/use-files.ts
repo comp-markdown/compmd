@@ -16,6 +16,7 @@ export type UseFiles =
  * Asks `source` for each of `params` of a use of `component`, and what their answers come to: a file that can't be had first, then an origin
  * refused, else the values. Without a source, a `url` param's value is its address as written, and a file can't be had:
  * the host gives no files. An answer that isn't one a param takes (text for a file, a file for a page) can't be had.
+ * A writable param's file that isn't there is `null`, not a file that can't be had: its first save creates it (spec §7.4).
  *
  * @example
  * await useFiles(fileParamsOf(node.params), files, node.name); // { values: { src: File } }
@@ -26,8 +27,10 @@ export async function useFiles(params: readonly FileParam[], source: FileSource 
   let refused: string | undefined;
   for (const [index, answer] of answers.entries()) {
     const param = params[index] as FileParam;
-    if (typeof answer === "object" && "unavailable" in answer) return { unavailable: { param: param.key, why: answer.unavailable } };
-    if (typeof answer === "object" && "refused" in answer) refused ??= answer.refused;
+    if (typeof answer === "object" && "unavailable" in answer) {
+      if (answer.unavailable !== "missing" || !param.write) return { unavailable: { param: param.key, why: answer.unavailable } };
+      values[param.key] = null;
+    } else if (typeof answer === "object" && "refused" in answer) refused ??= answer.refused;
     else values[param.key] = answer;
   }
   return refused === undefined ? { values } : { refused };
@@ -49,4 +52,4 @@ function fits(param: FileParam, answer: FileAnswer): boolean {
 }
 
 /** Which of `params` a value stands for, as the component layer compares them between updates: their keys and destinations. */
-export const filesKey = (params: readonly FileParam[]): string => JSON.stringify(params.map(({ key, url, destination, pack, read }) => [key, url, destination, pack, read]));
+export const filesKey = (params: readonly FileParam[]): string => JSON.stringify(params.map(({ key, url, destination, pack, read, write }) => [key, url, destination, pack, read, write === true]));

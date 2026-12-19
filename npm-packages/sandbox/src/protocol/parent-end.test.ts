@@ -558,6 +558,55 @@ describe("the parent's end (connectChild)", () => {
     await expect(settle()).resolves.toBeUndefined();
   });
 
+  const PLAN = { key: "src", url: "./garden-plan.excalidraw", destination: "file", pack: false, read: true, write: true, accept: [".excalidraw"] };
+
+  it("passes on a frame's `acted`, and its saves of the protocol's shape, answering each with `saved`", async () => {
+    const { parent, frame, got } = parentChannel();
+    const acts: string[] = [];
+    const saves: unknown[] = [];
+    connectChild(parent, {
+      level: "strict",
+      binds: () => false,
+      acted: () => acts.push("acted"),
+      save: (component, param, contents) => {
+        saves.push([component, param.key, contents.size]);
+        return contents.size > 2 ? Promise.reject(new Error("excalidraw: the save to src is refused: the use is in view mode")) : Promise.resolve();
+      },
+    });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "acted" });
+    frame.postMessage({ type: "save", id: 1, component: "excalidraw", param: PLAN, contents: new Blob(["{}"]) });
+    frame.postMessage({ type: "save", id: 2, component: "excalidraw", param: PLAN, contents: new Blob(["{ }"]) });
+    frame.postMessage({ type: "save", id: 3, component: "excalidraw", param: PLAN, contents: "{}" });
+    frame.postMessage({ type: "save", id: 4, component: "excalidraw", param: { ...PLAN, write: "yes" }, contents: new Blob([]) });
+    frame.postMessage({ type: "save", id: "5", component: "excalidraw", param: PLAN, contents: new Blob([]) });
+    await settle();
+    await settle();
+    expect(acts).toEqual(["acted"]);
+    expect(saves).toEqual([
+      ["excalidraw", "src", 2],
+      ["excalidraw", "src", 3],
+    ]);
+    expect(got.slice(1)).toEqual([
+      { type: "saved", id: 1 },
+      { type: "saved", id: 2, refused: "excalidraw: the save to src is refused: the use is in view mode" },
+    ]);
+  });
+
+  it("refuses every save when it writes none, and sends the frame its modes", async () => {
+    const { parent, frame, got } = parentChannel();
+    const child = connectChild(parent, { level: "strict", binds: () => false });
+    frame.postMessage({ type: "ready", sandbox: SANDBOX_VERSION });
+    frame.postMessage({ type: "save", id: 1, component: "excalidraw", param: PLAN, contents: new Blob([]) });
+    child.mode({ reason: "read-only" });
+    await settle();
+    await settle();
+    expect(got.slice(1)).toEqual([
+      { type: "mode", reason: "read-only" },
+      { type: "saved", id: 1, refused: "excalidraw: the save to src is refused: the host writes no state files" },
+    ]);
+  });
+
   it("given `asks`, takes the frame's asks only there, after its `ready` and until it is closed", async () => {
     const { parent, frame } = parentChannel();
     const { port1: asks, port2: frameAsks } = new MessageChannel();

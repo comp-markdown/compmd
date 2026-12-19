@@ -11,7 +11,7 @@ import { diff, editOf, type Edit } from "./keys.ts";
 import { setLanguage } from "./language.ts";
 import { Layout } from "./layout.ts";
 import { linesIn, type Line } from "./lines.ts";
-import { surfaceOf, type SurfaceOptions } from "./region.ts";
+import { modesOf, surfaceOf, type SurfaceOptions } from "./region.ts";
 import { printLight } from "./print.ts";
 import { Schemes } from "./scheme.ts";
 import { elementsIn, sourceIn, type Source } from "./source.ts";
@@ -148,6 +148,22 @@ export interface Page {
    * events.addEventListener("files", () => page.filesChanged({ file: (param) => param.url === "./tune.gp", image: () => false }));
    */
   filesChanged(changes: FileChanges): void;
+  /**
+   * The host shows a read-only view (`on`), or its editing again (docs/component-state.md, decisions 7 and 16): each
+   * use with a state file turns to `view`, or back, and its component gets an update with its new `mode`.
+   *
+   * @example
+   * readOnlySwitch.onchange = () => page.readOnly(readOnlySwitch.checked);
+   */
+  readOnly(on: boolean): void;
+  /**
+   * The host's writer answers otherwise (`StateFiles.viewReason`): the reader allowed editing someone else's document,
+   * or the host's configuration changed. Each use works its mode out again.
+   *
+   * @example
+   * trustButton.onclick = () => { own = true; page.remode(); };
+   */
+  remode(): void;
 }
 
 /**
@@ -164,7 +180,8 @@ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
   root.classList.add("compmd-page");
   const stylesheet = new Stylesheet(styleRootOf(root));
   const schemes = new Schemes(root);
-  const surface = surfaceOf(root.ownerDocument, stylesheet, schemes, options);
+  const modes = modesOf(root.ownerDocument, options);
+  const surface = surfaceOf(root.ownerDocument, stylesheet, schemes, modes, options);
   const blocks = new Blocks(root, surface);
   const fonts = new FontFaces(root, surface.packFile, surface.fonts, surface.resolve);
   /** The fonts of the tree, or of the last splice: the page waits for their rules to be written as it waits to draw. */
@@ -232,16 +249,24 @@ export function createPage(root: HTMLElement, options: PageOptions = {}): Page {
     // Mounts run in the render itself, so what is left is what the components said they were drawing.
     drawn: () => surface.busy.idle(),
     // Paper shows the document's own fonts, so a print waits for them too (spec §9.4).
-    print: () => printLight(root, schemes, () => surface.busy.idle().then(() => fonts.loaded())),
+    // A print is `view` for its length (spec §14).
+    print: () => printLight(root, schemes, () => surface.busy.idle().then(() => fonts.loaded()), modes),
     imagesAllowed: (origin) => {
       surface.refused.allowed(origin);
     },
     filesChanged: (changes) => {
       surface.readers.changed(changes);
     },
+    readOnly: (on) => {
+      modes.readOnly(on);
+    },
+    remode: () => {
+      modes.remode();
+    },
     destroy() {
       layout?.destroy();
       schemes.destroy();
+      if (!options.modes) modes.destroy();
       blocks.destroy();
       fonts.remove();
       stylesheet.remove();

@@ -53,6 +53,19 @@ describe("treeOf", () => {
     expect(tree.uses).toEqual([]);
   });
 
+  it("keeps each use's latest mode, with why it is in view (docs/component-state.md, decision 14)", () => {
+    const tree = treeOf([
+      ...EXAMPLE,
+      { type: "mode", frame: "2", component: "chart", use: "u0", at: 13, by: "2" },
+      { type: "mode", frame: "2", component: "chart", use: "u1", reason: "not-own", at: 14, by: "2" },
+      { type: "mode", frame: "2", component: "chart", use: "u0", reason: "read-only", at: 15, by: "2" },
+    ]);
+    expect(tree.frames.find(({ id }) => id === "2")?.modes).toEqual([
+      { component: "chart", use: "u1", reason: "not-own", by: "2" },
+      { component: "chart", use: "u0", reason: "read-only", by: "2" },
+    ]);
+  });
+
   it("knows each frame's parent from its id", () => {
     expect(parentOf("3/1")).toBe("3");
     expect(parentOf("3")).toBe("");

@@ -1,7 +1,7 @@
 // The sandbox's frame protocol (docs/sandbox-protocol.md): the messages between a frame and its parent, the window
 // that made it. They travel on the port `@compmd/render`'s frame protocol uses too, beside its own.
 
-import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
+import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, FileParam, TypeStyle, ViewReason } from "@compmd/render";
 
 /**
  * The protocol's version, in `hello` and `ready`: a frame of another version gets nothing. 2 added `highlight` and
@@ -11,7 +11,8 @@ import type { CodeLines, ExpandedInput, ExpandedUse, FileAnswer, FileOffer, File
  * `file-given` and `open`, `part`'s `files`, and the reason `file` (docs/files-in-the-sandbox.md), then `expand`,
  * `expanded` and `frame` (docs/embeds.md), which a frame that doesn't know them never sends; 8 sends `open`, `expand`
  * and `frame` as window messages (`ASKS`), with the key `hello` gives; 9 gives `scheme` the box's type when it changed
- * with the scheme, so a frame takes both at once.
+ * with the scheme, so a frame takes both at once, then `mode`, `saved`, `acted` and `save`, and a file param's
+ * `write` (docs/component-state.md), which an end that doesn't know them ignores: a frame without `mode` saves nothing.
  */
 export const SANDBOX_VERSION = 9;
 
@@ -115,12 +116,21 @@ export interface Part {
  * What a file param's answer is kept by, and what a parent checks a frame's ask against: all that decides the answer,
  * so two uses of one file share it, and a frame can't ask for it with another `accept` than the tree's.
  */
-export const fileKeyOf = ({ destination, read, pack, url, accept }: FileParam): string => JSON.stringify([destination, read, pack, url, accept ?? null]);
+export const fileKeyOf = ({ destination, read, pack, url, accept, write }: FileParam): string => JSON.stringify([destination, read, pack, url, accept ?? null, write === true]);
 
 /** The file param a key of `fileKeyOf` stands for; its `key` is none of the answer's, so it is empty. */
 export function fileParamOfKey(key: string): FileParam {
-  const [destination, read, pack, url, accept] = JSON.parse(key) as [FileParam["destination"], boolean, boolean, string, string[] | null];
-  return { key: "", url, destination, pack, read, ...(accept === null ? {} : { accept }) };
+  const [destination, read, pack, url, accept, write] = JSON.parse(key) as [FileParam["destination"], boolean, boolean, string, string[] | null, boolean];
+  return { key: "", url, destination, pack, read, ...(accept === null ? {} : { accept }), ...(write ? { write: true as const } : {}) };
+}
+
+/**
+ * Why the uses of a frame's page or part may not save, as its parent says (`mode`): for every use (`reason`), and for
+ * the uses of a component by its name (`reasons`); a use frame works out the rest itself (docs/component-state.md).
+ */
+export interface FrameModes {
+  reason?: ViewReason;
+  reasons?: Readonly<Record<string, ViewReason>>;
 }
 
 /** A source to compile, for the compile frame. */
@@ -194,7 +204,15 @@ export type ToFrame =
    * The use's box shows over the page's window (`on`), or is back in its place, after the frame's `expand` or the
    * reader's Escape (spec §7.4): the component that asked is told, in `context.expanded`.
    */
-  | { type: "expanded"; on: boolean };
+  | { type: "expanded"; on: boolean }
+  /**
+   * Why the frame's uses may not save (docs/component-state.md, decision 7), as the host's page has it: none of them
+   * edits with a `reason`, nor the uses of a component `reasons` names; each use works its mode out from it. Sent
+   * before the first `part` and each time it changes (a read-only view, a print, the host's configuration).
+   */
+  | ({ type: "mode" } & FrameModes)
+  /** The answer to the frame's `save` with the same `id`: written, or refused with why (spec §7.4). */
+  | { type: "saved"; id: number; refused?: string };
 
 /**
  * Why a component shows its fallback: `@compmd/render`'s reasons (its file can't be had among them), code that didn't
@@ -283,17 +301,31 @@ export type FromFrame =
    */
   | { type: "frame"; url: string; allow?: string[] }
   /**
+   * The reader clicked, touched or pressed a key in the frame (docs/component-state.md, decision 5): the parent takes
+   * it only while its own window has a reader's click in the frame, and lets the frame's saves be written after it.
+   */
+  | { type: "acted" }
+  /**
+   * A use's component of `component` saves `contents` to its state file, the writable file param `param` (spec §7.4),
+   * `id` the frame's own count: the parent writes it only for a writable file param of a use of `component` it sent
+   * the frame, after the reader acted in the frame, in `edit`, within the cap, and answers with `saved`.
+   */
+  | { type: "save"; id: number; component: string; param: FileParam; contents: Blob }
+  /**
    * The frame has settled after the first `seen` messages that change what it shows (`CHANGES`): its uses drawn, its
    * own frames settled and sized, its images and fonts loaded, then a layout done at once with nothing moving.
    */
   | { type: "settled"; seen: number };
 
 /** Every message type, each way: what the schema (`protocol.schema.json`) has too. */
-export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box", "expanded"];
-export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "frame", "settled"];
+export const TO_FRAME: readonly ToFrame["type"][] = ["level", "code", "part", "styles", "scheme", "type-style", "lang", "host", "ping", "compile", "observe", "fetched", "images-allowed", "files-changed", "file-given", "highlighted", "box", "expanded", "mode", "saved"];
+export const FROM_FRAME: readonly FromFrame["type"][] = ["ready", "loaded", "set", "error", "recovered", "uncaught", "link", "rendered", "size", "pong", "compiled", "failed", "observed", "image", "allow-origin", "highlight", "file", "open", "expand", "frame", "acted", "save", "settled"];
 
-/** The messages from a frame its parent acts on only on a reader's click in it, or that may show over it: its asks. */
-export const ASKS: readonly FromFrame["type"][] = ["open", "expand", "frame"];
+/**
+ * The messages from a frame its parent acts on only on a reader's click in it, or that may show over it, or follow
+ * one: its asks. `save` comes the same way, so it never passes the `acted` it follows.
+ */
+export const ASKS: readonly FromFrame["type"][] = ["open", "expand", "frame", "acted", "save"];
 
 /** How long a frame waits for its `highlight` to be answered, in ms, when its level doesn't say: the block keeps its text. */
 export const HIGHLIGHT_MS = 5000;
@@ -302,7 +334,7 @@ export const HIGHLIGHT_MS = 5000;
  * The messages that change what a frame shows, the sandbox's and `@compmd/render`'s: a parent counts those it sends, and
  * a frame those it takes, in the order the port keeps, so `settled` says for which it settled.
  */
-export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box", "expanded"];
+export const CHANGES: readonly string[] = ["code", "part", "styles", "scheme", "type-style", "lang", "render", "splices", "theme", "box", "expanded", "mode"];
 
 /** Whether `data` is a message that changes what a frame shows. */
 export const isChange = (data: unknown): boolean => typeof data === "object" && data !== null && CHANGES.includes(String((data as { type?: unknown }).type));

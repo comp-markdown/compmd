@@ -3,7 +3,8 @@
 
 import type { CodeLines, FileAnswer, FileOffer, FileParam, TypeStyle } from "@compmd/render";
 import { messageOf } from "../message-of.ts";
-import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type AskSink, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+import { frameModesIn } from "./frame-modes-in.ts";
+import { HIGHLIGHT_MS, isChange, isMessage, SANDBOX_VERSION, TO_FRAME, type AskSink, type CompileRequest, type ComponentCode, type ErrorReason, type FrameFont, type FrameModes, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import type { ObserverEntry } from "./observed.ts";
 import { frameFontsIn, typeStyleIn } from "./type-style.ts";
 
@@ -50,6 +51,8 @@ export interface FrameHandlers {
   box?(width: number): void;
   /** The use's box shows over the page's window, or is back in its place (spec §7.4, `expanded`). */
   expanded?(on: boolean): void;
+  /** Why the frame's uses may not save, as the parent has it (`mode`, docs/component-state.md): each works its mode out again. */
+  mode?(modes: FrameModes): void;
   /**
    * A message that changes what the frame shows came (`CHANGES`), the sandbox's or `@compmd/render`'s, after its own
    * handler: the frame settles again.
@@ -94,6 +97,13 @@ export interface FrameEnd {
    * host's page decides whether it may.
    */
   frame(url: string, allow: readonly string[]): void;
+  /** The reader clicked, touched or pressed a key in the frame (`acted`): the parent checks it against its own window. */
+  acted(): void;
+  /**
+   * A use's component of `component` saves `contents` to its state file `param` (`save`, spec §7.4): resolves once the
+   * parent wrote it, and rejects with the parent's reason when it refused it.
+   */
+  save(component: string, param: FileParam, contents: Blob): Promise<void>;
   /** How many messages that change what the frame shows it has taken. */
   readonly seen: number;
   /** The frame has settled after the first `seen` of them. */
@@ -127,6 +137,9 @@ export function serveParent(port: Port, handlers: FrameHandlers, asks: AskSink =
   /** The files asked for and not answered yet, by the request's `id`. */
   const files = new Map<number, (answer: FileAnswer) => void>();
   let filesAsked = 0;
+  /** The saves sent and not answered yet, by the request's `id`. */
+  const saves = new Map<number, (refused: string | undefined) => void>();
+  let savesSent = 0;
   let highlightTimeout = HIGHLIGHT_MS;
   let seen = 0;
   /** Counts a change, `@compmd/render`'s too, which its own listener on the port handles after this one. */
@@ -224,6 +237,15 @@ export function serveParent(port: Port, handlers: FrameHandlers, asks: AskSink =
       case "expanded":
         handlers.expanded?.((data as { on: unknown }).on === true);
         break;
+      case "mode":
+        handlers.mode?.(frameModesIn(data));
+        break;
+      case "saved": {
+        const answered = saves.get(data.id);
+        saves.delete(data.id);
+        answered?.(typeof data.refused === "string" ? data.refused : undefined);
+        break;
+      }
       case "highlighted": {
         const answered = blocks.get(data.id);
         blocks.delete(data.id);
@@ -302,6 +324,18 @@ export function serveParent(port: Port, handlers: FrameHandlers, asks: AskSink =
     frame: (url, allow) => {
       ask({ type: "frame", url, ...(allow.length > 0 ? { allow: [...allow] } : {}) });
     },
+    acted: () => {
+      ask({ type: "acted" });
+    },
+    save: (component, param, contents) =>
+      new Promise((resolve, reject) => {
+        const id = ++savesSent;
+        saves.set(id, (refused) => {
+          if (refused === undefined) resolve();
+          else reject(new Error(refused));
+        });
+        ask({ type: "save", id, component, param, contents });
+      }),
     get seen() {
       return seen;
     },

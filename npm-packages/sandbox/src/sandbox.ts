@@ -4,7 +4,7 @@
 // trees and gets `set`, links and errors, and never writes a frame or a policy itself.
 
 import type { HostComponent } from "@compmd/processor";
-import { measureZoomViews, schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice } from "@compmd/render";
+import { measureZoomViews, schemeOf, type Change, type ExpandedInput, type ExpandedRoot, type Line, type Source, type Splice, type StateFiles } from "@compmd/render";
 import type { SpliceOptions } from "@compmd/render/frame";
 import { DocumentFolder, type DocumentFolderOptions } from "./document-folder.ts";
 import { found, type Where } from "./found.ts";
@@ -22,7 +22,7 @@ import { nextRendering, Settling } from "./settling.ts";
  * `sandbox`: the bundle's `frames` and `modules`), under the origin the host's adapter gives (`__COMPMD__`); a host
  * that serves frames it built itself gives their `base` instead.
  */
-export interface SandboxOptions extends Omit<HostRuntimeOptions, "base" | "modules" | "folder">, Where {
+export interface SandboxOptions extends Omit<HostRuntimeOptions, "base" | "modules" | "folder" | "stateFiles" | "readOnly">, Where {
   /** Where the page renders: in a strict frame per document (the default), or in the host's page. */
   page?: "frame" | "host";
 }
@@ -209,6 +209,23 @@ export interface View {
    */
   print(): Promise<void>;
   /**
+   * The host shows a read-only view of the document (`on`), or its editing again (docs/component-state.md, decisions
+   * 7 and 16): each use with a state file turns to `view`, or back, in the host's page and in every frame, and its
+   * component gets an update with its new `mode`; a save still pending rejects.
+   *
+   * @example
+   * readOnlySwitch.onchange = () => view.readOnly(readOnlySwitch.checked);
+   */
+  readOnly(on: boolean): void;
+  /**
+   * The view's `stateFiles` answers otherwise (`viewReason`): the reader allowed editing a document that isn't their
+   * own, or the host's configuration changed. Each use works its mode out again.
+   *
+   * @example
+   * allowEditing.onclick = () => { trusted.add(path); view.remode(); };
+   */
+  remode(): void;
+  /**
    * Listens for `type`; a listener added as soon as `open` returns hears everything, opening's errors too. The first
    * listener for `pointed` asks the page to report clicks.
    */
@@ -233,6 +250,18 @@ export interface View {
  */
 export interface ViewOptions extends DocumentFolderOptions {
   components: readonly HostComponent[];
+  /**
+   * The host's writer of this document's state files, the files its writable file params name (spec §7.4;
+   * docs/component-state.md): a use with one is in `edit`, and its component's saves are written, each checked in the
+   * host's page first. Give it only for a document that is the reader's own (decision 18); without it, every use is in
+   * `view`.
+   *
+   * @example
+   * stateFiles: { write: (param, contents) => folder.write(new URL(param.url, documentUrl), contents) }
+   */
+  stateFiles?: StateFiles;
+  /** Whether the host shows a read-only view of the document at first; `View.readOnly` switches it. */
+  readOnly?: boolean;
 }
 
 export interface Sandbox {
@@ -271,7 +300,7 @@ const shapeOf = (components: readonly HostComponent[]): string =>
 export function createSandbox(given: SandboxOptions): Sandbox {
   const options: FoundOptions = found(given);
   return {
-    open(container, { components, resolve, files }) {
+    open(container, { components, resolve, files, stateFiles, readOnly }) {
       const folder = new DocumentFolder({ resolve, files }, options.packs);
       const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
       /** What the page shows changed or moved: it isn't settled until it settles again. */
@@ -289,7 +318,7 @@ export function createSandbox(given: SandboxOptions): Sandbox {
         }
       });
       const runtime = new HostRuntime(
-        { ...options, observer, folder },
+        { ...options, observer, folder, ...(stateFiles ? { stateFiles } : {}), ...(readOnly === undefined ? {} : { readOnly }) },
         {
           set: (input, value) => {
             emit("set", { input, value });
@@ -436,16 +465,31 @@ export function createSandbox(given: SandboxOptions): Sandbox {
           runtime.files.changed(new Set(urls));
         },
         settled: () => settling.whenSettled(),
-        print: () =>
-          printLight(
-            container,
-            () => {
-              changed();
-              followScheme();
-              page.reread();
-            },
-            () => settling.whenSettled(),
-          ),
+        // A print is `view` for its length, in the host's page and every frame (spec §14).
+        print: async () => {
+          runtime.modes.printing(true);
+          try {
+            await printLight(
+              container,
+              () => {
+                changed();
+                followScheme();
+                page.reread();
+              },
+              () => settling.whenSettled(),
+            );
+          } finally {
+            runtime.modes.printing(false);
+          }
+        },
+        readOnly: (on) => {
+          changed();
+          runtime.modes.readOnly(on);
+        },
+        remode: () => {
+          changed();
+          runtime.modes.remode();
+        },
         on: (type, listener) => {
           if (type === "pointed" && listeners.pointed.length === 0) page.point();
           listeners[type].push(listener);

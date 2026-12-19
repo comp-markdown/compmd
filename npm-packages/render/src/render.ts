@@ -5,7 +5,9 @@
 import type { DrawingTracker } from "./busy.ts";
 import { BoxView, ComponentView, INPUTS, InputView, RenderedCodeView } from "./component-views.ts";
 import { lookupOwnEntry } from "./lookup.ts";
+import type { ModeReport } from "./component.ts";
 import type { ComponentError, ComponentRecovered, FileOffer, Mount } from "./contract.ts";
+import type { Modes } from "./modes.ts";
 import type { DestinationResolver } from "./destination.ts";
 import type { LinkDefinition } from "./document.ts";
 import { ExampleView } from "./example-view.ts";
@@ -67,6 +69,10 @@ export interface Surface {
   pending: PendingMounts;
   /** The colour scheme components are shown in, which the components it gives follow. */
   schemes: Schemes;
+  /** What decides with each use's state files whether it edits, and the host's writer (`SurfaceOptions.stateFiles`). */
+  modes: Modes;
+  /** Each use's reason for `view` (`SurfaceOptions.onMode`). */
+  onMode?: ((report: ModeReport) => void) | undefined;
   components: Readonly<Record<string, Mount>>;
   /** Each example's host-language components, by its number (spec §7.8). */
   examples: Readonly<Record<number, Readonly<Record<string, Mount>>>>;

@@ -28,6 +28,8 @@ export interface ExpandedParam {
   accept?: string[];
   /** `false` for a `file` param whose component gets the file's details only (spec §7.3). */
   read?: boolean;
+  /** `true` for a writable `file` param: its file is the use's state file, which the component saves to (spec §7.3, §7.4). */
+  write?: boolean;
 }
 
 /** A template slot's element, with the slot content expanded for it (spec §7.5). */

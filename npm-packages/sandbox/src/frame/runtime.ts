@@ -4,7 +4,7 @@
 // on the same port) or one use with its slots.
 // A component of a lower level gets a nested strict frame; one of a higher level shows its fallback.
 
-import { createRegion, fallbackMessage, measureZoomViews, type FileAnswer, type FileParam, type FontSource, type ImageSource, type Page, type Region, type TypeStyle } from "@compmd/render";
+import { createRegion, fallbackMessage, measureZoomViews, type FileAnswer, type FileParam, type FontSource, type ImageSource, type ModeReport, type Page, type Region, type StateFiles, type TypeStyle } from "@compmd/render";
 import { serveFrame, type Port as RenderPort } from "@compmd/render/frame";
 import { packFileOf, type PackFile } from "../found.ts";
 import { hostClient, type HostClient } from "../host-api.ts";
@@ -12,7 +12,7 @@ import { codeFor, Mounts } from "../mounts.ts";
 import { batches, Observer } from "../observer.ts";
 import { serveParent, type FrameEnd } from "../protocol/frame-end.ts";
 import { failureText } from "../protocol/parent-end.ts";
-import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type AskSink, type ComponentCode, type ErrorReason, type Level, type Part, type Scheme } from "../protocol/messages.ts";
+import { fileKeyOf, hasCode, HELLO, SANDBOX_VERSION, type AskSink, type ComponentCode, type ErrorReason, type FrameModes, type Level, type Part, type Scheme } from "../protocol/messages.ts";
 import { Settling } from "../settling.ts";
 import { frameUse } from "../use.ts";
 import { compile } from "./compile.ts";
@@ -28,6 +28,7 @@ import { reportUncaught } from "./uncaught.ts";
 import { naturalSize, USE_FRAME, useBoxIn } from "./use-layout.ts";
 import { parentAsks } from "./parent-asks.ts";
 import { ParentExpansion } from "./parent-expansion.ts";
+import { followReaderActions } from "./reader-actions.ts";
 
 /** The level this document is for, from its root: a strict document stays strict whatever its parent says. */
 const own: Level = document.documentElement.dataset.compmdFrame === "permissive" ? "permissive" : "strict";
@@ -265,6 +266,22 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
     observer,
   });
   const strictUrl = new URL("strict.html", location.href).href;
+  /**
+   * Why this frame's uses may not save, as its parent last said (`mode`); the frame works out the rest. Until `mode`
+   * comes they don't: a parent that doesn't know `mode` writes no state files.
+   */
+  let frameModes: FrameModes = { reason: "no-writer" };
+  /** What tells each of this frame's own frames why its uses may not save, while it is on the page. */
+  const modeSenders = new Set<(modes: FrameModes) => void>();
+  /** The frame's writer: its uses' saves go to the parent, which checks each one again and writes it. */
+  const stateFiles: StateFiles = {
+    write: (param, contents, component) => parent.save(component, param, contents),
+    viewReason: (component) => frameModes.reason ?? frameModes.reasons?.[component],
+  };
+  /** Each use's mode, for the host's developer tools (docs/component-state.md, decision 14). */
+  const onMode = ({ component, use, reason }: ModeReport) => {
+    observer.mode(component, reason, use);
+  };
   const mounts = new Mounts({
     here: own,
     inline: loaded.mounts,
@@ -288,6 +305,13 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
           parent.open(param, how);
         },
         expand,
+        // Its saves, checked here against its node and its reader's actions, go on to this frame's parent, which
+        // checks them again against what it sent this frame (docs/component-state.md, decision 12).
+        save: (name, param, contents) => parent.save(name, param, contents),
+        acted: () => {
+          parent.acted();
+        },
+        modes: frameModes,
         ping: { every: 1000, timeout: 5000 },
         observer,
         moved,
@@ -309,11 +333,16 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
           },
         },
       });
+      const sendMode = (modes: FrameModes) => {
+        frame.mode(modes);
+      };
+      modeSenders.add(sendMode);
       return {
         update: (next, nextInputs) => {
           frame.update(next, nextInputs);
         },
         destroy: () => {
+          modeSenders.delete(sendMode);
           frame.destroy();
         },
         code: (next) => {
@@ -398,6 +427,8 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
       openFrame: (url, allow) => {
         parent.frame(url, allow);
       },
+      stateFiles,
+      onMode,
       ...packs,
       ...(host ? { host } : {}),
     });
@@ -415,7 +446,7 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
             parent.allowOrigin(origin);
           }, files: (param) => parent.file(param), openFile: (param, how) => {
             parent.open(param, how);
-          }, onLayout: moved, ownSchemes: schemes, ...packs, printsFallback }).page;
+          }, onLayout: moved, ownSchemes: schemes, ...packs, printsFallback, stateFiles, onMode }).page;
     },
     code: async (next) => {
       components = next;
@@ -501,6 +532,12 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
     expanded: (on) => {
       expansion.expanded(on);
     },
+    mode: (modes) => {
+      frameModes = modes;
+      for (const send of modeSenders) send(modes);
+      region?.remode();
+      page?.remode();
+    },
     changed: moved,
   }, asks);
   // A use frame's theme (a page frame's is `serveFrame`'s): the tokens on its part, and on its own nested frames.
@@ -511,6 +548,11 @@ function runFrame(port: MessagePort, asks: AskSink | undefined): void {
     mounts.theme(data.tokens);
   });
   forwardLinks(parent);
+  // A reader's click, touch or key press in this frame, which the parent confirms with its own window, lets the saves
+  // after it be written (docs/component-state.md, decision 5).
+  followReaderActions(document, () => {
+    parent.acted();
+  });
   sizeNow = reportSize(parent);
 }
 

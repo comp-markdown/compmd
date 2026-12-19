@@ -2,9 +2,10 @@
 // checks what the frame sends against the part it gave it, and stops a frame that stops answering.
 
 import { BUSY_MS, offerIn, safeUrl, type CodeLines, type FileAnswer, type FileOffer, type FileParam, type TypeStyle } from "@compmd/render";
+import { messageOf } from "../message-of.ts";
 import { afterAwake } from "./awake.ts";
 import { fileParamIn } from "./file-param-in.ts";
-import { ASKS, ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type AskSource, type ComponentCode, type ErrorReason, type FrameFont, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
+import { ASKS, ERROR_REASONS, FROM_FRAME, isChange, isMessage, SANDBOX_VERSION, type AskSource, type ComponentCode, type ErrorReason, type FrameFont, type FrameModes, type FromFrame, type Level, type Part, type Port, type Scheme, type ToFrame } from "./messages.ts";
 import { shortened } from "./observed.ts";
 
 export interface ChildOptions {
@@ -65,7 +66,20 @@ export interface ChildOptions {
    */
   frame?(url: string, allow: readonly string[]): void;
   /**
-   * Where the frame's asks (`open`, `expand`, `frame`) come from, its window's messages in a browser (`frameAsks`):
+   * The frame says the reader clicked, touched or pressed a key in it (docs/component-state.md, decision 5). Code of
+   * the frame's level may have said it, at any time, so the parent takes it only while its own window has a reader's
+   * click in the frame. Without it, the frame's saves are never written.
+   */
+  acted?(): void;
+  /**
+   * The frame's component of `component` saves `contents` to its state file `param` (spec §7.4): resolves once it is
+   * written, rejects with why it is refused. Code of the frame's level may have asked, at any time, with any param,
+   * so it is checked where it is written: a writable file param of a use of `component` the parent sent the frame,
+   * after the reader acted in it, in `edit`, within the cap. Without it, every save is refused.
+   */
+  save?(component: string, param: FileParam, contents: Blob): Promise<void>;
+  /**
+   * Where the frame's asks (`open`, `expand`, `frame`, `acted`, `save`) come from, its window's messages in a browser (`frameAsks`):
    * given it, the parent takes none from the port. Without it, they come on the port.
    */
   asks?: AskSource;
@@ -168,6 +182,8 @@ export interface ChildEnd {
   box(width: number): void;
   /** Tells a use frame its box shows over the window, or is back in its place (spec §7.4, `expanded`). */
   expanded(on: boolean): void;
+  /** Tells the frame why its uses may not save (`mode`, docs/component-state.md): each works its mode out again. */
+  mode(modes: FrameModes): void;
   /**
    * Resolves once the frame has settled after everything sent it so far (`settled` with that count), once it is
    * closed or stopped, or after `BUSY_MS`: a frame's code may never say it.
@@ -383,6 +399,8 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
       case "open":
       case "expand":
       case "frame":
+      case "acted":
+      case "save":
         // Given `asks`, they come there only.
         if (!options.asks) takeAsk(data);
         break;
@@ -416,7 +434,27 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
         if (typeof url === "string" && Array.isArray(allow) && allow.every((feature) => typeof feature === "string")) options.frame?.(url, allow);
         break;
       }
+      case "acted":
+        options.acted?.();
+        break;
+      case "save":
+        takeSave(data);
+        break;
     }
+  }
+  /** A save the frame asks for: one that isn't of the protocol's shape gets no answer, any other one an answer. */
+  function takeSave({ id, component, param, contents }: Record<string, unknown>) {
+    const given = fileParamIn(param);
+    if (typeof id !== "number" || typeof component !== "string" || !given || !(contents instanceof Blob)) return;
+    const written = options.save ? options.save(component, given, contents) : Promise.reject(new Error(`${component}: the save to ${given.key} is refused: the host writes no state files`));
+    void written.then(
+      () => {
+        if (!closed) port.postMessage({ type: "saved", id } satisfies ToFrame);
+      },
+      (error: unknown) => {
+        if (!closed) port.postMessage({ type: "saved", id, refused: shortened(messageOf(error)) } satisfies ToFrame);
+      },
+    );
   }
   const askListener = ({ data }: { data: unknown }) => {
     if (!waiting && isMessage<FromFrame>(data, ASKS)) takeAsk(data);
@@ -486,6 +524,9 @@ export function connectChild(port: Port, options: ChildOptions): ChildEnd {
     },
     expanded: (on) => {
       post({ type: "expanded", on } satisfies ToFrame);
+    },
+    mode: (modes) => {
+      post({ type: "mode", ...modes } satisfies ToFrame);
     },
     settled: () => {
       // Messages waiting for `ready` count once sent: until then the frame isn't settled.

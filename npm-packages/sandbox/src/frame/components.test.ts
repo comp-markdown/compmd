@@ -35,7 +35,7 @@ function setup(observer?: Observer, log: string[] = []) {
 function context(n: number): MountContext {
   const fallback = document.createElement("span");
   fallback.textContent = "fallback";
-  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: () => undefined, expand: () => undefined, expanded: false, frame: () => undefined };
+  return { params: { n }, slots: {}, set: () => undefined, fallback: { text: "fallback", element: fallback }, headingLevel: 1, scheme: "light", fit: { mode: "contain", x: 0.5, y: 0.5, sized: false }, type: { family: "serif", size: 16, weight: "400", style: "normal", color: "rgb(0, 0, 0)", lineHeight: "normal", letterSpacing: "normal" }, lang: "en", fail: () => undefined, busy: () => undefined, open: () => undefined, expand: () => undefined, expanded: false, frame: () => undefined, save: () => Promise.resolve(), mode: "view" };
 }
 
 describe("Components", () => {
@@ -76,13 +76,13 @@ describe("Components", () => {
     expect(log).toEqual(["mount one 1", "mounted card as 1", "updated 1", "unmounted 1", "destroy one", "mount two 2", "mounted card as 2", "unmounted 2", "destroy two"]);
   });
 
-  it("gives a component mounted again the renderer's scheme and expansion, as the renderer changes them", async () => {
+  it("gives a component mounted again the renderer's scheme, expansion and mode, as the renderer changes them", async () => {
     const schemes: string[] = [];
     const load = (): Promise<LoadedComponent> =>
       Promise.resolve({
         mount: (_, mounted) => {
-          schemes.push(`mount ${mounted.scheme} ${String(mounted.expanded)}`);
-          return { update: () => schemes.push(`update ${mounted.scheme} ${String(mounted.expanded)}`) };
+          schemes.push(`mount ${mounted.scheme} ${String(mounted.expanded)} ${mounted.mode}`);
+          return { update: () => schemes.push(`update ${mounted.scheme} ${String(mounted.expanded)} ${mounted.mode}`) };
         },
       });
     const components = new Components({ load, report: () => undefined, adopt: () => undefined });
@@ -92,8 +92,9 @@ describe("Components", () => {
     await components.set([component("card", "two")]);
     live.scheme = "dark";
     live.expanded = true;
+    live.mode = "edit";
     handle?.update?.({ n: 1 }, {});
-    expect(schemes).toEqual(["mount light false", "mount light false", "update dark true"]);
+    expect(schemes).toEqual(["mount light false view", "mount light false view", "update dark true edit"]);
   });
 
   it("shows the fallback and reports code that doesn't load, and mounts it once it does", async () => {

@@ -22576,7 +22576,7 @@
       "description": "The processor's part of [state a component keeps](docs/component-state.md) (spec §7.3, as CMD-17 wrote it):\n\n- `write` in a file param's long form, the param marked writable in the signature and the expanded tree, so a renderer knows which of a use's files it may write.\n- W127 for `write` that isn't a boolean, on a type other than `file`, with `read: false`, without `accept`, or with `.md` or `.comp.md` in `accept`; the param then isn't writable.\n- F009 for a writable param's destination that is an `https:` or `http:` URL, or a pack's own file.\n- No W134 in the CLI and the language server for a writable param whose file doesn't exist.\n- Conformance cases for each, under `conformance/`, and the changelog's conformance line naming them.\n- The language server's completion and hover know `write`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/processor/src/",
@@ -22585,7 +22585,7 @@
         "spec/CHANGELOG.md"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T10:02:56Z",
+      "updated_at": "2026-12-19T10:13:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22601,7 +22601,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "9f2a2f2e2bd4d1ecbf665f96d7db9a0b1a35afb1",
+      "code_reviews": [
+        {
+          "id": "01a28dcb-29a7-7343-b436-569cad25c5af",
+          "ref": "CR-569"
+        }
+      ],
+      "review_requested_at": "2026-12-19T10:13:51Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-19T10:13:51Z",
+          "kind": "review",
+          "text": "CR-569: Writable file params in the processor: write, W127, F009, no W134, conformance cases",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a28db9-48a7-7438-a281-d085350e6c55",
@@ -22611,17 +22628,15 @@
       "description": "The rendering part of [state a component keeps](docs/component-state.md) (spec §7.4, §14, §15):\n\n- `save(param, contents)` and `mode` in the host contract, in the page and through the strict and permissive frames' protocol, in the plain, React and Svelte bindings.\n- A save written only for a writable file param of the use, while `mode` is `edit`, after a reader's click, touch or key press in the box since mount, never during `mount` or `update`, up to the cap (25 MB unless the host sets another, per pack too); rejected otherwise.\n- The host's writer: an option of the renderer the host gives (none by default, so `view`), the configuration denying a pack saving, and whether a document is the reader's own.\n- `mode` set and `update` called when it changes, a pending save rejected; `view` while printing.\n- A writable param's missing file given as `null`; its file changed other than by its own save comes as `update`.\n- Each use's reason for `view` given to the host, and shown by `@compmd/devtools` beside the use.\n- Unit and browser tests (Chrome and WebKit): a save after a click, one refused before it, one refused in `view`, the cap, the mode changing, a print.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
-      "dependencies": [
-        "01a28db9-48a7-7438-a281-d084a37018be"
-      ],
+      "status": "in_progress",
+      "dependencies": [],
       "files": [
         "npm-packages/render/src/",
         "npm-packages/sandbox/src/",
         "npm-packages/devtools/src/"
       ],
       "created_at": "2026-12-19T09:54:19Z",
-      "updated_at": "2026-12-19T09:54:19Z",
+      "updated_at": "2026-12-19T10:14:11Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22631,7 +22646,21 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 808
+      "number": 808,
+      "started_at": "2026-12-19T10:14:11Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-19T10:14:11Z",
+          "kind": "note",
+          "text": "Built on CMD-807 (CR-569, in review): the dependency is lifted so the work toward the Excalidraw pack can go on, since the maintainer reviews CMD-807, CMD-808, CMD-809 and CMD-18 together.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a28db9-48a7-7438-a281-d0865a135533",

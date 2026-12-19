@@ -380,4 +380,38 @@ describe("the frame's end (serveParent)", () => {
     ]);
     expect(got.slice(1)).toEqual([{ type: "link", url: "https://example.com/" }]);
   });
+
+  it("sends a reader's action and a save as asks, and settles each save by its `saved`", async () => {
+    const { parent, frame } = frameChannel();
+    const asked: unknown[] = [];
+    const end = serveParent(frame, { level: () => undefined }, { postMessage: (message) => asked.push(message) });
+    parent.postMessage({ type: "level", level: "strict" });
+    await settle();
+    const plan = { key: "src", url: "./garden-plan.excalidraw", destination: "file", pack: false, read: true, write: true, accept: [".excalidraw"] } as const;
+    const contents = new Blob(["{}"]);
+    end.acted();
+    const written = expect(end.save("excalidraw", plan, contents)).resolves.toBeUndefined();
+    const refused = expect(end.save("excalidraw", plan, contents)).rejects.toThrow("the use is in view mode");
+    parent.postMessage({ type: "saved", id: 2, refused: "excalidraw: the save to src is refused: the use is in view mode" });
+    parent.postMessage({ type: "saved", id: 1 });
+    await written;
+    await refused;
+    expect(asked).toEqual([
+      { type: "acted" },
+      { type: "save", id: 1, component: "excalidraw", param: plan, contents },
+      { type: "save", id: 2, component: "excalidraw", param: plan, contents },
+    ]);
+  });
+
+  it("takes its modes with only the reasons it knows", async () => {
+    const { parent, frame } = frameChannel();
+    const told: unknown[] = [];
+    serveParent(frame, { level: () => undefined, mode: (modes) => told.push(modes) });
+    parent.postMessage({ type: "level", level: "strict" });
+    parent.postMessage({ type: "mode", reason: "print", reasons: { excalidraw: "denied", chart: "because" } });
+    parent.postMessage({ type: "mode", reason: 7, reasons: "denied" });
+    parent.postMessage({ type: "mode" });
+    await settle();
+    expect(told).toEqual([{ reason: "print", reasons: { excalidraw: "denied" } }, {}, {}]);
+  });
 });

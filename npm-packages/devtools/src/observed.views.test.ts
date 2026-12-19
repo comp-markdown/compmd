@@ -20,6 +20,7 @@ const EVENTS: ObservedEvent[] = [
   { type: "mounted", frame: "1", use: 1, component: MARKUP, ms: 1, at: 3, by: "1" },
   { type: "fallback", frame: "1", component: MARKUP, reason: "threw", message: MARKUP, at: 4, by: "1" },
   { type: "refused", frame: "1", input: MARKUP, at: 5 },
+  { type: "mode", frame: "1", component: MARKUP, use: MARKUP, reason: "read-only", at: 5, by: "1" },
   { type: "frame", frame: "1", level: "permissive", renders: { kind: "use", component: MARKUP }, network: [MARKUP], at: 6, by: "1" },
 ];
 
@@ -60,6 +61,7 @@ describe("the observer tabs, with what a frame wrote", () => {
     mounted.push(mount(SandboxView, { target, props: { tree: treeOf(EVENTS), dropped: {} } }));
     showsAsText(target);
     expect(target.querySelector(".claim")?.textContent).toContain("reported by 1");
+    expect(target.querySelector(".mode")?.textContent).toContain("is in view: the view is read-only");
   });
 
   it("show fallbacks and refused inputs as text, in the Console", () => {

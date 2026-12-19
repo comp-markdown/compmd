@@ -36,8 +36,8 @@ interface Instance {
 }
 
 /**
- * The context a remount gets: the last params and slots, and the renderer's scheme, fit, type, language and expansion
- * as they are now and later.
+ * The context a remount gets: the last params and slots, and the renderer's scheme, fit, type, language, expansion and
+ * mode as they are now and later.
  */
 function remountContext({ context, latest }: Instance): MountContext {
   return {
@@ -57,6 +57,9 @@ function remountContext({ context, latest }: Instance): MountContext {
     },
     get expanded() {
       return context.expanded;
+    },
+    get mode() {
+      return context.mode;
     },
   };
 }

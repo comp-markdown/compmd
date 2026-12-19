@@ -9,12 +9,15 @@ import { languageOf } from "./box-language.ts";
 import { controlsOf } from "./control-params.ts";
 import { COMPONENT_INSIDE } from "./control-rules.ts";
 import { DrawingViewer } from "./drawing-viewer.ts";
-import { fileParamsOf, type FileParam, type FileSource } from "./file-params.ts";
+import { fileParamsOf, stateFilesOf, type FileParam, type FileSource } from "./file-params.ts";
 import { filesRefusedButton } from "./files-refused.ts";
 import type { FileReader, FileReaders } from "./file-readers.ts";
+import type { Modes } from "./modes.ts";
 import type { RefusedImages } from "./refused-images.ts";
+import { modeOf, SAVE_CAP, type ViewReason } from "./state-files.ts";
 import { ownParams, type ParentLayout, type Stylesheet } from "./styles.ts";
 import { filesKey, useFiles, type UseFiles } from "./use-files.ts";
+import { sameFileValue, UseSaves } from "./use-saves.ts";
 import type { ExpandedComponent } from "./tree.ts";
 import { ComponentExpansion } from "./component-expansion.ts";
 import type { ExpansionHost } from "./expansion-host.ts";
@@ -77,6 +80,23 @@ export interface ComponentOptions {
    * names; without it, `frame` does nothing.
    */
   frame?: ((url: string, allow: readonly string[]) => void) | undefined;
+  /**
+   * The page's modes, which decide with the use's state files whether it edits (spec §7.4), and the host's writer its
+   * saves go to. Without them, the use is in `view`, its saves refused.
+   */
+  modes?: Modes | undefined;
+  /**
+   * Why a use with a state file is in `view`, or `undefined` once it may edit (docs/component-state.md, decision 14):
+   * at its mount, and each time it changes. For the host's developer tools; the component never learns it.
+   */
+  onMode?: ((report: ModeReport) => void) | undefined;
+}
+
+/** A use's reason for `view` (`ComponentOptions.onMode`): `undefined` when it edits. */
+export interface ModeReport {
+  component: string;
+  use: string;
+  reason: ViewReason | undefined;
 }
 
 /** The next use's id in this window. */
@@ -140,7 +160,10 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   /** The fallback is in the box until the next update. */
   let showing = false;
   let updating = false;
+  let mounting = false;
   let destroyed = false;
+  /** `destroyed` read after an `await`, which TypeScript would take as it was before. */
+  const isDestroyed = () => destroyed;
   /** Whether the mount ran: the caller placed the box. */
   let placed = false;
   /** Whether the component mounted and drew; it may have returned nothing to update. */
@@ -151,6 +174,10 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   let reported = false;
   /** The values of the use's file params, for the params they stand for (`filesKey`). */
   let files: { key: string; values: Record<string, unknown> } | undefined;
+  /** The values the use drew with before its files were asked for again, which the new ones are compared to. */
+  let kept: typeof files;
+  /** Why the use is in `view`, as last reported; `null` before the first report. */
+  let reason: ViewReason | undefined | null = null;
   /** The params whose files are being asked for. */
   let asking: string | undefined;
   /** The params whose files were refused or can't be had: asked again only when they change, or the origin is allowed. */
@@ -166,6 +193,29 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
   };
   /** The fit the box's params give, with its direction as it is placed now. */
   const fitNow = () => fitOf(current.params, isRtl(element));
+  /** Why the use is in `view` now, by the page's modes and its state files; `undefined` when it may edit. */
+  const reasonNow = (): ViewReason | undefined => {
+    const params = stateFilesOf(current.params);
+    if (options.modes) return options.modes.reasonOf(current.name, params);
+    return params.length > 0 ? "no-writer" : undefined;
+  };
+  /**
+   * Takes the use's mode as it is now, and reports its reason when that changed (for a use with a state file); whether
+   * the mode changed. A save still pending rejects when it turns to `view`.
+   */
+  const remoded = (): boolean => {
+    const params = stateFilesOf(current.params);
+    const next = reasonNow();
+    if (params.length > 0 && next !== reason) {
+      reason = next;
+      options.onMode?.({ component: current.name, use, reason: next });
+    }
+    const mode = modeOf(params, next);
+    if (mode === context.mode) return false;
+    context.mode = mode;
+    if (mode === "view") saves.viewed();
+    return true;
+  };
   /** Takes the box's type and language as they are now; whether either changed. */
   const restyled = (): boolean => {
     const type = typeStyleOf(element);
@@ -238,8 +288,26 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     frame: (url, allow = []) => {
       if (!destroyed) options.frame?.(url, allow);
     },
+    save: (param, contents) => saves.save(param, contents),
+    mode: modeOf(stateFilesOf(node.params), reasonNow()),
     ...(options.host === undefined ? {} : { host: options.host }),
   };
+  const saves = new UseSaves(element, {
+    component: node.name,
+    stateFile: (key) => stateFilesOf(current.params).find((param) => param.key === key),
+    mode: () => (destroyed ? "view" : context.mode),
+    running: () => mounting || updating,
+    cap: () => options.modes?.capOf(current.name) ?? SAVE_CAP,
+    write: (param, contents) => options.modes?.stateFiles?.write(param, contents, current.name) ?? Promise.reject(new Error("the host has no writer")),
+  });
+  remoded();
+  /** The page's modes changed: the use works its mode out again, and its component gets an update when it changed. */
+  const follower = {
+    remode: () => {
+      if (!destroyed && remoded()) runUpdate();
+    },
+  };
+  options.modes?.follow(follower);
   const runUpdate = () => {
     if (failed || !mounted?.update || !filesReady()) return;
     const recovering = showing && reported;
@@ -278,18 +346,22 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     context.fit = fitNow();
     context.type = typeStyleOf(element);
     context.lang = languageOf(element);
+    mounting = true;
     try {
       mounted = mount(inside, context) ?? undefined;
       drew = true;
     } catch (error) {
       giveUp("threw", error);
       return;
+    } finally {
+      mounting = false;
     }
     if (recovering) options.onRecovered?.({ component: current.name, use });
   };
   /** What asks for the use's files again once the origin the reader refused is allowed. */
   const retry = {
     retry: () => {
+      kept = files ?? kept;
       files = undefined;
       unanswered = undefined;
       if (askFiles() && placed) draw();
@@ -308,6 +380,16 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     if (failed) return;
     if (drew) runUpdate();
     else mountNow();
+  };
+  /** Whether each of `now`'s values is `before`'s, or the use's own last save to that state file. */
+  const sameFiles = async (before: Record<string, unknown>, now: Record<string, unknown>): Promise<boolean> => {
+    const same = await Promise.all(
+      Object.entries(now).map(async ([key, value]) => {
+        const saved = saves.saved(key);
+        return (await sameFileValue(value, before[key])) || (saved !== undefined && (await sameFileValue(value, saved)));
+      }),
+    );
+    return same.every(Boolean);
   };
   /** The fallback, for a file refused (with a way to allow its origin) or one that can't be had (W133). */
   const filesFallback = (outcome: Exclude<UseFiles, { values: unknown }>) => {
@@ -332,18 +414,25 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     const key = filesKey(params);
     if (asking === key || unanswered === key) return false;
     asking = key;
-    const answered = useFiles(params, options.files, current.name).then((outcome) => {
+    const answered = useFiles(params, options.files, current.name).then(async (outcome) => {
       if (destroyed || asking !== key) return;
       asking = undefined;
       options.refused?.remove(retry);
+      const before = kept;
+      kept = undefined;
       if (!("values" in outcome)) {
         files = undefined;
         unanswered = key;
         filesFallback(outcome);
         return;
       }
-      files = { key, values: outcome.values };
-      if (placed) draw();
+      const now = { key, values: outcome.values };
+      files = now;
+      if (!placed) return;
+      // Files read again that are what the use drew with, or its own last save (spec §7.4), bring no update.
+      if (drew && !shows() && before?.key === key && (await sameFiles(before.values, now.values))) return;
+      // Destroyed, or asked again, while the files were compared.
+      if (!isDestroyed() && files === now) draw();
     });
     // A use waiting for its files hasn't drawn yet: whoever waits for the page waits for them (spec §7.4).
     options.onBusy?.(answered);
@@ -384,6 +473,8 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
       viewer?.update(controlsOf(next.params), labelOf(next));
       const fit = fitNow();
       if (!sameFit(fit, context.fit)) context.fit = fit;
+      // Its state files may have changed with its params: the update that follows brings the mode they give.
+      remoded();
       if (askFiles() && placed) draw();
       // The box's new params are flushed after the render that updates it: its type is read then, and an update
       // follows when it changed.
@@ -402,6 +493,8 @@ export function mountComponent(target: ParentNode & Node, node: ExpandedComponen
     },
     destroy() {
       destroyed = true;
+      options.modes?.unfollow(follower);
+      saves.destroy();
       options.refused?.remove(retry);
       options.readers?.remove(reader);
       options.expansion?.forget(tell);

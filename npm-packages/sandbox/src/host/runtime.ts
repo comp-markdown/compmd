@@ -4,7 +4,7 @@
 // components and to permissive frames of packs given it, sends them the host's events, and stops a frame that stops answering.
 
 import type { HostComponent, Trust } from "@compmd/processor";
-import { createRegion, fallbackMessage, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type Mount } from "@compmd/render";
+import { createRegion, fallbackMessage, Modes, ownSchemes, type CodeHighlighter, type ExpandedInput, type ExpandedUse, type FileAnswer, type FileOffer, type FileParam, type Mount, type StateFiles, type ViewReason } from "@compmd/render";
 import type { DocumentFolder } from "../document-folder.ts";
 import { offerFile, type OpenFile } from "../file-offer.ts";
 import { followLoads, sandboxedFrame } from "../frame-loads.ts";
@@ -28,7 +28,7 @@ import type { Observer } from "../observer.ts";
 import { cacheStorage, compiledWith, type CompiledCache } from "../compiled-cache.ts";
 import { connectCompiler, type Compiler } from "../protocol/compiler.ts";
 import { failureText } from "../protocol/parent-end.ts";
-import { bindingOf, entryOf, fileKeyOf, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type Level, type Libraries, type LibraryCode, type Scheme } from "../protocol/messages.ts";
+import { bindingOf, entryOf, fileKeyOf, HELLO, SANDBOX_VERSION, type ComponentCode, type ErrorReason, type FrameModes, type Level, type Libraries, type LibraryCode, type Scheme } from "../protocol/messages.ts";
 import { frameUse } from "../use.ts";
 
 type Place = NonNullable<HostComponent["module"]>;
@@ -120,6 +120,14 @@ export interface HostRuntimeOptions {
   folder?: DocumentFolder;
   /** The observer of the host's page, which records the document's frames, their messages and its components. */
   observer?: Observer;
+  /**
+   * The host's writer of the uses' state files (spec §7.4; docs/component-state.md): a use with one is in `edit`, and
+   * its component's saves are written, in the host's page and from every frame, each checked here again. Without it,
+   * every use is in `view`.
+   */
+  stateFiles?: StateFiles;
+  /** Whether the host shows a read-only view at first (decision 7); `modes.readOnly` switches it. */
+  readOnly?: boolean;
 }
 
 /** What a document's components do that the host hears of. */
@@ -212,6 +220,13 @@ export class HostRuntime {
   readonly framesHighlight: FrameHighlight;
   /** The uses' files, got in the host's page for it and every frame (spec §7.4). */
   readonly files: HostFiles;
+  /**
+   * The document's modes (docs/component-state.md, decisions 7 and 16): the host's writer, its read-only view and a
+   * print, for the page in the host's page and every frame, which writes their saves.
+   */
+  readonly modes: Modes;
+  /** What tells each frame why its uses may not save, while it is on the page. */
+  readonly #modeListeners = new Set<(modes: FrameModes) => void>();
 
   /** @throws Error when `options.ownSchemes` names something that isn't a scheme, or one a host can't name. */
   constructor(options: HostRuntimeOptions, events: HostEvents) {
@@ -224,6 +239,12 @@ export class HostRuntime {
     const packs = options.packs === undefined ? undefined : { at: options.packs, files: options.packFiles };
     this.files = new HostFiles(fetch, document.baseURI, { schemes: this.schemes, file: options.ownImages }, this.gate, packs, options.folder, options.fileCap);
     this.#styles = options.stylesheets ?? [];
+    this.modes = new Modes(window, options.stateFiles, options.readOnly === true);
+    this.modes.follow({
+      remode: () => {
+        this.#sendModes();
+      },
+    });
     this.#compiled = options.compiled === undefined ? cacheStorage() : options.compiled;
     const source = options.host;
     this.#local = source && typeof source !== "function" ? localHost(source) : undefined;
@@ -279,6 +300,42 @@ export class HostRuntime {
     // A component whose code didn't compile or has no URL is left out: its uses show their fallbacks, as missing.
     this.#code = code.filter((component) => component !== undefined);
     this.#mounts.set(this.#code);
+    // The host's writer answers by component: another set of them may have other answers.
+    this.#sendModes();
+  }
+
+  /**
+   * Why the uses in a frame may not save, as the document's modes have it now: every use's reason (a print, a
+   * read-only view, no writer), and those the host's writer gives the document's components by name. The frame works
+   * out the rest, a state file it can't write, and the parent checks each save again.
+   */
+  frameModes(): FrameModes {
+    const reason = this.modes.pageReason();
+    const reasons: Record<string, ViewReason> = {};
+    for (const { name } of this.#code) {
+      const given = this.modes.componentReason(name);
+      if (given !== undefined) reasons[name] = given;
+    }
+    return { ...(reason === undefined ? {} : { reason }), ...(Object.keys(reasons).length > 0 ? { reasons } : {}) };
+  }
+
+  /** Calls `listener` with `frameModes` each time they may have changed, until the returned function stops it. */
+  onModes(listener: (modes: FrameModes) => void): () => void {
+    this.#modeListeners.add(listener);
+    return () => {
+      this.#modeListeners.delete(listener);
+    };
+  }
+
+  #sendModes(): void {
+    if (this.#modeListeners.size === 0) return;
+    const modes = this.frameModes();
+    for (const listener of this.#modeListeners) listener(modes);
+  }
+
+  /** Writes a save a frame's parent end let through: checked again for the use's mode and the cap (`Modes.write`). */
+  save(component: string, param: FileParam, contents: Blob): Promise<void> {
+    return this.modes.write(component, param, contents);
   }
 
   /** Whether the uses of the component `name` print their fallback (its signature's `print`, spec §7.3). */
@@ -332,6 +389,7 @@ export class HostRuntime {
       openFile: (param, how) => {
         this.offer(param, how);
       },
+      modes: this.modes,
       ...(this.#local ? { host: this.#local.client } : {}),
     });
     region.render([node], { inputs: { ...inputs } });
@@ -373,6 +431,8 @@ export class HostRuntime {
 
   destroy(): void {
     this.#closeCompiler("removed");
+    this.modes.destroy();
+    this.#modeListeners.clear();
   }
 
   /** Removes the compile frame, for `why`: the next compile makes another. */
@@ -580,6 +640,9 @@ export class HostRuntime {
         else if (readerClickIn(frame.iframe)) frame.showRefusal();
       },
       allowOrigin: (origin) => void requests.ask(origin),
+      // Each save checked by the frame's parent end (`FrameSaves`), then for the use's mode and the cap.
+      save: (name, param, contents) => this.save(name, param, contents),
+      modes: this.frameModes(),
       ping: { every: 1000, timeout: this.#options.timeout ?? 5000 },
       ...(this.#options.observer ? { observer: this.#options.observer } : {}),
       moved: () => this.#events.moved?.(),
@@ -615,6 +678,9 @@ export class HostRuntime {
     const unfollowChanged = this.files.onChanged((urls) => {
       frame.filesChanged((param) => this.files.isAt(param, urls));
     });
+    const unfollowModes = this.onModes((modes) => {
+      frame.mode(modes);
+    });
     return {
       update: (next: ExpandedUse, nextInputs: Readonly<Record<string, ExpandedInput>>) => {
         frame.update(next, nextInputs);
@@ -622,6 +688,7 @@ export class HostRuntime {
       destroy: () => {
         unfollowAllowed();
         unfollowChanged();
+        unfollowModes();
         unserve();
         frame.destroy();
       },

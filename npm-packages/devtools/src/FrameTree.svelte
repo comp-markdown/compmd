@@ -1,9 +1,10 @@
 <!-- One window of the Sandbox tab, with the frames in it: its level and network, what it renders and how long its last
-     render took, the components mounted in it with their times, and its fallbacks. What a frame reported is marked. -->
+     render took, the components mounted in it with their times, its fallbacks, and the mode of each use with a state
+     file, with why it is in view. What a frame reported is marked. -->
 <script lang="ts">
   import type { FrameNode } from "./frames.ts";
   import FrameTree from "./FrameTree.svelte";
-  import { frameName, msText, rendersText } from "./labels.ts";
+  import { frameName, modeText, msText, rendersText } from "./labels.ts";
   import Reported from "./Reported.svelte";
 
   let { frame }: { frame: FrameNode } = $props();
@@ -26,7 +27,7 @@
       <Reported by={claim.by} />
     </p>
   {/each}
-  {#if frame.uses.length > 0 || frame.fallbacks.length > 0}
+  {#if frame.uses.length > 0 || frame.fallbacks.length > 0 || frame.modes.length > 0}
     <ul class="uses">
       {#each frame.uses as use (use.use)}
         <li>
@@ -39,6 +40,12 @@
         <li class="fallback">
           <code>{fallback.component}</code> shows its fallback: <span class="reason">{fallback.reason}</span>, {fallback.message}
           <Reported by={fallback.by} />
+        </li>
+      {/each}
+      {#each frame.modes as mode, i (i)}
+        <li class="mode">
+          <code>{mode.component}</code>{#if mode.use} at <code>{mode.use}</code>{/if} is in <span class="reason">{modeText(mode.reason)}</span>
+          <Reported by={mode.by} />
         </li>
       {/each}
     </ul>
