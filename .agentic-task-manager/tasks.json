@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 806,
+    "next_number": 807,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1672,7 +1672,7 @@
       "description": "Asked by the user, 2026-11-10. An interactive drawing in a document (an Excalidraw diagram the reader draws in place) has **state the component itself manages**: the drawing, which isn't a param the author writes and isn't an input (spec §8.7: values of a few types the document reads). Today a component only gets params and slots and can `set` its bound inputs (spec §7.4), so a drawing has nowhere to live.\n\n## Questions to settle, with examples\n- **Where the state lives:** in the document (a fenced block the component owns, the way a signature fence belongs to a component), beside it (a file, like an image the document links), or in the host's storage, named from the document.\n- **The likeness to attachments:** a drawing is a file the document owns, as an image is; can one mechanism serve both (a component's own files, which a host stores the way it stores a document's images and attachments)?\n- **The host contract:** what the component gets (its state, a way to save it, size limits), when it saves (debounced, on close), and conflicts when two people draw at once.\n- **Trust and safety:** a strict component may write only its own state, never other content; what a plain Markdown renderer shows (spec §14: a fallback image or text).\n- **Full screen:** whether a component may ask the host to show it full screen, and how the host keeps it a document's content (spec §15).\n\n## Do\nA topic design in `docs/`, with real example documents and the spec change it needs (§7.4, §8.7, §14, §15, with a CHANGELOG entry), reviewed with the user. How an application that hosts CompMD stores such state is that application's own decision, once CompMD's design is accepted.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/component-state.md",
@@ -1681,9 +1681,9 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:04Z",
+      "updated_at": "2026-12-19T09:02:54Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "with": "user",
       "number": 17,
       "sprint_history": [
@@ -1697,7 +1697,13 @@
           "from": "2026-11-20T10:26:04Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing"
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-19T09:02:54Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
@@ -21862,7 +21868,7 @@
       "description": "Publishes the Emacs mode's fixes from the Windows editor test. Its dependencies are the tasks whose changes it ships; the other Emacs tasks of the sprint (CMD-793, CMD-794, CMD-796, CMD-768) add themselves as they are done, or go in a later release.\n\n## Checklist\n- `compmd-ts-mode.el`'s `Version:` header 1.0.2.\n- `test/lint.el` and the mode repository's CI green.\n- Published as [its README](editors/emacs/README.md) says, as CMD-765 did: the folder pushed as its own repository and tagged `v1.0.2`, with the maintainer's go.\n- CMD-792's check: on the Windows VM without the Visual C++ runtime, `M-x compmd-ts-lsp-install` fetches 1.2.1, and Eglot starts it with no `compmd-lsp` on the PATH (the VM with the maintainer's go).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a281a1-1708-702b-806a-698a365080a9",
         "01a281a1-1708-702b-806a-698d77fb00ed",
@@ -21873,7 +21879,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T03:47:36Z",
-      "updated_at": "2026-12-19T08:41:17Z",
+      "updated_at": "2026-12-19T08:44:39Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21884,7 +21890,7 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 798,
-      "commit": "cf84a7b2506bb9fafc2333b703a1ae7885c8064a",
+      "commit": "b0b64edb8ea207c37ce6b5bf75f60be3e93132df",
       "blocks": [
         {
           "from": "2026-12-19T04:52:23Z",
@@ -21905,11 +21911,49 @@
           "kind": "answer",
           "text": "Version is 1.0.2 (94037e6). Emacs isn’t installed here, so check.el and lint.el need a container with Emacs: may I run one, and when? Then the publish (push the folder to its repository, tag v1.0.2) and the CMD-792 check on the Windows VM each need your go and a time. → Run check.el and lint.el on the Windows VM, which has Emacs, then go on with the release (2026-12-19).",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T08:43:50Z",
+          "kind": "review",
+          "text": "CR-566: compmd-ts-mode 1.0.2, released and tagged, its checks fixed for Windows",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T08:44:26Z",
+          "kind": "note",
+          "text": "Approved: in CR-566 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T08:44:39Z",
+          "kind": "outcome",
+          "text": "compmd-ts-mode 1.0.2 released: pushed to comp-markdown/compmd-ts-mode (8c892481), CI green on Emacs 30.1 and 31.1, tagged v1.0.2. check.el and lint.el pass on Windows after two fixes. CMD-792’s download checked on the VM. CR-566 approved.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-19T08:35:48Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a28d78-bd71-71a9-9b01-32a25c966801",
+          "ref": "CR-566"
+        }
+      ],
+      "review_requested_at": "2026-12-19T08:43:50Z",
+      "reviews": [
+        {
+          "from": "2026-12-19T08:43:50Z",
+          "to": "2026-12-19T08:44:26Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T08:44:39Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -21925,13 +21969,14 @@
       "description": "Publishes the fixes to CompMD's crates and npm packages from the Windows editor test, as [docs/releases.md](docs/releases.md) and [RELEASING.md](RELEASING.md) say, as CMD-787 did for 1.2.1. Its dependencies are the tasks whose changes it ships; a later task that changes what CompMD ships adds itself.\n\n## Checklist\n- The versions 1.2.2, the changelogs, `cargo make ci` green.\n- The release workflow's dry run, then the tag, with the maintainer's go; npm and crates.io checked after.\n- The VS Code extension's release with the new server, a task of its own (as CMD-788 was), once this one is published.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [
-        "01a281d2-1992-77b9-8fa6-e78b4bcee28e"
+        "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
+        "01a28d85-5365-756e-b483-493b174c612a"
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T05:03:52Z",
+      "updated_at": "2026-12-19T09:02:49Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21942,18 +21987,40 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 799,
-      "started_at": "2026-12-19T04:52:25Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
       "commit": "fcf79dfab5a20bd9772e2e0d09053cc2ccd38e33",
-      "waiting_on": "user",
-      "questions": [
-        "Version commit fcf79df: every package and crate at 1.2.2, VS Code extension 1.0.4 on compmdLsp 1.2.2, release notes for CMD-797’s CRLF alert fix. release-check and cargo make ci green. Next: push main (17 commits), then both dry runs, then the tag v1.2.2. May I push and run the dry runs?"
+      "blocks": [
+        {
+          "from": "2026-12-19T05:03:52Z",
+          "to": "2026-12-19T08:44:25Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-19T05:03:52Z"
+      "attempts": [
+        {
+          "from": "2026-12-19T04:52:25Z",
+          "to": "2026-12-19T05:03:52Z",
+          "by": "claude:310896f7"
+        },
+        {
+          "from": "2026-12-19T08:44:25Z",
+          "to": "2026-12-19T09:02:49Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-19T08:44:25Z",
+          "kind": "answer",
+          "text": "Version commit fcf79df: every package and crate at 1.2.2, VS Code extension 1.0.4 on compmdLsp 1.2.2, release notes for CMD-797’s CRLF alert fix. release-check and cargo make ci green. Next: push main (17 commits), then both dry runs, then the tag v1.2.2. May I push and run the dry runs? → Push main and start the 1.2.2 release (2026-12-19).",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T09:02:49Z",
+          "kind": "handoff",
+          "text": "Waits for the spec revision that comes with CMD-17/18 (the maintainer, 2026-12-19): main is pushed (b0b64ed), but the release workflow refuses the dirty spec (dry run 50466846609, CMD-806). Next: once the revision is cut and pushed, both dry runs again, then the tag v1.2.2.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2829f-3284-7435-aaa4-b50b5bc29dc0",
@@ -21967,7 +22034,7 @@
       "description": "Release `@comp-markdown/mermaid` 2.0.0 (Mermaid 13, CMD-789) to npm, as [RELEASING.md](RELEASING.md) says under *The packs* and *The release task*. No new pack, so no placeholders and no change to the index's listing.\n\n## Steps\n1. `cargo make release-packs --dry-run`, then `cargo make release-packs`.\n2. `cargo make approve-packs`, with the maintainer's one-time code.\n3. `cargo make deprecate-placeholders`.\n\n## Done\nOnce npm has `@comp-markdown/mermaid@2.0.0`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
         "01a2889a-352b-7766-bdf0-84dea482dadd"
@@ -21976,7 +22043,7 @@
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-17T06:10:00Z",
-      "updated_at": "2026-12-18T20:43:36Z",
+      "updated_at": "2026-12-19T08:51:24Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21995,7 +22062,13 @@
           "text": "The maintainer’s word (2026-12-18): released together with the Excalidraw pack (CMD-18). When CMD-18 writes its version, it adds excalidraw to this task’s name, and the new pack’s steps (placeholder, listing) join the checklist.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-19T08:51:24Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28627-ab17-7135-952c-28e5e27e7122",
@@ -22385,6 +22458,40 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 805
+    },
+    {
+      "id": "01a28d85-5365-756e-b483-493b174c612a",
+      "name": "CI: main's spec-revision job fails, the spec pushed dirty since spec-v1.1",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "release",
+        "ci"
+      ],
+      "description": "CI run 50466837256 on `main` (b0b64ed) fails its `spec-revision` job, and the release dry run 50466846609 fails the same check (*The spec is a revision*):\n\n```\nspec/compmd-spec-v1.md changed since spec-v1.1: cut a revision with `cargo make spec-revision`\nspec/CHANGELOG.md has entries under \"### Unreleased\": cut a revision with `cargo make spec-revision`\n```\n\n## Cause, shown\n\nTwo spec changes, CMD-801 (5fb9f5f6, IANA's registration in §2) and CMD-797 (653459b6, the CRLF alert's conformance case), were pushed to `main` in one push without a revision cut first, which [docs/releases.md](docs/releases.md) decision 1 asks for before a push of spec changes. `cargo make ci` doesn't check it (the spec may be dirty locally), so nothing before the push showed it.\n\n## Fix\n\nCut the spec's next revision, as the maintainer decides (a minor release `1.2`, or the draft `1.2-draft.1`), with `compmd::SPEC_VERSION` and `@compmd/processor`'s `SPEC_VERSION` following it, since a release implements the spec's revision at its commit. Then CI and the release dry run again on the pushed commit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "crates/processor/src/lib.rs",
+        "npm-packages/wasm/src/index.ts"
+      ],
+      "created_at": "2026-12-19T08:57:34Z",
+      "updated_at": "2026-12-19T08:57:34Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-19T08:57:34Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 806
     }
   ]
 }
