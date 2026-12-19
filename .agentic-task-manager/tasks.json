@@ -21953,7 +21953,7 @@
         "website/blog/posts/"
       ],
       "created_at": "2026-12-17T22:41:07Z",
-      "updated_at": "2026-12-19T05:09:48Z",
+      "updated_at": "2026-12-19T07:44:17Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21970,7 +21970,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "af3e378c4968ee0fe602e72dc2c2db2cb3c055c3",
+      "commit": "833e2c14a961c894ade6c025125ed5fd5bc823d1",
       "code_reviews": [
         {
           "id": "01a28cb4-cacc-7041-8088-94c13bc69dbe",

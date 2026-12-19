@@ -7,7 +7,7 @@ tags: [spec, standards]
 
 A few days after [CompMD 1.0](https://compmd.dev/blog/compmd-1-0/), some good news arrived: on 16 December,
 IANA registered `compmd` as a Markdown variant. **CompMD now has its own name, in the same list as CommonMark and
-GFM!** 🎉 Here is [its entry](https://www.iana.org/assignments/markdown-variants/compmd).
+GFM!** 🎉 Here it is, [with all the others](https://www.iana.org/assignments/markdown-variants/markdown-variants.xhtml).
 
 ## Wait, what is IANA's list?
 
