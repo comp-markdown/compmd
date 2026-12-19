@@ -1,7 +1,8 @@
 # State a component keeps
 
-- **Status:** Proposed (2026-12-19, CMD-17). Decisions 1, 7, 9, 10 and 14 to 19 settled with the maintainer on
-  2026-12-19; the rest follow from them, for review. Builds on [a component's files](component-files.md). The spec change comes with
+- **Status:** Approved (2026-12-19, CMD-17, CR-567). The spec change is written (§7.3, §7.4, §8.7, §14, §15, the
+  catalog); the processor's checks are CMD-807, `save` and `mode` in the renderer and the sandbox CMD-808, the
+  editors' preview CMD-809. Builds on [a component's files](component-files.md). The spec change comes with
   the next revision of the spec, with the Excalidraw pack (CMD-18).
 
 Some components have state of their own that the document's author doesn't write: the drawing in an Excalidraw

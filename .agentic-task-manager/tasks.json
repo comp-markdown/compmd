@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 807,
+    "next_number": 810,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1672,7 +1672,7 @@
       "description": "Asked by the user, 2026-11-10. An interactive drawing in a document (an Excalidraw diagram the reader draws in place) has **state the component itself manages**: the drawing, which isn't a param the author writes and isn't an input (spec §8.7: values of a few types the document reads). Today a component only gets params and slots and can `set` its bound inputs (spec §7.4), so a drawing has nowhere to live.\n\n## Questions to settle, with examples\n- **Where the state lives:** in the document (a fenced block the component owns, the way a signature fence belongs to a component), beside it (a file, like an image the document links), or in the host's storage, named from the document.\n- **The likeness to attachments:** a drawing is a file the document owns, as an image is; can one mechanism serve both (a component's own files, which a host stores the way it stores a document's images and attachments)?\n- **The host contract:** what the component gets (its state, a way to save it, size limits), when it saves (debounced, on close), and conflicts when two people draw at once.\n- **Trust and safety:** a strict component may write only its own state, never other content; what a plain Markdown renderer shows (spec §14: a fallback image or text).\n- **Full screen:** whether a component may ask the host to show it full screen, and how the host keeps it a document's content (spec §15).\n\n## Do\nA topic design in `docs/`, with real example documents and the spec change it needs (§7.4, §8.7, §14, §15, with a CHANGELOG entry), reviewed with the user. How an application that hosts CompMD stores such state is that application's own decision, once CompMD's design is accepted.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/component-state.md",
@@ -1681,7 +1681,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-19T09:47:45Z",
+      "updated_at": "2026-12-19T09:52:36Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -1698,27 +1698,38 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "started_at": "2026-12-19T09:02:54Z",
+      "started_at": "2026-12-19T09:52:36Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "d7d53ebd62804252fef71da587684bc16b76a45f",
+      "commit": "fdd7a28dae3f78dd05cdfeb64e869906d90cb18f",
       "code_reviews": [
         {
           "id": "01a28d8e-784c-7211-af8c-b05393b9e16d",
           "ref": "CR-567"
         }
       ],
-      "review_requested_at": "2026-12-19T09:07:34Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-19T09:07:34Z",
           "kind": "review",
           "text": "CR-567: State a component keeps: a file the use names, written back with save",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T09:52:21Z",
+          "kind": "note",
+          "text": "Approved: in CR-567 (round 5)",
+          "by": "Hakan Serce"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-19T09:07:34Z",
+          "to": "2026-12-19T09:52:21Z",
+          "outcome": "approved"
         }
       ]
     },
@@ -1735,7 +1746,8 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ee6b325353"
+        "01a1ebb5-4120-7007-85a3-68ee6b325353",
+        "01a28db9-48a7-7438-a281-d085350e6c55"
       ],
       "files": [
         "docs/excalidraw-pack.md",
@@ -1743,9 +1755,9 @@
         "compmd-packs/excalidraw/src/"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-20T10:26:04Z",
+      "updated_at": "2026-12-19T09:54:25Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Rendering optimizations",
@@ -22485,12 +22497,13 @@
         "release",
         "ci"
       ],
-      "description": "CI run 50466837256 on `main` (b0b64ed) fails its `spec-revision` job, and the release dry run 50466846609 fails the same check (*The spec is a revision*):\n\n```\nspec/compmd-spec-v1.md changed since spec-v1.1: cut a revision with `cargo make spec-revision`\nspec/CHANGELOG.md has entries under \"### Unreleased\": cut a revision with `cargo make spec-revision`\n```\n\n## Cause, shown\n\nTwo spec changes, CMD-801 (5fb9f5f6, IANA's registration in §2) and CMD-797 (653459b6, the CRLF alert's conformance case), were pushed to `main` in one push without a revision cut first, which [docs/releases.md](docs/releases.md) decision 1 asks for before a push of spec changes. `cargo make ci` doesn't check it (the spec may be dirty locally), so nothing before the push showed it.\n\n## Fix\n\nCut the spec's next revision, as the maintainer decides (a minor release `1.2`, or the draft `1.2-draft.1`), with `compmd::SPEC_VERSION` and `@compmd/processor`'s `SPEC_VERSION` following it, since a release implements the spec's revision at its commit. Then CI and the release dry run again on the pushed commit.",
+      "description": "CI run 50466837256 on `main` (b0b64ed) fails its `spec-revision` job, and the release dry run 50466846609 fails the same check (*The spec is a revision*):\n\n```\nspec/compmd-spec-v1.md changed since spec-v1.1: cut a revision with `cargo make spec-revision`\nspec/CHANGELOG.md has entries under \"### Unreleased\": cut a revision with `cargo make spec-revision`\n```\n\n## Cause, shown\n\nTwo spec changes, CMD-801 (5fb9f5f6, IANA's registration in §2) and CMD-797 (653459b6, the CRLF alert's conformance case), were pushed to `main` in one push without a revision cut first, which [docs/releases.md](docs/releases.md) decision 1 asks for before a push of spec changes. `cargo make ci` doesn't check it (the spec may be dirty locally), so nothing before the push showed it.\n\n## Fix, decided 2026-12-19\n\nNo revision for these two alone: the revision comes with CMD-17's spec change (a component's state). It is the minor release **1.2**, `cargo make spec-revision --release`, all three changes adding and nothing breaking, once the processor implements it (CMD-807), with `compmd::SPEC_VERSION` and `@compmd/processor`'s `SPEC_VERSION` at `1.2`, since a release implements the spec's revision at its commit. Then CI and the release dry run again on the pushed commit; CompMD's next release follows it.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68ee6b325353"
+        "01a1ebb5-4120-7007-85a3-68ee6b325353",
+        "01a28db9-48a7-7438-a281-d084a37018be"
       ],
       "files": [
         "spec/compmd-spec-v1.md",
@@ -22500,7 +22513,7 @@
         "npm-packages/wasm/src/index.ts"
       ],
       "created_at": "2026-12-19T08:57:34Z",
-      "updated_at": "2026-12-19T09:29:20Z",
+      "updated_at": "2026-12-19T09:54:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22511,6 +22524,102 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 806
+    },
+    {
+      "id": "01a28db9-48a7-7438-a281-d084a37018be",
+      "name": "Processor: writable file params, their checks and conformance cases",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "spec"
+      ],
+      "description": "The processor's part of [state a component keeps](docs/component-state.md) (spec §7.3, as CMD-17 wrote it):\n\n- `write` in a file param's long form, the param marked writable in the signature and the expanded tree, so a renderer knows which of a use's files it may write.\n- W127 for `write` that isn't a boolean, on a type other than `file`, with `read: false`, without `accept`, or with `.md` or `.comp.md` in `accept`; the param then isn't writable.\n- F009 for a writable param's destination that is an `https:` or `http:` URL, or a pack's own file.\n- No W134 in the CLI and the language server for a writable param whose file doesn't exist.\n- Conformance cases for each, under `conformance/`, and the changelog's conformance line naming them.\n- The language server's completion and hover know `write`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68ee6b325353"
+      ],
+      "files": [
+        "crates/processor/src/",
+        "crates/lsp/src/",
+        "conformance/",
+        "spec/CHANGELOG.md"
+      ],
+      "created_at": "2026-12-19T09:54:19Z",
+      "updated_at": "2026-12-19T09:54:19Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-19T09:54:19Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 807
+    },
+    {
+      "id": "01a28db9-48a7-7438-a281-d085350e6c55",
+      "name": "Renderer and sandbox: save and mode for a use's state files",
+      "type": "feature",
+      "priority": "P1",
+      "description": "The rendering part of [state a component keeps](docs/component-state.md) (spec §7.4, §14, §15):\n\n- `save(param, contents)` and `mode` in the host contract, in the page and through the strict and permissive frames' protocol, in the plain, React and Svelte bindings.\n- A save written only for a writable file param of the use, while `mode` is `edit`, after a reader's click, touch or key press in the box since mount, never during `mount` or `update`, up to the cap (25 MB unless the host sets another, per pack too); rejected otherwise.\n- The host's writer: an option of the renderer the host gives (none by default, so `view`), the configuration denying a pack saving, and whether a document is the reader's own.\n- `mode` set and `update` called when it changes, a pending save rejected; `view` while printing.\n- A writable param's missing file given as `null`; its file changed other than by its own save comes as `update`.\n- Each use's reason for `view` given to the host, and shown by `@compmd/devtools` beside the use.\n- Unit and browser tests (Chrome and WebKit): a save after a click, one refused before it, one refused in `view`, the cap, the mode changing, a print.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a28db9-48a7-7438-a281-d084a37018be"
+      ],
+      "files": [
+        "npm-packages/render/src/",
+        "npm-packages/sandbox/src/",
+        "npm-packages/devtools/src/"
+      ],
+      "created_at": "2026-12-19T09:54:19Z",
+      "updated_at": "2026-12-19T09:54:19Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-19T09:54:19Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 808
+    },
+    {
+      "id": "01a28db9-48a7-7438-a281-d0865a135533",
+      "name": "Editors' preview: write a use's state files in the document's folder",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "The language server's preview is a host that writes ([state a component keeps](docs/component-state.md), decision 1 and case 1): it gives the renderer a writer for the document's folder, so a drawing saved in the preview lands beside the document, in `edit` for a document in the folder the editor opened (in VS Code, a trusted one), and `view` otherwise. A file changed in the folder by someone else comes to the use as an update. Tests with the preview's server.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a28db9-48a7-7438-a281-d085350e6c55"
+      ],
+      "files": [
+        "crates/lsp/src/",
+        "editors/"
+      ],
+      "created_at": "2026-12-19T09:54:19Z",
+      "updated_at": "2026-12-19T09:54:19Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-19T09:54:19Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 809
     }
   ]
 }
