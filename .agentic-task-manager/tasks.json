@@ -22538,14 +22538,14 @@
       "description": "Found in CMD-783's Windows test (2026-12-17). compmd-ts-mode 1.0.1 pins `compmd-ts-lsp-version` to `1.1.0` ([`editors/emacs/compmd-ts-mode.el`](editors/emacs/compmd-ts-mode.el)), so `compmd-ts-lsp-install`, and Eglot's offer to download, fetch `compmd-lsp-1.1.0-x86_64-pc-windows-msvc.exe`. `dumpbin /dependents` on it lists `VCRUNTIME140.dll` and the `api-ms-win-crt-*` DLLs: on a clean Windows it doesn't start, the bug 1.2.1 fixed (CMD-784). npm's 1.2.1 binary lists only system DLLs.\n\n## Change\nThe pin moves to `1.2.1`, and compmd-ts-mode gets a release with it (its release task, as AGENTS.md says). Check whether a pin that trails the server's releases should instead follow them, as the Zed extension does (`latest_github_release`), and say which in the README.\n\n## Check\nOn the Windows VM without the runtime: `M-x compmd-ts-lsp-install`, then Eglot with no `compmd-lsp` on the PATH.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-17T01:32:27Z",
-      "updated_at": "2026-12-17T03:47:49Z",
+      "updated_at": "2026-12-18T20:42:09Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 792,
@@ -22562,7 +22562,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "2f8d2ebc50c67fa1ef66fffcc60bccc9b3311129",
+      "commit": "046dfa923c866ae087f6ceeedf591653e89a91a4",
       "code_reviews": [
         {
           "id": "01a2821d-032a-728a-a75f-410e6dbeacd2",
@@ -22570,15 +22570,39 @@
         }
       ],
       "review_requested_at": "2026-12-17T03:47:49Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-17T03:47:49Z",
           "kind": "review",
           "text": "CR-554: compmd-ts-mode downloads compmd-lsp 1.2.1, and keeps its pin",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T20:42:02Z",
+          "kind": "note",
+          "text": "Approved: in CR-554 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-18T20:42:09Z",
+          "kind": "outcome",
+          "text": "Approved in CR-554, round 2: the mode downloads the latest server release, compmd-ts-lsp-version holds one. Its Emacs checks and the Windows check run in CMD-798.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-17T03:47:49Z",
+          "to": "2026-12-18T20:42:02Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-18T20:42:09Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a281a1-1708-702b-806a-698b75856bd6",
@@ -22947,13 +22971,13 @@
       "status": "todo",
       "dependencies": [
         "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
-        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
+        "01a2889a-352b-7766-bdf0-84dea482dadd"
       ],
       "files": [
         "compmd-packs/versions.json"
       ],
       "created_at": "2026-12-17T06:10:00Z",
-      "updated_at": "2026-12-18T08:12:48Z",
+      "updated_at": "2026-12-18T20:43:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23171,7 +23195,7 @@
       "description": "Found by `cargo make site` for CMD-801. CMD-789 moved the Mermaid pack to 2.0.0 and its own documents to `@comp-markdown/mermaid@2`, but other documents still import `@1`, and the workspace resolves the pack to its own 2.0.0, so they fail:\n\n```\nposts/diagramming-with-compmd.comp.md:30:13: F026 no release of `@comp-markdown/mermaid` matches `@comp-markdown/mermaid@1`\n```\n\n## Where `@1` is\n\n- The blog: `website/blog/posts/diagramming-with-compmd.comp.md`, `component-index-is-live.comp.md`.\n- The playground: `website/playground/examples/npm/npm.comp.md`, `website/playground/test/npm.test.ts`.\n- The guides: `guides/authors/` 16, 17 and 24 and their examples `a-pack/`, `code-blocks/`; `guides/developers/` 09, 16 and 18 and their examples `packs-from-npm/`, `other-hosts/`.\n- `crates/tauri/examples/tauri-app/src-tauri/document.comp.md`, `editors/vscode/test/workspace.ts`.\n- The pack’s own README, in its 1.x release notes (stays).\n\n## To decide\n\nMoving them to `@2` fixes the workspace, but a document or test that loads the pack from npm needs 2.0.0 published, and CMD-800 waits for Excalidraw (CMD-18). The maintainer chooses: release 2.0.0 now, or keep `@1` where the pack comes from npm.\n\n## Tests\n\n`cargo make site` passes, and so do the guides’ tests and the playground’s.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/blog/posts/diagramming-with-compmd.comp.md",
@@ -23182,7 +23206,7 @@
         "editors/vscode/test/workspace.ts"
       ],
       "created_at": "2026-12-18T10:02:17Z",
-      "updated_at": "2026-12-18T10:12:01Z",
+      "updated_at": "2026-12-18T20:43:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23198,6 +23222,11 @@
           "from": "2026-12-18T10:02:26Z",
           "to": "2026-12-18T10:11:30Z",
           "on": "user"
+        },
+        {
+          "from": "2026-12-18T10:12:01Z",
+          "to": "2026-12-18T20:43:35Z",
+          "on": "user"
         }
       ],
       "notes": [
@@ -23206,19 +23235,27 @@
           "kind": "answer",
           "text": "Moving the documents to @2 fixes the workspace, but the guides tell readers to npm install the pack, and npm has only 1.x until CMD-800 releases 2.0.0, which waits for Excalidraw. Release Mermaid 2.0.0 now, on its own, and move every document to @2 (recommended)? Or move only the workspace documents now, and the guides once 2.0.0 is out? → Mermaid 2.0.0 waits for Excalidraw (CMD-800). Move to @2 only the documents resolved against the workspace now. The ones that load the pack from npm keep @1 until 2.0.0 is published.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-18T20:43:35Z",
+          "kind": "answer",
+          "text": "Every document here is resolved against the workspace in its tests, the guides too, so all need @2 to pass. But a push to main deploys the site: the guides would tell readers to npm install the pack and import @2, which npm lacks until 2.0.0, and the playground’s npm example would fetch @2 from npm. Revert CMD-789 on main and keep it on a branch until the Excalidraw release (recommended), or move all to @2 and push nothing that deploys the site until 2.0.0 is out? → Release Mermaid 2.0.0 now, on its own (CMD-800 no longer waits for Excalidraw), and move every document to @2.",
+          "by": "claude:310896f7"
         }
       ],
-      "started_at": "2026-12-18T10:11:30Z",
+      "attempts": [
+        {
+          "from": "2026-12-18T10:11:30Z",
+          "to": "2026-12-18T10:12:01Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "started_at": "2026-12-18T20:43:36Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "waiting_on": "user",
-      "questions": [
-        "Every document here is resolved against the workspace in its tests, the guides too, so all need @2 to pass. But a push to main deploys the site: the guides would tell readers to npm install the pack and import @2, which npm lacks until 2.0.0, and the playground’s npm example would fetch @2 from npm. Revert CMD-789 on main and keep it on a branch until the Excalidraw release (recommended), or move all to @2 and push nothing that deploys the site until 2.0.0 is out?"
-      ],
-      "blocked_at": "2026-12-18T10:12:01Z"
+      }
     }
   ]
 }

@@ -3,13 +3,13 @@ title: Packs from npm
 steps: [Idea, Draft, Review, Published]
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
 # Mermaid, from npm
 
-This document imports a pack the playground doesn't have: [`@comp-markdown/mermaid`](#:~:text=@comp-markdown/mermaid@1), published on npm. The playground fetches it from the registry the first time a document asks for it, checks it against the hash npm publishes, and keeps it for later visits. Until it arrives, each diagram shows its code; then the page draws them. The pack bundles all of Mermaid, so the first visit downloads about 1.6 MB.
+This document imports a pack the playground doesn't have: [`@comp-markdown/mermaid`](#:~:text=@comp-markdown/mermaid@2), published on npm. The playground fetches it from the registry the first time a document asks for it, checks it against the hash npm publishes, and keeps it for later visits. Until it arrives, each diagram shows its code; then the page draws them. The pack bundles all of Mermaid, so the first visit downloads about 2.2 MB.
 
 ```mermaid {alt="An idea becomes a draft, is reviewed, then published"}
 graph LR
@@ -21,7 +21,7 @@ A sequence diagram:
 ```mermaid {alt="The reader asks the playground for the pack; the playground asks npm, checks it, and draws"}
 sequenceDiagram
   Reader->>Playground: Open the document
-  Playground->>npm: The pack @comp-markdown/mermaid@1
+  Playground->>npm: The pack @comp-markdown/mermaid@2
   npm-->>Playground: Its tarball
   Playground-->>Reader: The diagrams, drawn
 ```
@@ -41,4 +41,4 @@ The pack's code runs in the strict sandbox, with no network: it can draw, and no
 The playground has no server, so the reader's browser fetches the pack from npm itself. npm then learns the reader's address and which packs, at which versions, the document imports: never the document, or anything it shows.
 
 > [!TIP]
-> **Try it.** Add `Archived` to [`steps: [Idea, Draft, Review, Published]`](#:~:text=steps:%20%5BIdea), and the last diagram grows a step. Switch the page to dark: the diagrams follow it. Then write a version npm doesn't have, [`@comp-markdown/mermaid@9`](#:~:text=@comp-markdown/mermaid@1): the pack can't be had, so each block shows its code, and the leaf its text, with a diagnostic.
+> **Try it.** Add `Archived` to [`steps: [Idea, Draft, Review, Published]`](#:~:text=steps:%20%5BIdea), and the last diagram grows a step. Switch the page to dark: the diagrams follow it. Then write a version npm doesn't have, [`@comp-markdown/mermaid@9`](#:~:text=@comp-markdown/mermaid@2): the pack can't be had, so each block shows its code, and the leaf its text, with a diagnostic.

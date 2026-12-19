@@ -123,7 +123,7 @@ describe("a listed pack's demo, `?pack=`", () => {
     const { version } = JSON.parse(readFileSync(join(MERMAID, "package.json"), "utf8")) as { version: string };
     // The index, from the test: the Mermaid pack's entry, with a demo of two diagrams, the second's code in a file the
     // demo reads. Nothing reaches the network.
-    const demo = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@1"\n      names: [mermaid]\n  data:\n    - from: ./data/talk.yaml\n      as: talk\n---\n\n```mermaid {alt="Draft, then review, then published"}\ngraph LR\n  Draft --> Review --> Published\n```\n\n:: mermaid[The reader asks the host for a page, and the host answers] {code=(md.data.talk.code)}\n';
+    const demo = '---\nmd:\n  import:\n    - from: "@comp-markdown/mermaid@2"\n      names: [mermaid]\n  data:\n    - from: ./data/talk.yaml\n      as: talk\n---\n\n```mermaid {alt="Draft, then review, then published"}\ngraph LR\n  Draft --> Review --> Published\n```\n\n:: mermaid[The reader asks the host for a page, and the host answers] {code=(md.data.talk.code)}\n';
     const files: Record<string, string> = {
       "packs.json": JSON.stringify({ format: 1, packs: [{ name: NAME, versions: [version] }] }),
       [`packs/${NAME}/${version}.json`]: JSON.stringify({ format: 1, name: NAME, version, demo: { path: "demo.comp.md", files: ["demo.comp.md", "data/talk.yaml"] } }),
@@ -162,7 +162,7 @@ describe("a listed pack's demo, `?pack=`", () => {
     // The sequence diagram too: each example's Mermaid is the document's one module, so their diagrams' ids don't collide.
     await expect.poll(() => frame.locator(`.compmd-example ${drawing("The reader asks the host for a page, and the host answers")}`).count(), { timeout: 4_000 }).toBe(1);
     // The one problem is the demo's own: its diagram with a mistake.
-    await expect.poll(() => page.locator(".diagnostics li").allTextContents(), { timeout: 4_000 }).toEqual([expect.stringContaining("Parse error")]);
+    await expect.poll(() => page.locator(".diagnostics li").allTextContents(), { timeout: 4_000 }).toEqual([expect.stringContaining("Mermaid couldn't read this diagram")]);
     await page.close();
   });
 

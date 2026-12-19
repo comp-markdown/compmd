@@ -1,7 +1,7 @@
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 

@@ -227,7 +227,7 @@ And the document, which imports the Mermaid pack the bundle has:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 

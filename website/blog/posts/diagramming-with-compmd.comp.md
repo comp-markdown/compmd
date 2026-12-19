@@ -27,7 +27,7 @@ might explain it:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -49,7 +49,7 @@ an e-mail to another, as SMTP has done since 1982:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -85,7 +85,7 @@ branches, a quadrant chart that sorts ideas by effort and value:
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 ---
 
@@ -332,7 +332,7 @@ the frontmatter, so the diagram changes when the list does; beyond that, you are
 ---
 md:
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 steps: ["Carry the boat down", "Fit the oars", "Push off", "Row out of the harbour"]
 ---

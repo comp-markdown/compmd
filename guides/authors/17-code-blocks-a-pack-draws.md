@@ -9,7 +9,7 @@ Some packs draw code blocks: a document that imports `@comp-markdown/mermaid` ge
 md:
   version: 1
   import:
-    - from: "@comp-markdown/mermaid@1"
+    - from: "@comp-markdown/mermaid@2"
       names: [mermaid]
 title: Elm Street Garden
 issue: November 2026
