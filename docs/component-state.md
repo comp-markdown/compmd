@@ -1,6 +1,6 @@
 # State a component keeps
 
-- **Status:** Proposed (2026-12-19, CMD-17). Decisions 1, 7, 9, 10 and 14 to 17 settled with the maintainer on
+- **Status:** Proposed (2026-12-19, CMD-17). Decisions 1, 7, 9, 10 and 14 to 18 settled with the maintainer on
   2026-12-19; the rest follow from them, for review. Builds on [a component's files](component-files.md). The spec change comes with
   the next revision of the spec, with the Excalidraw pack (CMD-18).
 
@@ -74,6 +74,7 @@ gives it a place: a file the use names, which the component writes back.
    | --- | --- |
    | the host has no way to write | a static site built from the document, a viewer with no folder |
    | the host's configuration denies the pack saving | a pack the host doesn't trust with it (decision 15) |
+   | the document isn't the reader's own | a document from someone else, opened from an email or a download (decision 18) |
    | the host shows a read-only view | a reader's view beside a writer's, a view kept light for speed, a reader without the right to change the document |
    | the document is printed | a print, for its length (§14) |
    | the state file can't be written | larger than the cap, of a type `accept` doesn't list, a destination the host can't write |
@@ -104,7 +105,8 @@ gives it a place: a file the use names, which the component writes back.
     the reason of decision 7's table, and the host's developer tools show it beside the use (`@compmd/devtools`), as
     they show its diagnostics. It never reaches the component. The reader learns why from the host's own interface,
     when the host chooses to say.
-15. **Saving is allowed by default, with a cap** (settled 2026-12-19). Where a host writes, any pack may save, since
+15. **Saving is allowed by default, with a cap** (settled 2026-12-19). Where a host writes, in the reader's own
+    documents (decision 18), any pack may save, since
     it writes only its use's state file, of a kind its `accept` lists (decisions 2 and 12). The host's configuration
     may deny a pack saving, which then gets `view`, and sets the cap on a saved file, 25 MB unless it sets another, for
     every pack or for one: a save larger than it rejects (decision 4). Low friction by default, the stricter setting a
@@ -120,6 +122,39 @@ gives it a place: a file the use names, which the component writes back.
     writer's other changes (in a commit, a pull request), through its own scheme (decision 3); how is the site's.
     A reader's own copy, saved in the reader's browser and never in the document (a worksheet each reader draws on),
     is left out (see *Gaps*).
+18. **Someone else's document is `view` until the reader says otherwise** (settled 2026-12-19, from case 10 below).
+    A host SHOULD give `view` to a document it doesn't hold as the reader's own (one opened from an email, a download
+    or another person's folder) until the reader allows editing in the host's own interface, which no document or
+    component can reach, as an editor asks before it trusts a folder. A document's author chose its paths: in the
+    reader's folder, a document from elsewhere could name another drawing of the folder, of a kind its pack accepts,
+    and overwrite it on the reader's first click. What counts as the reader's own is the host's: the documents of a
+    folder the reader opened and trusts, those the reader wrote in the application.
+
+## Out of scope
+
+- **Live collaboration** (case 4): several people drawing in one drawing at once need it synced stroke by stroke,
+  which whole-file saves can't express. A host that offers it does so through its own API, `host`, for permissive and
+  trusted packs (§7.4); `save` doesn't stretch to it.
+- **A reader's input sent somewhere** (case 9): a signature on a contract, an answer submitted. The reader isn't the
+  document's writer, and the document's folder is the wrong place for it: it is a form, a design of its own if it is
+  ever needed.
+
+## Use cases, tested
+
+Ten cases, run through the decisions on 2026-12-19:
+
+| # | Case | What happens | Verdict |
+| --- | --- | --- | --- |
+| 1 | A writer draws a garden plan in an editor's preview, in a folder the editor trusts | `edit`; the first stroke creates `garden-plan.excalidraw` beside the post (decision 6); an edit in Excalidraw's app comes as an update (decision 8) | works |
+| 2 | The same post on its static blog | `view` (decision 17); the build copies the file as any file param's; full screen by `expand` (decision 11) | works |
+| 3 | The README on a code host that doesn't run CompMD | the fallback line (decision 10); a PNG the writer exports for plain renderers goes stale when the drawing changes | works; the stale picture is a gap |
+| 4 | A team wiki with live editing, three people on one whiteboard | whole-file saves lose each other's strokes unless the host merges | out of scope |
+| 5 | A class assignment in a learning platform, each student drawing an answer in one document | the document names `app:answers/q3.excalidraw`; the platform resolves its own scheme per student signed in (decision 3), so each has a file, and the teacher's view lists them | works |
+| 6 | A print, and a PDF through pandoc | a print gives `view` for its length and waits for the drawing (`busy`); pandoc, with no browser, gives the fallback text | works |
+| 7 | One file in two uses: a small one at the top, the drawing below | a save from one comes to the other as an update (decision 8) | works |
+| 8 | A pack's floor-plan template, a drawing starting from the pack's layout | the pack's definition passes the caller's `src` (writable) and its own `template` (a read-only file param); with `src` still empty, the component starts from the template | works, with two params |
+| 9 | A contract the reader signs | the signer is a reader: `view` on a site, and a signature isn't the document's state | out of scope |
+| 10 | Someone else's document, opened in an application that writes the reader's files | without decision 18, `edit`, and its author's path can name another drawing of the folder, overwritten on the reader's first click | works with decision 18 |
 
 ## What it gives
 
@@ -166,20 +201,25 @@ The application resolves `app:` and stores the file as it stores the notes' atta
 - **A reader's own copy** (decision 17, left out on 2026-12-19): a page each reader draws on, a worksheet or a
   tutorial, its saves kept in the reader's browser and never in the document. It needs rules of its own (the copy
   when the document's file changes, a way to start again, privacy), and would add nothing to the contract: the
-  component sees `edit` either way. A later design, if a pack needs it.
+  component sees `edit` either way. A later design, if a pack needs it. A platform with readers signed in already
+  gives each a file of their own through its scheme (case 5).
+- **A picture that keeps up with the drawing** (case 3): plain renderers show only the fallback text, and a picture
+  the writer exports goes stale. A component saving a preview image beside its state file is a decision for later.
 - **Large drawings.** An Excalidraw scene with pasted images can pass 25 MB; the cap rejects the save, and the
   component says so (decision 4). Measured with the pack (CMD-18).
 - **Undo across saves** is the component's (Excalidraw's own history), for as long as it is mounted; reopening the
   document starts from the saved file.
 - **A file of the document a pack shouldn't write**, of a kind the pack's `accept` lists (another `.excalidraw` file
-  of the folder, named by the author): the component writes only the file the use names, which the author chose.
+  of the folder, named by the author): the component writes only the file the use names, which the author chose. In
+  the reader's own documents the author is the reader; someone else's is `view` until the reader allows it
+  (decision 18).
 
 ## Changes, once approved
 
 - **Spec**, with the next revision (CMD-806 is the dirty spec it joins): §7.3 (`write`, and W127 for its misuses),
   §7.4 (`save`, `mode` and how it changes, a writable param's missing file as `null`, a changed file as an update),
   §8.7 (the sentence on components' outputs), §14 (a print in `view`), §15 (rule 1, what `save` costs, saving
-  allowed by default and the cap a configuration sets), F009 for a writable param's remote or pack
+  allowed by default and the cap a configuration sets, someone else's document in `view`), F009 for a writable param's remote or pack
   destination; the changelog; conformance cases for the declarations, F009 and W127.
 - **Processor:** checking `write`, F009 and W127; no W134 for a writable param's missing file in the language server.
 - **Devtools:** each use's reason for `view` (decision 14).
