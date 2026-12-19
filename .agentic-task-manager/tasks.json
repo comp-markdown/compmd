@@ -22088,7 +22088,7 @@
     },
     {
       "id": "01a2821e-8aed-723c-b853-a213fdd0e7d4",
-      "name": "Release: CompMD 1.2.2",
+      "name": "Release: CompMD 1.3.0",
       "type": "infra",
       "priority": "P1",
       "labels": [
@@ -22097,7 +22097,7 @@
       "description": "Publishes the fixes to CompMD's crates and npm packages from the Windows editor test, as [docs/releases.md](docs/releases.md) and [RELEASING.md](RELEASING.md) say, as CMD-787 did for 1.2.1. Its dependencies are the tasks whose changes it ships; a later task that changes what CompMD ships adds itself.\n\n## Checklist\n- The versions 1.2.2, the changelogs, `cargo make ci` green.\n- The release workflow's dry run, then the tag, with the maintainer's go; npm and crates.io checked after.\n- The VS Code extension's release with the new server, a task of its own (as CMD-788 was), once this one is published.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
         "01a28d85-5365-756e-b483-493b174c612a",
@@ -22108,7 +22108,7 @@
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T21:59:57Z",
+      "updated_at": "2026-12-19T23:29:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22158,7 +22158,13 @@
           "text": "Decided 2026-12-19: the next release is 1.3.0, not 1.2.2, shipping with the component state work (CMD-807, CMD-808) and the spec revision 1.2 (CMD-806). The version commit fcf79df (1.2.2) is redone at 1.3.0 then.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-19T23:29:49Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2829f-3284-7435-aaa4-b50b5bc29dc0",
@@ -22619,7 +22625,7 @@
       "description": "CI run 50466837256 on `main` (b0b64ed) fails its `spec-revision` job, and the release dry run 50466846609 fails the same check (*The spec is a revision*):\n\n```\nspec/compmd-spec-v1.md changed since spec-v1.1: cut a revision with `cargo make spec-revision`\nspec/CHANGELOG.md has entries under \"### Unreleased\": cut a revision with `cargo make spec-revision`\n```\n\n## Cause, shown\n\nTwo spec changes, CMD-801 (5fb9f5f6, IANA's registration in §2) and CMD-797 (653459b6, the CRLF alert's conformance case), were pushed to `main` in one push without a revision cut first, which [docs/releases.md](docs/releases.md) decision 1 asks for before a push of spec changes. `cargo make ci` doesn't check it (the spec may be dirty locally), so nothing before the push showed it.\n\n## Fix, decided 2026-12-19\n\nNo revision for these two alone: the revision comes with CMD-17's spec change (a component's state). It is the minor release **1.2**, `cargo make spec-revision --release`, all three changes adding and nothing breaking, once the processor implements it (CMD-807), with `compmd::SPEC_VERSION` and `@compmd/processor`'s `SPEC_VERSION` at `1.2`, since a release implements the spec's revision at its commit. Then CI and the release dry run again on the pushed commit; CompMD's next release follows it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68ee6b325353",
         "01a28db9-48a7-7438-a281-d084a37018be",
@@ -22634,7 +22640,7 @@
         "compmd-packs/excalidraw/test/page.test.ts"
       ],
       "created_at": "2026-12-19T08:57:34Z",
-      "updated_at": "2026-12-19T22:54:58Z",
+      "updated_at": "2026-12-19T23:29:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22657,6 +22663,18 @@
           "kind": "review",
           "text": "CR-573: The spec’s minor release 1.2, and the processor at SPEC_VERSION 1.2",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T23:29:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-573 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-19T23:29:47Z",
+          "kind": "outcome",
+          "text": "Approved in CR-573. Spec 1.2 cut (spec-v1.2, not pushed yet), SPEC_VERSION 1.2. The push goes with CMD-799.",
+          "by": "claude:310896f7"
         }
       ],
       "started_at": "2026-12-19T22:42:25Z",
@@ -22665,7 +22683,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "09b763ba99d77446631e9e983760ff4367e514ba",
+      "commit": "4ffc72a57279646175b8f6c38e7ad1a9f217a0df",
       "code_reviews": [
         {
           "id": "01a29083-f9d9-7799-a3f9-20b9800933b6",
@@ -22673,7 +22691,19 @@
         }
       ],
       "review_requested_at": "2026-12-19T22:54:58Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-19T22:54:58Z",
+          "to": "2026-12-19T23:29:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-19T23:29:47Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28db9-48a7-7438-a281-d084a37018be",

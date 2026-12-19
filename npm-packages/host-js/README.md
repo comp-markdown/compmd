@@ -28,7 +28,7 @@ It shares its version with the other `@compmd` packages ([how releases work](htt
 - **1.1.0:** on the processor's 1.1.0; nothing else changed.
 - **1.2.0:** the configuration's `embeds`, `open` by default or `confirm`, and `unlistedTrust`, the trust it gives CompMD's player and post packs when the configuration doesn't list them; on the processor's 1.2.0.
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
-- **1.2.2:** nothing changed; released with `compmd` 1.2.2, which reads a GFM alert in a file with CRLF line endings.
+- **1.3.0:** nothing changed; released with `compmd` 1.3.0, on the spec's version 1.2 (a component's state, in a file it writes), which also reads a GFM alert in a file with CRLF line endings as an alert.
 - **1.0.0:** on the processor's 1.0.0. `respond` serves every frames' build a bundle's manifest names (`moreFrames`), and `folderBundle` reads them. `libraryPacks(root, files)` gives the library packs a project's installed packs need, installed where Node finds them. Breaking, for a `Bundle` written by hand: `frameFile(path, hash)` takes the build's hash, and `moreHashes` names the other builds. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0. `readConfig`: a permissive pack's `network` takes `https://*.example.com`, every subdomain of a host, and `https:`, every HTTPS origin, beside origins (spec §15); a wildcard is a whole first label, after `https://` only.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.

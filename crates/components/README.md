@@ -35,7 +35,7 @@ Released with CompMD's packages at the same version.
 - **1.1.0:** the release's version; nothing else changed.
 - **1.2.0:** the release's version; nothing else changed.
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
-- **1.2.2:** nothing changed; released with `compmd` 1.2.2, which reads a GFM alert in a file with CRLF line endings.
+- **1.3.0:** nothing changed; released with `compmd` 1.3.0, on the spec's version 1.2 (a component's state, in a file it writes), which also reads a GFM alert in a file with CRLF line endings as an alert.
 - **1.0.0:** the release's version. Its types that a minor version may add to are `#[non_exhaustive]`. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** the release's version; nothing else changed.
 - **0.19.0:** the release's version; nothing else changed.
