@@ -75,7 +75,6 @@ gives it a place: a file the use names, which the component writes back.
    | the host has no way to write | a static site built from the document, a viewer with no folder |
    | the host's configuration denies the pack saving | a pack the host doesn't trust with it (decision 15) |
    | the document isn't the reader's own | a document from someone else, opened from an email or a download (decision 18) |
-   | the use is read-only | its author wrote `read-only=true`, a drawing only shown or one that is done (decision 19) |
    | the host shows a read-only view | a reader's view beside a writer's, a view kept light for speed, a reader without the right to change the document |
    | the document is printed | a print, for its length (§14) |
    | the state file can't be written | larger than the cap, of a type `accept` doesn't list, a destination the host can't write |
@@ -130,14 +129,11 @@ gives it a place: a file the use names, which the component writes back.
     reader's folder, a document from elsewhere could name another drawing of the folder, of a kind its pack accepts,
     and overwrite it on the reader's first click. What counts as the reader's own is the host's: the documents of a
     folder the reader opened and trusts, those the reader wrote in the application.
-19. **The author makes a use read-only with `read-only=true`** (from the maintainer's review, 2026-12-19). A drawing
-    is sometimes only shown, sometimes drawn, and sometimes drawn until it is done, then frozen: the author decides,
-    per use. Every use of a component with a writable file param accepts `read-only`, a boolean, `false` by default;
-    with `true` the component gets `view`, the host refuses the use's saves, and the reason in the developer tools is
-    *the use is read-only* (decision 14). Like `alt` and `render` (§7.7), it is the processor's: the component never
-    gets it, and a signature can't declare it (F013), so every component with state is frozen the same way, and a
-    frozen drawing stays so whatever its pack does. On a use of a component with no writable file param it is F008.
-    It can only narrow: `read-only=false` never gives `edit` where the host gives `view`.
+19. **A drawing only shown is the component's own param** (settled 2026-12-19, in the review). A drawing is sometimes
+    only shown, sometimes drawn, and sometimes drawn until it is done, then frozen: the author decides, per use. The
+    Excalidraw component declares `read-only: boolean = false` in its signature; with `true` it shows the drawing as
+    in `view` and doesn't save, whatever `mode` says. A param like any other, nothing of the spec's or the
+    processor's: a component with state that needs it declares it.
 
     ```md
     :: excalidraw[The plan we agreed on, 3 December] {src=./plan-v1.excalidraw read-only=true}
@@ -233,12 +229,12 @@ The application resolves `app:` and stores the file as it stores the notes' atta
 
 - **Spec**, in its next minor version, 1.2 (`cargo make spec-revision --release`, with CMD-806's two changes): all of
   it adds, and nothing that works today changes, so the implementation that follows is a minor version too (1.3.0).
-  §7.3 (`write`, and W127 for its misuses), §7.7's list of what the processor owns (`read-only`, F008 and F013),
+  §7.3 (`write`, and W127 for its misuses),
   §7.4 (`save`, `mode` and how it changes, a writable param's missing file as `null`, a changed file as an update),
   §8.7 (the sentence on components' outputs), §14 (a print in `view`), §15 (rule 1, what `save` costs, saving
   allowed by default and the cap a configuration sets, someone else's document in `view`), F009 for a writable param's remote or pack
-  destination; the changelog; conformance cases for the declarations, `read-only`, F008, F009, F013 and W127.
-- **Processor:** checking `write`, `read-only`, F008, F009, F013 and W127; no W134 for a writable param's missing file in the language server.
+  destination; the changelog; conformance cases for the declarations, F009 and W127.
+- **Processor:** checking `write`, F009 and W127; no W134 for a writable param's missing file in the language server.
 - **Devtools:** each use's reason for `view` (decision 14).
 - **Render and sandbox:** `save` and `mode` through the frame's protocol, kept to the use's writable params and
   to after a reader's action, the host's writer (a folder in the editors' preview, none on a static site).

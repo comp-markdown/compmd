@@ -1681,7 +1681,7 @@
         "spec/compmd-spec-v1.md"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-19T09:28:02Z",
+      "updated_at": "2026-12-19T09:47:45Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "with": "user",
@@ -1704,7 +1704,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "acbfe0a530a7aa79e50c16e2dea7653373bb0723",
+      "commit": "d7d53ebd62804252fef71da587684bc16b76a45f",
       "code_reviews": [
         {
           "id": "01a28d8e-784c-7211-af8c-b05393b9e16d",
