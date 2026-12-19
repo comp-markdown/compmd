@@ -105,7 +105,7 @@ pub use resolve::{Ambient, Language};
 /// ```
 /// assert!(compmd::SPEC_VERSION.starts_with("1."));
 /// ```
-pub const SPEC_VERSION: &str = "1.1";
+pub const SPEC_VERSION: &str = "1.2";
 
 #[cfg(test)]
 mod tests {

@@ -58,7 +58,7 @@ npm install
 npm run build
 ```
 
-writes a library pack ([CompMD packs on a registry](https://compmd.dev/spec/#registry), section 5): `src/index.ts` re-exports `three`, built as one module, `dist/index.js`, which `package.json` names in `"compmd": { "library": "dist/index.js", "spec": "1.1" }`. It has no document, no component and no test page. Its version is its own, yours to choose; its README says which version of `three` it holds. Its README says when to add `"single": true`.
+writes a library pack ([CompMD packs on a registry](https://compmd.dev/spec/#registry), section 5): `src/index.ts` re-exports `three`, built as one module, `dist/index.js`, which `package.json` names in `"compmd": { "library": "dist/index.js", "spec": "1.2" }`. It has no document, no component and no test page. Its version is its own, yours to choose; its README says which version of `three` it holds. Its README says when to add `"single": true`.
 
 ## Packs of an npm package
 

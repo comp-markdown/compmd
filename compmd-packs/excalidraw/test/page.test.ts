@@ -24,9 +24,6 @@ const GARDEN = "Garden plan: the beds, the shed and the path";
 const NEXT_YEAR = "Next year's plan, still to draw";
 const AGREED = "The plan we agreed on, 3 December";
 
-/** W110 on each use, while the processor implements the spec's 1.1. CMD-806 removes it with the revision 1.2. */
-const WRITTEN_FOR_1_2 = "`@comp-markdown/excalidraw@1.0.0` is written for CompMD 1.2; this processor implements 1.1";
-
 /** Chrome's line for Excalidraw's `unload` listener, which it no longer allows in a frame. */
 const UNLOAD_REFUSED = "Permissions policy violation: unload is not allowed in this document.";
 
@@ -100,8 +97,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("draws each drawing with Excalidraw, with nothing refused and nothing reported, the new one's missing file too", async () => {
     await expect.poll(() => garden.locator(`${drawing(GARDEN)} [data-testid="toolbar-rectangle"]`).count(), POLL).toBe(1);
-    // Until the spec's revision 1.2 is cut (CMD-806), the processor implements 1.1 and warns on each use.
-    expect((await page.evaluate(reported)).filter((line) => !line.endsWith(WRITTEN_FOR_1_2))).toEqual([]);
+    expect(await page.evaluate(reported)).toEqual([]);
     // The new drawing's file, not there yet, is a 404. Excalidraw listens for `unload`, which Chrome no longer allows
     // in the frame: it says so and never calls the listener, which only resets the keys held down.
     expect([...missing]).toEqual([`http://localhost:${String(PORT)}/files/next-year.excalidraw`]);

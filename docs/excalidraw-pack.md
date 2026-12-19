@@ -21,10 +21,11 @@
    - **Not bundled:** Xiaolai, the CJK font (13 MB), and Liberation Sans, whose file doesn't show its licence and which Excalidraw keeps for drawing on a server, out of its font picker. A face for either is made from the reader's own font (`local()`), which fetches nothing.
    - **Trade-offs:** the module is larger (decision 11), and the replacement is a global of the frame; each use has a frame of its own, so it is this pack's alone. Text in a CJK script is drawn in the reader's fonts, not Excalidraw's.
    - **Licences:** the bundled fonts are under the SIL Open Font License 1.1 (Excalifont, Virgil, Assistant, Lilita One, Nunito, Cascadia Code) and the MIT License (Comic Shanns). Their copyright notices and the licences' texts are in the pack's `FONTS.md`, which it publishes; `dist/LICENSES.md` lists the npm packages only.
-10. **What the browser shows, and the tests expect.** A frame's console has three lines that aren't faults:
+10. **What the browser shows, and the tests expect.** A frame's console has two lines that aren't faults:
     - **a 404** for a drawing's file not there yet: the host asks for it, as for any file, and gets none; embed-pdf's tests expect theirs the same way. The host page asks again each time a use asks (`HostFiles.answer` keeps no "missing" answer, as the file may be there by then).
     - **"Permissions policy violation: unload is not allowed in this document."** Excalidraw listens for `unload`, which Chrome no longer allows in such a frame, and only resets the keys held down there. Chrome says so and never calls it; nothing is lost.
-    - **W110**, the pack written for CompMD 1.2 while the processor implements 1.1, until the spec's revision 1.2 is cut (CMD-806), which removes the tests' expectation of it.
+
+    Until the spec's revision 1.2 was cut (CMD-806), the processor also reported W110 on each use, the pack being written for 1.2; the tests expected it until then.
 11. **Size:** `dist/excalidraw.js` is 8.4 MB minified, 2.8 MB gzipped (measured 2026-12-19), under `@compmd/registry`'s 10 MB cap: Excalidraw (with Mermaid, for its Mermaid-to-drawing tool), and the fonts, which barely compress (WOFF2 is compressed already).
 12. **The test page saves in its memory.** `compmd-pack dev` and `preview` give the page's uses state files that save into a map in the page (`@compmd/pack` 1.3.0, `savedFiles()` in `@compmd/pack/test-page`), so a pack's drawings are editable there and its browser tests read what was saved; nothing is written to the pack's folder.
 

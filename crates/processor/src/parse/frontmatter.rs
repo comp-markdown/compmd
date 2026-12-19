@@ -359,7 +359,7 @@ mod tests {
         );
         assert_eq!(read_all("title: x").1, []);
         assert_eq!(
-            read_all("md:\n  version: \"1.2\"").1,
+            read_all("md:\n  version: \"1.9\"").1,
             [(Code::W110, Location::new(3, 12))]
         );
     }

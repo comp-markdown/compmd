@@ -13,7 +13,7 @@ Runs a [CompMD](https://compmd.dev/) document's components in a browser at the t
 npm install @compmd/sandbox @compmd/render @compmd/processor
 ```
 
-It implements version **1.1** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.2** of the [CompMD specification](https://compmd.dev/spec/), which is versioned on its own, and shares its version with `@compmd/render` and `@compmd/processor` ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 - **1.1.0:** on `@compmd/render` 1.1.0 and the spec's version 1.1; nothing else changed.

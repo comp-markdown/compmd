@@ -13,7 +13,7 @@ Packs for [CompMD](https://compmd.dev/) documents from an npm registry. A docume
 npm install @compmd/registry @compmd/processor
 ```
 
-It implements version **1.1** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
+It implements version **1.2** of the [CompMD specification](https://compmd.dev/spec/) and its companion on registries, which are versioned on their own, and shares its version with the other `@compmd/` packages ([how releases work](https://github.com/comp-markdown/compmd/blob/main/docs/releases.md)).
 
 **Versions:**
 - **1.1.0:** on the processor's 1.1.0 and the spec's version 1.1; nothing else changed.
