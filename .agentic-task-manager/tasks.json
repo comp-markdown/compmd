@@ -20695,10 +20695,10 @@
         "release",
         "editors"
       ],
-      "description": "The VS Code extension 1.0.4, on the language server CompMD 1.2.2 ships (CMD-799): a GFM alert in a file with CRLF line endings is read as an alert (CMD-797). Its `package.json` says version 1.0.4 and `compmdLsp` 1.2.2 from 1.2.2's version commit.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. Once the GitHub release `v1.2.2` has the language server's binaries, push the tag `vscode-v1.0.4`, with the maintainer's go.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.4.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.4.",
+      "description": "The VS Code extension 1.0.4, on the language server CompMD 1.4.0 ships (CMD-813), with CMD-770: in a folder not yet trusted, the extension says why it is off. Its `package.json` says version 1.0.4 and `compmdLsp` 1.4.0 from 1.4.0's version commit, 1d32889.\n\n## Checklist ([RELEASING.md](RELEASING.md), *The VS Code extension*)\n1. The GitHub release `v1.4.0` has the language server's binaries: push the tag `vscode-v1.0.4` on 1d32889, with the maintainer's go.\n2. `release-vscode.yml` builds the six packages with those binaries; the maintainer approves its environments `vscode-marketplace` and `open-vsx`.\n3. Check the Marketplace and Open VSX list 1.0.4.\n\n## Done\nWhen the Marketplace and Open VSX list 1.0.4.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "done",
       "dependencies": [
         "01a2821e-8aed-723c-b853-a213fdd0e7d4",
         "01a27867-b4ab-746a-b15a-59afe12f677d"
@@ -20707,7 +20707,7 @@
         "editors/vscode/package.json"
       ],
       "created_at": "2026-12-19T04:53:58Z",
-      "updated_at": "2026-12-19T07:54:20Z",
+      "updated_at": "2026-12-20T11:06:23Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -20717,7 +20717,53 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 805
+      "number": 805,
+      "started_at": "2026-12-20T10:25:45Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a29312-66bb-75f9-95b8-2aa06ee91812",
+          "ref": "CR-582"
+        }
+      ],
+      "review_requested_at": "2026-12-20T10:49:46Z",
+      "notes": [
+        {
+          "at": "2026-12-20T10:49:46Z",
+          "kind": "review",
+          "text": "CR-582: The VS Code extension 1.0.4, on language server 1.4.0, released",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T11:06:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-582 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-20T11:06:23Z",
+          "kind": "outcome",
+          "text": "The VS Code extension 1.0.4, on language server 1.4.0, from vscode-v1.0.4: Open VSX and the Marketplace list it. Approved in CR-582.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-20T10:49:46Z",
+          "to": "2026-12-20T11:06:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-20T11:06:23Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a28d85-5365-756e-b483-493b174c612a",
@@ -21066,7 +21112,7 @@
       "description": "Serve the website, compmd.dev, from Cloudflare instead of GitHub Pages. Done before the sprint's last blog post (CMD-344), which waits for it.\n\nToday the Pages workflow builds the site on each push to `main` and deploys it to GitHub Pages ([CI](docs/ci.md), decision 11; [the website's design](website/docs/design.md)).\n\n## To settle with the maintainer first\n- Which Cloudflare product serves it (Pages, or Workers with static assets).\n- How a deploy is made: a workflow on GitHub, as today, or Cloudflare's own build from the repository; and what credentials it needs and where they are kept.\n- The domain's move: DNS, the certificate, and when GitHub Pages stops serving.\n- What the site needs from the host that GitHub Pages gave or lacked: headers (the frames' Content Security Policy, Permissions-Policy), redirects, the spec's frozen addresses (`/spec/<version>/`), 404 pages.\n\n## Then\n- The deploy workflow and its check, as the Pages workflow runs `cargo make site` before it deploys.\n- The designs and RELEASING.md updated where they name GitHub Pages.\n- The site checked on its new host before the domain moves.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/ci.md",
@@ -21074,7 +21120,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-20T00:51:04Z",
-      "updated_at": "2026-12-20T00:51:04Z",
+      "updated_at": "2026-12-20T10:45:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21084,7 +21130,13 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 810
+      "number": 810,
+      "started_at": "2026-12-20T10:45:06Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2920e-fc68-7624-8451-5eab6ca37e82",
@@ -21341,11 +21393,11 @@
       "description": "CI on main's push of 10e64bd (CMD-790) failed in `compmd-packs/mermaid/test/page.test.ts`: *the test page in WebKit*, `beforeAll` (line 80), `Hook timed out in 10000ms`. Chrome's eight tests passed in the same run; the next tests (`registry.test.ts`) passed too.\n\n## What is known\n\n- The hook launches WebKit, opens the page, waits for it to settle, then waits for every diagram with `frameWith`, up to 8 s each, all within vitest's default 10 s hook timeout.\n- So the hook times out before `frameWith` gives its report (the frames, the diagnostics, what the page logged): the run says nothing about why WebKit was slow. The same kind of failure as CMD-717.\n- The cause of the slowness is not shown.\n\n## To do\n\n1. Diagnostics first: the hook's waits fit inside its timeout, so a slow draw ends in `frameWith`'s report (which diagram, the frames, the page's log), with the time each step took (launch, load, settle, each diagram).\n2. Find the cause from that evidence (a run on CI; locally, WebKit in the CPU-capped container if a load is needed, with the maintainer's go). No longer timeout and no retry as the fix.\n3. A flaky test blocks a release: this is done before the next packs' release.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T06:47:50Z",
-      "updated_at": "2026-12-20T10:09:19Z",
+      "updated_at": "2026-12-20T10:25:19Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21361,6 +21413,11 @@
           "from": "2026-12-20T07:27:29Z",
           "to": "2026-12-20T07:28:55Z",
           "by": "claude:310896f7"
+        },
+        {
+          "from": "2026-12-20T10:09:19Z",
+          "to": "2026-12-20T10:25:19Z",
+          "by": "claude:310896f7"
         }
       ],
       "notes": [
@@ -21369,14 +21426,15 @@
           "kind": "handoff",
           "text": "Paused for CMD-812 at the maintainer’s report. Nothing changed yet. Next: compare the hook’s time in the passing CI log of 50592892601 (job 156110494154, saved in the scratchpad) with the failing one, then one deadline shared by the hook’s waits so frameWith reports before vitest’s 10 s.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T10:25:19Z",
+          "kind": "handoff",
+          "text": "Diagnostics committed in 456d1c4: the hook’s steps share one 9 s deadline, and a step still running then reports itself, the times of the steps before it and what the page did. Kept open at the maintainer’s word until a CI failure gives that report, which names the slow step. Then find the cause from it.",
+          "by": "claude:310896f7"
         }
       ],
-      "started_at": "2026-12-20T10:09:19Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      }
+      "commit": "456d1c40da44140dd73d06aa69a16892e0f6b8f4"
     },
     {
       "id": "01a2923f-0406-7469-8e9e-99ca0387f103",

@@ -72,6 +72,7 @@ The processor's own designs are next to it, in [`crates/processor/docs/`](../cra
 ## The repository
 
 - [CI on GitHub](ci.md): the checks every push and pull request runs.
+- [Moving the websites to Cloudflare](cloudflare-move.md): analysis, compmd.dev and index.compmd.dev served from Cloudflare instead of GitHub Pages, built by Workers Builds, with the DNS moved from Route 53; what is settled and what is open.
 - [Releases](releases.md): what is released, how it is versioned, and what a release does.
 - The editor tests: a manual test of each editor integration in a container of its own ([how](../tools/editor-tests/README.md)), with a report per editor and screenshots. The run of 2026-12-14: [VS Code](editor-tests/2026-12-14/vscode.md), [Zed](editor-tests/2026-12-14/zed.md), [Emacs](editor-tests/2026-12-14/emacs.md), [Neovim](editor-tests/2026-12-14/neovim.md) and [Helix](editor-tests/2026-12-14/helix.md). The run of 2026-12-15, after the fixes: [VS Code](editor-tests/2026-12-15/vscode.md), [Zed](editor-tests/2026-12-15/zed.md), [Emacs](editor-tests/2026-12-15/emacs.md), [Neovim](editor-tests/2026-12-15/neovim.md) and [Helix](editor-tests/2026-12-15/helix.md).
   - [What 1.0 promises](compatibility.md): accepted, what 1.x keeps for documents, packs and hosts, the stable surface, deprecation, and support for the latest release only.
