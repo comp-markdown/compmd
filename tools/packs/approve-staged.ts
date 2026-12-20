@@ -1,9 +1,9 @@
 // Approving what npm has staged of a scope's packages, for `cargo make approve-packs` (the packs) and `cargo make
 // approve-release` (a release's `@compmd/` packages): checkboxes, every version waiting for the author chosen; the
 // chosen ones approved in the order they were staged. npm signs the author in itself, in the browser (the pinned npm's
-// default `auth-type`, `web`, as the placeholders' publishing does), where its page offers to skip the second factor for
-// five minutes from the same IP address, so one confirmation approves them all. With `dryRun` it lists them and
-// approves nothing.
+// default `auth-type`, `web`), once for each approval: the registry's option to skip the second factor for five minutes
+// is offered when publishing, not for `stage approve`. So for many versions it suggests npmjs.com's batch approval
+// instead, which no command or API offers. With `dryRun` it lists them and approves nothing.
 
 import checkbox from "@inquirer/checkbox";
 import { readNpm, runNpm, type RunNpm } from "./npm.ts";
@@ -27,10 +27,23 @@ export interface ApprovalRun {
 }
 
 /**
- * npm's arguments that approve a staged version. No `--otp`: a one-time code given there would skip npm's browser
- * sign-in, and with it the page's five-minute option, so each approval would need a code of its own once it expired.
+ * npm's arguments that approve a staged version. No `--otp`: npm signs the author in in the browser, which takes their
+ * account's second factor (a passkey or a security key), where an authenticator's code may be none they have.
  */
 export const approveArgs = (item: StagedPackage): string[] => ["stage", "approve", item.id];
+
+/** From how many waiting versions the run suggests npmjs.com's batch, one confirmation for them all, over one each here. */
+export const BATCH_FROM = 6;
+
+/** What the run says when `count` versions wait: npmjs.com's batch, from `BATCH_FROM` on; nothing below it. */
+export const batchAdvice = (count: number): string[] =>
+  count < BATCH_FROM
+    ? []
+    : [
+        `${String(count)} versions wait, and each approval here asks for its own confirmation in the browser.`,
+        "For this many, approve them in one batch on npmjs.com, with one confirmation (up to 100 versions): your account's",
+        "settings, Staged Packages, Add to batch on each, then Approve. Or choose only a few here.",
+      ];
 
 /**
  * Approves the staged versions of `scope` the author chooses, oldest first.
@@ -44,11 +57,14 @@ export async function approveStaged({ scope, what, dryRun }: ApprovalRun, steps:
     steps.log(`npm has nothing staged for ${what}`);
     return 0;
   }
+  const advice = batchAdvice(staged.filter(waiting).length);
   if (dryRun) {
     steps.log(`staged, ${String(staged.length)}; would offer them all, these chosen:`);
     for (const item of staged) steps.log(`  [${waiting(item) ? "x" : " "}] ${describe(item)}`);
+    for (const line of advice) steps.log(line);
     return 0;
   }
+  for (const line of advice) steps.log(line);
   const chosen = await steps.choose(staged, waiting);
   // In the order they were staged, whatever order the list gave them back in.
   const approving = staged.filter((item) => chosen.includes(item));

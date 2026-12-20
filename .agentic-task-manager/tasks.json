@@ -21493,7 +21493,7 @@
       "description": "`cargo make approve-release` and `cargo make approve-packs` ([approve-staged.ts](tools/packs/approve-staged.ts)) ask for a one-time code from an authenticator, or leave npm to ask. When npm authenticates in the browser (`--auth-type=web`), its page offers to skip the second factor for npm operations from the same IP address for the next five minutes, so a release with many staged versions needs one confirmation. The approve targets should use that browser flow, so the maintainer gets the option.\n\n## Work\n1. Find out whether `npm stage approve` takes the browser flow (`--auth-type=web`, or npm's own default for the pinned npm), and whether the five-minute option shows for it; record what npm does in the task before changing code.\n2. Make the browser flow what the approve targets use, with the authenticator code kept as a choice if npm still needs it (a security key, no browser).\n3. Tests in [approve-staged.test.ts](tools/packs/approve-staged.test.ts) for the arguments passed to npm; RELEASING.md's approval steps updated.\n\n## Security\nThe five-minute option is npm's, chosen by the maintainer on npm's page each time; the targets never choose it. While it holds, any npm operation from that IP address needs no second factor. The review says this, for the maintainer to decide whether the targets offer it.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "tools/packs/approve-staged.ts",
@@ -21501,7 +21501,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-16T23:31:45Z",
-      "updated_at": "2026-12-20T01:31:15Z",
+      "updated_at": "2026-12-20T01:32:47Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "number": 790,
@@ -21517,7 +21517,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "6c83b872b2ed3f7b4318bbad7ab688930daeb106",
+      "code_reviews": [
+        {
+          "id": "01a29114-7660-767d-94e3-58b3904e4e76",
+          "ref": "CR-574"
+        }
+      ],
+      "review_requested_at": "2026-12-20T01:32:47Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-20T01:32:47Z",
+          "kind": "review",
+          "text": "CR-574: approve-release and approve-packs: npm’s browser sign-in, with its five-minute option",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2817a-6439-739d-8341-01109996cde5",

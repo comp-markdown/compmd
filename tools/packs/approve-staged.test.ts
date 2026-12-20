@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PACKS } from "./approve-packs.ts";
 import { RELEASE } from "./approve-release.ts";
-import { approveArgs, approveStaged, type Steps } from "./approve-staged.ts";
+import { approveArgs, approveStaged, BATCH_FROM, batchAdvice, type Steps } from "./approve-staged.ts";
 import type { StagedPackage } from "./staged.ts";
 
 /** `approveStaged` for the packs, as `cargo make approve-packs` runs it. */
@@ -62,7 +62,7 @@ describe("cargo make approve-packs", () => {
     assert.deepEqual(log, ["nothing chosen: nothing approved"]);
   });
 
-  it("gives npm no one-time code, so npm signs the author in in the browser, where its five-minute option is", () => {
+  it("gives npm no one-time code, so npm signs the author in in the browser", () => {
     assert.deepEqual(approveArgs({ id: "a", packageName: "p", version: "1.0.0" }), ["stage", "approve", "a"]);
   });
 
@@ -110,6 +110,23 @@ describe("cargo make approve-release", () => {
     assert.equal(await approveStaged({ ...RELEASE, dryRun: false }, steps), 0);
     assert.deepEqual(offered, ["[x] r", "[x] p", "[x] s"]);
     assert.deepEqual(done, ["stage approve r", "stage approve p", "stage approve s"]);
+  });
+
+  it("suggests npmjs.com's batch before offering many waiting versions, and still offers them", async () => {
+    const many = Array.from({ length: BATCH_FROM }, (_, index) => ({ id: `v${String(index)}`, packageName: `@compmd/p${String(index)}`, version: "1.3.0" }));
+    const { steps, done, log } = stubs(many);
+    await approveStaged({ ...RELEASE, dryRun: false }, steps);
+    assert.deepEqual(log.slice(0, 3), batchAdvice(BATCH_FROM));
+    assert.match(log[0] ?? "", /^6 versions wait/);
+    assert.equal(done.length, BATCH_FROM);
+  });
+
+  it("suggests the batch in a dry run too, and not for a few versions", async () => {
+    const many = Array.from({ length: BATCH_FROM }, (_, index) => ({ id: `v${String(index)}`, packageName: `@compmd/p${String(index)}`, version: "1.3.0" }));
+    const { steps, log } = stubs(many);
+    await approveStaged({ ...RELEASE, dryRun: true }, steps);
+    assert.deepEqual(log.slice(-3), batchAdvice(BATCH_FROM));
+    assert.deepEqual(batchAdvice(BATCH_FROM - 1), []);
   });
 
   it("says so when the release has nothing staged", async () => {
