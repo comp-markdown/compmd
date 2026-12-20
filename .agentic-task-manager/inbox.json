@@ -201,10 +201,13 @@
     {
       "id": "IN-28",
       "text": "Inbox UI is clunky. Adding longer text, and especially editing is a weird ux.",
-      "state": "created",
+      "state": "discarded",
       "created_at": "2026-12-17T19:01:16Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-17T19:01:16Z"
+      "updated_at": "2026-12-20T08:41:39Z",
+      "reason": "was supposed to be for atm",
+      "decided_at": "2026-12-20T08:41:39Z",
+      "decided_by": "Hakan Serce"
     }
   ]
 }

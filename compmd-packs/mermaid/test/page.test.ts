@@ -10,6 +10,7 @@ import { problemsOn, reported, settled } from "@compmd/pack/test-page";
 import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { LoadSteps } from "./load-steps.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4221;
@@ -42,23 +43,29 @@ afterAll(async () => {
 });
 
 /**
- * The frame whose content matches `selector`, once there is one. On a timeout the error names `selector`, the page's
- * frames and `log`, what the page said meanwhile, since a frame that never draws says nothing else.
+ * How long `beforeAll` has to load the page and see every diagram drawn: under vitest's 10 s for a hook, so a step that
+ * takes too long ends in its report (`LoadSteps`), not in a bare timeout.
  */
-async function frameWith(page: Page, selector: string, log: readonly string[] = []): Promise<Frame> {
+const LOAD_BUDGET = 9_000;
+
+/** What the page did: its frames, its diagnostics and `log`, what it said meanwhile, since a frame that never draws says nothing else. */
+async function pageReport(page: Page, log: readonly string[]): Promise<string> {
+  const frames = page.frames().map((frame) => frame.url());
+  // A frame the host's page stopped says so only in the page's Console.
+  const diagnostics = await page.evaluate(reported).catch(() => []);
+  return `The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`;
+}
+
+/** The frame whose content matches `selector`, once there is one, by `deadline` (8 s from now unless given), else the page's report. */
+async function frameWith(page: Page, selector: string, log: readonly string[] = [], deadline = Date.now() + 8_000): Promise<Frame> {
   // A plain loop rather than `expect.poll`, which runs only in a test: `beforeAll` waits with it for the page's drawings.
-  const deadline = Date.now() + 8_000;
+  const start = Date.now();
   while (Date.now() < deadline) {
     // The frames alone: the page shows each example's source, which has the diagrams' code too.
     for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
     await page.waitForTimeout(50);
   }
-  const frames = page.frames().map((frame) => frame.url());
-  // A frame the host's page stopped says so only in the page's Console.
-  const diagnostics = await page.evaluate(reported).catch(() => []);
-  throw new Error(
-    `No frame has ${selector} after 8 s. The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`,
-  );
+  throw new Error(`No frame has ${selector} after ${String(Date.now() - start)} ms. ${await pageReport(page, log)}`);
 }
 
 /** The drawing labelled `label`. */
@@ -76,16 +83,21 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   // Everything the page says, for a diagram that never draws (`frameWith`).
   const log: string[] = [];
 
-  // The page in light, loaded once and every diagram drawn, with what the browser says went wrong in it.
+  // The page in light, loaded once and every diagram drawn, with what the browser says went wrong in it. Each step is
+  // timed, all within LOAD_BUDGET: one still running then is reported, with the time each step before it took (CMD-814).
   beforeAll(async () => {
-    browser = guardOutside(await type.launch({ headless: true, ...options }));
-    page = await browser.newPage({ colorScheme: "light" });
+    let opened: Page | undefined;
+    const steps = new LoadSteps(LOAD_BUDGET, async () => (opened === undefined ? "" : pageReport(opened, log)));
+    await steps.run("launch", async () => {
+      browser = guardOutside(await type.launch({ headless: true, ...options }));
+    });
+    page = opened = await steps.run("open a page", () => browser.newPage({ colorScheme: "light" }));
     problems = problemsOn(page);
     page.on("pageerror", (error) => log.push(`pageerror: ${error.message}`));
     page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
-    await page.goto(`http://localhost:${String(PORT)}/`);
-    await settled(page);
-    for (const label of LABELS) await frameWith(page, drawing(label), log);
+    await steps.run("load", () => page.goto(`http://localhost:${String(PORT)}/`));
+    await steps.run("settle", () => settled(page));
+    for (const label of LABELS) await steps.run(`draw "${label}"`, () => frameWith(page, drawing(label), log, steps.deadline));
   });
 
   // WebKit can take more than vitest's 10 s to close with the drawn page still open, on a busy runner.

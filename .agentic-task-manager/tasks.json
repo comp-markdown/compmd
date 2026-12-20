@@ -21257,14 +21257,14 @@
       "description": "CompMD's npm packages and crates at 1.4.0, as RELEASING.md says.\n\n## What it ships\n\n- `@compmd/registry`: `readDemo` gives a demo's binary files and their types; `demoFiles` gives them to a host (CMD-811).\n- `@compmd/devtools`: a document's `hostFiles` (CMD-811).\n- The renderer's drawing toolbar above a drawing's own layers (CMD-812).\n\nThe website takes these from the repository at its own deploy; this release is for the packages' users.\n\nEach READMEs' `1.4.0 (not released yet)` note loses its marker; the other packages get their one line.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2920e-fc68-7624-8451-5eab6ca37e82",
         "01a2920e-fc68-7624-8451-5eacce5e67ec"
       ],
       "files": [],
       "created_at": "2026-12-20T06:42:19Z",
-      "updated_at": "2026-12-20T08:29:28Z",
+      "updated_at": "2026-12-20T10:10:01Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21278,6 +21278,53 @@
       "started_at": "2026-12-20T08:29:28Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "1d328892922da1f0457de4b362879c26f9b3dee1",
+      "notes": [
+        {
+          "at": "2026-12-20T09:13:13Z",
+          "kind": "note",
+          "text": "Dry runs on 1d32889, the version commit: the release, run 50603303309, passed. The packs, cargo make release-packs --dry-run, passed with nothing to release. CI 50603299557 and the Tauri check 50603299558 passed on the same commit.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T10:07:35Z",
+          "kind": "review",
+          "text": "CR-581: CompMD 1.4.0: the version commit, released",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T10:09:48Z",
+          "kind": "note",
+          "text": "Approved: in CR-581 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-20T10:10:01Z",
+          "kind": "outcome",
+          "text": "CompMD 1.4.0 released from v1.4.0, run 50606196152: the 18 npm packages latest at 1.4.0, the crates at 1.4.0 on crates.io, the GitHub release with the language server binaries. Approved in CR-581.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "code_reviews": [
+        {
+          "id": "01a292eb-c86f-712d-8cab-75eaea25c98b",
+          "ref": "CR-581"
+        }
+      ],
+      "review_requested_at": "2026-12-20T10:07:35Z",
+      "reviews": [
+        {
+          "from": "2026-12-20T10:07:35Z",
+          "to": "2026-12-20T10:09:48Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-20T10:10:01Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
@@ -21294,11 +21341,11 @@
       "description": "CI on main's push of 10e64bd (CMD-790) failed in `compmd-packs/mermaid/test/page.test.ts`: *the test page in WebKit*, `beforeAll` (line 80), `Hook timed out in 10000ms`. Chrome's eight tests passed in the same run; the next tests (`registry.test.ts`) passed too.\n\n## What is known\n\n- The hook launches WebKit, opens the page, waits for it to settle, then waits for every diagram with `frameWith`, up to 8 s each, all within vitest's default 10 s hook timeout.\n- So the hook times out before `frameWith` gives its report (the frames, the diagnostics, what the page logged): the run says nothing about why WebKit was slow. The same kind of failure as CMD-717.\n- The cause of the slowness is not shown.\n\n## To do\n\n1. Diagnostics first: the hook's waits fit inside its timeout, so a slow draw ends in `frameWith`'s report (which diagram, the frames, the page's log), with the time each step took (launch, load, settle, each diagram).\n2. Find the cause from that evidence (a run on CI; locally, WebKit in the CPU-capped container if a load is needed, with the maintainer's go). No longer timeout and no retry as the fix.\n3. A flaky test blocks a release: this is done before the next packs' release.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T06:47:50Z",
-      "updated_at": "2026-12-20T07:28:55Z",
+      "updated_at": "2026-12-20T10:09:19Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21323,7 +21370,13 @@
           "text": "Paused for CMD-812 at the maintainer’s report. Nothing changed yet. Next: compare the hook’s time in the passing CI log of 50592892601 (job 156110494154, saved in the scratchpad) with the failing one, then one deadline shared by the hook’s waits so frameWith reports before vitest’s 10 s.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "started_at": "2026-12-20T10:09:19Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2923f-0406-7469-8e9e-99ca0387f103",
