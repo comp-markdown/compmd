@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 816,
+    "next_number": 817,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21180,14 +21180,14 @@
       "description": "## What shows\n\nOn an `excalidraw` drawing, in the playground and on the Components page, the host's toolbar (zoom in, zoom out, fit, pan, Expand) does nothing: clicking Expand doesn't expand the drawing.\n\n## Evidence\n\nIn Chromium on compmd.dev, a click on `Expand The plan we agreed on, 3 December` never lands: Playwright reports that `<canvas class=\"excalidraw__canvas interactive\">` intercepts pointer events. The toolbar's rule is `z-index: 2` (`npm-packages/render/src/control-rules.ts`), below Excalidraw's layers.\n\n## Decision (maintainer, 2026-12-20)\n\nKeep the host's toolbar on every drawing, Excalidraw's included, and put it above the drawing, so it works the same everywhere.\n\n## Tests\n\nA browser test, in Chrome and WebKit, that clicks the toolbar's buttons over a drawing whose own layers stack high (Excalidraw's in the pack's tests, and a renderer test with a stand-in), checking that Expand expands it and zoom zooms it. The pack's browser tests only served the file and never clicked the host's toolbar.\n\nA change to the renderer is a CompMD release; the pack may need none.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/control-rules.ts",
         "compmd-packs/excalidraw/test/page.test.ts"
       ],
       "created_at": "2026-12-20T06:06:25Z",
-      "updated_at": "2026-12-20T07:28:55Z",
+      "updated_at": "2026-12-20T07:41:53Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21203,7 +21203,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "4e084910d2484dcda844fdb8a82bd07925a4eb91",
+      "code_reviews": [
+        {
+          "id": "01a29266-658e-731c-85b0-8cd36b71ed70",
+          "ref": "CR-579"
+        }
+      ],
+      "review_requested_at": "2026-12-20T07:41:53Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-20T07:41:53Z",
+          "kind": "review",
+          "text": "CR-579: The box view is a stacking context of its own, so the toolbar and hand stay above any drawing",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2922f-dcfc-704a-b89c-8862db7c0e57",
@@ -21349,6 +21366,39 @@
       "completed_at": "2026-12-20T07:28:13Z",
       "completed_by": "claude:310896f7",
       "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a29269-9828-7051-8918-b664513ea1a7",
+      "name": "llms.txt: the pack index, how to search and use it, reuse before writing, and writing a component when none does the job",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "docs"
+      ],
+      "description": "The maintainer's ask (2026-12-20): `spec/llms.txt`, the guide an AI agent reads before writing CompMD, tells agents about the pack index (`index.compmd.dev/v1/`, browsed at `compmd.dev/components/`) and how to search and use it.\n\n## What it says\n\n- Prefer a listed component to plain text when the content is something text only approximates (a diagram, a chart, a table to sort, an embed, music, a drawing), and keep plain text where it reads well.\n- Don't write a component when a listed one does the job: import it.\n- When nothing listed does it, write one: a `compmd` definition, a host-language component for a rich visual or behavior, and a pack (`npm create @compmd/pack`) to share it.\n- How to search: `packs.json`, `names.json`, an entry's signatures and README, its demo; how to import (the range, `names`).\n\n## Checks\n\nThe new example processed with the real pack, no diagnostics. `cargo make ci` (the vocabulary test reads `llms.txt`). The README's line on what `llms.txt` holds, and `spec/CHANGELOG.md` under Unreleased.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-20T07:45:23Z",
+      "updated_at": "2026-12-20T07:45:40Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-20T07:45:23Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 816,
+      "started_at": "2026-12-20T07:45:40Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }

@@ -1,5 +1,5 @@
 //! The fixed vocabulary against what is written about it elsewhere: `conformance/params.json`, which the renderer
-//! checks itself against, the spec's tables and its copy of `box`'s signature, and `llms.txt`. Each fails, naming
+//! checks itself against, the spec's tables and its copy of `box`'s signature, and `llms-full.txt`. Each fails, naming
 //! what is missing, until a param or token added to the processor is added there too.
 
 use compmd::ParseOptions;
@@ -149,15 +149,15 @@ fn the_specs_copy_of_box_is_core_s() {
 }
 
 #[test]
-fn llms_txt_lists_every_param_with_its_tokens() {
-    let llms = read("spec/llms.txt");
+fn llms_full_txt_lists_every_param_with_its_tokens() {
+    let llms = read("spec/llms-full.txt");
     let vocabulary = vocabulary();
     let problems: Vec<String> = vocabulary
         .common
         .iter()
         .chain(&vocabulary.layout)
         .chain(&vocabulary.attributes)
-        .filter_map(|param| missing(&llms, "llms.txt", param))
+        .filter_map(|param| missing(&llms, "llms-full.txt", param))
         .collect();
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }

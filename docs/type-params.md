@@ -167,7 +167,7 @@ Each reads well in a plain reader, which shows the text without the type, as it 
   renderer to load), the changelog; conformance for each param's grammar, a breakpoint, an inline box, the
   declarations and imports, and W126.
 - **The processor:** the params in `Universal`, their kinds, the fonts' declarations, exports and imports, their
-  files as sources, W126 on the expanded tree, `params.json` and `llms.txt`.
+  files as sources, W126 on the expanded tree, `params.json` and `llms-full.txt`.
 - **The renderer:** the CSS, a declared font's `@font-face` with its fallback, and browser tests in Chrome and
   WebKit (a badge's size in a heading, inheritance into a nested box, a theme changing a token, a pack's font
   loading and its fallback first, print once fonts load).

@@ -33,7 +33,8 @@ Each top-level folder holds one kind of thing.
 | [compmd-spec-v1.md](spec/compmd-spec-v1.md) | The specification, version 1 |
 | [compmd-registry-v1.md](spec/compmd-registry-v1.md) | *CompMD packs on a registry*, the spec's companion for pack authors, hosts and tools that list packs: what a pack on npm must be, how a host reads one, library packs, and the pack index (its JSON Schemas in [schemas/index-v1/](spec/schemas/index-v1/)) |
 | [CHANGELOG.md](spec/CHANGELOG.md) | Every change to the spec and its companion, newest first |
-| [llms.txt](spec/llms.txt) | The AI authoring guide: what an AI agent reads before writing CompMD (measured below) |
+| [llms-full.txt](spec/llms-full.txt) | The AI authoring guide: what an AI agent reads before writing CompMD (measured below), served at [compmd.dev/llms-full.txt](https://compmd.dev/llms-full.txt) |
+| [llms.txt](spec/llms.txt) | Its short index, where agents look first: the ten rules and the links, served at [compmd.dev/llms.txt](https://compmd.dev/llms.txt) |
 | [examples/complete/](spec/examples/complete/release.comp.md) | A complete document that uses every construct, with its data files |
 
 ### `crates/`: the Rust crates
@@ -112,7 +113,7 @@ The text is under [`LICENSE`](LICENSE) (CC BY 4.0), the conformance set and the 
 
 ## The AI authoring guide
 
-AI models know MDX, Markdoc and MDC far better than CompMD, so [llms.txt](spec/llms.txt) gives an agent everything it needs to write CompMD in one file: ten rules, the syntax by example, the `md.` namespace and the CEL profile, data, inputs, layout, definitions, the habits from other formats that go wrong here, and every diagnostic code with its fix. It summarizes the spec and is checked against it: every example in it passes a processor with no errors.
+AI models know MDX, Markdoc and MDC far better than CompMD, so [llms-full.txt](spec/llms-full.txt) gives an agent everything it needs to write CompMD in one file: ten rules, the syntax by example, the `md.` namespace and the CEL profile, data, inputs, layout, definitions, the pack index (how to search it, to use a listed component rather than plain text or a component of its own, and to write one when nothing listed does the job), the habits from other formats that go wrong here, and every diagnostic code with its fix. It summarizes the spec and is checked against it: every example in it passes a processor with no errors. [llms.txt](spec/llms.txt), its short index in the [llmstxt.org](https://llmstxt.org) form, carries the ten rules and links to it, for an agent that looks there first; a test keeps its rules the full guide's. Both are served at the website's root.
 
 **How it was measured (2026-10-23).**
 

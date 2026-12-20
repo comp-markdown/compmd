@@ -12,7 +12,7 @@ A param value outside its type is F009. Its message used to say only "`padding` 
 4. **`areas` is a type** (spec §7.3), so `box` declares `grid-template-areas: areas?`, and the check by the param's name is gone.
 5. **F009 for a value is written in one place**, `Checker::refused` in `validate/params.rs`; no other code writes "takes" for a value. The other F009s, which are about how a value is written rather than which value it is (`display=contents` outside a fence, an expression for a `name` param), keep their own messages.
 6. **The message form is F008's, with the hint last:** "`border` takes `none`, `subtle`, `strong` or a CSS border, such as `1px solid #d0d7de`, so the param is treated as absent; did you mean `subtle`?" The wording for each kind is in [the table below](#the-kinds-and-their-wording).
-7. **Tests tie the definition to everything that depends on it** (see [Guard rails](#guard-rails)): each kind's tokens and examples are accepted, its description names them, the spec and `llms.txt` list the same params and tokens, and the renderer has CSS for every token.
+7. **Tests tie the definition to everything that depends on it** (see [Guard rails](#guard-rails)): each kind's tokens and examples are accepted, its description names them, the spec and `llms-full.txt` list the same params and tokens, and the renderer has CSS for every token.
 8. **The fixed vocabulary is a public function**, `compmd::values::vocabulary()`: the common params, the attributes and `box`'s params, each with what it takes. `conformance/params.json` is its JSON, and a test fails when the file is out of date. It is how the renderer, written in TypeScript, checks itself against the processor, and what an editor's help at the caret can list.
 9. **`cargo make ci` builds and tests the TypeScript packages too** (its `packages` task), so the one command checks the renderer against `params.json`.
 10. **`Kind` is data an editor can use**, not only a message: its fields are public, so completions and hovers come from the same definition (see [Editors](#editors-lsp-and-tree-sitter)).
@@ -32,7 +32,7 @@ What a param takes was written down in ten places, by hand:
 | spec §7.3 and §8.2 | the type names | a test over `TypeName::NAMES` (§7.3's grammar) |
 | spec §9 | a copy of `box`'s signature | a test: it is `core.comp.md`'s |
 | spec §9.2 | the common params and their tokens | a test: each is in a row that lists its tokens |
-| `llms.txt` | the params and tokens, for language models writing documents | a test: each is named on a line that lists its tokens |
+| `llms-full.txt` | the params and tokens, for language models writing documents | a test: each is named on a line that lists its tokens |
 | `npm-packages/render/src/styles.ts` | the params it styles (`LAYOUT`, `COMMON`, `ATTRIBUTES`), and each token's CSS | a test against `params.json` |
 
 A token added to the processor but not to `styles.ts` would render as its own name, `border: hairline`, which CSS drops without a word; the renderer test now fails instead.
@@ -116,16 +116,16 @@ What each test catches, by the change someone might make:
 | A change | What fails until the rest follows |
 |---|---|
 | A new type name | Compiling: `TypeName::kind` and `Type::declared` (the type an expression gets) have no arm for it. Then `the_specs_type_grammar_has_every_type_name`, until spec §7.3's grammar has it |
-| A new common param | Compiling: `Universal::kind`, `takes_breakpoint`, `needs_box` and `is_common` have no arm for it. Then the spec and `llms.txt` tests, and the renderer's, until `COMMON` has it |
-| A new token in a kind | Nothing in the processor, since the check, the message and the suggestion read the same list. The spec and `llms.txt` tests, until they list it; the renderer test, until `styles.ts` gives it CSS |
+| A new common param | Compiling: `Universal::kind`, `takes_breakpoint`, `needs_box` and `is_common` have no arm for it. Then the spec and `llms-full.txt` tests, and the renderer's, until `COMMON` has it |
+| A new token in a kind | Nothing in the processor, since the check, the message and the suggestion read the same list. The spec and `llms-full.txt` tests, until they list it; the renderer test, until `styles.ts` gives it CSS |
 | A token removed | The same tests |
 | A kind whose example it doesn't take, or is a token, or whose description misses a token | `every_kind_takes_its_examples_and_names_its_tokens`, over `Kind::ALL` |
 | A token a typo of which suggests another token | `each_token_is_suggested_for_a_typo_of_it`: each token with its first letter left out suggests it |
-| A new param of `box` in `core.comp.md` | `the_specs_copy_of_box_is_core_s`, until the spec's copy has it; the `llms.txt` test; the renderer test, until `LAYOUT` has it |
+| A new param of `box` in `core.comp.md` | `the_specs_copy_of_box_is_core_s`, until the spec's copy has it; the `llms-full.txt` test; the renderer test, until `LAYOUT` has it |
 | `params.json` not written again after any of these | `params_json_is_up_to_date`, which says how to write it |
 
 - **The kinds' tests** are in `src/values.rs` and `src/values/forms.rs`; the messages and fixes, end to end, in `tests/messages.rs`.
-- **The vocabulary's tests** are `tests/vocabulary.rs`. They read spec §9.2's table (a common param's row lists every token in backticks), §7.3's type grammar, and the spec's copy of `box`'s signature, and `llms.txt` (a line naming a param in backticks lists every token in backticks). The spec stays the reference for writers, and the tests make sure it says what the processor does.
+- **The vocabulary's tests** are `tests/vocabulary.rs`. They read spec §9.2's table (a common param's row lists every token in backticks), §7.3's type grammar, and the spec's copy of `box`'s signature, and `llms-full.txt` (a line naming a param in backticks lists every token in backticks). The spec stays the reference for writers, and the tests make sure it says what the processor does.
 - **`conformance/params.json`** is `vocabulary()` as JSON: `{"common": [{"name": "border", "tokens": ["none", "subtle", "strong"], "forms": ["border"], "examples": ["1px solid #d0d7de"], "upTo": 1, "flag": false, "quoted": true, "breakpoints": true}, …], "attributes": […], "layout": […]}`. Written again with `COMPMD_WRITE=1 cargo test --test vocabulary`.
 - **The renderer test** (`npm-packages/render/src/vocabulary.test.ts`) reads `params.json`: `COMMON`, `LAYOUT` and `ATTRIBUTES` are exactly its params, and every token of a common or layout param gets CSS. A token whose CSS is the token itself, a CSS keyword of the property (`align-self=center`), is listed in the test, and so is one that means no CSS (`sticky=none`), so a new token is a decision, not an accident.
 
@@ -181,7 +181,7 @@ A border fainter than `subtle`, a theme's to change like the others.
    | `border=hairline` | `--compmd-border-hairline` | `1px solid color-mix(in srgb, currentColor 10%, transparent)` |
    ```
 
-3. **`llms.txt`**: ``- look: `border` (`none subtle strong hairline` or CSS), …``.
+3. **`llms-full.txt`**: ``- look: `border` (`none subtle strong hairline` or CSS), …``.
 4. **`conformance/params.json`**: written again, `COMPMD_WRITE=1 cargo test --test vocabulary`.
 5. **`npm-packages/render/src/styles.ts`**: its CSS.
 
@@ -192,7 +192,7 @@ A border fainter than `subtle`, a theme's to change like the others.
    };
    ```
 
-Left out: the spec or `llms.txt`, and its test fails naming the param and the tokens; `params.json`, and its test fails with the command; `styles.ts`, and the renderer test fails: "`border=hairline` passes through as it is; list it if that is right".
+Left out: the spec or `llms-full.txt`, and its test fails naming the param and the tokens; `params.json`, and its test fails with the command; `styles.ts`, and the renderer test fails: "`border=hairline` passes through as it is; list it if that is right".
 
 ### A common param: `text-align`
 
@@ -221,7 +221,7 @@ Left out: the spec or `llms.txt`, and its test fails naming the param and the to
    | `text-align` | `start`, `center`, `end` | `text-align=center` |
    ```
 
-3. **`llms.txt`**: the param, with its tokens, in the list of common params it belongs with: ```text-align` (`start center end`)``.
+3. **`llms-full.txt`**: the param, with its tokens, in the list of common params it belongs with: ```text-align` (`start center end`)``.
 4. **`conformance/params.json`**: written again.
 5. **`npm-packages/render/src/styles.ts`**: the param in `COMMON`. Its tokens are CSS's own words for `text-align`, so they pass through, and the renderer test lists them as passing through:
 
@@ -236,7 +236,7 @@ Left out: as for a token, each test names what is missing, and the renderer test
 
 1. **`crates/processor/src/core.comp.md`**: `align-content: start | center | end | between = start` in `box`'s signature, and in `grid`'s if it passes it on. Its kind comes from the enum.
 2. **`compmd-spec-v1.md`**: the same line in the spec's copy of `box`'s signature (§9).
-3. **`llms.txt`**: ``…, `align-content=start|center|end|between``` with `box`'s other params.
+3. **`llms-full.txt`**: ``…, `align-content=start|center|end|between``` with `box`'s other params.
 4. **`conformance/params.json`**: written again.
 5. **`npm-packages/render/src/styles.ts`**: the param in `LAYOUT`, and `between` mapped to `space-between` (`CONTENT_ALIGNMENT`, as for `justify-content`); the others pass through, listed in the renderer test.
 

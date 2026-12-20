@@ -11,6 +11,8 @@ on:
     paths: &site
       - spec/compmd-spec-v1.md
       - spec/compmd-registry-v1.md
+      - spec/llms.txt
+      - spec/llms-full.txt
       - conformance/**
       - website/**
       - npm-packages/render/**

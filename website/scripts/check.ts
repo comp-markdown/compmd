@@ -23,6 +23,8 @@
 //   cover clicked, and a post's comments load only once scrolled to.
 // - The playground opens every document of its menu.
 // - Shiki and Temml once in each app, the site's and the playground's: in the frames' files, not in its own bundle.
+// - The guides for AI agents, `llms.txt` and `llms-full.txt`, at the root as `spec/` has them, their links into the
+//   site there.
 // - The budgets (website/docs/design.md): the page before its live parts at most 100 KB gzipped, a post's 200 KB,
 //   and painted within one second on a mid-range phone over fast 3G. `--no-timing` leaves the paint out, for a shared runner whose timings
 //   vary too much to hold a budget (docs/ci.md).
@@ -588,6 +590,23 @@ function oneCopy(): void {
   assertCondition(bundled.length === 0, `/assets/ has its own copy of Shiki or Temml: ${bundled.join(", ")}`);
 }
 
+/**
+ * The guides for AI agents, `llms.txt` and `llms-full.txt`: served at the site's root as `spec/` has them, and every
+ * link they make into the site is a page or file of the build.
+ */
+async function agentGuides(): Promise<void> {
+  for (const name of ["llms.txt", "llms-full.txt"]) {
+    const response = await fetch(ROOT + name);
+    const text = await response.text();
+    assertCondition(response.ok && text === readFileSync(join(import.meta.dirname, "../../spec", name), "utf8"), `/${name} is ${String(response.status)}, or not spec/${name} as it is`);
+    for (const [link] of text.matchAll(/https:\/\/compmd\.dev\/[^\s)]*/g)) {
+      const path = decodeURIComponent(new URL(link).pathname);
+      const file = path.endsWith("/") ? join(DIST, path, "index.html") : join(DIST, path);
+      assertCondition(existsSync(file), `/${name} links to ${link}, which the site doesn't have`);
+    }
+  }
+}
+
 async function paint(browser: Browser): Promise<number> {
   const runs: number[] = [];
   for (let run = 0; run < 5; run++) {
@@ -641,6 +660,8 @@ try {
   }
   oneCopy();
   console.log("ok: Shiki and Temml once each, in the frames' files");
+  await agentGuides();
+  console.log("ok: llms.txt and llms-full.txt, at the root, with their links to the site");
   const kb = weightOf("");
   assertCondition(kb <= BUDGET_KB, `the page before its live parts is ${kb.toFixed(1)} KB gzipped, over ${String(BUDGET_KB)} KB`);
   console.log(`ok: the page before its live parts is ${kb.toFixed(1)} KB gzipped (budget ${String(BUDGET_KB)} KB)`);
