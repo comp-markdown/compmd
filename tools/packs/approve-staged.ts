@@ -1,9 +1,10 @@
 // Approving what npm has staged of a scope's packages, for `cargo make approve-packs` (the packs) and `cargo make
 // approve-release` (a release's `@compmd/` packages): checkboxes, every version waiting for the author chosen; the
-// chosen ones approved in the order they were staged, with one one-time code, which npm asks for again once it has
-// expired. With `dryRun` it lists them and approves nothing.
+// chosen ones approved in the order they were staged. npm signs the author in itself, in the browser (the pinned npm's
+// default `auth-type`, `web`, as the placeholders' publishing does), where its page offers to skip the second factor for
+// five minutes from the same IP address, so one confirmation approves them all. With `dryRun` it lists them and
+// approves nothing.
 
-import { createInterface } from "node:readline/promises";
 import checkbox from "@inquirer/checkbox";
 import { readNpm, runNpm, type RunNpm } from "./npm.ts";
 import { describe, stagedIn, waiting, type StagedPackage } from "./staged.ts";
@@ -14,8 +15,6 @@ export interface Steps {
   list(): string;
   /** The ones the author chooses among `items`, those with `chosen` checked at first. */
   choose(items: readonly StagedPackage[], chosen: (item: StagedPackage) => boolean): Promise<StagedPackage[]>;
-  /** The author's one-time code, or `undefined` to let npm ask (a security key, a browser). */
-  code(): Promise<string | undefined>;
   npm: RunNpm;
   log(line: string): void;
 }
@@ -28,10 +27,10 @@ export interface ApprovalRun {
 }
 
 /**
- * npm's arguments that approve a staged version, with the author's one-time code when there is one. npm uses the
- * code while it is valid, and asks for a new one itself once it has expired.
+ * npm's arguments that approve a staged version. No `--otp`: a one-time code given there would skip npm's browser
+ * sign-in, and with it the page's five-minute option, so each approval would need a code of its own once it expired.
  */
-export const approveArgs = (item: StagedPackage, code?: string): string[] => ["stage", "approve", item.id, ...(code ? ["--otp", code] : [])];
+export const approveArgs = (item: StagedPackage): string[] => ["stage", "approve", item.id];
 
 /**
  * Approves the staged versions of `scope` the author chooses, oldest first.
@@ -57,9 +56,8 @@ export async function approveStaged({ scope, what, dryRun }: ApprovalRun, steps:
     steps.log("nothing chosen: nothing approved");
     return 0;
   }
-  const code = await steps.code();
   for (const item of approving) {
-    steps.npm(approveArgs(item, code));
+    steps.npm(approveArgs(item));
     steps.log(`approved ${describe(item)}`);
   }
   return 0;
@@ -74,12 +72,6 @@ export const terminalSteps: Steps = {
       choices: items.map((item) => ({ name: describe(item), value: item, checked: chosen(item) })),
       pageSize: 20,
     }),
-  async code() {
-    const terminal = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = (await terminal.question("One-time code from your authenticator (Enter to let npm ask, for a security key): ")).trim();
-    terminal.close();
-    return answer === "" ? undefined : answer;
-  },
   npm: runNpm,
   log: (line) => {
     console.log(line);

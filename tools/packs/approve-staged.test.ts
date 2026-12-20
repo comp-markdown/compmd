@@ -14,8 +14,8 @@ const ITEMS = [
   { id: "m", packageName: "@comp-markdown/mermaid", version: "0.1.3", status: "approved", createdAt: "2026-11-19T10:00:00Z" },
 ];
 
-/** Steps over `items`, the author choosing with `pick` (by default what starts chosen) and giving `code`. */
-function stubs(items: unknown[], options: { pick?: (offered: readonly StagedPackage[], chosen: (item: StagedPackage) => boolean) => StagedPackage[]; code?: string } = {}) {
+/** Steps over `items`, the author choosing with `pick` (by default what starts chosen). */
+function stubs(items: unknown[], options: { pick?: (offered: readonly StagedPackage[], chosen: (item: StagedPackage) => boolean) => StagedPackage[] } = {}) {
   const done: string[] = [];
   const log: string[] = [];
   const offered: string[] = [];
@@ -24,10 +24,6 @@ function stubs(items: unknown[], options: { pick?: (offered: readonly StagedPack
     choose: (list, chosen) => {
       offered.push(...list.map((item) => `${chosen(item) ? "[x]" : "[ ]"} ${item.id}`));
       return Promise.resolve(options.pick ? options.pick(list, chosen) : list.filter(chosen));
-    },
-    code: () => {
-      done.push("code");
-      return Promise.resolve(options.code);
     },
     npm: (args) => {
       done.push(args.join(" "));
@@ -40,33 +36,33 @@ function stubs(items: unknown[], options: { pick?: (offered: readonly StagedPack
 }
 
 describe("cargo make approve-packs", () => {
-  it("offers every staged pack oldest first, those waiting chosen, and approves the chosen ones with one code", async () => {
-    const { steps, done, offered } = stubs(ITEMS, { code: "123456" });
+  it("offers every staged pack oldest first, those waiting chosen, and approves the chosen ones", async () => {
+    const { steps, done, offered } = stubs(ITEMS);
     assert.equal(await approvePacks({ dryRun: false }, steps), 0);
     assert.deepEqual(offered, ["[ ] m", "[x] a", "[x] c"]);
-    assert.deepEqual(done, ["code", "stage approve a --otp 123456", "stage approve c --otp 123456"]);
+    assert.deepEqual(done, ["stage approve a", "stage approve c"]);
   });
 
   it("approves in the order they were staged, whatever order the choice comes back in", async () => {
     const { steps, done } = stubs(ITEMS, { pick: (list) => [...list].reverse() });
     await approvePacks({ dryRun: false }, steps);
-    assert.deepEqual(done, ["code", "stage approve m", "stage approve a", "stage approve c"]);
+    assert.deepEqual(done, ["stage approve m", "stage approve a", "stage approve c"]);
   });
 
   it("approves only what the author left chosen", async () => {
     const { steps, done } = stubs(ITEMS, { pick: (list) => list.filter((item) => item.id === "c") });
     await approvePacks({ dryRun: false }, steps);
-    assert.deepEqual(done, ["code", "stage approve c"]);
+    assert.deepEqual(done, ["stage approve c"]);
   });
 
-  it("asks for no code and approves nothing when nothing is chosen", async () => {
+  it("approves nothing when nothing is chosen", async () => {
     const { steps, done, log } = stubs(ITEMS, { pick: () => [] });
     assert.equal(await approvePacks({ dryRun: false }, steps), 0);
     assert.deepEqual(done, []);
     assert.deepEqual(log, ["nothing chosen: nothing approved"]);
   });
 
-  it("leaves the code to npm when the author gives none", () => {
+  it("gives npm no one-time code, so npm signs the author in in the browser, where its five-minute option is", () => {
     assert.deepEqual(approveArgs({ id: "a", packageName: "p", version: "1.0.0" }), ["stage", "approve", "a"]);
   });
 
@@ -97,7 +93,7 @@ describe("cargo make approve-packs", () => {
       done.push(args.join(" "));
     };
     await assert.rejects(approvePacks({ dryRun: false }, steps), /npm failed/);
-    assert.deepEqual(done, ["code", "stage approve a"]);
+    assert.deepEqual(done, ["stage approve a"]);
   });
 });
 
@@ -110,10 +106,10 @@ describe("cargo make approve-release", () => {
   ];
 
   it("approves the release's @compmd packages in the order they were staged, and no pack", async () => {
-    const { steps, done, offered } = stubs(RELEASED, { code: "123456" });
+    const { steps, done, offered } = stubs(RELEASED);
     assert.equal(await approveStaged({ ...RELEASE, dryRun: false }, steps), 0);
     assert.deepEqual(offered, ["[x] r", "[x] p", "[x] s"]);
-    assert.deepEqual(done, ["code", "stage approve r --otp 123456", "stage approve p --otp 123456", "stage approve s --otp 123456"]);
+    assert.deepEqual(done, ["stage approve r", "stage approve p", "stage approve s"]);
   });
 
   it("says so when the release has nothing staged", async () => {

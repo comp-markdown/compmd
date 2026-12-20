@@ -21493,7 +21493,7 @@
       "description": "`cargo make approve-release` and `cargo make approve-packs` ([approve-staged.ts](tools/packs/approve-staged.ts)) ask for a one-time code from an authenticator, or leave npm to ask. When npm authenticates in the browser (`--auth-type=web`), its page offers to skip the second factor for npm operations from the same IP address for the next five minutes, so a release with many staged versions needs one confirmation. The approve targets should use that browser flow, so the maintainer gets the option.\n\n## Work\n1. Find out whether `npm stage approve` takes the browser flow (`--auth-type=web`, or npm's own default for the pinned npm), and whether the five-minute option shows for it; record what npm does in the task before changing code.\n2. Make the browser flow what the approve targets use, with the authenticator code kept as a choice if npm still needs it (a security key, no browser).\n3. Tests in [approve-staged.test.ts](tools/packs/approve-staged.test.ts) for the arguments passed to npm; RELEASING.md's approval steps updated.\n\n## Security\nThe five-minute option is npm's, chosen by the maintainer on npm's page each time; the targets never choose it. While it holds, any npm operation from that IP address needs no second factor. The review says this, for the maintainer to decide whether the targets offer it.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "tools/packs/approve-staged.ts",
@@ -21501,10 +21501,23 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-16T23:31:45Z",
-      "updated_at": "2026-12-16T23:31:45Z",
+      "updated_at": "2026-12-20T01:31:15Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
-      "number": 790
+      "number": 790,
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-20T01:30:51Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "started_at": "2026-12-20T01:31:15Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2817a-6439-739d-8341-01109996cde5",
@@ -22109,7 +22122,7 @@
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T23:48:36Z",
+      "updated_at": "2026-12-20T01:29:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22120,7 +22133,7 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 799,
-      "commit": "5015920ab051449ae40b60686558ce4c21171709",
+      "commit": "155c3c5b5510eff84ce65b31c66c7e8e68353ec5",
       "blocks": [
         {
           "from": "2026-12-19T05:03:52Z",
@@ -22163,6 +22176,24 @@
           "at": "2026-12-19T23:48:36Z",
           "kind": "note",
           "text": "Version commit 5015920 at 1.3.0, spec 1.2: release-check, cargo make ci and the guides’ tests are green. cargo make site fails its size budget: /blog/data-processing-with-compmd/ is 152.2 KB gzipped, over 150 KB. The blog client bundle is 101.5 KB of that. Stopped for the maintainer, as the release work’s second failure.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T01:07:04Z",
+          "kind": "note",
+          "text": "Pushed main (155c3c5) with spec-v1.2. Release dry run 50563032993 and CI 50563030683 started. The packs’ dry run lists excalidraw 1.0.0 and mermaid 2.0.0, waiting for CompMD 1.3.0, as CMD-800 expects.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T01:25:04Z",
+          "kind": "note",
+          "text": "On 155c3c5: CI 50563030683, Tauri, Pages and the release dry run 50563032993 green. The packs’ dry run waits for CompMD 1.3.0 (CMD-800). Next: the tag v1.3.0, with the maintainer’s go.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T01:29:50Z",
+          "kind": "note",
+          "text": "Tagged v1.3.0 on 155c3c5 and pushed it. Release run 50565171650.",
           "by": "claude:310896f7"
         }
       ],
