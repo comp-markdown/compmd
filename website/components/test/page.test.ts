@@ -57,7 +57,7 @@ function indexFiles(): Record<string, Buffer | string> {
       },
     ],
     readme: "# The Mermaid pack\n\nDiagrams from code.",
-    demo: { path: "demo.comp.md", files: ["demo.comp.md"] },
+    demo: { path: "demo.comp.md", files: ["demo.comp.md", "files/plan.png"] },
     preview: "preview.png",
   };
   const component = (name: string, doc: string, more: Record<string, unknown> = {}) => ({ name, kind: "compmd", signature: { params: [], slots: null, headings: "relative", doc }, ...more });
@@ -127,7 +127,10 @@ function indexFiles(): Record<string, Buffer | string> {
       ],
     }),
     [`packs/${NAME}/${version}.json`]: JSON.stringify(entry),
-    [`packs/${NAME}/${version}/demo.comp.md`]: readFileSync(join(MERMAID, "demo.comp.md"), "utf8"),
+    // The demo, with a file of its own beside it that isn't text, as a file param's PDF is: the page gives it the
+    // index's copy, as nothing beside the page serves it.
+    [`packs/${NAME}/${version}/demo.comp.md`]: `${readFileSync(join(MERMAID, "demo.comp.md"), "utf8")}\n![The plan](./files/plan.png)\n`,
+    [`packs/${NAME}/${version}/files/plan.png`]: picture,
     [`packs/${NAME}/${version}/preview.png`]: picture,
     "packs/@kit/notes/1.0.0.json": JSON.stringify(notes),
     "packs/@kit/text-tools/1.0.0.json": JSON.stringify(text),
@@ -146,8 +149,11 @@ async function opened(path: string, options: { scheme?: "light" | "dark"; width?
   const all: Record<string, Buffer | string> = options.index === "empty" ? { "packs.json": JSON.stringify({ format: 1, generated: "2026-12-02T00:00:00Z", packs: [] }) } : indexFiles();
   const files = Object.fromEntries(Object.entries(all).filter(([path]) => !(options.missing ?? []).includes(path)));
   await page.route(`${INDEX}**`, async (route) => {
-    const body = options.index === false ? undefined : files[route.request().url().slice(INDEX.length)];
-    await route.fulfill(body === undefined ? { status: 404, headers: { "access-control-allow-origin": "*" } } : { status: 200, headers: { "access-control-allow-origin": "*" }, body });
+    const path = route.request().url().slice(INDEX.length);
+    const body = options.index === false ? undefined : files[path];
+    // A picture's type, as GitHub Pages serves the index's files by their extension.
+    const headers = { "access-control-allow-origin": "*", ...(path.endsWith(".png") ? { "content-type": "image/png" } : {}) };
+    await route.fulfill(body === undefined ? { status: 404, headers: { "access-control-allow-origin": "*" } } : { status: 200, headers, body });
   });
   await page.route(`${NPM}**`, async (route) => {
     const url = route.request().url();
@@ -319,6 +325,20 @@ describe.each(["light", "dark"] as const)("a pack's page, %s", (scheme) => {
     const frame = await frameWith(page, '[role="img"][aria-label="Draft, then review, then published"] svg');
     expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toContain(scheme);
     expect(await page.locator("#functions").count()).toBe(0);
+    await page.close();
+  });
+});
+
+describe("a pack's demo", () => {
+  it("reads its own files from the index, not from beside the page, a file that isn't text among them", async () => {
+    const page = await opened(`?pack=${NAME}`);
+    const beside: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().startsWith(COMPONENTS) && request.url().includes("plan.png")) beside.push(request.url());
+    });
+    const frame = await frameWith(page, 'img[alt="The plan"]');
+    await expect.poll(() => frame.locator('img[alt="The plan"]').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0), { timeout: 4_000 }).toBe(true);
+    expect(beside).toEqual([]);
     await page.close();
   });
 });

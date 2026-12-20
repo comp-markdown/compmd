@@ -109,7 +109,10 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
     CompMD document in the pack that shows its components off, each use with its source: what every pack of
     `compmd-packs/` has today as `demo.comp.md`, and what `create-pack` writes for a new one. Nothing in the spec says a
     pack has one or where it is, so the builder couldn't find another author's; the field names it, as `compmd.document`
-    names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it.
+    names the pack's document. It is the demo with the files it reads (data, documents it imports) beside it, and the
+    files its uses' file params name, which the host reads when it renders and processing never loads (changed
+    2026-12-20, CMD-811: Excalidraw's, embed-pdf's, embed-file's and guitar-tab's demos opened without them). Those may
+    be binary, a PDF; the page drawing a demo gives its uses the demo's own files, not files beside the page.
 
     **A pack names a picture of itself too**, `"preview": "preview.png"` (decided by the user, 2026-12-01, as VS
     Code's `icon`, Grafana's `screenshots` and Raycast's `metadata/` ship theirs in the package): an image file of the
@@ -176,7 +179,7 @@ and 8, 9, 12 and 16 as proposed, with the design's approval.
 
     | Out | When |
     |---|---|
-    | `packs/<scope>/<name>/<version>.json`, the entry, and the demo's files beside it | once, for each version without an entry; never written again but to add `withdrawn` |
+    | `packs/<scope>/<name>/<version>.json`, the entry, and the demo's files beside it | once, for each version without an entry; never written again but to add `withdrawn`, or by a run by hand whose `rebuild` input names it, an entry an older builder got wrong (added 2026-12-20, CMD-811) |
     | `packs.json` and `names.json`, rewritten | every run: from all entries, the listing and npm's deprecations |
     | The built-ins' entries | when the processor's version is new |
     | A report: each version it couldn't build, and why (a tarball that doesn't match its integrity, a pack over the cap, a document with an F diagnostic, no `compmd` field) | every run, as the workflow's summary; such a version has no entry and is tried again at the next run, so a fix to the builder reaches it |

@@ -198,7 +198,7 @@
     worker?.terminate();
     worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     if (registryConfig) worker.postMessage(registryConfig);
-    const view = sandbox.open(container, { components: [] });
+    const view = sandbox.open(container, { components: [], ...(opened.hostFiles ? { files: opened.hostFiles } : {}) });
     observation?.stop();
     observation = view.observe(() => {
       readLater();

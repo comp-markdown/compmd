@@ -3,7 +3,7 @@
 // in the sandbox's strict frame. The page's configuration (`../compmd.config.json`) gives the registry and nothing of
 // the site's own: a reader's packs are no more trusted here than in the playground.
 import { init, OpenDocument, type Request } from "@compmd/processor";
-import { resolvePacks } from "@compmd/registry";
+import { demoFiles, resolvePacks, type Demo } from "@compmd/registry";
 import { createSandbox } from "@compmd/sandbox";
 import { registry, request as configured, sandbox } from "virtual:compmd";
 
@@ -17,12 +17,12 @@ export interface DrawnDemo {
 }
 
 /**
- * Draws the demo whose document is `path`, with its `files`, in `container`: its packs fetched first, then the page in
- * a strict frame. Inputs the reader changes open it again with their values.
+ * Draws `demo` in `container`: its packs fetched first, then the page in a strict frame, its uses' file params given
+ * the demo's own files. Inputs the reader changes open it again with their values.
  */
-export async function drawDemo(container: HTMLElement, path: string, files: Record<string, string>): Promise<DrawnDemo> {
+export async function drawDemo(container: HTMLElement, demo: Demo): Promise<DrawnDemo> {
   await init();
-  const base: Request = { ...configured, path, files, now: new Date().toISOString() };
+  const base: Request = { ...configured, path: demo.path, files: demo.files, now: new Date().toISOString() };
   const resolved = registry ? await resolvePacks(base, { registries: registry.registries, fetch: registry.fetch }) : undefined;
   let inputs: Record<string, unknown> = {};
   let exampleInputs: Record<number, Record<string, unknown>> = {};
@@ -33,7 +33,7 @@ export async function drawDemo(container: HTMLElement, path: string, files: Reco
     page: "frame",
     stylesheets: [`${HOST_STYLES}reference.css`],
     ...(resolved ? { modules: resolved.modules, packFiles: resolved.files } : {}),
-  }).open(container, { components: document.components });
+  }).open(container, { components: document.components, files: demoFiles(demo) });
   const reopen = () => {
     document.free();
     document = open();

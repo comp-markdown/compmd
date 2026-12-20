@@ -49,6 +49,8 @@ describe("a listed pack's demo", () => {
     expect(demo.name).toBe("@kit/charts 0.2.0: its demo");
     expect(demo.address).toBe("?pack=@kit/charts&version=0.2.0");
     expect(asked).toEqual([`${INDEX}packs.json`, `${INDEX}packs/@kit/charts/0.2.0.json`, `${INDEX}packs/@kit/charts/0.2.0/demo.comp.md`, `${INDEX}packs/@kit/charts/0.2.0/data/sales.csv`]);
+    // Its page's host gives a use's file param the demo's own file, not one beside the playground.
+    expect(await (await demo.hostFiles?.("./data/sales.csv", "file"))?.text()).toBe(FILES["packs/@kit/charts/0.2.0/data/sales.csv"]);
   });
 
   it("is the named version's, without reading the list", async () => {

@@ -20,6 +20,7 @@ It implements version **1.2** of the [CompMD specification](https://compmd.dev/s
 - **1.2.0:** on the processor's 1.2.0; nothing else changed.
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
 - **1.3.0:** the spec's version 1.2, whose changes are the processor's and the renderer's; nothing else changed.
+- **1.4.0 (not released yet):** a listed pack's demo with its files that aren't text (a PDF its file params name): `readDemo` gives a `Demo`, its `binary` files beside its text `files`, and refuses a demo document that isn't text; `demoFiles(demo)` gives a host's document folder its files (`@compmd/sandbox`'s `files`), so a use's file param reads the demo's own file, not one beside the page.
 - **1.0.0:** on the processor's 1.0.0 and the spec's version 1.0; nothing else changed. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0; nothing else changed.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.
@@ -60,12 +61,13 @@ const { expanded, diagnostics } = process(ready);
 A pack index ([the companion, section 6](https://compmd.dev/spec/#registry); [the design](https://github.com/comp-markdown/compmd/blob/main/docs/pack-index.md)) describes listed packs as JSON files under one root, `PACK_INDEX` for CompMD's own. Each function takes the root and a `fetch`, so a page reads it from the reader's browser:
 
 ```ts
-import { groupListed, importYaml, PACK_INDEX, readDemo, readEntry, readLists } from "@compmd/registry";
+import { demoFiles, groupListed, importYaml, PACK_INDEX, readDemo, readEntry, readLists } from "@compmd/registry";
 
 const packs = await readLists(PACK_INDEX, fetch);                    // packs.json
 const groups = groupListed(packs, "chart");                         // by category, filtered
 const entry = await readEntry(PACK_INDEX, "@comp-markdown/chart", packs[0].versions[0], fetch);
-const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, files }, the demo's own first
+const demo = await readDemo(PACK_INDEX, entry, fetch);              // { path, files, binary }, the demo's own first
+sandbox.open(container, { components, files: demoFiles(demo) });    // its uses' file params read the demo's files
 importYaml(entry.name, entry.version, entry.components.map((c) => c.name));
 ```
 

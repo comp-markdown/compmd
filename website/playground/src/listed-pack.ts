@@ -2,7 +2,7 @@
 // from the pack index (`@compmd/registry`'s reader), its entry and the files its demo reads, as the document's own. The
 // demo imports its pack by name, so the tools fetch the pack from npm, as for any document.
 
-import { isListedName, isListedVersion, newestVersion, PACK_INDEX as INDEX, readDemo, readEntry, type FetchText } from "@compmd/registry";
+import { demoFiles, isListedName, isListedVersion, newestVersion, PACK_INDEX as INDEX, readDemo, readEntry, type FetchText } from "@compmd/registry";
 import { example, type Example } from "./documents.ts";
 
 export { INDEX, type FetchText };
@@ -27,7 +27,8 @@ export const addressOf = ({ name, version }: ListedPackAddress): string => `?pac
 
 /**
  * The demo of the listed pack `pack` names, as the playground opens it: its entry's (the newest version's when it
- * names none), with the files it reads, read from the index at `index`.
+ * names none), with the files it reads, read from the index at `index`, which its page's host gives its uses' file
+ * params too.
  *
  * @throws Error saying why, when the index doesn't list the pack or the version, the entry names no demo, or a file
  *   can't be read.
@@ -38,10 +39,11 @@ export const addressOf = ({ name, version }: ListedPackAddress): string => `?pac
 export async function listedDemo(pack: ListedPackAddress, index: string, fetchText: FetchText): Promise<Example> {
   const version = pack.version ?? (await newestVersion(index, pack.name, fetchText));
   const entry = await readEntry(index, pack.name, version, fetchText);
-  const { path, files } = await readDemo(index, entry, fetchText);
+  const demo = await readDemo(index, entry, fetchText);
   return {
-    ...example(`pack:${pack.name}`, `${pack.name} ${version}: its demo`, { path, files, now: new Date().toISOString() }),
+    ...example(`pack:${pack.name}`, `${pack.name} ${version}: its demo`, { path: demo.path, files: demo.files, now: new Date().toISOString() }),
     address: addressOf({ name: pack.name, version }),
+    hostFiles: demoFiles(demo),
   };
 }
 

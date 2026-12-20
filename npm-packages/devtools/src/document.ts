@@ -2,6 +2,7 @@
 // text: the document's own files to edit, the others read-only.
 
 import type { Request } from "@compmd/processor";
+import type { DocumentFileSource } from "@compmd/sandbox";
 
 /** A document the tools open. */
 export interface DevtoolsDocument {
@@ -9,6 +10,12 @@ export interface DevtoolsDocument {
   request: Request;
   /** What it reads besides itself, shown beside its text: its files, its packs' files, its remote and host data. */
   files?: readonly SupportingFile[];
+  /**
+   * The files the page's host gives itself (`@compmd/sandbox`'s `files`): a use's file param, or a relative image,
+   * reads one by the address its destination resolves to, where the page's own address has none, as a listed pack's
+   * demo's files. Without it, those load from beside the page.
+   */
+  hostFiles?: DocumentFileSource;
 }
 
 /** A file a document reads, by the name it is shown under. */

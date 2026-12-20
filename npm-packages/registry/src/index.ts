@@ -13,6 +13,8 @@ export {
   type CardSection,
   type ComponentCard,
   type ComponentSummary,
+  demoFiles,
+  type Demo,
   fileUrl,
   groupListed,
   importOf,

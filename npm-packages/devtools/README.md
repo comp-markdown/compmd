@@ -9,6 +9,7 @@ First released at 0.3.0, with the sandbox's observer it reads, and versioned wit
 - **1.2.0:** a component whose pack, fetched from a registry, imports a library pack draws instead of showing its fallback: its frame is given the library's code too (`chord-sheet`, which needs `@comp-markdown/chordsheetjs`).
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
 - **1.3.0:** on the sandbox's 1.3.0: state a component keeps ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/component-state.md)). `mountPreview`'s `stateFiles` is where the page's uses save their state files, and the Sandbox tab shows each use's mode beside it, with why it is in `view`.
+- **1.4.0 (not released yet):** a document's `hostFiles` are the files the editor's page gives itself (`@compmd/sandbox`'s `files`), so its uses' file params read them where nothing beside the page serves them, as a listed pack's demo's (`@compmd/registry`'s `demoFiles`).
 - **1.0.0:** on the sandbox's 1.0.0, whose frames speak the protocol's version 9. `mountPreview`'s `events` is optional: without it the preview shows a document of its own, which `request` gives whole, once. `inspector: false` shows the page alone, with no tab bar, and `resolve` gives the address each relative destination stands for. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the sandbox's 0.20.0, whose frames speak the protocol's version 8; nothing else changed.
 - **0.19.0:** on the sandbox's 0.19.0, so the preview shows a provider's page in a use's box; nothing else changed.
@@ -35,7 +36,7 @@ import { mountDevtools } from "@compmd/devtools";   // npm install @compmd/devto
 
 const tools = mountDevtools(element, {
   sandbox: { base: "/sandbox/", modules },             // as `createSandbox` takes it (@compmd/sandbox)
-  document: { request, files },                       // a processor's request, and the files shown beside its text
+  document: { request, files, hostFiles },            // a processor's request, the files shown beside its text, and those its page gives itself
   registries: { registries: { "*": "https://registry.npmjs.org/" }, fetch: "direct" },   // for packs the request lacks
   stylesheets: ["/sandbox/docs.css"],                 // the host's stylesheets for the page
   shareLink: (select) => `${location.pathname}?select=${select}`,   // offers to copy a link to the selected text

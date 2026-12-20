@@ -39,7 +39,7 @@
     const shown = entry;
     if (shown?.demo) {
       readDemo(index, shown, read)
-        .then(({ path, files }) => drawDemo(container, path, files))
+        .then((read) => drawDemo(container, read))
         .then(
           (done) => {
             if (gone) done.destroy();

@@ -326,18 +326,79 @@ export async function readEntry(index: string, name: string, version: string, fe
   return JSON.parse(await textAt(`${index}packs/${name}/${version}.json`, fetchText)) as Entry;
 }
 
+/** A listed pack's demo, as {@link readDemo} reads it from the index. */
+export interface Demo {
+  /** The demo document's path in the pack. */
+  path: string;
+  /** Its text files, its own first, by their paths in the pack: the document's own files, which processing reads. */
+  files: Record<string, string>;
+  /** Its other files (a PDF a file param names), by their paths in the pack, which the host gives a use. */
+  binary: Record<string, Uint8Array<ArrayBuffer>>;
+  /** Each file's media type, as the index served it (its `Content-Type`), by its path: a host takes a given image by it. */
+  types: Record<string, string>;
+}
+
+/** The bytes at `url`, with the media type it was served as, or throws saying what went wrong. */
+async function bytesAt(url: string, fetchText: FetchText): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string }> {
+  const response = await fetchText(url);
+  if (!response.ok) throw new Error(`${url}: ${String(response.status)} ${response.statusText}`);
+  const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
+  return { bytes: new Uint8Array(await response.arrayBuffer()), type };
+}
+
+/** `bytes` as UTF-8 text, or `undefined` when they aren't, as a host checks a pack's files (the companion, section 3). */
+function utf8Of(bytes: Uint8Array): string | undefined {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * The files of `entry`'s demo, its own first, by their paths in the pack, as a document's own files.
+ * The files of `entry`'s demo, by their paths in the pack: those that are text, its own first, as a document's own
+ * files, and the others as bytes.
  *
- * @throws Error when the entry names no demo, names a path outside the pack, or a file can't be read.
+ * @throws Error when the entry names no demo, names a path outside the pack, a file can't be read, or the demo
+ *   document isn't text.
  */
-export async function readDemo(index: string, entry: Entry, fetchText: FetchText): Promise<{ path: string; files: Record<string, string> }> {
+export async function readDemo(index: string, entry: Entry, fetchText: FetchText): Promise<Demo> {
   if (!entry.demo) throw new Error(`${entry.name} ${entry.version} names no demo`);
   const paths = [entry.demo.path, ...entry.demo.files];
   const outside = paths.find((path) => !inPack(path));
   if (outside !== undefined) throw new Error(`${entry.name} ${entry.version}'s entry names ${outside}, which isn't a path in the pack`);
-  const texts = await Promise.all([...new Set(paths)].map(async (path) => [path, await textAt(fileUrl(index, entry.name, entry.version, path), fetchText)] as const));
-  return { path: entry.demo.path, files: Object.fromEntries(texts) };
+  const read = await Promise.all([...new Set(paths)].map(async (path) => [path, await bytesAt(fileUrl(index, entry.name, entry.version, path), fetchText)] as const));
+  const files: Record<string, string> = {};
+  const binary: Record<string, Uint8Array<ArrayBuffer>> = {};
+  const types: Record<string, string> = {};
+  for (const [path, { bytes, type }] of read) {
+    const text = utf8Of(bytes);
+    if (text === undefined) binary[path] = bytes;
+    else files[path] = text;
+    if (type !== "") types[path] = type;
+  }
+  if (files[entry.demo.path] === undefined) throw new Error(`${entry.name} ${entry.version}'s demo, ${entry.demo.path}, isn't text`);
+  return { path: entry.demo.path, files, binary, types };
+}
+
+/**
+ * The file of `demo` at `url`, the address one of its destinations resolved to, read against the demo document's
+ * path, as a host's document folder gives it (`@compmd/sandbox`'s `files`), of the type the index served it as: so a
+ * use's file param, or an image, reads the demo's own file, not one beside the page. `undefined` for an address that
+ * isn't one of its files.
+ *
+ * @example
+ * const files = demoFiles(await readDemo(PACK_INDEX, entry, fetch));
+ * sandbox.open(container, { components, files });
+ */
+export function demoFiles(demo: Demo): (url: string) => Promise<Blob | undefined> {
+  const base = new URL(demo.path, "file:///");
+  return (url) => {
+    const at = new URL(url, base);
+    const path = at.protocol === "file:" ? decodeURIComponent(at.pathname.slice(1)) : "";
+    const content = demo.files[path] ?? demo.binary[path];
+    return Promise.resolve(content === undefined ? undefined : new Blob([content], { type: demo.types[path] ?? "" }));
+  };
 }
 
 /** What an import writes to take `name` at `version`: its major version, or its minor one below 1.0.0 (spec §6.4). */

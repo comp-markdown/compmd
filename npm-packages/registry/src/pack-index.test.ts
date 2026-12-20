@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileUrl, groupListed, importOf, importYaml, inPack, isListedName, isListedVersion, listedCategory, newestVersion, readDemo, readEntry, readLists, type Entry, type FetchText, type ListedPack } from "./pack-index.ts";
+import { demoFiles, fileUrl, groupListed, importOf, importYaml, inPack, isListedName, isListedVersion, listedCategory, newestVersion, readDemo, readEntry, readLists, type Entry, type FetchText, type ListedPack } from "./pack-index.ts";
 
 const INDEX = "https://index.example/v1/";
 
@@ -33,8 +33,41 @@ describe("a pack index", () => {
     });
     expect(await readEntry(INDEX, "@acme/chart", "1.2.0", index)).toEqual(entry);
     const demo = await readDemo(INDEX, entry, index);
-    expect(demo).toEqual({ path: "demo.comp.md", files: { "demo.comp.md": "# Charts", "data/rows.csv": "a\n1\n" } });
+    expect(demo).toEqual({ path: "demo.comp.md", files: { "demo.comp.md": "# Charts", "data/rows.csv": "a\n1\n" }, binary: {}, types: { "demo.comp.md": "text/plain", "data/rows.csv": "text/plain" } });
     expect(Object.keys(demo.files)[0]).toBe("demo.comp.md");
+  });
+
+  it("gives a demo's files that aren't text as bytes, and gives the host each, of its type, by the address its destination resolves to", async () => {
+    const pdf = Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0xff, 0xfe]);
+    const entry: Entry = { name: "@acme/pdf", version: "0.1.0", components: [], demo: { path: "docs/demo.comp.md", files: ["docs/files/minutes.pdf", "docs/files/plan.json"] } };
+    const served: Record<string, [string | Uint8Array<ArrayBuffer>, string]> = {
+      "docs/demo.comp.md": ["# Minutes", "text/markdown; charset=utf-8"],
+      "docs/files/plan.json": ["{}", "application/json; charset=utf-8"],
+      "docs/files/minutes.pdf": [pdf, "application/pdf"],
+    };
+    const index: FetchText = (url) => {
+      const [body, type] = served[url.slice(`${INDEX}packs/@acme/pdf/0.1.0/`.length)] ?? [];
+      return Promise.resolve(body === undefined ? new Response("", { status: 404 }) : new Response(body, { headers: { "content-type": type ?? "" } }));
+    };
+    const demo = await readDemo(INDEX, entry, index);
+    expect(demo.files).toEqual({ "docs/demo.comp.md": "# Minutes", "docs/files/plan.json": "{}" });
+    expect([...(demo.binary["docs/files/minutes.pdf"] ?? [])]).toEqual([...pdf]);
+    expect(demo.types).toEqual({ "docs/demo.comp.md": "text/markdown", "docs/files/plan.json": "application/json", "docs/files/minutes.pdf": "application/pdf" });
+
+    const files = demoFiles(demo);
+    const given = await files("./files/minutes.pdf");
+    expect(given?.type).toBe("application/pdf");
+    expect([...new Uint8Array(await given!.arrayBuffer())]).toEqual([...pdf]);
+    expect(await (await files("files/plan.json"))?.text()).toBe("{}");
+    expect(await files("../docs/files/plan.json")).toBeDefined();
+    expect(await files("./files/missing.pdf")).toBeUndefined();
+    expect(await files("https://example.org/files/plan.json")).toBeUndefined();
+  });
+
+  it("refuses a demo whose document isn't text", async () => {
+    const entry: Entry = { name: "@acme/odd", version: "1.0.0", components: [], demo: { path: "demo.comp.md", files: [] } };
+    const index: FetchText = () => Promise.resolve(new Response(Uint8Array.from([0xff, 0xfe])));
+    await expect(readDemo(INDEX, entry, index)).rejects.toThrow("@acme/odd 1.0.0's demo, demo.comp.md, isn't text");
   });
 
   it("refuses a demo it can't read from the pack", async () => {
