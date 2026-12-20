@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 810,
+    "next_number": 811,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -3510,15 +3510,16 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
+        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
+        "01a290ee-4513-7765-979e-5c819f4601d2"
       ],
       "files": [
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-11-20T10:26:34Z",
+      "updated_at": "2026-12-20T00:51:06Z",
       "created_by": "Hakan Serce",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: editor fixes and drawing",
@@ -22108,7 +22109,7 @@
       ],
       "files": [],
       "created_at": "2026-12-17T03:49:29Z",
-      "updated_at": "2026-12-19T23:29:53Z",
+      "updated_at": "2026-12-19T23:48:36Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -22119,7 +22120,7 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 799,
-      "commit": "fcf79dfab5a20bd9772e2e0d09053cc2ccd38e33",
+      "commit": "5015920ab051449ae40b60686558ce4c21171709",
       "blocks": [
         {
           "from": "2026-12-19T05:03:52Z",
@@ -22156,6 +22157,12 @@
           "at": "2026-12-19T10:02:55Z",
           "kind": "note",
           "text": "Decided 2026-12-19: the next release is 1.3.0, not 1.2.2, shipping with the component state work (CMD-807, CMD-808) and the spec revision 1.2 (CMD-806). The version commit fcf79df (1.2.2) is redone at 1.3.0 then.",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-19T23:48:36Z",
+          "kind": "note",
+          "text": "Version commit 5015920 at 1.3.0, spec 1.2: release-check, cargo make ci and the guides’ tests are green. cargo make site fails its size budget: /blog/data-processing-with-compmd/ is 152.2 KB gzipped, over 150 KB. The blog client bundle is 101.5 KB of that. Stopped for the maintainer, as the release work’s second failure.",
           "by": "claude:310896f7"
         }
       ],
@@ -22947,6 +22954,38 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a290ee-4513-7765-979e-5c819f4601d2",
+      "name": "Website: move compmd.dev from GitHub Pages to Cloudflare",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "website",
+        "ci"
+      ],
+      "description": "Serve the website, compmd.dev, from Cloudflare instead of GitHub Pages. Done before the sprint's last blog post (CMD-344), which waits for it.\n\nToday the Pages workflow builds the site on each push to `main` and deploys it to GitHub Pages ([CI](docs/ci.md), decision 11; [the website's design](website/docs/design.md)).\n\n## To settle with the maintainer first\n- Which Cloudflare product serves it (Pages, or Workers with static assets).\n- How a deploy is made: a workflow on GitHub, as today, or Cloudflare's own build from the repository; and what credentials it needs and where they are kept.\n- The domain's move: DNS, the certificate, and when GitHub Pages stops serving.\n- What the site needs from the host that GitHub Pages gave or lacked: headers (the frames' Content Security Policy, Permissions-Policy), redirects, the spec's frozen addresses (`/spec/<version>/`), 404 pages.\n\n## Then\n- The deploy workflow and its check, as the Pages workflow runs `cargo make site` before it deploys.\n- The designs and RELEASING.md updated where they name GitHub Pages.\n- The site checked on its new host before the domain moves.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/ci.md",
+        "website/docs/design.md",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-20T00:51:04Z",
+      "updated_at": "2026-12-20T00:51:04Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-20T00:51:04Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 810
     }
   ]
 }
