@@ -3255,14 +3255,13 @@
       "use_cases": [],
       "status": "todo",
       "dependencies": [
-        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
-        "01a290ee-4513-7765-979e-5c819f4601d2"
+        "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
       ],
       "files": [
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-20T00:51:06Z",
+      "updated_at": "2026-12-20T11:25:57Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21109,34 +21108,45 @@
         "website",
         "ci"
       ],
-      "description": "Serve the website, compmd.dev, from Cloudflare instead of GitHub Pages. Done before the sprint's last blog post (CMD-344), which waits for it.\n\nToday the Pages workflow builds the site on each push to `main` and deploys it to GitHub Pages ([CI](docs/ci.md), decision 11; [the website's design](website/docs/design.md)).\n\n## To settle with the maintainer first\n- Which Cloudflare product serves it (Pages, or Workers with static assets).\n- How a deploy is made: a workflow on GitHub, as today, or Cloudflare's own build from the repository; and what credentials it needs and where they are kept.\n- The domain's move: DNS, the certificate, and when GitHub Pages stops serving.\n- What the site needs from the host that GitHub Pages gave or lacked: headers (the frames' Content Security Policy, Permissions-Policy), redirects, the spec's frozen addresses (`/spec/<version>/`), 404 pages.\n\n## Then\n- The deploy workflow and its check, as the Pages workflow runs `cargo make site` before it deploys.\n- The designs and RELEASING.md updated where they name GitHub Pages.\n- The site checked on its new host before the domain moves.",
+      "description": "Serve the website, compmd.dev, and the pack index, index.compmd.dev, from Cloudflare instead of GitHub Pages.\n\n**The analysis so far, with the maintainer's answers and what is open: [Moving the websites to Cloudflare](docs/cloudflare-move.md).**\n\n## Settled (2026-12-20)\n- Both sites move, each from its own repository.\n- Built by Cloudflare's Workers Builds from the repositories, with a preview address for each branch and pull request.\n\n## Proposed, to confirm\n- Workers with static assets.\n- compmd.dev's DNS from Route 53 to the maintainer's Cloudflare account, every record exported, imported as a zone file and checked against Cloudflare's nameservers before the switch.\n\n## Open\n- Whether the website's build (Rust to WebAssembly, the PDFs and the check in Chrome) fits Workers Builds: a trial on a branch.\n- Pull requests from forks on Workers Builds.\n- The preview addresses' headers, for the site check.\n\n## Then\nThe order in the document: the DNS records, the repositories connected, the trial, both sites checked on Cloudflare, the nameservers switched, the designs and RELEASING.md updated, the Pages deploys retired.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "todo",
       "dependencies": [],
       "files": [
         "docs/ci.md",
         "website/docs/design.md",
-        "RELEASING.md"
+        "RELEASING.md",
+        "docs/cloudflare-move.md"
       ],
       "created_at": "2026-12-20T00:51:04Z",
-      "updated_at": "2026-12-20T10:45:06Z",
+      "updated_at": "2026-12-20T11:12:21Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
         {
           "sprint": "Packs 6: editor fixes and drawing",
-          "from": "2026-12-20T00:51:04Z"
+          "from": "2026-12-20T00:51:04Z",
+          "to": "2026-12-20T11:12:21Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing",
       "number": 810,
-      "started_at": "2026-12-20T10:45:06Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      }
+      "commit": "fee6fe054dde3460091f099d7011857077480ea4",
+      "attempts": [
+        {
+          "from": "2026-12-20T10:45:06Z",
+          "to": "2026-12-20T11:12:21Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-20T11:12:21Z",
+          "kind": "handoff",
+          "text": "The analysis is in docs/cloudflare-move.md, committed in fee6fe0. Moved to the backlog at the maintainer’s word: a larger work, to plan in a sprint of its own.",
+          "by": "claude:310896f7"
+        }
+      ]
     },
     {
       "id": "01a2920e-fc68-7624-8451-5eab6ca37e82",
