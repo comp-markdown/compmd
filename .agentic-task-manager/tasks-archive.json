@@ -1,6 +1,6 @@
 {
   "meta": {
-    "archived_at": "2026-12-19T07:39:36Z",
+    "archived_at": "2026-12-20T07:28:17Z",
     "format": 2
   },
   "tasks": [
@@ -36475,6 +36475,2067 @@
           "by": "claude:b9a31f8c"
         }
       ]
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57d3471661ac",
+      "name": "Component: graphviz",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 13 of [the first list](docs/first-components.md#:~:text=The%20other%20text%2Dto%2Ddiagram%20language): a code renderer for ` ```dot `, wrapping `@viz-js/viz` (MIT, 486 KB, WebAssembly), strict, no network, as the Mermaid pack is for Mermaid. Its own pack, `@comp-markdown/graphviz` in `compmd-packs/graphviz/` ([decision 10](docs/first-components.md#:~:text=One%20pack%20per%20component)).\n\n## Do\n- **The frames compile WebAssembly again** ([decision 11](docs/first-components.md#:~:text=The%20frames%20compile%20WebAssembly%20again)): `'wasm-unsafe-eval'` back in both frame documents' policies (`npm-packages/sandbox/src/build/policy.ts` and its test), the strict frame's browser test turned back to compiling WebAssembly that reaches nothing (`test/strict.test.ts`), and [WebAssembly in the frames](docs/webassembly-in-the-frames.md)'s status. `jq` (CMD-326) relies on it too.\n- The pack with CMD-9's command, `alt` required as Mermaid's, the scheme followed, a demo, tests in Chrome and WebKit.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
+      ],
+      "files": [
+        "compmd-packs/graphviz/",
+        "npm-packages/sandbox/src/build/policy.ts",
+        "npm-packages/sandbox/test/strict.test.ts"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-12-05T09:40:44Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "number": 324,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T06:38:16Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "ec4f3c8cdf8858c7b152bbcb6dda3ca4d1071a0e",
+      "code_reviews": [
+        {
+          "id": "01a2452e-eff2-76c8-87f7-41d37b7e733d",
+          "ref": "CR-322"
+        }
+      ],
+      "review_requested_at": "2026-12-05T07:50:33Z",
+      "notes": [
+        {
+          "at": "2026-12-05T07:50:33Z",
+          "kind": "review",
+          "text": "CR-322: The graphviz pack, and WebAssembly in the frames again",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:40:24Z",
+          "kind": "note",
+          "text": "Approved: in CR-322 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T09:40:44Z",
+          "kind": "outcome",
+          "text": "Approved in CR-322 (round 3: the DOT grammars); the pack lints and its 17 tests pass.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T07:50:33Z",
+          "to": "2026-12-05T09:40:24Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T09:40:44Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57d520d37f01",
+      "name": "Component: jq",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 15 of [the first list](docs/first-components.md#jq): a code renderer for ` ```jq `, wrapping `jq-wasm` (MIT, jq 1.8; its `inline` entry, nothing fetched, no worker), strict. With `render=both`: the query, then its output, over JSON from a data import or a param; with an input the reader changes, a playground in the page.\n\n## Do\nThe pack, the error shown as jq gives it, a demo, tests in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1ebb5-4120-7007-85a3-68e63c5137a7",
+        "01a1f870-9ad9-761a-afe5-57d3471661ac"
+      ],
+      "files": [
+        "compmd-packs/jq/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-12-06T04:36:27Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "number": 326,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "blocks": [
+        {
+          "from": "2026-12-05T09:44:37Z",
+          "to": "2026-12-06T03:47:10Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-06T04:01:58Z",
+          "to": "2026-12-06T04:12:13Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-05T09:43:54Z",
+          "to": "2026-12-05T09:44:37Z",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-06T03:47:13Z",
+          "to": "2026-12-06T04:01:58Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T03:47:10Z",
+          "kind": "answer",
+          "text": "jq’s `input` takes any JSON value (`input=(md.data.releases)` is a list; others are objects, strings or numbers), but the spec’s type grammar (§7.3) has none for that: `array` and `object` each take one shape, and no union of types exists. Recommended: a spec change adding a `json` type (CEL `dyn`, any value JSON has: null, boolean, number, string, list, map), with its changelog entry and conformance cases. Or should `input` be `object` only, or JSON text (`string`)? → Add a `json` type, any JSON value; data from frontmatter (YAML or TOML), a data file or a URL goes in as it is, nothing to declare (the maintainer, 2026-12-06).; The design says \"with an input the reader changes, a playground in the page\". Does that mean only that `input` may be bound to a document input (the output follows as the reader edits it, nothing new in the pack), or also that the query itself is editable in the page? Recommended: the first, since a block’s code is the document’s and the second needs an editor in the frame. → The query is the document’s, in the fence or the leaf’s param; the reader editing the JSON, YAML or TOML input in the page, as with other data, would be good (the maintainer, 2026-12-06; to confirm what the reader edits).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:12:13Z",
+          "kind": "answer",
+          "text": "The pack is built (9567a6f): `jq` over a `json` `input`, `raw`, jq’s errors as W118, demo, tests in Chrome and WebKit. Left: the reader editing the input (JSON/YAML/TOML) in the page. That isn’t the pack’s: it needs the spec’s inputs (§8.7) to take a `json` value with a text editor in the renderer, for any component. Split it into its own task (spec, processor, renderer) and send the pack for review now? Recommended. → Yes: the reader-editable input is CMD-594; the pack goes to review now (the maintainer, 2026-12-06).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:12:35Z",
+          "kind": "review",
+          "text": "CR-341: The jq pack, and the json type",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:35:42Z",
+          "kind": "note",
+          "text": "Approved: in CR-341 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T04:36:27Z",
+          "kind": "outcome",
+          "text": "Approved in CR-341: the jq pack (jq-wasm), with `input: json?` and `raw`; reader-editable input split into CMD-594.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "dbe387b0c917107b87e72460381e56601fd66b3d",
+      "started_at": "2026-12-06T04:12:14Z",
+      "started_by": "claude:b9a31f8c",
+      "code_reviews": [
+        {
+          "id": "01a2498d-b822-77f5-974c-366c0ceddfff",
+          "ref": "CR-341"
+        }
+      ],
+      "review_requested_at": "2026-12-06T04:12:35Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T04:12:35Z",
+          "to": "2026-12-06T04:35:42Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T04:36:27Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1f870-9ad9-761a-afe5-57da7bb9f0ca",
+      "name": "Component: qr-code",
+      "type": "feature",
+      "priority": "P3",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "Item 20 of [the first list](docs/first-components.md#:~:text=A%20link%20on%20paper): a link on paper (newsletters, posters, slides), a leaf wrapping `qrcode` (MIT, 9 KB), strict; its fallback is the link.\n\n## Do\nThe pack, print, a demo, tests in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1ebb5-4120-7007-85a3-68e81c39ce10",
+        "01a1ebb5-4120-7007-85a3-68e63c5137a7"
+      ],
+      "files": [
+        "compmd-packs/qr-code/"
+      ],
+      "created_at": "2026-11-20T10:11:31Z",
+      "updated_at": "2026-12-05T20:33:04Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "number": 331,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-11-20T10:26:03Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T10:12:49Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "677a9f6d4f7ddf1ba0c3c732eea3954c43805730",
+      "code_reviews": [
+        {
+          "id": "01a245ba-162c-710d-a29d-9082d73a4a69",
+          "ref": "CR-333"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:22:33Z",
+      "notes": [
+        {
+          "at": "2026-12-05T10:22:33Z",
+          "kind": "review",
+          "text": "CR-333: The qr-code pack: a link on paper",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:27:12Z",
+          "kind": "note",
+          "text": "Approved: in CR-333 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:33:04Z",
+          "kind": "outcome",
+          "text": "Approved in CR-333 (round 2: the kinds as compmd definitions over qr-code, and caption); ci green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:22:33Z",
+          "to": "2026-12-05T20:27:12Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:33:04Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a1fe2c-acaf-74d2-941d-8667a07cc056",
+      "name": "A diagram larger than its box scrolls at its natural size, or offers its own zoom and pan",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "sizing"
+      ],
+      "description": "Today `fitBox` (`npm-packages/pack/src/fit.ts`) makes a drawing `width: 100%` of its box, so a Mermaid diagram wider than its column shrinks to the column's width, text and all, and `scroll` on its use does nothing: the SVG never overflows. A large flowchart or a long sequence diagram becomes unreadable.\n\n## What the maintainer decided\n- **By default, a diagram never scales below its natural size.** One larger than its box keeps that size and the box scrolls it, as `scroll` (spec §9.2) does. One that fits is placed as now.\n- **A component may handle it itself instead,** with its own controls: zoom in and out, pan, back to fit. The Mermaid pack offers this as an option of its component.\n\n## Decide first\n- Whether the default is a change to `fitBox` (an option, or its behaviour for a drawing with a natural size) or to `draw()`, and whether it is the same for an explicit `width` or `height` (contain today) or only for a use with no size.\n- How a use asks for the controls: a param of the Mermaid component (`controls`), or something every component can declare. Anything that reaches the spec goes through the maintainer first.\n\n## Tests\nUnit tests of the helper; the Mermaid pack's page test, in Chrome and WebKit, with a diagram wider than its column: it scrolls at its natural size, and with the option its controls zoom and pan it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a244ca-c291-72f8-85ba-620d3106cc9e"
+      ],
+      "files": [
+        "npm-packages/pack/src/fit.ts",
+        "compmd-packs/mermaid/src/",
+        "docs/writing-a-pack.md",
+        "guides/"
+      ],
+      "created_at": "2026-11-21T12:55:03Z",
+      "updated_at": "2026-12-06T04:36:25Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-11-21T12:55:03Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 363,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:56Z",
+          "kind": "note",
+          "text": "Settled 2026-12-05: `fitBox` only stops scaling a drawing with a natural size below it, for a use with no size (an explicit width or height still contains). Zoom, pan and fullscreen are no Mermaid param: they are controls on the box around the drawing, designed in CMD-567, which this task follows.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:41:25Z",
+          "kind": "answer",
+          "text": "The settled rule keeps a drawing at its natural size only for a use with no size, but a component can’t tell `width=20rem` from a column-wide box: only the renderer knows the use’s params. May I add `sized: boolean` to the host contract’s `fit` (spec §7.4, additive, with a conformance case), true when the use or its fence gives `width`, `height`, `aspect-ratio` or `fill`? Or should every drawing keep its natural size, `zoom=fit` and the controls shrinking it? → Add `sized` to `fit` (spec §7.4): go ahead (the maintainer, 2026-12-05).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:46:45Z",
+          "kind": "review",
+          "text": "CR-337: A diagram wider than its column keeps its size; fit.sized",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:20:53Z",
+          "kind": "note",
+          "text": "Approved: in CR-337 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T04:36:25Z",
+          "kind": "outcome",
+          "text": "Approved in CR-337: a diagram wider than its column keeps its size and scrolls; a sized box fits it (`fit.sized`, frames get `width: 100%`).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-05T20:45:28Z",
+          "to": "2026-12-06T03:41:25Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-05T20:45:18Z",
+          "to": "2026-12-05T20:45:28Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:41:26Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "2d045eb79863fdd9d64f32217d52e99f53141f64",
+      "code_reviews": [
+        {
+          "id": "01a24976-149b-741f-b110-45193e0b1e71",
+          "ref": "CR-337"
+        }
+      ],
+      "review_requested_at": "2026-12-06T03:46:45Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T03:46:45Z",
+          "to": "2026-12-06T04:20:53Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T04:36:25Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a237f5-fa4d-73ce-98b1-04f728c18a22",
+      "name": "Pack index: component summaries in packs.json",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index",
+        "spec"
+      ],
+      "description": "Decided by the maintainer in CR-284 (2026-12-02), option 1B, for this sprint.\n\n## Change\n\n- **The companion, section 6.3** (the maintainer's go on the wording), and `spec/schemas/index-v1/packs.schema.json`: each listed pack gains `componentSummaries`, one per component of its newest version, `{name, summary, preview?}`: `summary` the first line of its signature's `doc`, `preview` its picture's path under the root when it has one. Additive, so format 1 holds; a changelog entry.\n- **The builder** (`comp-markdown/index`, `builder/lists.ts`) writes it.\n- **The Components page** reads the cards from `packs.json` alone, no longer each pack's entry (what the per-component cards task does now).\n\n## Tests\n\nThe builder's `lists` tests; the page's tests on a fixture `packs.json` with summaries.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "spec/schemas/index-v1/packs.schema.json",
+        "website/components/src/PackList.svelte"
+      ],
+      "created_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-06T04:36:27Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:13:17Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 530,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:56Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:53:42Z",
+          "kind": "answer",
+          "text": "CR-284 decided `{name, summary, preview?}` per component. Since CR-286 a card also needs the component’s `category`, its parts (`parent`) and `keywords`, which come from index-only keys on entries. For the page to read `packs.json` alone, should each summary also carry `category?`, `parts?` and `keywords?`, with the companion defining them on entries too? Or keep the decided shape, and the page still reads entries for those? → Yes: each component summary in packs.json also carries `category?`, `parts?` and `keywords?`, as separate optional fields beside `summary`; the companion defines them on entries too, and the Components page reads packs.json alone.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:58:08Z",
+          "kind": "review",
+          "text": "CR-339: Component summaries in packs.json",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:21:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-339 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T04:36:27Z",
+          "kind": "outcome",
+          "text": "Approved in CR-339: `componentSummaries` in packs.json, written by the builder, read by the website.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-05T07:51:05Z",
+          "to": "2026-12-06T03:53:42Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-05T07:50:37Z",
+          "to": "2026-12-05T07:51:05Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:53:45Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "d83134697c10251de4528f0155bf22ce1c156555",
+      "code_reviews": [
+        {
+          "id": "01a24980-834e-7455-a05a-0fc5e0763ea5",
+          "ref": "CR-339"
+        }
+      ],
+      "review_requested_at": "2026-12-06T03:58:08Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T03:58:08Z",
+          "to": "2026-12-06T04:21:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T04:36:27Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a237f5-fa4d-73ce-98b1-04f8a778dba5",
+      "name": "Packs: a picture per component (compmd.previews)",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "index",
+        "spec"
+      ],
+      "description": "Decided by the maintainer in CR-284 (2026-12-02), option 2, for every pack (the built-ins have theirs from CMD-506).\n\n## Change\n\n- **The companion, section 2** (the maintainer's go on the wording): `compmd.previews`, a map from a component the pack exports to an image in the pack, PNG, WebP or JPEG within 200 KB, as `compmd.preview`; section 6.4, the entry's `previews`, served as section 6.5 says; the schema and a changelog entry.\n- **`compmd-pack build`'s check** validates it; **the builder** copies each picture into the entry, leaving out one that fails, with a note.\n- **The take-previews script** (`tools/packs/take-previews.ts`) takes one per component, from its first example in the demo; our packs with several components (timeline's `timeline` and `event`) name them.\n- **The Components page** shows a component's own picture.\n\n## Tests\n\nThe pack check's, the builder's and the script's tests; the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "tools/packs/take-previews.ts"
+      ],
+      "created_at": "2026-12-02T18:13:17Z",
+      "updated_at": "2026-12-05T08:03:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:13:17Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 531,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:56Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-284; its wording is reviewed in this task’s review before a push.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T07:57:14Z",
+          "kind": "review",
+          "text": "CR-323: A picture per component: compmd.previews",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:02:48Z",
+          "kind": "note",
+          "text": "Approved: in CR-323 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T08:03:08Z",
+          "kind": "outcome",
+          "text": "compmd.previews in the companion, the pack check, the builder, the take-previews script; timeline 0.3.1 names its two pictures. Approved in CR-323.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-05T07:51:07Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "9e9dc2c869ac62b61b07fb7614671fd23016acf1",
+      "code_reviews": [
+        {
+          "id": "01a24535-0cbe-705e-a79f-7977b6f7ae37",
+          "ref": "CR-323"
+        }
+      ],
+      "review_requested_at": "2026-12-05T07:57:14Z",
+      "reviews": [
+        {
+          "from": "2026-12-05T07:57:14Z",
+          "to": "2026-12-05T08:02:48Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T08:03:08Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2381e-c8ea-7718-85d8-57ffdef75053",
+      "name": "Pack categories: free labels, no fixed list",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index",
+        "spec",
+        "packs"
+      ],
+      "description": "Decided by the maintainer in CR-286 (2026-12-02): the companion doesn't list the categories a pack may give; an implementation chooses its labels.\n\n## Change\n\n- **The companion, section 2** (the maintainer's go on the wording) and the index's section 6.3 and 6.4: `compmd.category` is a short label of the pack's choosing (lowercase words), no longer one of eight; the schemas drop the enum; a changelog entry.\n- **`@compmd/registry`**: `category.ts` keeps the labels it knows only as an order and headings for a list (`text`, `layout`, …), any other label shown as written; `categoryOf` gives the label, not `other`.\n- **`compmd-pack build`'s check** accepts any label in that form.\n- **The Components page** groups by any label: the known ones in their order, then the rest by name.\n\n## Tests\n\nThe registry's category tests, the pack check's, the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "npm-packages/registry/src/category.ts",
+        "npm-packages/pack/src/check.ts"
+      ],
+      "created_at": "2026-12-02T18:57:51Z",
+      "updated_at": "2026-12-05T08:03:29Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:57:51Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 532,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:57Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05): the companion change as decided in CR-286; its wording is reviewed in this task’s review before a push.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:01:35Z",
+          "kind": "review",
+          "text": "CR-324: Pack categories: any label of its form",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:03:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-324 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T08:03:29Z",
+          "kind": "outcome",
+          "text": "A pack’s category is any label of its form: the companion, the schemas, @compmd/registry’s category.ts as the one place, the check, the builder, both lists. Approved in CR-324.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-05T07:57:16Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "1408a3b3521caf64d77c5ac7d57fdca4f88226e6",
+      "code_reviews": [
+        {
+          "id": "01a24539-098a-760f-a559-28204b454f8f",
+          "ref": "CR-324"
+        }
+      ],
+      "review_requested_at": "2026-12-05T08:01:35Z",
+      "reviews": [
+        {
+          "from": "2026-12-05T08:01:35Z",
+          "to": "2026-12-05T08:03:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T08:03:29Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2381e-c8ea-7718-85d8-5800b9312c5e",
+      "name": "Signatures: a component's parent, category and keywords",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec",
+        "index",
+        "packs",
+        "lsp"
+      ],
+      "description": "Decided by the maintainer in CR-286 (2026-12-02), for every component; the built-ins have theirs from CMD-529 as the index's own data (`builtins/*/components.json`).\n\n## Change\n\n- **The spec, section 7.3** (the maintainer's go on the wording): a signature may give `parent`, the component it is meaningful only inside (`tab` in `tabs`), `category`, its own when it differs from its pack's, and `keywords`, words a search finds it by. A component used outside its parent is a new diagnostic; conformance cases; a changelog entry.\n- **The processor** reads and checks them; **the language server** completes a component with a parent only inside it, and shows its keywords nowhere but search.\n- **The built-ins** give them in their signatures (core's in the processor, the basics' in `basics.comp.md`), and the index's `builtins/*/components.json` goes.\n- **Our packs** give them (`timeline`'s `event` has `timeline` as its parent; keywords so a search for *design* finds mermaid and wireframe).\n- **The builder** carries them from the signatures; **the Components page** reads them there: a component with a parent has no card, its parent's card names it, and the filter searches keywords.\n\n## Tests\n\nConformance cases, the processor's and the language server's tests, the builder's and the page's.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md"
+      ],
+      "created_at": "2026-12-02T18:57:51Z",
+      "updated_at": "2026-12-05T08:45:01Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T18:57:51Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 533,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:57Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review. A component used outside its parent is a warning (the next free W code): it renders as it would anywhere.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:18:52Z",
+          "kind": "review",
+          "text": "CR-325: A component’s parent, category and keywords in its signature",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:19:03Z",
+          "kind": "note",
+          "text": "Approved: in CR-325 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T08:19:23Z",
+          "kind": "note",
+          "text": "Push order: the index commit a8299fe (components.json gone) goes out only with the index’s @compmd/processor bumped to the release that has signature listing keys (0.17.0). Built-in entries are rewritten when they change, so pushing it earlier drops the built-ins’ groups, parts and keywords from the Components page.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T08:45:01Z",
+          "kind": "outcome",
+          "text": "Signatures give parent, category and keywords; W129; built-ins and packs give them. Approved in CR-325; ci green (packages run one at a time; a load timeout otherwise).",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-05T08:01:40Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "ab2c2c393806367520b69822fb69e3a12a87e950",
+      "code_reviews": [
+        {
+          "id": "01a24548-dd48-733e-8b5a-0fbd1cc216fe",
+          "ref": "CR-325"
+        }
+      ],
+      "review_requested_at": "2026-12-05T08:18:52Z",
+      "reviews": [
+        {
+          "from": "2026-12-05T08:18:52Z",
+          "to": "2026-12-05T08:19:03Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T08:45:01Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2382d-41b7-729f-9316-1002bda223a7",
+      "name": "Pack index: npm downloads, and sorting the Components page by them",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "index",
+        "website"
+      ],
+      "description": "Decided by the maintainer (2026-12-02): show how much each pack is used, and sort by it. Likes are left for later (GitHub reactions on a Discussion per pack, if ever).\n\n## Change\n\n- **The builder** (`comp-markdown/index`): once a day, each listed pack's npm downloads, from npm's public API (`https://api.npmjs.org/downloads/point/last-week/<name>` and `last-month`, one request per pack, or the bulk endpoint where it allows scoped names), written into `packs.json` as `downloads: { week, month }`: this index's own key (a client ignores it), not the companion's. A pack npm has no count for, or a request that fails, keeps the last count it had, with a line in the report. The built-ins have none.\n- **`@compmd/registry`**: `Listed` and the component cards carry the pack's `downloads`.\n- **The Components page**: a sort control beside the filter, *by category* (as now), *most downloaded* and *by name*; a card shows its pack's weekly downloads. Sorting by downloads lists the cards in one list, not by category. A component's number is its pack's.\n\n## Notes\n\nnpm's counts include CI and mirrors: a trend, not a count of people. Sorting by totals favours CompMD's own packs; *recently added* or growth over a week can come later.\n\n## Tests\n\nThe builder's (a downloads API served from the test, a failing one keeping the last count), the registry's, the page's (the sort control, a fixture `packs.json` with downloads).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/registry/src/pack-index.ts",
+        "website/components/src/PackList.svelte",
+        "website/components/test/page.test.ts"
+      ],
+      "created_at": "2026-12-02T19:13:39Z",
+      "updated_at": "2026-12-05T09:39:33Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-02T19:13:39Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 534,
+      "started_at": "2026-12-05T08:18:58Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "2afed85ad43d9418e517d7a7ae1839b6cc8b411f",
+      "code_reviews": [
+        {
+          "id": "01a24562-670c-73fd-8303-148018db32c2",
+          "ref": "CR-326"
+        }
+      ],
+      "review_requested_at": "2026-12-05T08:46:46Z",
+      "notes": [
+        {
+          "at": "2026-12-05T08:46:46Z",
+          "kind": "review",
+          "text": "CR-326: npm downloads in the pack index, and sorting by them",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:36:21Z",
+          "kind": "note",
+          "text": "Approved: in CR-326 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T09:39:33Z",
+          "kind": "outcome",
+          "text": "Approved in CR-326; ci green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T08:46:46Z",
+          "to": "2026-12-05T09:36:21Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T09:39:33Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2394e-6667-7464-ba71-d87b0f3827a5",
+      "name": "Scheduled posts in @compmd/blog: a post dated in the future waits for its day",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "blog"
+      ],
+      "description": "Asked by the maintainer on 2026-12-03: a post whose `date` is after the day of the build is left out until that day, so a post can be written, committed and pushed ahead and appear on its date.\n\nToday only `draft: true` holds a post back (`readPosts` in `npm-packages/blog/src/posts.ts`); a post dated tomorrow is published at once, with tomorrow's date.\n\n## Settle first, with the maintainer\n- **Whose day:** the build's local day (`localDay`), UTC, or a `timezone` in the blog's config.\n- **The dev server and `cblo build --drafts`:** show scheduled posts as drafts are shown, marked as scheduled.\n- **What appears on the day:** a static site changes only when it is built again, so the site's Pages workflow needs a daily scheduled run for a post to appear on its date; whether to add one, and when in the day it runs.\n- Whether the feed, the sitemap, the tags' pages and the next/previous links leave it out too (they should: one rule for every list).\n\n## Then\n- The rule in `posts.ts`, from `buildSite`'s `now`; the CLI's `build` and `dev` pass it.\n- Tests in `posts.test.ts` and `build.test.ts`: a post dated tomorrow is left out of every list and page, appears with `now` on its day, and shows with `--drafts`.\n- The package's README and its guide chapter say how to schedule a post.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/posts.ts",
+        "npm-packages/blog/src/build.ts",
+        "npm-packages/blog/README.md"
+      ],
+      "created_at": "2026-12-03T00:29:29Z",
+      "updated_at": "2026-12-05T20:33:11Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-03T00:29:29Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 539,
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:58Z",
+          "kind": "note",
+          "text": "Settled 2026-12-05: whose day is a `timezone` in the blog’s config, UTC by default; the dev server and `--drafts` show scheduled posts marked as scheduled, and every list (feed, sitemap, tags, next/previous) leaves them out until their day. Open: the daily Pages run (recommended over hiding by JavaScript, which leaks to feeds, search and the source).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T06:06:34Z",
+          "kind": "note",
+          "text": "Settled 2026-12-05, as Hugo, Jekyll and Eleventy do: cblo leaves a future-dated post out of the build, and has no daily run of its own; its README and guide chapter say how to schedule a rebuild, with a GitHub Actions example (free for public repositories; scheduled runs stop after 60 days without activity, and may be delayed at busy times). The website’s own daily run is CMD-568.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:43:52Z",
+          "kind": "review",
+          "text": "CR-328: Scheduled posts: a post dated ahead waits for its day",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:33:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-328 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:33:11Z",
+          "kind": "outcome",
+          "text": "Approved in CR-328; ci green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-05T09:39:56Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "b6ada601657457f90958d09f2a711e257e35541c",
+      "code_reviews": [
+        {
+          "id": "01a24596-ad7f-71a3-8d7d-c20f5006fc6c",
+          "ref": "CR-328"
+        }
+      ],
+      "review_requested_at": "2026-12-05T09:43:52Z",
+      "reviews": [
+        {
+          "from": "2026-12-05T09:43:52Z",
+          "to": "2026-12-05T20:33:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:33:11Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244b3-2144-770a-bb66-7fb59d83370c",
+      "name": "Images fit their column by default",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "render"
+      ],
+      "description": "From the inbox (2026-12-05): the editors' preview shows an image at its natural size, so a large screenshot overflows the page, where the blog fits it to its column.\n\nAs GitHub, Hugo, Docusaurus and the blog's theme do: an image is never wider than its container, keeps its proportions and is never enlarged (`max-inline-size: 100%`, `block-size: auto`). Settled with the maintainer: in the renderer's base styles, so every host and the preview get it, at no specificity so a host's rules win; no cap on height by default.\n\n## Change\n- `npm-packages/render`: the base rule for images, beside the image box's (`image-box.ts`); an image box keeps sizing its image as it does.\n- The Author's Guide: an image box (`::: box {height=… fit=contain}`) or `figure` with `height` and `fit`, for a tall image or one of a given size.\n- Tests in Chrome and WebKit: an image wider than its column fits it; one narrower keeps its size; an image box is unchanged.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/render/src/image-box.ts",
+        "guides/authors"
+      ],
+      "created_at": "2026-12-05T05:35:19Z",
+      "updated_at": "2026-12-05T20:33:04Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:35:19Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 552,
+      "from": [
+        "IN-15"
+      ],
+      "started_at": "2026-12-05T09:44:38Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "e40fedb20332e38474ccf2a6af69d2fcb37a70a4",
+      "code_reviews": [
+        {
+          "id": "01a24598-796a-75a9-940b-c1487864dc3d",
+          "ref": "CR-329"
+        }
+      ],
+      "review_requested_at": "2026-12-05T09:45:50Z",
+      "notes": [
+        {
+          "at": "2026-12-05T09:45:50Z",
+          "kind": "review",
+          "text": "CR-329: Images fit their column by default",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:31:28Z",
+          "kind": "note",
+          "text": "Approved: in CR-329 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:33:04Z",
+          "kind": "outcome",
+          "text": "Approved in CR-329; ci green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T09:45:50Z",
+          "to": "2026-12-05T20:31:28Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:33:04Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244b3-2144-770a-bb66-7fb61b9c5db5",
+      "name": "A host's object fields take any type of the CEL profile",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "From the inbox (2026-12-03, another project's request): a host's object field (spec §8.6) can't be a `timestamp` or a `duration`, so a host gives an instant or a length of time as a string, which the checker can't compute with, or as a number, which loses the getters.\n\nSettled with the maintainer (2026-12-05): not two more names in the field types' closed list, but one rule, so an app's need for a type CEL already has never needs a spec change. App-specific types stay object types (`Money { amount, currency }`); hosts get no functions of their own in expressions.\n\n## Change (spec first, with the maintainer's go)\n- §8.6: a field's type is any value type of the profile (§8.2), or an object type; each crosses as JSON as CEL's JSON mapping writes it (RFC 3339 text for a `timestamp`, `\"5400s\"` for a `duration`); a value that doesn't parse is a misfit (W128). A type with no zero value is optional or has a `default`, as `date` is.\n- The changelog entry and conformance cases, from the request's: given `Task { start: timestamp, end: timestamp?, spent: duration? }`, `task.end.value() - task.start` is a `duration`; `task.start.getHours(\"UTC\")` an `int`; `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` a `bool`; `start` given as `\"tomorrow\"` unset with W128; a `default` that isn't RFC 3339 text refused when declared.\n- The processor's host declarations and reads, and the language server's completion and hover on such fields.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "crates/processor/src/host"
+      ],
+      "created_at": "2026-12-05T05:35:19Z",
+      "updated_at": "2026-12-06T04:11:56Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:35:19Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 553,
+      "from": [
+        "IN-14"
+      ],
+      "notes": [
+        {
+          "at": "2026-12-05T06:00:58Z",
+          "kind": "note",
+          "text": "Spec go from the maintainer (2026-12-05), wording reviewed in this task’s review.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:52:11Z",
+          "kind": "review",
+          "text": "CR-330: A host’s object fields take any type of the profile",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:44:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-330 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T03:41:25Z",
+          "kind": "failure",
+          "text": "lease expired (claude:b9a31f8c)"
+        },
+        {
+          "at": "2026-12-06T04:11:46Z",
+          "kind": "answer",
+          "text": "Approved in CR-330 with nothing left, but atm refuses an agent’s `done` after the hand-back (async review mode). Please run `atm task state CMD-553 done`. → Approved by the maintainer (2026-12-06): mark it done.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:11:49Z",
+          "kind": "review",
+          "text": "CR-340: Host object fields take any CEL type (approved in CR-330)",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:11:52Z",
+          "kind": "note",
+          "text": "Approved: Approved by the maintainer (2026-12-06), as in CR-330.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:11:56Z",
+          "kind": "outcome",
+          "text": "Approved in CR-330 and again by the maintainer on 2026-12-06.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "commit": "bb93bb421292d6fce0db37c6b72335735bed915a",
+      "code_reviews": [
+        {
+          "id": "01a2459e-496a-759f-a1d2-7ee8e52e153d",
+          "ref": "CR-330"
+        },
+        {
+          "id": "01a2498d-07d1-7129-8abd-44e7da4cf9ea",
+          "ref": "CR-340"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T09:52:11Z",
+          "to": "2026-12-05T20:44:57Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-06T04:11:49Z",
+          "to": "2026-12-06T04:11:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-05T20:45:19Z",
+          "to": "2026-12-05T20:45:19Z",
+          "outcome": "lapsed",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "from": "2026-12-06T03:58:16Z",
+          "to": "2026-12-06T03:58:21Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "blocks": [
+        {
+          "from": "2026-12-06T03:58:21Z",
+          "to": "2026-12-06T04:11:46Z",
+          "on": "user"
+        }
+      ],
+      "started_at": "2026-12-06T04:11:47Z",
+      "started_by": "claude:b9a31f8c",
+      "review_requested_at": "2026-12-06T04:11:49Z",
+      "completed_at": "2026-12-06T04:11:56Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244bd-8e34-750e-bc10-66906121a9db",
+      "name": "Author's Guide: Writing in VS Code",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "guides",
+        "editors"
+      ],
+      "description": "Asked by the maintainer (2026-12-05): a chapter in Part VII, *Your editor*, beside Neovim's, Emacs's and Helix's (chapters 20 to 22, whose shape it follows).\n\n- Installing: the Extensions view, or `code --install-extension comp-markdown.compmd`; VSCodium, Cursor and the others from Open VSX; the language server comes with it.\n- What you get: highlighting (a pack's block by its grammar), the document drawn in place and its settings, completion with each component's documentation, templates, hover, diagnostics and their fixes, refactorings and formatting, the preview, Markdown files.\n- Its settings, and turning one of two Markdown supports off (the extension's README has the table).\n- Chapter 23, `23-writing-in-vs-code.md`: the appendices move to 25 and 26, with every link to them (the guides, the website, the README's contents); its example tested as the others.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "guides/authors/23-writing-in-vs-code.md",
+        "guides/authors/README.md"
+      ],
+      "created_at": "2026-12-05T05:46:43Z",
+      "updated_at": "2026-12-05T20:35:45Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T05:46:43Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 565,
+      "started_at": "2026-12-05T09:52:15Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "e57e6c3a6646f23324e2e23b535c78e6cec4690f",
+      "code_reviews": [
+        {
+          "id": "01a245ad-e6f0-7605-882c-c477e02185f7",
+          "ref": "CR-331"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:09:14Z",
+      "notes": [
+        {
+          "at": "2026-12-05T10:09:14Z",
+          "kind": "review",
+          "text": "CR-331: Author’s Guide: Writing in VS Code",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:35:39Z",
+          "kind": "note",
+          "text": "Approved: in CR-331 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:35:45Z",
+          "kind": "outcome",
+          "text": "Approved in CR-331; ci and the site check green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:09:14Z",
+          "to": "2026-12-05T20:35:39Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:35:45Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244ca-c291-72f8-85ba-620d3106cc9e",
+      "name": "Design: controls on a box (zoom, pan, fullscreen)",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "spec",
+        "sizing"
+      ],
+      "description": "Asked by the maintainer (2026-12-05), from CMD-363: zoom, pan and fullscreen as controls decorated on top of the frame or box that holds a drawing, not a param of one pack's component.\n\n## What the maintainer said\n- A param, `controls=` (as `render=` is on a code block), on rendered code blocks, and on boxes and containers in general.\n- Its default: all controls on for a diagram (a rendered code block), off for other boxes and containers.\n- The same for images, through `figure`.\n- The box around the content owns what happens when it is larger than the box (scroll, zoom, pan, fullscreen); `fitBox` only keeps a drawing at its natural size (CMD-363).\n\n## The design settles, decisions first\n- The param's values (on and off, or a list of controls), where it is a common param (spec §9.2) and where a code block's.\n- Zoom and pan of what a sandboxed frame draws; fullscreen and its exit; the controls' look in each host style.\n- Keyboard and screen readers; scrolling inside the box against the page's.\n- What printing and a renderer without scripts show; the fallback in plain Markdown.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it.\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/box-controls.md"
+      ],
+      "created_at": "2026-12-05T06:01:08Z",
+      "updated_at": "2026-12-05T20:44:57Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T06:01:08Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "with": "user",
+      "number": 567,
+      "started_at": "2026-12-05T10:22:43Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "644fb908ab11067f2ecc7ce1a79045883e25e9d7",
+      "code_reviews": [
+        {
+          "id": "01a245bb-d202-71b5-a037-db037a17f86d",
+          "ref": "CR-334"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:24:26Z",
+      "notes": [
+        {
+          "at": "2026-12-05T10:24:26Z",
+          "kind": "review",
+          "text": "CR-334: Design: controls on a box (zoom, pan, expand)",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:44:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-334 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:44:57Z",
+          "kind": "outcome",
+          "text": "Approved in CR-334: `controls` (zoom with a hand tool, expand in the top layer) and `zoom=natural | fit`; built by CMD-590 to CMD-593 (backlog) and CMD-363.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:24:26Z",
+          "to": "2026-12-05T20:44:13Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:44:57Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244cf-bc9b-7465-80d3-2ecedf01d926",
+      "name": "The website rebuilds daily, for scheduled posts",
+      "type": "infra",
+      "priority": "P3",
+      "labels": [
+        "website",
+        "blog"
+      ],
+      "description": "Decided by the maintainer (2026-12-05): `cblo` leaves a future-dated post out of the build and runs nothing on a schedule (CMD-539); the website, a `cblo` user, rebuilds once a day so its blog's scheduled posts appear on their date.\n\n- `.github/workflows/pages.yml`: a `schedule` (cron, shortly after midnight UTC, at an odd minute so GitHub's busy times don't delay it), beside its `push`; the blog's `timezone` is UTC unless it says otherwise.\n- [CI on GitHub](docs/ci.md) and [the website's design](website/docs/design.md) say so, and that GitHub stops a public repository's scheduled runs after 60 days without activity.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a2394e-6667-7464-ba71-d87b0f3827a5"
+      ],
+      "files": [
+        ".github/workflows/pages.yml",
+        "docs/ci.md"
+      ],
+      "created_at": "2026-12-05T06:06:34Z",
+      "updated_at": "2026-12-06T04:36:27Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T06:06:34Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 568,
+      "blocks": [
+        {
+          "from": "2026-12-05T20:33:17Z",
+          "to": "2026-12-06T03:51:46Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-05T20:33:16Z",
+          "to": "2026-12-05T20:33:17Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T03:51:46Z",
+          "kind": "answer",
+          "text": "This edits a CI workflow, `.github/workflows/pages.yml` (a `schedule:` beside its `push:`, once a day just after midnight UTC, at an odd minute, so scheduled posts appear on their date), and `docs/ci.md` and the website’s design say so. My rules say a task’s text alone doesn’t authorize a CI workflow change: may I make it? → Go ahead with the workflow change (the maintainer, 2026-12-06).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T03:52:18Z",
+          "kind": "review",
+          "text": "CR-338: The website rebuilds daily, for scheduled posts",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:21:38Z",
+          "kind": "note",
+          "text": "Approved: in CR-338 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T04:36:27Z",
+          "kind": "outcome",
+          "text": "Approved in CR-338: the website rebuilds daily, for scheduled posts.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T03:51:47Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "6fd5d760fa7f9d3527a52eed82b9363b56294703",
+      "code_reviews": [
+        {
+          "id": "01a2497b-2a0a-7499-a87f-40eec5934649",
+          "ref": "CR-338"
+        }
+      ],
+      "review_requested_at": "2026-12-06T03:52:18Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T03:52:18Z",
+          "to": "2026-12-06T04:21:38Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T04:36:27Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a244f4-6c90-7248-a921-f35517779f89",
+      "name": "The renderer resolves a page's relative destinations by the host's resolver",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "render"
+      ],
+      "description": "Asked by the maintainer (2026-12-05): a single-page host showing many documents, a review's two revisions side by side among them, gives each view its document's base. A page has one base URL, and the processor writes relative destinations relative to the processed document (spec §12.3), so each view needs its own.\n\nToday `createPage` takes `images` (each image's URL, or a refusal) and `fonts`, but no resolver for links: a relative `href` resolves against the page's URL, wrong in such a host.\n\n## Change\n- `@compmd/render`: one option, `resolve(destination, kind)` (`kind`: `link`, `image`, `font`), used for every relative destination a page shows (Markdown and raw HTML links, images by reference, a font's files), an example's too; without it, destinations stay as written. `images` still decides how an image is fetched or refused, from the resolved URL; a pack's file still goes through `packFile`.\n- The README and the Developer's Guide: a host with several views gives each its document's base, with a review's two revisions as the example.\n- Tests: two pages on one document with different bases, each link, image and font resolved against its own; `#anchor` links and URLs with a scheme untouched.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "npm-packages/render/src",
+        "npm-packages/render/README.md"
+      ],
+      "created_at": "2026-12-05T06:46:38Z",
+      "updated_at": "2026-12-05T20:36:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T06:46:38Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 569,
+      "started_at": "2026-12-05T10:09:15Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "fc80fc09cd700e1ae6cc2cc224144d34cf064a5f",
+      "code_reviews": [
+        {
+          "id": "01a245b1-2b28-70d8-b3ba-237c88110522",
+          "ref": "CR-332"
+        }
+      ],
+      "review_requested_at": "2026-12-05T10:12:48Z",
+      "notes": [
+        {
+          "at": "2026-12-05T10:12:48Z",
+          "kind": "review",
+          "text": "CR-332: The renderer resolves relative destinations by the host’s resolver",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T20:36:02Z",
+          "kind": "note",
+          "text": "Approved: in CR-332 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T20:36:08Z",
+          "kind": "outcome",
+          "text": "Approved in CR-332; ci green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T10:12:48Z",
+          "to": "2026-12-05T20:36:02Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T20:36:08Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24558-1ccc-76d8-aa9c-5ea4d5d449b9",
+      "name": "Naming: types named for what their data is, across the codebase",
+      "type": "refactor",
+      "priority": "P0",
+      "labels": [
+        "naming"
+      ],
+      "description": "Apply [*Types are concrete nouns*](AGENTS.md#:~:text=Types%20are%20concrete%20nouns) to the whole codebase: every struct, enum, class, interface and type alias named for what its data is, never for what happened to it.\n\n## Scan\n\n- `crates/` (the processor, the language server, host, project, components, pack-types, macros, tauri), `npm-packages/` (TypeScript and the `wasm/` and `host-js/` crates), `compmd-packs/`, `tools/`, `website/`, `guides/` code, and the `compmd-index` submodule's builder.\n- Look for past participles and adjectives as type names (`Validated`, `Resolved`, `Made`, `Seen`, `Found`, `Spliced`, `Checked…`, `Listed`, …), structs wrapping a flag named after an adjective, and doc comments that only restate a type's name.\n- Keep a past participle only where it names a zero-sized typestate marker used as a type parameter (`Processor<Expanded>`).\n\n## Do\n\n- A list of what breaks the rule, each with its new name, in the review's summary first; names in a public API (the crates' and the npm packages' exports) called out, since renaming them is a breaking change noted in the package's README.\n- Rename each, with its uses, docs and tests; rewrite each tautological doc comment to say the type's invariants or lifecycle, or drop it.\n- Names the spec or the parse tree's JSON fixes (a node type, a JSON key) are left as they are: this is about code names, not the format.\n\n## Tests\n\n`cargo make ci` green; the packages' lint and tests; the index builder's tests.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-05T08:35:32Z",
+      "updated_at": "2026-12-05T09:40:11Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 587,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T08:36:09Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-05T08:46:48Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "92537e8f343f607ba8ac73bd53734fffdaf9366b",
+      "code_reviews": [
+        {
+          "id": "01a24592-b1c4-778c-ba52-0c8d06deeb66",
+          "ref": "CR-327"
+        }
+      ],
+      "review_requested_at": "2026-12-05T09:39:31Z",
+      "notes": [
+        {
+          "at": "2026-12-05T09:39:31Z",
+          "kind": "review",
+          "text": "CR-327: Types named for what their data is, across the codebase",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-05T09:39:59Z",
+          "kind": "note",
+          "text": "Approved: in CR-327 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-05T09:40:11Z",
+          "kind": "outcome",
+          "text": "Approved in CR-327; ci green.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T09:39:31Z",
+          "to": "2026-12-05T09:39:59Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-05T09:40:11Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a247e2-766f-729a-8381-852030648c32",
+      "name": "Design: functions in expressions — CEL's common extensions, and functions a document or a pack defines",
+      "type": "docs",
+      "priority": "P1",
+      "labels": [
+        "spec"
+      ],
+      "description": "Asked by the maintainer in CR-333 (2026-12-05), from the qr-code pack: `qr-email` needs percent-encoding, which the expression profile (spec §8.2) has no function for, and the pack's definitions repeat long escaping chains.\n\n## Settled in CR-333\n- **CEL's common extensions join the profile**, all but encoders and `bytes`, and `type()`, `dyn()`, `uint()` and protobuf: `cel.bind` (bindings); the lists extension (`sort`, `sortBy`, `distinct`, `flatten`, `slice`, `reverse`, `first`, `last`, `lists.range`); the math extension (`math.round`, `ceil`, `floor`, `trunc`, `abs`, `sign`, `greatest`, `least`, `isNaN`, …); strings' `reverse` and `strings.quote`; two-variable comprehensions (`all(k, v, …)`, `transformList`, `transformMap`); regex (`regex.replace`, `regex.extract`); sets (`sets.contains`, `intersects`, `equivalent`).\n- **`md.encodeUriComponent(text)`**, CompMD's own: the text percent-encoded as one component of a URL, UTF-8, as JavaScript's `encodeURIComponent`.\n- **Pure functions defined like components**: a document, a CEL file next to it, a pack, or `@compmd/core` defines functions its expressions call, imported and exported as components are.\n\n## The design settles, decisions first\n- Each extension function's exact behaviour, edge cases and cost against the evaluation bound (§8.2, §8.5), as cel-go has them where they exist.\n- Defined functions: where they are written (a fence in a document, a `.cel` file), their signature and types (checked when defined), purity and termination (no recursion, or bounded), how `import` and `export` name them, collisions with CEL's and `md.` functions, and how a processor without them degrades.\n- The spec's wording, its changelog entry and conformance cases (with the maintainer's go), then the tasks that build it (the processor, the language server's completion and hover, the guides).\n\nA design document in `docs/`, reviewed with the maintainer before any code.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "docs/expression-functions.md"
+      ],
+      "created_at": "2026-12-05T20:25:53Z",
+      "updated_at": "2026-12-06T04:36:47Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-05T20:25:53Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "with": "user",
+      "number": 588,
+      "started_at": "2026-12-05T20:26:01Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "07615a5fa999d97c8bc9d9d915a7db435f0552ac",
+      "code_reviews": [
+        {
+          "id": "01a247e3-65b2-7151-be54-5304831660ec",
+          "ref": "CR-336"
+        }
+      ],
+      "review_requested_at": "2026-12-05T20:26:54Z",
+      "notes": [
+        {
+          "at": "2026-12-05T20:26:54Z",
+          "kind": "review",
+          "text": "CR-336: Design: functions in expressions",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T04:35:29Z",
+          "kind": "note",
+          "text": "Approved: in CR-336 (round 3)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T04:36:43Z",
+          "kind": "outcome",
+          "text": "Approved in CR-336: CEL extensions join the profile, overlapping `md.` functions removed, `md.encodeUriComponent`, defined functions namespaced by where they come from (core is `md.`), calls only, the index lists functions.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-05T20:26:54Z",
+          "to": "2026-12-06T04:35:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T04:36:43Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a247f3-db14-72ed-a21d-cf167b1a6981",
+      "name": "Controls on a box: the spec, conformance and the processor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec",
+        "sizing"
+      ],
+      "description": "Task 1 of [controls on a box](docs/box-controls.md) (approved in CR-334): the spec's change as its *The spec's change* section lists it, the wording reviewed in this task's review.\n\n- §9.2: `controls` (a flag, `true`/`false`, or a list of `zoom` and `expand`; a bare value, no breakpoint; F009 otherwise) and `zoom` (`natural` or `fit`); W130 on an inline box, W131 for `zoom` without the `zoom` control.\n- §7.7: a rendered code block's default `controls`; §12.3: the expanded tree writes `controls` as a list, the default included; §14: controls never print; §10.2: W130, W131.\n- The changelog's entry and the conformance cases (`validate/controls-F009`, `validate/controls-inline-W130`, `validate/zoom-W131`, `expand/controls`).\n- The processor: the params read and checked, the default written into the tree; the language server's completion and hover through the signatures.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/CHANGELOG.md",
+        "conformance/",
+        "crates/processor/src/"
+      ],
+      "created_at": "2026-12-05T20:44:53Z",
+      "updated_at": "2026-12-06T05:01:20Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 590,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:11:36Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T04:19:54Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "7fd8cd12dadb6899d26e8b422967c726a3203c30",
+      "code_reviews": [
+        {
+          "id": "01a249ae-f36c-77fc-96d0-f6575399e26b",
+          "ref": "CR-342"
+        }
+      ],
+      "review_requested_at": "2026-12-06T04:48:52Z",
+      "notes": [
+        {
+          "at": "2026-12-06T04:48:52Z",
+          "kind": "review",
+          "text": "CR-342: Controls on a box: the spec, conformance and the processor",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:01:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-342 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T05:01:20Z",
+          "kind": "outcome",
+          "text": "Approved in CR-342: `controls` and `zoom` in the spec, the processor (W130, W131, F009 for an expression, a drawing block’s default controls written as a list), conformance and the guides.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T04:48:52Z",
+          "to": "2026-12-06T05:01:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T05:01:20Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a247f3-db14-72ed-a21d-cf1733316f1a",
+      "name": "Controls on a box: the renderer's toolbar, zoom, hand tool and expand",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "render",
+        "sizing"
+      ],
+      "description": "Task 2 of [controls on a box](docs/box-controls.md): `@compmd/render` draws the controls a box's `controls` names (decisions 4 to 9).\n\n- The toolbar in the box's top end corner, shown on hover and focus and always without hover; its look from tokens (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`).\n- Zoom: the view from `zoom` (`natural` or `fit`), *Zoom in*, *Zoom out*, *Fit*, steps of 1.25 up to 4 times the natural size; the box scrolls the view; `+`, `-`, `0` and the arrows when it has focus; the scale announced.\n- The hand tool: a toggle, a layer over the drawing that pans by dragging; off by default, off again by Escape or *Fit*.\n- Expand: the box as a popover in the top layer, fitted to the window, Close and Escape, focus trapped and returned; `overscroll-behavior: contain`.\n- Print: no controls, the drawing as without them.\n- Tests in Chrome and WebKit: each control, the keyboard, a screen reader's names, print, a box inside a size container expanding to the window.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf167b1a6981"
+      ],
+      "files": [
+        "npm-packages/render/src/"
+      ],
+      "created_at": "2026-12-05T20:44:53Z",
+      "updated_at": "2026-12-06T08:07:39Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 591,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:11:36Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "attempts": [
+        {
+          "from": "2026-12-06T05:01:22Z",
+          "to": "2026-12-06T05:02:08Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T05:02:08Z",
+          "kind": "handoff",
+          "text": "Not started; CMD-596/597 first, since CI is red until they land. Found: a component owns its `target` (it replaces the children with its fallback), so the toolbar can’t go inside the box; it needs a place of its own beside the drawing, which keeps `target` the box’s inside (spec §7.4).",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:22:53Z",
+          "kind": "review",
+          "text": "CR-344: Controls on a box: the renderer",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:54:10Z",
+          "kind": "note",
+          "text": "Approved: in CR-344 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:24:34Z",
+          "kind": "review",
+          "text": "CR-348: Controls on a box: the overlap in framed drawings, and tooltips",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:29:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-348 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:31:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-349 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:32:34Z",
+          "kind": "outcome",
+          "text": "CR-344, CR-348 and CR-349 approved: the controls, the framed-drawing fix, tooltips with Escape.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T05:54:18Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "4f73b40572940271a42fa801304397538f7723bf",
+      "code_reviews": [
+        {
+          "id": "01a249ce-1b0a-7513-87bf-0b0016c66b60",
+          "ref": "CR-344"
+        },
+        {
+          "id": "01a24a06-92c5-7603-a675-4eecfa5cd76c",
+          "ref": "CR-348"
+        },
+        {
+          "id": "01a24a0c-0cb4-71dd-8056-d26d4a7a938a",
+          "ref": "CR-349"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T05:22:53Z",
+          "to": "2026-12-06T05:54:10Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-06T06:24:34Z",
+          "to": "2026-12-06T06:31:09Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:24:34Z",
+      "completed_at": "2026-12-06T06:32:34Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a2498d-4c93-71c9-9e5a-2c78b55dfca7",
+      "name": "The playground: data files are editable, as the document is",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "playground"
+      ],
+      "description": "Settled with the maintainer (2026-12-06): **the playground's data files are editable**, as its document is. At [the playground](https://compmd.dev/playground/), `tour.comp.md` can be edited but `books.csv` is read only. Every file of an example (CSV, JSON, YAML, TOML, the documents it imports) gets the same editor as the document, and the page renders again as the reader edits one, as it does for the document. Nothing else: no spec change, no new input type, no change to the renderer or the jq pack. The jq demo works through this as every other example does.\n\n## Done when\n- Each of an example's files opens in the playground's editor, with its language's highlighting where the editor has one.\n- An edit to a data file renders the page again, with the processor's diagnostics for it as for the document. A file that doesn't parse shows its F026 (or F027) as any broken data file does.\n- Switching between files keeps each one's edits until the example is reset or changed.\n- Tests in Chrome and WebKit: editing `books.csv` changes what the tour shows.\n",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a1f870-9ad9-761a-afe5-57d520d37f01"
+      ],
+      "files": [
+        "website/playground/"
+      ],
+      "created_at": "2026-12-06T04:12:06Z",
+      "updated_at": "2026-12-06T06:32:33Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:12:06Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 594,
+      "blocks": [
+        {
+          "from": "2026-12-06T04:49:01Z",
+          "to": "2026-12-06T05:11:47Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-06T05:11:47Z",
+          "kind": "answer",
+          "text": "Declaring it: an input `type: json` (spec §8.7) whose default is an expression, `default: (md.data.rows)`, so its first value is any data the document has (frontmatter, a data file, remote data)? Or a new key on `md.data` entries, `editable: true`? → None of these: only the playground’s data files become editable, as its document is (the description now says so).; The text the reader edits: always JSON, or the source file’s own format (YAML or TOML for those files)? And text that doesn’t parse: keep the last good value and show the parse error under the text area? → Not needed.; The control: a text area in the page where the document puts `:: input[…]{bind=…}`, monospace, about 12 lines and resizable, styled by the host styles like the other inputs? Or a component of its own (`::: data-editor`)? → Not needed.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:01:32Z",
+          "kind": "review",
+          "text": "CR-346: The playground: data files are editable",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:29:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-346 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:32:33Z",
+          "kind": "outcome",
+          "text": "CR-346 approved: the playground’s folder files are editable.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T05:54:22Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "5a35586e3403f1c3f420def7ea0cba26a6ff21f0",
+      "code_reviews": [
+        {
+          "id": "01a249f1-7bcd-741a-aa09-58d78b3858fa",
+          "ref": "CR-346"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:01:32Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T06:01:32Z",
+          "to": "2026-12-06T06:29:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T06:32:33Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-11306dba322c",
+      "name": "Functions in expressions: the spec, its changelog and conformance",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 1 of [functions in expressions](docs/expression-functions.md) (approved in CR-336): *The spec's change* as the design lists it, the wording reviewed in this task's review.\n\n- §8.2: CEL's common extensions (decision 1), the removed `md.` functions (decision 2), `md.encodeUriComponent` (decision 3).\n- §7 (or a new §7.9): the function fence, its header and body, checking, names, calls only, termination (decisions 4, 6).\n- §6: `functions` in imports and exports, namespaces and `as`, `@compmd/core`'s functions as `md.` declared by fences (decision 5).\n- §10.2: the diagnostic for a cycle of calls; F013, F023 and F024 widened.\n- The companion: an entry's `functions`, `packs.json`'s `functions` and `functionSummaries`, their schemas (decision 7).\n- The changelog's entry (breaking for the removed `md.` functions) and the conformance cases the design lists.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [],
+      "files": [
+        "spec/compmd-spec-v1.md",
+        "spec/compmd-registry-v1.md",
+        "spec/CHANGELOG.md",
+        "spec/schemas/index-v1/",
+        "conformance/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T05:02:02Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 595,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "started_at": "2026-12-06T04:49:04Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "52bc09c2bc0d8d6018deae12a3e7666e4c1fb1d0",
+      "code_reviews": [
+        {
+          "id": "01a249b3-64bc-74f8-b126-723519d7dd37",
+          "ref": "CR-343"
+        }
+      ],
+      "review_requested_at": "2026-12-06T04:53:43Z",
+      "notes": [
+        {
+          "at": "2026-12-06T04:53:43Z",
+          "kind": "review",
+          "text": "CR-343: Functions in expressions: the spec wording",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:01:43Z",
+          "kind": "note",
+          "text": "Approved: in CR-343 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T05:02:02Z",
+          "kind": "outcome",
+          "text": "Approved in CR-343, the wording as written (cel-go’s `slice` and `math.least`/`math.greatest` at the edges). CI is red on `functions::tests` and the catalogue checks until CMD-596 and CMD-597 implement it; their conformance cases come with them.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T04:53:43Z",
+          "to": "2026-12-06T05:01:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T05:02:02Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-1131ca7e5eb4",
+      "name": "Functions in expressions: CEL's extensions and md.encodeUriComponent in the processor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 2 of [functions in expressions](docs/expression-functions.md): the extensions of decision 1 and `md.encodeUriComponent` in the evaluator and the checker, with their costs against the evaluation bound; the removed `md.` functions out, a call to one F024 with the CEL form as its fix; the repository's uses (guides, website, playground tour, spec examples) rewritten to the CEL forms.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-11306dba322c"
+      ],
+      "files": [
+        "crates/processor/src/cel/",
+        "crates/processor/src/md.rs",
+        "guides/",
+        "website/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T06:32:31Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 596,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "notes": [
+        {
+          "at": "2026-12-06T04:53:28Z",
+          "kind": "note",
+          "text": "Its conformance cases (the extensions’ edges, `pure/encode-uri-component`, the removed `md.` functions as F024) come with it, not with CMD-595: the spec’s function tables are checked against the processor (`functions::tests`), so the cases land where they pass. CI is green again once CMD-596 and CMD-597 are in.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:48:21Z",
+          "kind": "review",
+          "text": "CR-345: CEL extensions and md.encodeUriComponent in the processor",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T05:57:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-345 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:05:58Z",
+          "kind": "note",
+          "text": "Maintainer (2026-12-06): a namespace wins over a variable for the extensions too, and a variable named as a namespace is W132 (spec §7.9, §8.2, §10.2). The processor side lands with CMD-597.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:32:31Z",
+          "kind": "outcome",
+          "text": "CR-345 approved; the namespace rule and W132 landed with CMD-597.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T05:02:08Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "5759279363d59ad1b0bba63694c030e6d96fb0dc",
+      "code_reviews": [
+        {
+          "id": "01a249e5-6b84-739c-aa5a-b6dd39f988b0",
+          "ref": "CR-345"
+        }
+      ],
+      "review_requested_at": "2026-12-06T05:48:21Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T05:48:21Z",
+          "to": "2026-12-06T05:57:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T06:32:31Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a249a4-21cf-77ee-9107-11320fcbad4a",
+      "name": "Functions in expressions: defined functions in the processor",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "spec"
+      ],
+      "description": "Task 3 of [functions in expressions](docs/expression-functions.md): the function fence (decision 4), checked when defined; imports and exports with namespaces and `as`, a document's own called bare, F023 for two imports of one namespace (decision 5); `@compmd/core`'s `md.` functions declared by signature fences; cycles of calls refused.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a249a4-21cf-77ee-9107-11306dba322c"
+      ],
+      "files": [
+        "crates/processor/src/"
+      ],
+      "created_at": "2026-12-06T04:37:03Z",
+      "updated_at": "2026-12-06T06:32:31Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "number": 597,
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T04:37:37Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "notes": [
+        {
+          "at": "2026-12-06T04:53:28Z",
+          "kind": "note",
+          "text": "Its conformance cases (`definitions/function`, `resolve/function-import`, `validate/function-F024`, `validate/function-cycle` F039, an F013) and F039 in the guides’ chapter 26 come with it, not with CMD-595: the catalogue is checked against the processor, so they land where they pass.",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:22:01Z",
+          "kind": "review",
+          "text": "CR-347: Defined functions in the processor, and W132",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T06:23:56Z",
+          "kind": "note",
+          "text": "Approved: in CR-347 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T06:32:31Z",
+          "kind": "outcome",
+          "text": "CR-347 approved: defined functions, imports, exports, F039 and W132.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-06T05:48:42Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "c570d551cd009e7d65e448946f109ee77a611a4d",
+      "code_reviews": [
+        {
+          "id": "01a24a04-3d16-7704-9d53-bcf741d715a2",
+          "ref": "CR-347"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:22:01Z",
+      "reviews": [
+        {
+          "from": "2026-12-06T06:22:01Z",
+          "to": "2026-12-06T06:23:56Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T06:32:31Z",
+      "completed_by": "claude:b9a31f8c"
+    },
+    {
+      "id": "01a24a0f-22bf-768e-a3eb-f940389144f1",
+      "name": "Controls on a box: an image box has them by default",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "sizing",
+        "render"
+      ],
+      "description": "Settled with the maintainer (2026-12-06): an **image box** (spec §9.2, a `box` around one lone image) has both controls unless it says `controls=false`, as a rendered code block does. A plain Markdown image has no box, so none. Spec §9.2 and §12.3, the changelog and [the design](docs/box-controls.md) (decision 3) already say so.\n\n## Done when\n- The processor writes an image box's default `controls` (`[\"zoom\", \"expand\"]`) into the expanded tree, as it does a rendered block's; `controls=false` keeps `[]`; W131 isn't raised for `zoom` on an image box that has the default.\n- Hints: `controls` on a `box` shows its default as an image box's where it is one.\n- The renderer names an image box's buttons for the image's alt text, not \"the drawing\".\n- Conformance: `expand/controls` gains an image box with the default, one with `controls=false`, a plain image with none, and a box with an image and a caption with none.\n- Browser test in Chrome and WebKit: an image box's toolbar zooms and expands the photo; a plain image has no toolbar.\n- The Author's Guide's chapter on images says so (with CMD-593's guide changes if that lands first).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "done",
+      "dependencies": [
+        "01a247f3-db14-72ed-a21d-cf1733316f1a"
+      ],
+      "files": [
+        "crates/processor/src/",
+        "npm-packages/render/src/",
+        "conformance/expand/controls/"
+      ],
+      "created_at": "2026-12-06T06:33:55Z",
+      "updated_at": "2026-12-06T07:13:08Z",
+      "created_by": "claude:b9a31f8c",
+      "updated_by": "claude:b9a31f8c",
+      "sprint_history": [
+        {
+          "sprint": "Packs 3: diagrams and code",
+          "from": "2026-12-06T06:33:55Z"
+        }
+      ],
+      "sprint": "Packs 3: diagrams and code",
+      "number": 601,
+      "started_at": "2026-12-06T06:33:57Z",
+      "started_by": "claude:b9a31f8c",
+      "commit": "32eb6ce7100968cdfb42dc71d62d5f2333391ac6",
+      "code_reviews": [
+        {
+          "id": "01a24a1b-6cc0-7652-9531-f89e0913c25f",
+          "ref": "CR-350"
+        }
+      ],
+      "review_requested_at": "2026-12-06T06:47:21Z",
+      "notes": [
+        {
+          "at": "2026-12-06T06:47:21Z",
+          "kind": "review",
+          "text": "CR-350: An image box has the controls by default",
+          "by": "claude:b9a31f8c"
+        },
+        {
+          "at": "2026-12-06T07:12:49Z",
+          "kind": "note",
+          "text": "Approved: in CR-350 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-06T07:13:08Z",
+          "kind": "outcome",
+          "text": "CR-350 approved: an image box has the controls by default; figure’s own came on CMD-593.",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-06T06:47:21Z",
+          "to": "2026-12-06T07:12:49Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-06T07:13:08Z",
+      "completed_by": "claude:b9a31f8c"
     }
   ]
 }
