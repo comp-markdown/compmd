@@ -49,14 +49,17 @@ export const diagram = (controls: string[] = ["zoom", "expand"], zoom: "fit" | "
   },
 });
 
-/** A page `COLUMN` pixels wide holding a button, then `blocks`, at the end of `parent`: its root, its box and its parts. */
-export function controlsPage(blocks: ExpandedNode[], parent: HTMLElement = document.body) {
+/**
+ * A page `COLUMN` pixels wide holding a button, then `blocks`, at the end of `parent`: its root, its box and its parts.
+ * `mount` draws the `mermaid` blocks.
+ */
+export function controlsPage(blocks: ExpandedNode[], parent: HTMLElement = document.body, mount: Mount = mermaid) {
   const root = parent.appendChild(document.createElement("main"));
   root.style.cssText = `width: ${String(COLUMN)}px; font: 16px/1.5 sans-serif`;
   const before = root.appendChild(document.createElement("button"));
   before.textContent = "Before";
   const area = root.appendChild(document.createElement("div"));
-  const page: Page = createPage(area, { components: { mermaid } });
+  const page: Page = createPage(area, { components: { mermaid: mount } });
   page.render({ type: "root", children: blocks });
   const box = area.querySelector<HTMLElement>(".compmd-has-controls") as HTMLElement;
   const part = (selector: string) => box.querySelector<HTMLElement>(selector) as HTMLElement;

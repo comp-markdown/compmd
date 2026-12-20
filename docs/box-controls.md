@@ -68,7 +68,9 @@ holds them.
 
 6. **The toolbar sits in the box's top end corner, over the drawing**, small icon buttons with their names as labels,
    shown while the pointer is over the box or focus is in it, and always on a device without hover. It is part of the
-   box, not the drawing: a framed drawing's frame never sees it. Its look comes from the visual tokens (spec §9.4):
+   box, not the drawing: a framed drawing's frame never sees it. It stays above the drawing whatever the drawing's
+   own layers are (an editor's canvas): the view is a stacking context of its own (CMD-812, 2026-12-20), with the
+   toolbar and the hand tool's layer beside it. Its look comes from the visual tokens (spec §9.4):
    the surface, a subtle border and the accent for focus, as custom properties a host style sets
    (`--compmd-control-background`, `--compmd-control-color`, `--compmd-control-border`), so each of the Developer
    Tools' host styles gives it its own look.

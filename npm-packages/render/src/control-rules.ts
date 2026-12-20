@@ -2,7 +2,8 @@
 // the drawing is in, the toolbar in its top end corner, the hand tool's layer and a live region. A button's tooltip
 // shows beside the toolbar, at its start, so it stays in the box's height and never covers a button. The toolbar's and
 // the tooltips' look is a host style's, by custom properties with fallbacks; on paper only the drawing shows, as it
-// would without controls.
+// would without controls. The view is a stacking context of its own, so a drawing's layers, at whatever `z-index`
+// (an editor's canvas), stay under the toolbar and the hand tool's layer beside it.
 
 /** On a box that has controls: a grid of one cell, the view, which fills it. */
 export const HAS_CONTROLS = "compmd-has-controls";
@@ -59,7 +60,7 @@ const ACCENT = "var(--compmd-accent, #0969da)";
  */
 export const CONTROL_RULES = `
 .${HAS_CONTROLS} { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.${VIEW} { overflow: auto; min-inline-size: 0; min-block-size: 0; }
+.${VIEW} { overflow: auto; min-inline-size: 0; min-block-size: 0; isolation: isolate; }
 .${VIEW}:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
 .${INSIDE} { position: relative; box-sizing: border-box; block-size: 100%; min-block-size: 100%; }
 .${COMPONENT_INSIDE} { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, auto); }
