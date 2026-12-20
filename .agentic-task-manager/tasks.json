@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 813,
+    "next_number": 816,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23131,14 +23131,14 @@
       "description": "## What shows\n\nThe Components page's demo of `@comp-markdown/excalidraw` 1.0.0, and the playground's (`?pack=@comp-markdown/excalidraw`), show every drawing empty. The playground asks for `https://compmd.dev/playground/files/garden-plan.excalidraw` and `files/next-year.excalidraw`, and both are 404.\n\n## Evidence\n\nThe index's entry, `https://index.compmd.dev/v1/packs/@comp-markdown/excalidraw/1.0.0.json`, gives `demo.files` as `[\"demo.comp.md\"]` alone, though the published pack has `files/garden-plan.excalidraw`. A file that isn't there is an empty drawing (the pack's decision 2), so the page shows one.\n\n## Cause to show first\n\n`demoReads` in `compmd-index/builder/entry.ts` takes a demo's files from its component files, the processor's `cacheKeys` and its nested examples. The reading so far is that a writable file param's file (spec 1.2, §7.4) isn't among them. Show it with a failing builder test (a demo whose example has `:: x {src=./files/a.ext}` with a writable `src`), then fix.\n\n## Then\n\n- Check whether the playground and the Components page hand a writable param's file to the component once the entry has it; fix there too if not.\n- The builder is in the `compmd-index` submodule: its push needs the maintainer's go, then the submodule moved here.\n- Check on compmd.dev that the garden plan shows in both places.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-index/builder/entry.ts",
         "compmd-index/builder/entry.test.ts"
       ],
       "created_at": "2026-12-20T06:06:25Z",
-      "updated_at": "2026-12-20T06:11:12Z",
+      "updated_at": "2026-12-20T06:42:32Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -23161,8 +23161,23 @@
           "kind": "note",
           "text": "Cause shown: demoReads took only what processing loads, and a code component’s file params are read by the host at render, so their files never reached a demo. Fix in compmd-index 639e8b9 (not pushed), with a failing-first test. Same gap in the embed-pdf, embed-file and guitar-tab entries. Open: rebuilding existing entries, and binary demo files (PDF, .gp).",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T06:42:32Z",
+          "kind": "review",
+          "text": "CR-577: Demos with the files their file params name: the index builder, binary files, the rebuild input, and the pages giving them",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "commit": "ecb5bc85acd850322df06401f159375afc0eff7c",
+      "code_reviews": [
+        {
+          "id": "01a29230-0c05-7238-a713-5df414090709",
+          "ref": "CR-577"
+        }
+      ],
+      "review_requested_at": "2026-12-20T06:42:32Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a2920e-fc68-7624-8451-5eacce5e67ec",
@@ -23190,6 +23205,98 @@
       ],
       "sprint": "Packs 6: editor fixes and drawing",
       "number": 812
+    },
+    {
+      "id": "01a2922f-dcfc-704a-b89c-8862db7c0e57",
+      "name": "Release: CompMD 1.4.0",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "description": "CompMD's npm packages and crates at 1.4.0, as RELEASING.md says.\n\n## What it ships\n\n- `@compmd/registry`: `readDemo` gives a demo's binary files and their types; `demoFiles` gives them to a host (CMD-811).\n- `@compmd/devtools`: a document's `hostFiles` (CMD-811).\n- The renderer's drawing toolbar above a drawing's own layers (CMD-812).\n\nThe website takes these from the repository at its own deploy; this release is for the packages' users.\n\nEach READMEs' `1.4.0 (not released yet)` note loses its marker; the other packages get their one line.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2920e-fc68-7624-8451-5eab6ca37e82",
+        "01a2920e-fc68-7624-8451-5eacce5e67ec"
+      ],
+      "files": [],
+      "created_at": "2026-12-20T06:42:19Z",
+      "updated_at": "2026-12-20T06:42:19Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-20T06:42:19Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 813
+    },
+    {
+      "id": "01a29234-e9b5-74f2-9a20-84f9c8091c9c",
+      "name": "CI run 50576344010: mermaid's page test in WebKit timed out in its beforeAll, with no reason given",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci",
+        "testing"
+      ],
+      "description": "CI on main's push of 10e64bd (CMD-790) failed in `compmd-packs/mermaid/test/page.test.ts`: *the test page in WebKit*, `beforeAll` (line 80), `Hook timed out in 10000ms`. Chrome's eight tests passed in the same run; the next tests (`registry.test.ts`) passed too.\n\n## What is known\n\n- The hook launches WebKit, opens the page, waits for it to settle, then waits for every diagram with `frameWith`, up to 8 s each, all within vitest's default 10 s hook timeout.\n- So the hook times out before `frameWith` gives its report (the frames, the diagnostics, what the page logged): the run says nothing about why WebKit was slow. The same kind of failure as CMD-717.\n- The cause of the slowness is not shown.\n\n## To do\n\n1. Diagnostics first: the hook's waits fit inside its timeout, so a slow draw ends in `frameWith`'s report (which diagram, the frames, the page's log), with the time each step took (launch, load, settle, each diagram).\n2. Find the cause from that evidence (a run on CI; locally, WebKit in the CPU-capped container if a load is needed, with the maintainer's go). No longer timeout and no retry as the fix.\n3. A flaky test blocks a release: this is done before the next packs' release.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-20T06:47:50Z",
+      "updated_at": "2026-12-20T06:47:50Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-20T06:47:50Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 814
+    },
+    {
+      "id": "01a2923f-0406-7469-8e9e-99ca0387f103",
+      "name": "Pages run 50592892632: the site check passed every check, then exited 1 on a context closed after the browser",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci",
+        "website"
+      ],
+      "description": "The Pages run for main's f6c49b7 failed in `pnpm --dir website check --no-timing`: every check printed `ok`, the last the post budgets, then node exited on an uncaught `TargetClosedError: Target page, context or browser has been closed`. Nothing was deployed.\n\n## The cause, from the code and the log\n\n- `sitePage` in `website/scripts/check.ts` closes a page's context when the page closes: `page.on(\"close\", () => void context.close())`. That promise is never awaited, and `void` drops its rejection.\n- The last step (the playground) closes its page, and the `finally` closes the browser at once. When the context's close is still under way, it rejects with `TargetClosedError`, unhandled, and node exits 1.\n- `cargo make site` passed locally on the same commit: the context's close finished first there.\n\n## Fix\n\nEach step closes its page's context itself, awaited (`sitePage` hands back what closes both), so nothing is still closing when the browser does; no handler that swallows the error. A test of `sitePage`'s close if the script has tests for its helpers.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-20T06:58:53Z",
+      "updated_at": "2026-12-20T07:03:45Z",
+      "created_by": "claude:310896f7",
+      "updated_by": "claude:310896f7",
+      "sprint_history": [
+        {
+          "sprint": "Packs 6: editor fixes and drawing",
+          "from": "2026-12-20T06:58:53Z"
+        }
+      ],
+      "sprint": "Packs 6: editor fixes and drawing",
+      "number": 815,
+      "started_at": "2026-12-20T07:03:45Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }

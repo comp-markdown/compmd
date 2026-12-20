@@ -85,13 +85,14 @@ async function answerOutside(context: BrowserContext): Promise<void> {
   );
 }
 
-/** A page of a context of its own, its requests outside the site answered by the check. */
+/**
+ * A page of a context of its own, its requests outside the site answered by the check. Closed by closing its context
+ * (`page.context().close()`), awaited, so nothing is still closing when the browser closes.
+ */
 async function sitePage(browser: Browser, options: BrowserContextOptions): Promise<Page> {
   const context = await browser.newContext(options);
   await answerOutside(context);
-  const page = await context.newPage();
-  page.on("close", () => void context.close());
-  return page;
+  return context.newPage();
 }
 
 /** A page that records its errors and failed requests. */
@@ -150,7 +151,7 @@ async function everyPage(browser: Browser): Promise<void> {
         assertCondition(overflow <= 0, `/${path} (${view.name}, ${scheme}) is ${String(overflow)}px wider than the window`);
         const footer = await footerGap(page);
         assertCondition(footer <= 1, `/${path} (${view.name}, ${scheme})'s footer ends ${footer.toFixed(0)} px from the window's bottom`);
-        await page.close();
+        await page.context().close();
       }
     }
   }
@@ -163,7 +164,7 @@ async function firstPaint(browser: Browser): Promise<void> {
     await page.goto(ROOT + path);
     const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     assertCondition(background === "rgb(233, 237, 241)", `/${path} paints unstyled before its script runs (its background is ${background})`);
-    await page.close();
+    await page.context().close();
   }
 }
 
@@ -265,7 +266,7 @@ async function pdfs(browser: Browser): Promise<void> {
       headings.map((heading) => [...heading.childNodes].filter((node) => !(node instanceof Element && node.matches(".anchor, .source"))).map((node) => node.textContent).join("").replace(/\s+/g, " ").trim()),
     );
     const pdf = (await page.locator(".status a[download]").getAttribute("href")) ?? "";
-    await page.close();
+    await page.context().close();
     const { outline, pages } = await readPdf(join(DIST, folder, pdf));
     const missing = missingInOrder(sections, outline);
     assertCondition(missing === undefined, `/${folder}'s PDF lacks "${String(missing)}" in its outline, or has it out of order`);
@@ -382,7 +383,7 @@ async function landingPage(browser: Browser): Promise<void> {
     return top >= 0 && top < 200 && document.querySelector(".wheel a[aria-current]")?.getAttribute("href") === "#safe";
   });
   assertCondition(problems.length === 0, `the landing page: ${problems.join("; ")}`);
-  await page.close();
+  await page.context().close();
 }
 
 async function links(browser: Browser): Promise<void> {
@@ -390,7 +391,7 @@ async function links(browser: Browser): Promise<void> {
   for (const path of [...PAGES, "playground/"]) {
     const { page } = await openPage(browser, path, VIEWS[0]);
     const hrefs = await page.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].map((link) => link.href));
-    await page.close();
+    await page.context().close();
     for (const href of hrefs) {
       const url = new URL(href);
       url.hash = "";
@@ -424,7 +425,7 @@ async function spec(browser: Browser): Promise<void> {
   await marked(".onpage", "#registry-4-who-fetches");
   const toSpec = page.locator("#registry ~ p a[href='#']").first();
   assertCondition((await toSpec.count()) === 1, "the companion doesn't link back to the spec within the page");
-  await page.close();
+  await page.context().close();
 
   const phone = await openPage(browser, "spec/", VIEWS[1]);
   const menu = phone.page.locator(".toc-toggle");
@@ -433,7 +434,7 @@ async function spec(browser: Browser): Promise<void> {
   await menu.click();
   await phone.page.locator(".toc a[href='#15-security']").click();
   await phone.page.waitForFunction(() => location.hash === "#15-security" && document.querySelector(".toc")?.classList.contains("folded"));
-  await phone.page.close();
+  await phone.page.context().close();
 }
 
 /** A page of each section that is read (`ReadingPage.svelte`): the spec, the guides' shelf, a book and a chapter, the blog, a post and the Components page. */
@@ -478,7 +479,7 @@ async function readingPlaces(browser: Browser): Promise<void> {
       places.push([path, place]);
       const footer = await footerGap(page);
       assertCondition(footer <= 1, `/${path} (${view.name})'s footer ends ${footer.toFixed(0)} px from the window's bottom`);
-      await page.close();
+      await page.context().close();
     }
     const [first, at] = places[0] ?? ["", { title: 0, inColumn: 0, left: 0, width: 0, size: "" }];
     for (const [path, place] of places) {
@@ -510,13 +511,13 @@ async function search(browser: Browser): Promise<void> {
   await page.waitForFunction(() => (CSS.highlights.get("compmd-search")?.size ?? 0) > 0);
   await page.waitForFunction(() => !CSS.highlights.has("compmd-search"), undefined, { timeout: 10000 });
   assertCondition(problems.length === 0, `search: ${problems.join("; ")}`);
-  await page.close();
+  await page.context().close();
 
   const phone = await openPage(browser, "spec/", VIEWS[1]);
   await phone.page.locator("header.site button.search").click();
   const box = await phone.page.locator("dialog.search").boundingBox();
   assertCondition(box !== null && box.x >= 0 && box.x + box.width <= VIEWS[1].width, `search's dialog on a phone isn't within the window: ${JSON.stringify(box)}`);
-  await phone.page.close();
+  await phone.page.context().close();
 }
 
 /** The blog: every page names its feed; the feed and search have every post; a post's comments load only once a reader scrolls to them. */
@@ -531,7 +532,7 @@ async function blog(browser: Browser): Promise<void> {
     const { page } = await openPage(browser, path, VIEWS[0]);
     const named = await page.locator("link[rel='alternate'][type='application/atom+xml']").getAttribute("href");
     assertCondition(named === "/blog/feed.xml", `/${path} names ${named ?? "no feed"}, not the blog's feed`);
-    await page.close();
+    await page.context().close();
   }
   // The first post's book club, the landing page's hero: its shelf draws the covers in its frame, and a cover clicked
   // shows what the club made of that book.
@@ -539,7 +540,7 @@ async function blog(browser: Browser): Promise<void> {
   await hello.page.frameLocator(".compmd-example iframe").getByRole("radio", { name: /^Piranesi/ }).click();
   await hello.page.getByText("A strange, gentle book").waitFor();
   assertCondition(hello.problems.length === 0, `/blog/hello-world/'s book club: ${hello.problems.join("; ")}`);
-  await hello.page.close();
+  await hello.page.context().close();
   for (const path of BLOG_POSTS) {
     // Its HTML doesn't load giscus: its script, scrolled near, does.
     const html = readFileSync(join(DIST, path, "index.html"), "utf8");
@@ -547,7 +548,7 @@ async function blog(browser: Browser): Promise<void> {
     const { page } = await openPage(browser, path, VIEWS[0]);
     await page.locator("#comments").scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector("#comments script[src='https://giscus.app/client.js']") !== null);
-    await page.close();
+    await page.context().close();
   }
 }
 
@@ -561,7 +562,7 @@ async function playground(browser: Browser): Promise<void> {
   }
   assertCondition(documents >= 5, `the playground's menu has ${String(documents)} documents`);
   assertCondition(problems.length === 0, `the playground: ${problems.join("; ")}`);
-  await page.close();
+  await page.context().close();
 }
 
 /** The page at `path`'s bytes before its live parts, in KB gzipped: its HTML and the scripts and stylesheets it loads itself. */
