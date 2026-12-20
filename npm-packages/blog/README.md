@@ -14,6 +14,7 @@ script. Its tests open a live post in Chrome and WebKit.
 - **1.2.0:** on `@compmd/vite` 1.2.0: CompMD's player and post embeds open as the page draws, unless the blog's configuration says `"embeds": "confirm"`.
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
 - **1.3.0:** nothing changed; released with `compmd` 1.3.0, on the spec's version 1.2 (a component's state, in a file it writes), which also reads a GFM alert in a file with CRLF line endings as an alert.
+- **1.4.0:** nothing changed; released with `@compmd/render` 1.4.0, whose box keeps its toolbar above a drawing's own layers, and `@compmd/registry` 1.4.0, whose listed packs' demos bring their files that aren't text.
 - **1.0.0:** on `@compmd/vite` 1.0.0, so the library packs a blog's installed packs need are offered without `compmd.config.json` listing them, and on the sandbox's 1.0.0, whose frames speak the protocol's version 9. `cblo --help` (`-h`) prints the usage, and an option `cblo` doesn't take prints it with exit code 2, instead of a crash. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the sandbox's 0.20.0, whose frames speak the protocol's version 8; nothing else changed.
 - **0.19.0:** on the sandbox's 0.19.0, so a post's embeds show their provider's page (spec §7.4, `frame`); nothing else changed.

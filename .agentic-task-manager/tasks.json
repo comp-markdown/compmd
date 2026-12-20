@@ -21180,14 +21180,14 @@
       "description": "## What shows\n\nOn an `excalidraw` drawing, in the playground and on the Components page, the host's toolbar (zoom in, zoom out, fit, pan, Expand) does nothing: clicking Expand doesn't expand the drawing.\n\n## Evidence\n\nIn Chromium on compmd.dev, a click on `Expand The plan we agreed on, 3 December` never lands: Playwright reports that `<canvas class=\"excalidraw__canvas interactive\">` intercepts pointer events. The toolbar's rule is `z-index: 2` (`npm-packages/render/src/control-rules.ts`), below Excalidraw's layers.\n\n## Decision (maintainer, 2026-12-20)\n\nKeep the host's toolbar on every drawing, Excalidraw's included, and put it above the drawing, so it works the same everywhere.\n\n## Tests\n\nA browser test, in Chrome and WebKit, that clicks the toolbar's buttons over a drawing whose own layers stack high (Excalidraw's in the pack's tests, and a renderer test with a stand-in), checking that Expand expands it and zoom zooms it. The pack's browser tests only served the file and never clicked the host's toolbar.\n\nA change to the renderer is a CompMD release; the pack may need none.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/render/src/control-rules.ts",
         "compmd-packs/excalidraw/test/page.test.ts"
       ],
       "created_at": "2026-12-20T06:06:25Z",
-      "updated_at": "2026-12-20T07:41:53Z",
+      "updated_at": "2026-12-20T08:22:21Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21212,15 +21212,39 @@
         }
       ],
       "review_requested_at": "2026-12-20T07:41:53Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-20T07:41:53Z",
           "kind": "review",
           "text": "CR-579: The box view is a stacking context of its own, so the toolbar and hand stay above any drawing",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T08:22:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-579 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-20T08:22:21Z",
+          "kind": "outcome",
+          "text": "The box view is its own stacking context, so the toolbar and the hand layer stay above a drawing at any z-index. Approved in CR-579, pushed in 4e08491.",
+          "by": "claude:310896f7"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-20T07:41:53Z",
+          "to": "2026-12-20T08:22:15Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-20T08:22:21Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2922f-dcfc-704a-b89c-8862db7c0e57",
@@ -21233,14 +21257,14 @@
       "description": "CompMD's npm packages and crates at 1.4.0, as RELEASING.md says.\n\n## What it ships\n\n- `@compmd/registry`: `readDemo` gives a demo's binary files and their types; `demoFiles` gives them to a host (CMD-811).\n- `@compmd/devtools`: a document's `hostFiles` (CMD-811).\n- The renderer's drawing toolbar above a drawing's own layers (CMD-812).\n\nThe website takes these from the repository at its own deploy; this release is for the packages' users.\n\nEach READMEs' `1.4.0 (not released yet)` note loses its marker; the other packages get their one line.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2920e-fc68-7624-8451-5eab6ca37e82",
         "01a2920e-fc68-7624-8451-5eacce5e67ec"
       ],
       "files": [],
       "created_at": "2026-12-20T06:42:19Z",
-      "updated_at": "2026-12-20T06:42:19Z",
+      "updated_at": "2026-12-20T08:29:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21250,7 +21274,13 @@
         }
       ],
       "sprint": "Packs 6: editor fixes and drawing",
-      "number": 813
+      "number": 813,
+      "started_at": "2026-12-20T08:29:28Z",
+      "started_by": "claude:310896f7",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29234-e9b5-74f2-9a20-84f9c8091c9c",
@@ -21381,11 +21411,11 @@
       "description": "The maintainer's ask (2026-12-20): `spec/llms.txt`, the guide an AI agent reads before writing CompMD, tells agents about the pack index (`index.compmd.dev/v1/`, browsed at `compmd.dev/components/`) and how to search and use it.\n\n## What it says\n\n- Prefer a listed component to plain text when the content is something text only approximates (a diagram, a chart, a table to sort, an embed, music, a drawing), and keep plain text where it reads well.\n- Don't write a component when a listed one does the job: import it.\n- When nothing listed does it, write one: a `compmd` definition, a host-language component for a rich visual or behavior, and a pack (`npm create @compmd/pack`) to share it.\n- How to search: `packs.json`, `names.json`, an entry's signatures and README, its demo; how to import (the range, `names`).\n\n## Checks\n\nThe new example processed with the real pack, no diagnostics. `cargo make ci` (the vocabulary test reads `llms.txt`). The README's line on what `llms.txt` holds, and `spec/CHANGELOG.md` under Unreleased.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T07:45:23Z",
-      "updated_at": "2026-12-20T07:45:40Z",
+      "updated_at": "2026-12-20T08:23:00Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:310896f7",
       "sprint_history": [
@@ -21399,6 +21429,47 @@
       "started_at": "2026-12-20T07:45:40Z",
       "started_by": "claude:310896f7",
       "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "commit": "22ebd0d645288deb1388d29f8cfb1e66fd7c0b33",
+      "code_reviews": [
+        {
+          "id": "01a29282-7c94-7443-a0d3-3002a3512aca",
+          "ref": "CR-580"
+        }
+      ],
+      "review_requested_at": "2026-12-20T08:12:34Z",
+      "notes": [
+        {
+          "at": "2026-12-20T08:12:34Z",
+          "kind": "review",
+          "text": "CR-580: llms.txt: the pack index section, split into llms.txt and llms-full.txt, both served at the site root",
+          "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-20T08:22:54Z",
+          "kind": "note",
+          "text": "Approved: in CR-580 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-20T08:23:00Z",
+          "kind": "outcome",
+          "text": "The guide has a pack index section and is split into llms.txt, the short index, and llms-full.txt, both served at the site root and checked by the site check. Approved in CR-580, pushed in 22ebd0d.",
+          "by": "claude:310896f7"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-20T08:12:34Z",
+          "to": "2026-12-20T08:22:54Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-20T08:23:00Z",
+      "completed_by": "claude:310896f7",
+      "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
