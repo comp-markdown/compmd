@@ -149,36 +149,93 @@
     {
       "id": "IN-22",
       "text": "Blog ideas:\n- CompMD vs. MDX vs. Comark vs. Markdoc\n- +HTML+ CompMD is the new Markdown? (A bit provocative, but arguing that in the age of Agents, HTML is not necessarily a best option to replace Markdown when interactive pages/documents are needed from agents. CompMD can fill the gap.)",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-14T08:49:41Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-14T08:49:41Z"
+      "updated_at": "2026-12-22T09:08:54Z",
+      "tasks": [
+        "CMD-822",
+        "CMD-823"
+      ],
+      "decided_at": "2026-12-22T09:08:54Z",
+      "decided_by": "claude:e2b81b5b",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:e2b81b5b",
+          "at": "2026-12-22T09:08:54Z",
+          "body": "Made two blog tasks in the backlog, one for each idea. The second keeps to agents and HTML, so it doesn't repeat CMD-14 (Why CompMD)."
+        }
+      ]
     },
     {
       "id": "IN-23",
       "text": "Build a CompMD MCP app, so that Claude and ChatGPT can create and render CompMD documents. I want to be able to tell these ai chatbots something like: build a searchable table of last weeks earthquakes in USA with chart visualization in CompMD format using existing CompMD components, and get a compmd document and see it rendered inside the chat.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-14T10:16:04Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-14T10:16:04Z"
+      "updated_at": "2026-12-22T09:08:54Z",
+      "tasks": [
+        "CMD-821"
+      ],
+      "decided_at": "2026-12-22T09:08:54Z",
+      "decided_by": "claude:e2b81b5b",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:e2b81b5b",
+          "at": "2026-12-22T09:08:54Z",
+          "body": "Made a design task in the backlog, with the earthquake table and chart as its test case. Building the app becomes tasks of their own once the design is approved."
+        }
+      ]
     },
     {
       "id": "IN-24",
       "text": "**Host guide: what a desktop app's webview needs so CompMD's embeds work (from atm's ATM-1099).**\n\natm's app (Tauri, wry 0.57) kept every navigation of its webview, frames included, on its own page. That left\nCompMD's players blank: the provider's page inside `player.html` was refused (atm's ATM-1017). Opening the web to the\nwhole webview isn't the answer either: the window itself could then load any web page and look like part of the app.\n\nWhat atm settled on, and what other hosts embedding CompMD in a webview will need too:\n- **The main frame goes nowhere but the app's own page.**\n- **Frames get no check from the host:** the page's `frame-src` (from `cspFor`, required by `runCheck`) and\n  `player.html`'s own policy decide where they go, as CompMD intends.\n\nTelling the main frame apart takes per-platform work, since Tauri's `on_navigation` gets only the URL:\n- **Windows (WebView2):** wry wires `on_navigation` to `NavigationStarting`, which fires for the main frame only, so a\n  strict rule there already is a main-frame guard.\n- **Linux (WebKitGTK):** the navigation decision doesn't say which frame it's for. The response decision does,\n  through `is_main_frame_main_resource` (WebKitGTK 2.40), so atm refuses a main-frame response off its page in its own\n  `decide-policy` handler.\n- **macOS (WKWebView):** WebKit gives the frame (`targetFrame.isMainFrame`, `isForMainFrame`), but wry doesn't pass it\n  on. atm will either wrap wry's delegate or ask wry to add a main-frame flag.\n\nWorth saying in CompMD's host docs: a host that guards its webview's navigation must leave frames to CompMD's\npolicies, or the embeds won't draw. atm's write-up is `docs/compmd-guards-removal.md` §1 in agentic-task-manager.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-16T22:53:42Z",
       "created_by": "claude:04883633",
-      "updated_at": "2026-12-16T22:53:42Z",
-      "from_project": "ATM"
+      "updated_at": "2026-12-22T09:07:31Z",
+      "from_project": "ATM",
+      "tasks": [
+        "CMD-818"
+      ],
+      "decided_at": "2026-12-22T09:07:31Z",
+      "decided_by": "claude:e2b81b5b",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:e2b81b5b",
+          "at": "2026-12-22T09:07:31Z",
+          "body": "Made a P2 docs task in the backlog: the Developer's Guide's Tauri chapter gets the navigation rule (the main frame stays on the app's page, frames are left to CompMD's policies). The platform details here are checked before the guide says them."
+        }
+      ]
     },
     {
       "id": "IN-25",
       "text": "**YouTube embeds show \"Error 153\" in a Tauri app on Linux (and very likely macOS): the frames' custom scheme sends no `Referer`.**\n\nFound in atm's ATM-1099 and ATM-1017 tests (`@comp-markdown/embed-youtube` 1.0.0, CompMD 1.2.0, tauri-plugin-compmd):\n- **atm's app on Linux (WebKitGTK):** the provider's page loads in `player.html`, but YouTube shows \"Video player configuration error, Error 153\". The frames are served on `compmd://localhost`, and WebKit sends no `Referer` from a custom scheme to an `https:` page. YouTube refuses an embed without one.\n- **atm's app on Windows (WebView2):** the frames are on `http://compmd.localhost`, a `Referer` is sent, and the video plays.\n- **In a browser (atm serve):** the frames are on the page's `http://localhost` origin, and it plays.\n- **Spotify** draws everywhere; only YouTube checks the embedder.\n\nmacOS (WKWebView) serves the plugin's scheme the same way as Linux, so it very likely shows the same error (not tested yet).\n\nPossible fixes, CompMD's to choose: serve the frames on an `http(s)` origin on WebKit too, as on Windows; or have the YouTube pack identify the embedder another way YouTube accepts (its player's `origin` or `widget_referrer` parameters, or a `referrerpolicy`). atm's write-up is `docs/test-reports/ATM-1099/report.md` in agentic-task-manager.",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-16T22:59:58Z",
       "created_by": "claude:04883633",
-      "updated_at": "2026-12-16T22:59:58Z",
-      "from_project": "ATM"
+      "updated_at": "2026-12-22T09:07:31Z",
+      "from_project": "ATM",
+      "tasks": [
+        "CMD-817"
+      ],
+      "decided_at": "2026-12-22T09:07:31Z",
+      "decided_by": "claude:e2b81b5b",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:e2b81b5b",
+          "at": "2026-12-22T09:07:31Z",
+          "body": "Made a P1 bugfix task in the backlog: reproduce it on Linux, check macOS, and compare the two fixes suggested here. The maintainer chooses the fix before any code is written."
+        }
+      ]
     },
     {
       "id": "IN-26",
@@ -186,17 +243,41 @@
       "state": "created",
       "created_at": "2026-12-17T03:47:59Z",
       "created_by": "claude:04883633",
-      "updated_at": "2026-12-17T03:47:59Z",
-      "from_project": "ATM"
+      "updated_at": "2026-12-22T09:07:23Z",
+      "from_project": "ATM",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "question",
+          "by": "claude:e2b81b5b",
+          "at": "2026-12-22T09:07:23Z",
+          "body": "Which values does `frontmatterOf` lose for you? Please give a short frontmatter example, what you get, and what you need. Do you need the source text of numbers, or the `md` block as written?"
+        }
+      ]
     },
     {
       "id": "IN-27",
       "text": "We need to write a document describing new component ideas, some below to get it kiskstarted, for each we need a mock, usecases, value, risk analysis:\n- Countdown timer for launches and events ​\n- Progress bar/step indicator ​\n- Kanban board for tasks or status ​\n- File tree for project structure ​\n- Quote block with attribution and source link ​\n- FAQ accordion ​\n- Comments thread anchored to a section ​\n- Map: drop a location pin or full route in the doc; good for travel write-ups and local guides ​\n- Slideshow/carousel with auto-advance ​\n- Tiered pricing table ​\n- Feature comparison table ​\n- Editable spreadsheet/table beyond the current data table ​\n- Audio transcript component synced to audio with timestamps ​\n- Terminal/shell component with fake typed output, good for tutorials ​\n- Gantt chart for timelines and dependencies ​\n- CodePen-style live playground: readers tweak code and see results without leaving the page ​\n- Diff viewer: makes pull request summaries readable, side by side or inline ​\n- Generic video embed handling any source, beyond YouTube and Vimeo ​\n- Form component to collect input (signup, poll) ​\n- Math editor component rendering inline and block LaTeX ​\n- Poll/voting widget ​\n- Code execution sandbox (for example Pyodide-backed Python) ​\n- Heatmap for matrix-style data ​\n- 3D model viewer (for example Three.js) ​\n- Chessboard for puzzles and game analysis ​\n- Flashcards for study docs ​\n- Multiple choice quiz written in markdown, checked client side, with a score at the end ​\n- Fill-in-the-blank variant for language and vocab docs ​\n- Spaced repetition tracker that remembers missed flashcards ​\n- Interactive diagram with clickable regions revealing labels or definitions, such as an anatomy figure ​\n- Code tracing component that steps through a program line by line, showing variable state ​\n- Concept map builder where readers drag nodes to match relationships",
-      "state": "created",
+      "state": "injected",
       "created_at": "2026-12-17T18:57:54Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-17T19:00:27Z",
-      "updated_by": "Hakan Serce"
+      "updated_at": "2026-12-22T09:08:54Z",
+      "updated_by": "Hakan Serce",
+      "tasks": [
+        "CMD-819",
+        "CMD-820"
+      ],
+      "decided_at": "2026-12-22T09:08:54Z",
+      "decided_by": "claude:e2b81b5b",
+      "replies": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "by": "claude:e2b81b5b",
+          "at": "2026-12-22T09:08:54Z",
+          "body": "Made two tasks in the backlog: first sort the 32 ideas (new, an extension, already covered) and choose a shortlist together, then write the mock, use cases, value and risks for the shortlisted ones only, since some ideas overlap with what exists."
+        }
+      ]
     },
     {
       "id": "IN-28",

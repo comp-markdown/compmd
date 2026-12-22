@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 817,
+    "next_number": 824,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1048,10 +1048,63 @@
       },
       {
         "id": "Packs 6: editor fixes and drawing",
-        "state": "active",
+        "state": "closed",
         "goal": "The editor problems the Windows test found, fixed (CRLF alerts, the first preview, Emacs on Windows, trust and markdown-mode), then drawing in documents: state a component keeps, Excalidraw and lini packs, Mermaid 13, and a post on CompMD for developer documentation.",
         "due": "2026-12-19",
-        "start": "2026-12-17T03:46:01Z"
+        "start": "2026-12-17T03:46:01Z",
+        "end": "2026-12-22T09:05:05Z",
+        "report": {
+          "done": [
+            "01a1ebb5-4120-7007-85a3-68ee6b325353",
+            "01a1ebb5-4120-7007-85a3-68efa9d8fbb8",
+            "01a2696e-4acd-7350-bbd4-cf09ab75fc36",
+            "01a2784d-7959-7219-908b-73e4926ed88b",
+            "01a27867-b4ab-746a-b15a-59afe12f677d",
+            "01a280fc-7c9d-76ab-8244-ebad9f45bf99",
+            "01a28132-968c-747b-9514-f3a44853804e",
+            "01a281a1-1708-702b-806a-698a365080a9",
+            "01a281a1-1708-702b-806a-698d77fb00ed",
+            "01a281d2-1992-77b9-8fa6-e78b4bcee28e",
+            "01a2821c-d262-7131-97cd-e5f961327a3a",
+            "01a2821e-8aed-723c-b853-a213fdd0e7d4",
+            "01a2829f-3284-7435-aaa4-b50b5bc29dc0",
+            "01a28627-ab17-7135-952c-28e5e27e7122",
+            "01a2862a-9771-703d-87f0-b7e218345afa",
+            "01a28729-e567-72a2-81aa-e2f33f0f2d6c",
+            "01a2889a-352b-7766-bdf0-84dea482dadd",
+            "01a28ca6-4bd7-735d-9237-890819850dd8",
+            "01a28d85-5365-756e-b483-493b174c612a",
+            "01a28db9-48a7-7438-a281-d084a37018be",
+            "01a28db9-48a7-7438-a281-d085350e6c55",
+            "01a28db9-48a7-7438-a281-d0865a135533",
+            "01a2920e-fc68-7624-8451-5eab6ca37e82",
+            "01a2920e-fc68-7624-8451-5eacce5e67ec",
+            "01a2922f-dcfc-704a-b89c-8862db7c0e57",
+            "01a2923f-0406-7469-8e9e-99ca0387f103",
+            "01a29269-9828-7051-8918-b664513ea1a7"
+          ],
+          "carried": [],
+          "added": [
+            "01a28132-968c-747b-9514-f3a44853804e",
+            "01a2821c-d262-7131-97cd-e5f961327a3a",
+            "01a2821e-8aed-723c-b853-a213fdd0e7d4",
+            "01a2829f-3284-7435-aaa4-b50b5bc29dc0",
+            "01a28627-ab17-7135-952c-28e5e27e7122",
+            "01a2862a-9771-703d-87f0-b7e218345afa",
+            "01a28729-e567-72a2-81aa-e2f33f0f2d6c",
+            "01a2889a-352b-7766-bdf0-84dea482dadd",
+            "01a28ca6-4bd7-735d-9237-890819850dd8",
+            "01a28d85-5365-756e-b483-493b174c612a",
+            "01a28db9-48a7-7438-a281-d084a37018be",
+            "01a28db9-48a7-7438-a281-d085350e6c55",
+            "01a28db9-48a7-7438-a281-d0865a135533",
+            "01a2920e-fc68-7624-8451-5eab6ca37e82",
+            "01a2920e-fc68-7624-8451-5eacce5e67ec",
+            "01a2922f-dcfc-704a-b89c-8862db7c0e57",
+            "01a2923f-0406-7469-8e9e-99ca0387f103",
+            "01a29269-9828-7051-8918-b664513ea1a7"
+          ]
+        }
       },
       {
         "id": "Performance",
@@ -3261,16 +3314,21 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-20T11:25:57Z",
+      "updated_at": "2026-12-22T09:04:38Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "sprint_history": [
         {
           "sprint": "Packs 6: editor fixes and drawing",
-          "from": "2026-11-20T10:26:34Z"
+          "from": "2026-11-20T10:26:34Z",
+          "to": "2026-12-22T09:04:38Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:04:38Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing",
+      "sprint": "Performance",
       "number": 344
     },
     {
@@ -21407,16 +21465,21 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T06:47:50Z",
-      "updated_at": "2026-12-20T10:25:19Z",
+      "updated_at": "2026-12-22T09:04:38Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "sprint_history": [
         {
           "sprint": "Packs 6: editor fixes and drawing",
-          "from": "2026-12-20T06:47:50Z"
+          "from": "2026-12-20T06:47:50Z",
+          "to": "2026-12-22T09:04:38Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:04:38Z"
         }
       ],
-      "sprint": "Packs 6: editor fixes and drawing",
+      "sprint": "Performance",
       "number": 814,
       "attempts": [
         {
@@ -21594,6 +21657,188 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a29d01-75f4-7080-a125-6d18aa10e8a2",
+      "name": "Tauri: YouTube embeds fail with Error 153 on WebKit, which sends no referrer from the frames' scheme",
+      "type": "bugfix",
+      "priority": "P1",
+      "labels": [
+        "packs"
+      ],
+      "description": "In a Tauri app on Linux (WebKitGTK), a YouTube embed loads in `player.html` but shows *Video player configuration error, Error 153*. Reported by atm (CMD-IN-25) with `@comp-markdown/embed-youtube` 1.0.0, CompMD 1.2.0 and `tauri-plugin-compmd`.\n\n## What is known\n\n- As reported: WebKit sends no `Referer` from the frames' custom scheme (`compmd://localhost`) to an `https:` page, and YouTube refuses an embed without one. The same video plays on Windows, where the frames are on `http://compmd.localhost`, and in a browser. Spotify draws everywhere.\n- The player frame already sets `referrerpolicy=\"strict-origin-when-cross-origin\"` ([player-frame.ts](npm-packages/sandbox/src/player-frame.ts)).\n- That YouTube refuses a player with no referrer is noted in [the embeds' design](docs/embeds-under-the-host-policy.md) (P6).\n- macOS (WKWebView) serves the scheme the same way, so it probably fails too: not tested.\n\n## To do\n\n1. Reproduce it in the plugin's example app on Linux, and check macOS. Record the referrer the provider's page gets.\n2. Compare the fixes, each tried: the frames on an `http(s)` origin on WebKit too, as on Windows; or the YouTube pack identifying its embedder in a way YouTube accepts (its player's `origin` or `widget_referrer` parameters). Say what each changes for the frames' isolation, the policies and other hosts.\n3. The maintainer chooses the fix before any code is written. A change to what the spec says goes into the spec first.\n4. The fix, with a test that fails without it, and the design and the guides updated.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "crates/tauri/",
+        "npm-packages/sandbox/src/player-frame.ts",
+        "compmd-packs/embed-youtube/",
+        "docs/embeds-under-the-host-policy.md"
+      ],
+      "created_at": "2026-12-22T09:07:28Z",
+      "updated_at": "2026-12-22T09:07:28Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 817,
+      "from": [
+        "IN-25"
+      ]
+    },
+    {
+      "id": "01a29d01-75f4-7080-a125-6d19a6967c47",
+      "name": "Developer's Guide: guarding a webview's navigation without blanking embeds",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "guides"
+      ],
+      "description": "A desktop app that keeps every navigation of its webview on its own page, frames included, leaves CompMD's embeds blank: the provider's page inside `player.html` is refused. Letting the whole webview go anywhere isn't the answer, since the window itself could then load any web page and look like part of the app. Reported by atm (CMD-IN-24). [The Tauri chapter](guides/developers/19-a-tauri-app.md) covers the content security policy and says nothing about navigation guards.\n\n## To write\n\n- **The rule:** the main frame goes nowhere but the app's own page; frames are left to CompMD's policies, the page's `frame-src` (from `cspFor`, checked by `runCheck`) and `player.html`'s own.\n- **How to tell the main frame apart** on each platform, since Tauri's `on_navigation` gets only the URL.\n\n## To check first\n\nThese are atm's findings (wry 0.57), to confirm in wry's source and the platforms' documentation before the guide says them:\n\n- Windows (WebView2): `on_navigation` is wired to `NavigationStarting`, which fires for the main frame only.\n- Linux (WebKitGTK 2.40 and later): the response decision says whether it is the main frame's, through `is_main_frame_main_resource`; the navigation decision doesn't.\n- macOS (WKWebView): WebKit gives the frame, but wry doesn't pass it on.\n\nThe guides' tests and `cargo make site` pass.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "guides/developers/19-a-tauri-app.md"
+      ],
+      "created_at": "2026-12-22T09:07:28Z",
+      "updated_at": "2026-12-22T09:07:28Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 818,
+      "from": [
+        "IN-24"
+      ]
+    },
+    {
+      "id": "01a29d02-b061-73c5-9730-4ec8edceab9a",
+      "name": "Component ideas: sort the list and choose a shortlist",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "The first part of a document on new component ideas (from CMD-IN-27): `docs/component-ideas.md`, with every idea below marked and a shortlist chosen with the maintainer.\n\n## To do\n\n1. Mark each idea **new**, **an extension** of an existing pack or built-in component (name it), or **already covered** (say by what, with an example that works). Check the packs in `compmd-packs/`, the pack index and the spec's built-in components. Some to look at: Gantt charts in Mermaid, LaTeX math, `foldable` for an FAQ, `data-table`, `gallery`, `embed-codepen`.\n2. Rank what is left by value and risk, a line of reasons each.\n3. Choose the shortlist with the maintainer. Only those get the full write-up, in the task that depends on this one.\n\n## The ideas\n\n**Planning and status**\n- Countdown timer for launches and events\n- Progress bar or step indicator\n- Kanban board for tasks or status\n- Gantt chart for timelines and dependencies\n\n**Page content**\n- File tree for a project's structure\n- Quote block with attribution and a source link\n- FAQ accordion\n- Comments thread anchored to a section\n- Map with a pin or a full route, for travel write-ups and local guides\n- Slideshow or carousel with auto-advance\n- Generic video embed for any source, beyond YouTube and Vimeo\n- Audio transcript synced to the audio, with timestamps\n- 3D model viewer (for example Three.js)\n\n**Tables and data**\n- Tiered pricing table\n- Feature comparison table\n- Editable spreadsheet or table, beyond the current data table\n- Heatmap for matrix-style data\n\n**Code**\n- Terminal with fake typed output, for tutorials\n- Live playground: readers change code and see the result in the page\n- Diff viewer, side by side or inline, for pull request summaries\n- Code execution sandbox (for example Python on Pyodide)\n- Code tracing: a program stepped through line by line, showing its variables\n\n**Input**\n- Form to collect input (signup, poll)\n- Poll or voting widget\n- Math editor, rendering inline and block LaTeX\n\n**Learning and play**\n- Chessboard for puzzles and game analysis\n- Flashcards for study documents\n- Multiple choice quiz written in Markdown, checked in the page, with a score at the end\n- Fill-in-the-blank variant, for language and vocabulary\n- Spaced repetition that remembers missed flashcards\n- Interactive diagram whose regions reveal labels or definitions, such as an anatomy figure\n- Concept map: readers drag nodes to match relationships",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/component-ideas.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:08:48Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "with": "user",
+      "number": 819,
+      "from": [
+        "IN-27"
+      ]
+    },
+    {
+      "id": "01a29d02-b061-73c5-9730-4ec951f128e0",
+      "name": "Component ideas: a mock, use cases, value and risks for each shortlisted one",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "The second part of `docs/component-ideas.md` (from CMD-IN-27): a section for each component on the shortlist.\n\nEach section has:\n\n- **A mock:** a wireframe of the component, and how an author writes it in CompMD.\n- **Use cases:** real documents it is for.\n- **Value:** what it gives that Markdown and the existing packs don't.\n- **Risks:** security and the trust level it needs, network access, state it keeps, size, accessibility, how it reads in a plain Markdown renderer, and the upkeep of any library it wraps.\n- **A recommendation:** build, wait or drop, and whether it is a new pack or an extension of one.\n\nWhere a component needs something the spec doesn't have, say what. Building any of them is a task of its own, once the maintainer has chosen.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29d02-b061-73c5-9730-4ec8edceab9a"
+      ],
+      "files": [
+        "docs/component-ideas.md"
+      ],
+      "created_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:08:48Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 820,
+      "from": [
+        "IN-27"
+      ]
+    },
+    {
+      "id": "01a29d02-b061-73c5-9730-4eca47e59cef",
+      "name": "Design: an MCP app that writes and renders CompMD in a chat",
+      "type": "feature",
+      "priority": "P2",
+      "description": "A design, `docs/mcp-app.md`, for an MCP app that lets Claude and ChatGPT write a CompMD document and show it rendered inside the chat (from CMD-IN-23).\n\n**The test case:** a reader asks for a searchable table of last week's earthquakes in the USA, with a chart, in CompMD and with existing components. They get the document's text and see it rendered in the chat.\n\n## To settle\n\n- **The tools it offers:** for example finding components in the pack index, checking a document and returning its diagnostics, rendering it.\n- **How the model learns CompMD:** what it is given from `spec/llms-full.txt`, and how it finds and reuses listed components before writing one.\n- **Rendering in the chat:** whether CompMD's sandboxed frames work inside each chat's own frame and content security policy. Check the current MCP Apps specification and each product's documentation, then try it in a spike.\n- **Data:** who fetches it (the model, the server or the document), and what the document holds afterwards.\n- **Hosting and distribution:** where the server runs, what it costs, what it logs and keeps of a reader's documents, and how each product lists it.\n- **Security:** documents and packs are untrusted input; which packs it allows and at what trust level.\n\nThe decisions go at the top, settled with the maintainer. Building it is tasks of their own once the design is approved.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "docs/mcp-app.md",
+        "docs/README.md"
+      ],
+      "created_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:08:48Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 821,
+      "from": [
+        "IN-23"
+      ]
+    },
+    {
+      "id": "01a29d02-b061-73c5-9730-4ecbf76e3631",
+      "name": "Blog: CompMD, MDX, Comark and Markdoc compared",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "website"
+      ],
+      "description": "A post comparing CompMD with MDX, Comark and Markdoc (from CMD-IN-22): what each is for, the same small document written in each, how each reads in a plain Markdown renderer, and where another is the better choice.\n\nIt starts from [the comparison of existing specs](docs/existing-specs-comparison.md) and [the spec review's opportunities](docs/spec-review-2026-12/opportunities.md). Check every version, number and claim again at the source before the post says it: the two documents already differ on some versions.\n\nDrafted and reviewed with the user before it is published. Publishing (the push) needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/blog/posts/"
+      ],
+      "created_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:08:48Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 822,
+      "from": [
+        "IN-22"
+      ]
+    },
+    {
+      "id": "01a29d02-b061-73c5-9730-4ecc7d4ea826",
+      "name": "Blog: is CompMD the new Markdown?",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "website"
+      ],
+      "description": "A slightly provocative post (from CMD-IN-22), its title playing on HTML struck out for CompMD. The argument: when agents write interactive pages and documents, HTML isn't necessarily the best replacement for Markdown, and CompMD can fill the gap.\n\nIt keeps to agents: what a person can read, review and edit in the source, what the reader's browser runs, and what a document costs an agent to write. It says fairly where HTML is the better choice. Any claim about size or cost is measured on real examples.\n\nCMD-14 (*Why CompMD*) is close to it: that one is about authors and plain Markdown, this one about agents and HTML. Whichever is written second links to the first and doesn't repeat it.\n\nDrafted and reviewed with the user before it is published. Publishing (the push) needs the user's go.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/blog/posts/"
+      ],
+      "created_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:08:48Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 823,
+      "from": [
+        "IN-22"
+      ]
     }
   ]
 }
