@@ -1,6 +1,6 @@
 # Performance: what a page costs, and what to improve
 
-**Status: proposed (2026-12-22, CMD-615).** What a CompMD page downloads, how long it takes and how much memory it uses, measured; the numbers to hold it to; and the changes worth making, ranked by what they gain. The tasks at the end are created once the maintainer agrees them.
+**Status: approved (2026-12-22, CMD-615, CR-583).** What a CompMD page downloads, how long it takes and how much memory it uses, measured; the numbers to hold it to; and the changes worth making, ranked by what they gain. The tasks at the end are created once the maintainer agrees them.
 
 ## Decisions
 

@@ -6058,14 +6058,14 @@
       "description": "The Performance sprint's plan: code analysis and first profiles, written as a design, `docs/performance.md`, decisions first, ending with a task list with checklists. The sprint's other tasks are made from it once the maintainer agrees it.\n\n## Measure\n- Sizes: each package's bundle, the WebAssembly processor, what a page loads for a plain document and for one with packs.\n- Loads: a document's first load and every later one, packs included, those loaded as a document asks for them too.\n- Memory, in the page and in the frames.\n\n## Look for\n- Parts loaded but unused: icu4x data, Mermaid's and Shiki's parts, loaded lazily.\n- Packs fetched and compiled once and cached, so only the first load is slow and every other is instant.\n- Work done twice that can be done once; other inefficiencies the profiles show.\n\n## The design\nThe KPIs to set or improve, each with how it is measured and its target (targets check a design, they don't trim an approved one), the candidates ranked by what they gain, and the tasks.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/performance.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-22T09:29:10Z",
+      "updated_at": "2026-12-22T21:39:52Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -6085,7 +6085,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "34eb7622b3328268bb867e574788b351dff24498",
+      "commit": "25feeec77392f173cd087f47e9bd503d72b18555",
       "code_reviews": [
         {
           "id": "01a29d15-546c-73d8-b852-7a34207458bc",
@@ -6093,15 +6093,39 @@
         }
       ],
       "review_requested_at": "2026-12-22T09:29:10Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-22T09:29:10Z",
           "kind": "review",
           "text": "CR-583: Performance: the measurements, the numbers to hold and the plan",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T21:39:35Z",
+          "kind": "note",
+          "text": "Approved: in CR-583 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-22T21:39:52Z",
+          "kind": "outcome",
+          "text": "Plan approved in CR-583: six numbers with targets, sizes checked in ci, and the candidates ranked. Its new tasks are created once the maintainer has seen their drafts.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-22T09:29:10Z",
+          "to": "2026-12-22T21:39:35Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-22T21:39:52Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a24f32-c23b-7010-a2d4-2201980cff61",
