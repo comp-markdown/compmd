@@ -2540,6 +2540,9 @@ importers:
       '@comp-markdown/embed-youtube':
         specifier: workspace:*
         version: link:../../compmd-packs/embed-youtube
+      '@comp-markdown/excalidraw':
+        specifier: workspace:*
+        version: link:../../compmd-packs/excalidraw
       '@comp-markdown/figure':
         specifier: workspace:*
         version: link:../../compmd-packs/figure

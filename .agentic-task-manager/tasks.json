@@ -3314,7 +3314,7 @@
       "description": "A post on CompMD for developer documentation: wireframes with the wireframe pack, architecture and sequence diagrams with Mermaid, hand-drawn diagrams with Excalidraw, and the rest a design doc or a README needs (tabs, steps, code groups), each readable as text in a pull request. Its examples are a small project's docs. Drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
       ],
@@ -3322,7 +3322,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-22T09:04:38Z",
+      "updated_at": "2026-12-22T09:31:41Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -3337,7 +3337,13 @@
         }
       ],
       "sprint": "Performance",
-      "number": 344
+      "number": 344,
+      "started_at": "2026-12-22T09:31:41Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a1f9ca-ad61-762d-a15d-84f121843da1",
@@ -21730,7 +21736,7 @@
       "description": "In a Tauri app on Linux (WebKitGTK), a YouTube embed loads in `player.html` but shows *Video player configuration error, Error 153*. Reported by atm (CMD-IN-25) with `@comp-markdown/embed-youtube` 1.0.0, CompMD 1.2.0 and `tauri-plugin-compmd`.\n\n## What is known\n\n- As reported: WebKit sends no `Referer` from the frames' custom scheme (`compmd://localhost`) to an `https:` page, and YouTube refuses an embed without one. The same video plays on Windows, where the frames are on `http://compmd.localhost`, and in a browser. Spotify draws everywhere.\n- The player frame already sets `referrerpolicy=\"strict-origin-when-cross-origin\"` ([player-frame.ts](npm-packages/sandbox/src/player-frame.ts)).\n- That YouTube refuses a player with no referrer is noted in [the embeds' design](docs/embeds-under-the-host-policy.md) (P6).\n- macOS (WKWebView) serves the scheme the same way, so it probably fails too: not tested.\n\n## To do\n\n1. Reproduce it in the plugin's example app on Linux, and check macOS. Record the referrer the provider's page gets.\n2. Compare the fixes, each tried: the frames on an `http(s)` origin on WebKit too, as on Windows; or the YouTube pack identifying its embedder in a way YouTube accepts (its player's `origin` or `widget_referrer` parameters). Say what each changes for the frames' isolation, the policies and other hosts.\n3. The maintainer chooses the fix before any code is written. A change to what the spec says goes into the spec first.\n4. The fix, with a test that fails without it, and the design and the guides updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         "crates/tauri/",
@@ -21739,7 +21745,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:29:10Z",
+      "updated_at": "2026-12-22T09:31:46Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 817,
@@ -21758,7 +21764,14 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "56b4b79d4c1291d885dde781c8e8f150e3eac07a",
+      "waiting_on": "user",
+      "questions": [
+        "Which fix for YouTube on WebKit? **A** (recommended): the Tauri plugin serves player.html alone on a loopback address the app turns on, with a link to the video where it is off or the port is taken. **B**: player.html on an https site. **C**: only the link. Compared in docs/embeds-under-the-host-policy.md, section YouTube in a desktop app on WebKit.",
+        "Can you check macOS, or say to go on without it? No Mac is available here, and its webview may refuse an http frame, which would leave macOS with the link only."
+      ],
+      "blocked_at": "2026-12-22T09:31:46Z"
     },
     {
       "id": "01a29d01-75f4-7080-a125-6d19a6967c47",

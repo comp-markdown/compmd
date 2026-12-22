@@ -27,6 +27,7 @@
     "@comp-markdown/embed-vimeo": "workspace:*",
     "@comp-markdown/embed-x": "workspace:*",
     "@comp-markdown/embed-youtube": "workspace:*",
+    "@comp-markdown/excalidraw": "workspace:*",
     "@comp-markdown/figure": "workspace:*",
     "@comp-markdown/gallery": "workspace:*",
     "@comp-markdown/graphviz": "workspace:*",
