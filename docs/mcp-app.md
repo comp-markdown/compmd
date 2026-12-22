@@ -65,7 +65,7 @@ Neither documents a limit on a result's size or on the view's height. Claude's p
 | Tool | Takes | Gives |
 |---|---|---|
 | `compmd_guide` | a section, or none | the ten rules and the list of sections, or that section |
-| `find_components` | words, or a component's name | matching components, each with its signature, an example and its import line |
+| `find_components` | words, or a component's name | matching components, each with its parameters, an example and its import line |
 | `check_document` | the text and its data files | the diagnostics, each with its code, line and suggested fix |
 | `render_document` | the text and its data files | the view; for the model, the diagnostics and a line on what is shown |
 
@@ -112,7 +112,7 @@ A short list of sources the server may fetch is the natural second step, if Q2 a
 
 1. **`@compmd/sandbox`: written-in frames.** An option that gives the frame document's text instead of its address, with every address in it absolute and its origin named in its policy (the build's `source` already names one for desktop apps), and the runtime no longer reading `location`. The threats in [running components in the sandbox](running-components-in-the-sandbox.md) are gone through again for it, with tests that a component reaches no network.
 2. **The server and the view,** in a folder of their own.
-3. **The packs' signatures and examples** as data the server searches, from the pack index.
+3. **Each component's parameters and an example,** as data the server searches. The pack index has the parameters; the examples come from the packs' demo documents, or are picked for each component.
 
 ## Steps, once approved
 

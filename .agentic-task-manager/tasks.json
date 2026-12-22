@@ -1406,7 +1406,7 @@
       "description": "Asked by the user (2026-10-30): don't carry locale data a reader never uses; keep the packages as small as they can be.\n\n**Today.** The processor formats by CLDR (`md.date`, `md.number`, `md.currency`, …, for `md.lang`) with ICU4X's compiled data for every locale (`icu` 2.4.0 in `crates/processor/Cargo.toml`), so every language formats offline. All of it is inside `@compmd/processor`'s WebAssembly: 808 KB gzipped, a tarball of 844 KB.\n\n**First, measure** how much of the WebAssembly is locale data (a build with only `en`, against today's), so the choice rests on numbers.\n\n**The alternatives to weigh, then settle with the user:**\n\n1. **Two builds**: a small one with a few locales (`en`, `tr` and the most used few more, the list to settle), and a full one with all of CLDR, for example `@compmd/processor` and `@compmd/processor-full`, or a Cargo feature for the crate.\n2. **Locale data as separate packages**: one processor without locale data (or with `en` only), and the data for other locales loaded when a document's `md.lang` needs it (ICU4X's blob data, per locale or per group, for example `@compmd/locale-tr`), cached like any module.\n3. A mix: the small build with its locales compiled in, and the others loadable.\n\nFor each: the sizes (gzipped, the WebAssembly and the tarball), what a host does to use it, what a document in a locale that isn't there shows (a fallback locale and a diagnostic, which may need a change to the spec's formatting functions), offline use, the crate's features, and what the release workflow publishes.\n\n**Then** implement the chosen one: the build, the packages, the website and playground on the right build, READMEs and `RELEASING.md`, tests for a missing locale, sizes in the bench.\n\n## From earlier work\n\n- The WebAssembly is about 946 KB gzipped now.\n- The measurement needs an English-only build of ICU4X's data, made with ICU4X's `icu4x-datagen` tool (`cargo install icu4x-datagen`), used only to generate the data for the measurement, nothing added to the project. The user put the task in the backlog (2026-11-17) before it was installed: ask for the go to install it when the task is taken again, then bring the numbers and the three options for the user to choose from.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "blocked",
       "dependencies": [],
       "files": [
         ".github/workflows/release.yml",
@@ -1415,7 +1415,7 @@
         "npm-packages/wasm/package.json"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-22T09:11:54Z",
+      "updated_at": "2026-12-22T09:48:43Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:e2b81b5b",
       "number": 1,
@@ -1425,7 +1425,18 @@
           "from": "2026-12-22T09:11:54Z"
         }
       ],
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "started_at": "2026-12-22T09:48:38Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "waiting_on": "user",
+      "questions": [
+        "May I install the tool icu4x-datagen on this machine with cargo install? It builds an English-only copy of the locale data, only to measure how much of the WebAssembly is locale data. Nothing is added to the project. The WebAssembly is 1,393 KB gzipped now, measured in CMD-615. I then bring the numbers and the three options for you to choose from."
+      ],
+      "blocked_at": "2026-12-22T09:48:43Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68df443abb7a",
@@ -21923,14 +21934,14 @@
       "description": "A design, `docs/mcp-app.md`, for an MCP app that lets Claude and ChatGPT write a CompMD document and show it rendered inside the chat (from CMD-IN-23).\n\n**The test case:** a reader asks for a searchable table of last week's earthquakes in the USA, with a chart, in CompMD and with existing components. They get the document's text and see it rendered in the chat.\n\n## To settle\n\n- **The tools it offers:** for example finding components in the pack index, checking a document and returning its diagnostics, rendering it.\n- **How the model learns CompMD:** what it is given from `spec/llms-full.txt`, and how it finds and reuses listed components before writing one.\n- **Rendering in the chat:** whether CompMD's sandboxed frames work inside each chat's own frame and content security policy. Check the current MCP Apps specification and each product's documentation, then try it in a spike.\n- **Data:** who fetches it (the model, the server or the document), and what the document holds afterwards.\n- **Hosting and distribution:** where the server runs, what it costs, what it logs and keeps of a reader's documents, and how each product lists it.\n- **Security:** documents and packs are untrusted input; which packs it allows and at what trust level.\n\nThe decisions go at the top, settled with the maintainer. Building it is tasks of their own once the design is approved.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "docs/mcp-app.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:44:22Z",
+      "updated_at": "2026-12-22T09:48:37Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 821,
@@ -21949,7 +21960,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "966dfb728cf49aa9cec806aafea86e852d6dae83",
+      "code_reviews": [
+        {
+          "id": "01a29d27-2469-7734-9b4c-51cc4bcda4a4",
+          "ref": "CR-586"
+        }
+      ],
+      "review_requested_at": "2026-12-22T09:48:37Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-22T09:48:37Z",
+          "kind": "review",
+          "text": "CR-586: Design: an MCP app that writes and renders CompMD in a chat",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ecbf76e3631",
