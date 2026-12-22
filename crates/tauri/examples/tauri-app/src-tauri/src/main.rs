@@ -16,6 +16,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(90);
 fn main() {
     let mode = Mode::from_args(std::env::args());
     app(tauri::Builder::default(), mode)
+        .plugin(tauri::plugin::Builder::<tauri::Wry>::new("trial").js_init_script_on_all_frames(r#"if (location.hostname.includes("youtube")) setTimeout(() => { const v = document.querySelector("video"); if (v) v.muted = true; (document.querySelector(".ytp-large-play-button") ?? document.querySelector(".html5-video-player"))?.click(); }, 4000), setTimeout(() => top.postMessage({ trial: { url: location.href, referrer: document.referrer, error: document.querySelector(".ytp-error")?.textContent ?? null, player: Boolean(document.querySelector(".html5-video-player")), video: document.querySelector("video")?.readyState ?? null, time: document.querySelector("video")?.currentTime ?? null, text: document.body.innerText.slice(0, 300) } }, "*"), 14000);"#).build())
         .setup(move |app| {
             if mode.checks() {
                 let handle = app.handle().clone();
