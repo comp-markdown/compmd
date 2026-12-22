@@ -68,18 +68,17 @@ const runsIn = (component: ComponentCode, level: Level, pack: string | undefined
  * permissive code only: the network and `host` one pack is given reach no other code (spec §15).
  */
 export function codeFor(components: readonly ComponentCode[], level: Level, pack?: string): ComponentCode[] {
-  return components.map((component) =>
-    runsIn(component, level, pack)
-      ? component
-      : {
-          name: component.name,
-          level: component.level,
-          ...(component.pack === undefined ? {} : { pack: component.pack }),
-          ...(component.print ? { print: component.print } : {}),
-          ...(component.example === undefined ? {} : { example: component.example }),
-        },
-  );
+  return components.map((component) => (runsIn(component, level, pack) ? component : withoutCode(component)));
 }
+
+/** What `component` is, without its code: for a frame that doesn't run it. */
+export const withoutCode = ({ name, level, pack, print, example }: ComponentCode): ComponentCode => ({
+  name,
+  level,
+  ...(pack === undefined ? {} : { pack }),
+  ...(print ? { print } : {}),
+  ...(example === undefined ? {} : { example }),
+});
 
 /** Why a component of `level` can't be in a part rendered `here`. */
 function notHereMessage(name: string, level: ComponentCode["level"], here: Here): string {

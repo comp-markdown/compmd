@@ -14,6 +14,7 @@ import { pageConfirmation } from "./page-confirmation.ts";
 import { pageRefusedNotice } from "./page-refused.ts";
 import { playerFrame } from "./player-frame.ts";
 import type { ProviderPage } from "./provider-page.ts";
+import { componentNames, neededCode } from "./needed-code.ts";
 import { forSent, sentBlocks, type FrameHighlight } from "./frames-highlight.ts";
 import type { Observer } from "./observer.ts";
 import { boundInputs } from "./protocol/inputs.ts";
@@ -31,7 +32,10 @@ export interface UseFrameOptions {
   network?: readonly string[];
   /** A port for `host`, for a permissive use of a pack given `host`. */
   host?: () => MessagePort;
+  /** The document's components: the frame gets the code of those its use holds. */
   code: readonly ComponentCode[];
+  /** The code the frame needs with the files the host's page fetched for it, when it fetches them (`withModuleFiles`). */
+  withFiles?: (needed: readonly ComponentCode[]) => Promise<ComponentCode[]> | undefined;
   node: ExpandedUse;
   inputs: Readonly<Record<string, ExpandedInput>>;
   /** The use's fallback, which its box shows until the frame says its component has mounted (spec §7.4). */
@@ -187,15 +191,37 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       refused = new Set(Object.values(answers ?? {}).flatMap((answer) => (typeof answer === "object" && "refused" in answer ? [answer.refused] : [])));
       end.part({ node: framedNode(node, target), inputs: { ...inputs }, ...inExample, ...(answers ? { files: answers } : {}) });
     };
-    if (!options.files || asked.length === 0) {
+    const answered = options.files && asked.length > 0 ? options.files(asked).catch(() => undefined) : undefined;
+    if (!answered && !codeSent) {
       send();
       return;
     }
-    partSent = options.files(asked).then(send, () => {
-      send();
+    partSent = Promise.all([answered, latestCodeSent()]).then(([answers]) => {
+      send(answers);
     });
   };
   let code = options.code;
+  /** The components the use has held: only added to, since one the use drops is still mounted when its code goes. */
+  const needed = componentNames([node]);
+  /** The code sent, counted, so only the latest is sent once its files are had. */
+  let codes = 0;
+  /** Resolves once the latest code is sent; `undefined` when it is: its modules' files may take a while. */
+  let codeSent: Promise<void> | undefined;
+  /** The part goes after the code its components need, also when newer code came while it waited. */
+  const latestCodeSent = async () => {
+    while (codeSent) await codeSent;
+  };
+  /** Sends `end` the code its use needs. */
+  const sendCode = (end: ChildEnd) => {
+    const sent = ++codes;
+    const components = neededCode(code, needed);
+    codeSent = options.withFiles?.(components)?.then((given) => {
+      if (sent !== codes) return;
+      codeSent = undefined;
+      end.code(given);
+    });
+    if (!codeSent) end.code(components);
+  };
   let styles = options.styles ?? [];
   let tokens: Readonly<Record<string, string>> | undefined;
   let scheme: Scheme | undefined;
@@ -318,7 +344,7 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     sendFonts(sentType);
     sentLang = languageOf(target);
     end.lang(sentLang);
-    end.code([...code]);
+    sendCode(end);
     if (tokens) end.send({ type: "theme", tokens: { ...tokens } });
     // Before the part, so its use mounts in the mode it has.
     end.mode(modes);
@@ -383,12 +409,16 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       saves.rendered([next]);
       // After the render that updates this, once the page has flushed the box's new params.
       queueMicrotask(restyle);
-      if (child) sendPart(child);
+      const before = needed.size;
+      for (const name of componentNames([next])) needed.add(name);
+      if (!child) return;
+      if (needed.size > before) sendCode(child);
+      sendPart(child);
     },
     code: (next) => {
       closePage();
       code = next;
-      child?.code([...next]);
+      if (child) sendCode(child);
     },
     theme: (next) => {
       tokens = next;
@@ -413,11 +443,10 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     },
     restyle,
     settled: async () => {
-      // A frame that never loads holds nothing up for longer than a drawing could.
+      // A frame that never loads, or a file that never comes, holds nothing up for longer than a drawing could.
       let timer: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([first, new Promise((resolve) => (timer = setTimeout(resolve, BUSY_MS)))]);
+      await Promise.race([first.then(() => partSent), new Promise((resolve) => (timer = setTimeout(resolve, BUSY_MS)))]);
       clearTimeout(timer);
-      await partSent;
       await child?.settled();
     },
     allowed: (origin) => {

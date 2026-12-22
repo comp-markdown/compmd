@@ -1,6 +1,6 @@
 # A pack's module in parts
 
-**Status: proposed (2026-12-22, CMD-648), for the maintainer to decide.** How a large module, Mermaid first, loads only what a drawing needs, in every host. It is the trial of option B that [Performance](performance.md), *Mermaid in parts*, asks for. Nothing is built.
+**Status: not going ahead (the maintainer, 2026-12-22, CMD-648):** the smaller change was chosen, a module downloaded once per page in Chromium ([Performance](performance.md), decision 4). Kept for its trial. How a large module, Mermaid first, loads only what a drawing needs, in every host. It is the trial of option B that [Performance](performance.md), *Mermaid in parts*, asks for. Nothing is built.
 
 **The result:** nine diagrams without ELK settle in 331 ms in WebKit, against 778 ms today, and in 348 ms in Chrome, against 338. A page with one flowchart needs 213 KB of Mermaid, gzipped, instead of 2233 KB.
 

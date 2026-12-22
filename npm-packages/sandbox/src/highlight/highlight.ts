@@ -7,6 +7,7 @@
 
 import type { CodeHighlighter } from "@compmd/render";
 import type { HighlighterCore } from "@shikijs/core";
+import { CHROMIUM } from "../chromium.ts";
 import { asWritten, COMPMD, EMBEDDED, githubThemes } from "./grammar.ts";
 import { grammarOf, languageOf } from "./languages.ts";
 import { codeTokens, type ShikiLines as Lines } from "./tokens.ts";
@@ -46,12 +47,8 @@ export interface EnginePage {
   compiles(): Promise<boolean>;
 }
 
-/**
- * This page: Chromium's browsers alone have `navigator.userAgentData`, which a secure context has; a Chromium that
- * hides it is taken for another browser, which costs time, never highlighting.
- */
 const THIS_PAGE: EnginePage = {
-  chromium: typeof navigator !== "undefined" && "userAgentData" in navigator,
+  chromium: CHROMIUM,
   compiles: compilesWebAssembly,
 };
 

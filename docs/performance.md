@@ -7,11 +7,11 @@
 1. **Six numbers are kept**, each with a target (*The numbers*, below). A target checks a design; it doesn't trim one already approved.
 2. **Sizes are checked by `cargo make ci`, times are not.** A file's size is the same on every machine, so a build over its size fails. Times stay local, as [CI](ci.md), decision 8, says.
 3. **The processor's WebAssembly loses its function names** in the published build: 136 KB less gzipped, for nothing a reader sees. The API, the diagnostics and the errors it throws stay the same. Only a crash inside the processor (a panic) reads differently: its stack trace has numbers in place of names. So **the package also ships the file with its names, and an app chooses it** when it starts the processor, for its development build or while it looks into a crash: `init({ module_or_path: url })` takes it today. A page downloads only the one it chose; the npm package grows by about 1.4 MB compressed.
-4. **In Chromium, a pack's module is downloaded once per page**: the host's page fetches it, checks its hash and gives the frames the file, as it does for registry packs. Elsewhere the frames keep loading it by URL, which WebKit caches already and which is faster there.
+4. **In Chromium, a pack's module is downloaded once per page**: the host's page fetches it, checks its hash and gives the frames the file, as it does for registry packs. Elsewhere the frames keep loading it by URL, which WebKit caches already and which is faster there. **Built 2026-12-22** in `@compmd/sandbox`, for uses in frames of their own (host mode): a page that can't fetch the file, as one whose policy doesn't allow it, leaves the frames to load it by URL. With it, **in every browser a use's frame gets the code of the components its use holds, and no other**: until then each frame loaded every pack of the document, a calendar's Mermaid's too.
 5. **A block that a component draws isn't highlighted** unless its drawing fails.
 6. **Rejected: `wasm-opt`.** It makes the file 6% smaller, and no smaller once compressed.
 
-**Open, for the maintainer:** how Mermaid stops loading whole in every frame (*Mermaid in parts*, below). It is the largest gain in time, and the only one that may need the spec to change.
+**Not going ahead** (the maintainer, 2026-12-22): Mermaid in parts (below; [its design and trial](modules-in-parts.md)), for decision 4 alone, the smaller change.
 
 ## Terms
 

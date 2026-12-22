@@ -15,6 +15,7 @@ import { packFileOf } from "../found.ts";
 import { oneBlockATask, type FrameHighlight } from "../frames-highlight.ts";
 import { framesHighlight } from "../from-frames.ts";
 import { apiFor, localHost, serveHost, type Caller, type HostApi, type HostClient, type HostSource } from "../host-api.ts";
+import { withModuleFiles } from "./module-files.ts";
 import { withUseHost, type UseHost } from "./use-host.ts";
 import { ImageGate, type ImageGateOptions } from "../image-gate.ts";
 import { messageOf } from "../message-of.ts";
@@ -596,6 +597,7 @@ export class HostRuntime {
       url,
       level,
       code: codeFor(this.#code, level, component.pack),
+      withFiles: (needed) => withModuleFiles(needed, url),
       node,
       inputs,
       fallback,
