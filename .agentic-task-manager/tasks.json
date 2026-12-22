@@ -6065,7 +6065,7 @@
         "docs/README.md"
       ],
       "created_at": "2026-12-07T06:08:59Z",
-      "updated_at": "2026-12-22T21:39:52Z",
+      "updated_at": "2026-12-22T21:39:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -6085,7 +6085,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "25feeec77392f173cd087f47e9bd503d72b18555",
+      "commit": "fc65b56bf0d1de3c496dcc69ee20e597e18d95e0",
       "code_reviews": [
         {
           "id": "01a29d15-546c-73d8-b852-7a34207458bc",
@@ -8589,7 +8589,7 @@
       "description": "Mermaid's former test page, nine diagrams in host mode, settled about 550 ms after the view opened in Chrome and 1.1 s in WebKit (measured 2026-12-08, CMD-647). Every other pack's test page settles within 300 ms. The test page now has two diagrams, and the nine-diagram page is a stress test with a larger limit. This task makes such a page faster, in WebKit first: Tauri uses it.\n\n## What was measured\nTimes on a reload, in ms after the reload began; the view opened at about 140 ms (Chrome) and 160 ms (WebKit).\n\n| | Chrome | WebKit |\n|---|---|---|\n| Frames start importing Mermaid's 5 MB bundle | 195 | 245 |\n| All nine imports done | ~560 | ~960 |\n| Diagrams drawn | 350 to ~640 | 790 to ~1180 |\n| Page settled | 671 | 1295 |\n| Per diagram, frames taking turns on one thread | ~40 import + ~35 draw | ~80 import + ~50 draw |\n\n- **WebKit runs every frame and the host's page in one process**, so all the work takes turns on one thread; it is about twice as slow as Chrome.\n- **Importing is about 60% of the time.** Each frame is its own JavaScript realm, so each one parses and runs the whole bundle, though it draws one diagram type.\n- **Drawing is the other 40%**, Mermaid's own work: about 50 ms a diagram in WebKit, so nine draws alone take about 400 ms.\n- **Each frame's component list names `mermaid` seven times.** The frame loads it once, so it costs little, but the list should name it once.\n\n## Options\n1. **Split the bundle:** a frame loads Mermaid's core and only the diagram type it draws, so less is parsed in each. First measure the core's size without its diagram types (cytoscape, KaTeX and ELK are used by some diagrams only). The pieces Mermaid imports itself must still be checked against their hashes ([running components](docs/running-components-in-the-sandbox.md), decision 7, T8), for example each piece preloaded with `<link rel=\"modulepreload\" integrity>`, which Chrome and Safari 17+ check; integrity in the import map is another way, if WebKit supports it. A change to how a built module's files are checked: a design note and its review before the code.\n2. **One frame per pack instead of per use, in host mode.** Spec §15 allows uses of one trust to share a sandbox. It can't be built as such: every iframe is its own realm, and one frame is one rectangle, while each use sits in its own place in the host's page. What loads a module once for many uses is frame mode, which already does. A hidden frame per pack that draws and hands each use its SVG would work only for static drawings: not proposed.\n3. **Draw uses off screen only once they come near view**, settled meaning what is in view is drawn and the rest has its space kept; printing draws everything. Meets 300 ms whatever the page holds; changes what settled means (spec §7.4).\n\nSharing a sandbox would lose: isolation between uses of one trust (allowed by §15), stopping one use alone when it hangs (T9; in WebKit a spinning frame freezes the host's page anyway), and naming the use that threw later (§7.4's W118).\n\n## Done when\nThe options are measured in Chrome and WebKit, the chosen one is agreed with the maintainer, built, and the stress page's numbers recorded before and after.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a24f1e-a931-755d-8832-3e8451986e02"
       ],
@@ -8598,7 +8598,7 @@
         "npm-packages/sandbox/src/frame/load.ts"
       ],
       "created_at": "2026-12-08T19:38:30Z",
-      "updated_at": "2026-12-22T09:16:47Z",
+      "updated_at": "2026-12-22T21:39:57Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -8622,7 +8622,13 @@
           "text": "Measured 2026-12-22 on Linux, idle, a reload of the nine-diagram demo with Mermaid 13 (6.1 MB). Settled in 568 ms in Chrome and 2284 ms in WebKit (limit 1500). Two diagrams take 333 and 418 ms. In WebKit no frame draws until about 2270 ms, then all draw within 200 ms, so loading the bundle in each frame, about 200 ms each on one thread, is nearly all of it. This is what times out CMD-814 on CI.",
           "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "started_at": "2026-12-22T21:39:57Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a257d9-0c88-754d-a516-899e5b10906b",
@@ -21836,13 +21842,13 @@
       "description": "A desktop app that keeps every navigation of its webview on its own page, frames included, leaves CompMD's embeds blank: the provider's page inside `player.html` is refused. Letting the whole webview go anywhere isn't the answer, since the window itself could then load any web page and look like part of the app. Reported by atm (CMD-IN-24). [The Tauri chapter](guides/developers/19-a-tauri-app.md) covers the content security policy and says nothing about navigation guards.\n\n## To write\n\n- **The rule:** the main frame goes nowhere but the app's own page; frames are left to CompMD's policies, the page's `frame-src` (from `cspFor`, checked by `runCheck`) and `player.html`'s own.\n- **How to tell the main frame apart** on each platform, since Tauri's `on_navigation` gets only the URL.\n\n## To check first\n\nThese are atm's findings (wry 0.57), to confirm in wry's source and the platforms' documentation before the guide says them:\n\n- Windows (WebView2): `on_navigation` is wired to `NavigationStarting`, which fires for the main frame only.\n- Linux (WebKitGTK 2.40 and later): the response decision says whether it is the main frame's, through `is_main_frame_main_resource`; the navigation decision doesn't.\n- macOS (WKWebView): WebKit gives the frame, but wry doesn't pass it on.\n\nThe guides' tests and `cargo make site` pass.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "guides/developers/19-a-tauri-app.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:44:21Z",
+      "updated_at": "2026-12-22T21:44:52Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 818,
@@ -21870,15 +21876,39 @@
         }
       ],
       "review_requested_at": "2026-12-22T09:44:21Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-22T09:44:21Z",
           "kind": "review",
           "text": "CR-585: Guide: keep a Tauri window on the app without blanking embeds",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T21:40:47Z",
+          "kind": "note",
+          "text": "Approved: in CR-585 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-22T21:44:52Z",
+          "kind": "outcome",
+          "text": "Guide section approved in CR-585. The Rust guard compiles on Linux and was not run in a Tauri app. macOS has no guard until wry passes the frame on.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-22T09:44:21Z",
+          "to": "2026-12-22T21:40:47Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-22T21:44:52Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec8edceab9a",
