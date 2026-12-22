@@ -1108,9 +1108,10 @@
       },
       {
         "id": "Performance",
-        "state": "planned",
+        "state": "active",
         "goal": "KPIs for size, first and repeat loads and memory, measured, then improved: lazy-loaded parts, packs loaded and cached once, no duplicated work.",
-        "due": "2026-12-20"
+        "due": "2026-12-31",
+        "start": "2026-12-22T09:11:56Z"
       },
       {
         "id": "Audit - Nov19",
@@ -1414,10 +1415,17 @@
         "npm-packages/wasm/package.json"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-11-18T01:19:02Z",
+      "updated_at": "2026-12-22T09:11:54Z",
       "created_by": "Hakan Serce",
-      "updated_by": "claude:79612601",
-      "number": 1
+      "updated_by": "claude:e2b81b5b",
+      "number": 1,
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:11:54Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68df443abb7a",
@@ -21678,13 +21686,20 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:07:28Z",
+      "updated_at": "2026-12-22T09:11:54Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 817,
       "from": [
         "IN-25"
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:11:54Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a29d01-75f4-7080-a125-6d19a6967c47",
@@ -21703,13 +21718,20 @@
         "guides/developers/19-a-tauri-app.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:07:28Z",
+      "updated_at": "2026-12-22T09:11:54Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 818,
       "from": [
         "IN-24"
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:11:54Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec8edceab9a",
@@ -21730,14 +21752,21 @@
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:11:54Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
       "number": 819,
       "from": [
         "IN-27"
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:11:54Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec951f128e0",
@@ -21759,13 +21788,20 @@
         "docs/component-ideas.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:11:54Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 820,
       "from": [
         "IN-27"
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:11:54Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a29d02-b061-73c5-9730-4eca47e59cef",
@@ -21782,13 +21818,20 @@
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:08:48Z",
+      "updated_at": "2026-12-22T09:11:54Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 821,
       "from": [
         "IN-23"
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T09:11:54Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ecbf76e3631",
