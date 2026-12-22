@@ -1406,7 +1406,7 @@
       "description": "Asked by the user (2026-10-30): don't carry locale data a reader never uses; keep the packages as small as they can be.\n\n**Today.** The processor formats by CLDR (`md.date`, `md.number`, `md.currency`, …, for `md.lang`) with ICU4X's compiled data for every locale (`icu` 2.4.0 in `crates/processor/Cargo.toml`), so every language formats offline. All of it is inside `@compmd/processor`'s WebAssembly: 808 KB gzipped, a tarball of 844 KB.\n\n**First, measure** how much of the WebAssembly is locale data (a build with only `en`, against today's), so the choice rests on numbers.\n\n**The alternatives to weigh, then settle with the user:**\n\n1. **Two builds**: a small one with a few locales (`en`, `tr` and the most used few more, the list to settle), and a full one with all of CLDR, for example `@compmd/processor` and `@compmd/processor-full`, or a Cargo feature for the crate.\n2. **Locale data as separate packages**: one processor without locale data (or with `en` only), and the data for other locales loaded when a document's `md.lang` needs it (ICU4X's blob data, per locale or per group, for example `@compmd/locale-tr`), cached like any module.\n3. A mix: the small build with its locales compiled in, and the others loadable.\n\nFor each: the sizes (gzipped, the WebAssembly and the tarball), what a host does to use it, what a document in a locale that isn't there shows (a fallback locale and a diagnostic, which may need a change to the spec's formatting functions), offline use, the crate's features, and what the release workflow publishes.\n\n**Then** implement the chosen one: the build, the packages, the website and playground on the right build, READMEs and `RELEASING.md`, tests for a missing locale, sizes in the bench.\n\n## From earlier work\n\n- The WebAssembly is about 946 KB gzipped now.\n- The measurement needs an English-only build of ICU4X's data, made with ICU4X's `icu4x-datagen` tool (`cargo install icu4x-datagen`), used only to generate the data for the measurement, nothing added to the project. The user put the task in the backlog (2026-11-17) before it was installed: ask for the go to install it when the task is taken again, then bring the numbers and the three options for the user to choose from.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [],
       "files": [
         ".github/workflows/release.yml",
@@ -1415,7 +1415,7 @@
         "npm-packages/wasm/package.json"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-22T09:48:43Z",
+      "updated_at": "2026-12-22T22:10:49Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:e2b81b5b",
       "number": 1,
@@ -1426,17 +1426,28 @@
         }
       ],
       "sprint": "Performance",
-      "started_at": "2026-12-22T09:48:38Z",
-      "started_by": "claude:e2b81b5b",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
-      "waiting_on": "user",
-      "questions": [
-        "May I install the tool icu4x-datagen on this machine with cargo install? It builds an English-only copy of the locale data, only to measure how much of the WebAssembly is locale data. Nothing is added to the project. The WebAssembly is 1,393 KB gzipped now, measured in CMD-615. I then bring the numbers and the three options for you to choose from."
+      "blocks": [
+        {
+          "from": "2026-12-22T09:48:43Z",
+          "to": "2026-12-22T22:10:49Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-22T09:48:43Z"
+      "attempts": [
+        {
+          "from": "2026-12-22T09:48:38Z",
+          "to": "2026-12-22T09:48:43Z",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-22T22:10:49Z",
+          "kind": "answer",
+          "text": "May I install the tool icu4x-datagen on this machine with cargo install? It builds an English-only copy of the locale data, only to measure how much of the WebAssembly is locale data. Nothing is added to the project. The WebAssembly is 1,393 KB gzipped now, measured in CMD-615. I then bring the numbers and the three options for you to choose from. → Yes, install icu4x-datagen as needed, for the measurement.",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68df443abb7a",
@@ -8589,7 +8600,7 @@
       "description": "Mermaid's former test page, nine diagrams in host mode, settled about 550 ms after the view opened in Chrome and 1.1 s in WebKit (measured 2026-12-08, CMD-647). Every other pack's test page settles within 300 ms. The test page now has two diagrams, and the nine-diagram page is a stress test with a larger limit. This task makes such a page faster, in WebKit first: Tauri uses it.\n\n## What was measured\nTimes on a reload, in ms after the reload began; the view opened at about 140 ms (Chrome) and 160 ms (WebKit).\n\n| | Chrome | WebKit |\n|---|---|---|\n| Frames start importing Mermaid's 5 MB bundle | 195 | 245 |\n| All nine imports done | ~560 | ~960 |\n| Diagrams drawn | 350 to ~640 | 790 to ~1180 |\n| Page settled | 671 | 1295 |\n| Per diagram, frames taking turns on one thread | ~40 import + ~35 draw | ~80 import + ~50 draw |\n\n- **WebKit runs every frame and the host's page in one process**, so all the work takes turns on one thread; it is about twice as slow as Chrome.\n- **Importing is about 60% of the time.** Each frame is its own JavaScript realm, so each one parses and runs the whole bundle, though it draws one diagram type.\n- **Drawing is the other 40%**, Mermaid's own work: about 50 ms a diagram in WebKit, so nine draws alone take about 400 ms.\n- **Each frame's component list names `mermaid` seven times.** The frame loads it once, so it costs little, but the list should name it once.\n\n## Options\n1. **Split the bundle:** a frame loads Mermaid's core and only the diagram type it draws, so less is parsed in each. First measure the core's size without its diagram types (cytoscape, KaTeX and ELK are used by some diagrams only). The pieces Mermaid imports itself must still be checked against their hashes ([running components](docs/running-components-in-the-sandbox.md), decision 7, T8), for example each piece preloaded with `<link rel=\"modulepreload\" integrity>`, which Chrome and Safari 17+ check; integrity in the import map is another way, if WebKit supports it. A change to how a built module's files are checked: a design note and its review before the code.\n2. **One frame per pack instead of per use, in host mode.** Spec §15 allows uses of one trust to share a sandbox. It can't be built as such: every iframe is its own realm, and one frame is one rectangle, while each use sits in its own place in the host's page. What loads a module once for many uses is frame mode, which already does. A hidden frame per pack that draws and hands each use its SVG would work only for static drawings: not proposed.\n3. **Draw uses off screen only once they come near view**, settled meaning what is in view is drawn and the rest has its space kept; printing draws everything. Meets 300 ms whatever the page holds; changes what settled means (spec §7.4).\n\nSharing a sandbox would lose: isolation between uses of one trust (allowed by §15), stopping one use alone when it hangs (T9; in WebKit a spinning frame freezes the host's page anyway), and naming the use that threw later (§7.4's W118).\n\n## Done when\nThe options are measured in Chrome and WebKit, the chosen one is agreed with the maintainer, built, and the stress page's numbers recorded before and after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "blocked",
       "dependencies": [
         "01a24f1e-a931-755d-8832-3e8451986e02"
       ],
@@ -8598,7 +8609,7 @@
         "npm-packages/sandbox/src/frame/load.ts"
       ],
       "created_at": "2026-12-08T19:38:30Z",
-      "updated_at": "2026-12-22T21:39:57Z",
+      "updated_at": "2026-12-22T21:46:07Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -8628,7 +8639,14 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "f921ae9f7393c8b738ff25a6e3dcaeade9470d96",
+      "waiting_on": "user",
+      "questions": [
+        "Do you agree the design in docs/modules-in-parts.md (Mermaid in parts, given to the frames as files), including the change it needs to section 2 of the registry spec?",
+        "How should the Mermaid pack ship its parts: a new major version (recommended), or both forms in one version, which about doubles the pack?"
+      ],
+      "blocked_at": "2026-12-22T21:46:07Z"
     },
     {
       "id": "01a257d9-0c88-754d-a516-899e5b10906b",
@@ -21794,7 +21812,7 @@
       "description": "In a Tauri app on Linux (WebKitGTK), a YouTube embed loads in `player.html` but shows *Video player configuration error, Error 153*. Reported by atm (CMD-IN-25) with `@comp-markdown/embed-youtube` 1.0.0, CompMD 1.2.0 and `tauri-plugin-compmd`.\n\n## What is known\n\n- As reported: WebKit sends no `Referer` from the frames' custom scheme (`compmd://localhost`) to an `https:` page, and YouTube refuses an embed without one. The same video plays on Windows, where the frames are on `http://compmd.localhost`, and in a browser. Spotify draws everywhere.\n- The player frame already sets `referrerpolicy=\"strict-origin-when-cross-origin\"` ([player-frame.ts](npm-packages/sandbox/src/player-frame.ts)).\n- That YouTube refuses a player with no referrer is noted in [the embeds' design](docs/embeds-under-the-host-policy.md) (P6).\n- macOS (WKWebView) serves the scheme the same way, so it probably fails too: not tested.\n\n## To do\n\n1. Reproduce it in the plugin's example app on Linux, and check macOS. Record the referrer the provider's page gets.\n2. Compare the fixes, each tried: the frames on an `http(s)` origin on WebKit too, as on Windows; or the YouTube pack identifying its embedder in a way YouTube accepts (its player's `origin` or `widget_referrer` parameters). Say what each changes for the frames' isolation, the policies and other hosts.\n3. The maintainer chooses the fix before any code is written. A change to what the spec says goes into the spec first.\n4. The fix, with a test that fails without it, and the design and the guides updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/tauri/",
@@ -21803,7 +21821,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:31:46Z",
+      "updated_at": "2026-12-22T22:11:38Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 817,
@@ -21817,19 +21835,35 @@
         }
       ],
       "sprint": "Performance",
-      "started_at": "2026-12-22T09:29:10Z",
+      "commit": "56b4b79d4c1291d885dde781c8e8f150e3eac07a",
+      "blocks": [
+        {
+          "from": "2026-12-22T09:31:46Z",
+          "to": "2026-12-22T22:10:38Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-22T09:29:10Z",
+          "to": "2026-12-22T09:31:46Z",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-22T22:10:38Z",
+          "kind": "answer",
+          "text": "Which fix for YouTube on WebKit? **A** (recommended): the Tauri plugin serves player.html alone on a loopback address the app turns on, with a link to the video where it is off or the port is taken. **B**: player.html on an https site. **C**: only the link. Compared in docs/embeds-under-the-host-policy.md, section YouTube in a desktop app on WebKit. → Fix A: the plugin serves only the player page from a local address, with a link as the fallback.; Can you check macOS, or say to go on without it? No Mac is available here, and its webview may refuse an http frame, which would leave macOS with the link only. → The maintainer checks it on macOS, with steps the agent writes.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "started_at": "2026-12-22T22:11:38Z",
       "started_by": "claude:e2b81b5b",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "commit": "56b4b79d4c1291d885dde781c8e8f150e3eac07a",
-      "waiting_on": "user",
-      "questions": [
-        "Which fix for YouTube on WebKit? **A** (recommended): the Tauri plugin serves player.html alone on a loopback address the app turns on, with a link to the video where it is off or the port is taken. **B**: player.html on an https site. **C**: only the link. Compared in docs/embeds-under-the-host-policy.md, section YouTube in a desktop app on WebKit.",
-        "Can you check macOS, or say to go on without it? No Mac is available here, and its webview may refuse an http frame, which would leave macOS with the link only."
-      ],
-      "blocked_at": "2026-12-22T09:31:46Z"
+      }
     },
     {
       "id": "01a29d01-75f4-7080-a125-6d19a6967c47",

@@ -225,7 +225,7 @@ What the spike left to find:
 
 ## YouTube in a desktop app on WebKit
 
-**Status: open, for the maintainer to choose (CMD-817, 2026-12-22).** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
+**Status: A chosen by the maintainer, with C as its fallback (CMD-817, 2026-12-22); not built, macOS to be checked first with [`spikes/youtube-on-macos/check.sh`](../spikes/youtube-on-macos/check.sh).** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
 
 **What was tried**, once each, in WebKitGTK 2.52.6, with a small program that registers the schemes as Tauri's webview library does and nests the pages as the sandbox does (the app's page, the player page, the provider's). It set no content security policy, and it isn't the plugin's example app.
 
@@ -246,7 +246,7 @@ So neither the pack nor the frame's attributes can fix it: the player page has t
 | What a component's frame could reach by navigating itself | that port on the reader's own machine | that site, with data in the address: **strict code reaches the network, which spec §15 forbids** | nothing new |
 | Costs | a port open while the app runs, which other programs on the machine can read (one public file); a port in use means C | a site every reader's app depends on, and which sees each embed opened | none |
 
-**Recommended: A, turned on by the app, with C where it is off or its port is taken.** A keeps everything on the reader's machine, and C replaces an error the reader can't act on. Before A is built, macOS is checked: its webview may refuse an `http` frame in a page of a secure scheme, and then macOS gets C.
+**Chosen: A, turned on by the app, with C where it is off or its port is taken.** A keeps everything on the reader's machine, and C replaces an error the reader can't act on. Before A is built, macOS is checked: its webview may refuse an `http` frame in a page of a secure scheme, and then macOS gets C.
 
 ## Implementation plan
 
