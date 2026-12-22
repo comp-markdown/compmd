@@ -198,6 +198,73 @@ A frame's code must never reach the app: a strict component sees its params and 
 }
 ```
 
+## Keeping the window on the app's page
+
+A window that loads another site's page still looks like your app, so an app should refuse that. **Refuse it for the window only, never for its frames.** An embed is a provider's page in a frame inside CompMD's `player.html`: a guard that stops every navigation away from the app leaves the embed blank. The frames have their own guards already: your page's `frame-src`, from `cspFor`, keeps them where the bundle is served, and `player.html` frames only the page yours sent it ([chapter 11](11-the-sandbox-closer.md)).
+
+Tauri's `on_navigation` gets a URL and not which frame it is for, and what it is asked about differs:
+
+| Platform | `on_navigation` is asked about | To guard the window alone |
+|---|---|---|
+| Windows | the window only | `on_navigation` |
+| Linux | every frame, without saying which | WebKitGTK's response decision, which says whether it is the window's (WebKitGTK 2.40 or later) |
+| macOS | every frame, without saying which | nothing Tauri offers beforehand; see below |
+
+On Windows and Linux, create the window in `setup` with this, in place of the one in `tauri.conf.json`:
+
+```rust
+use tauri::{App, Url, WebviewUrl, WebviewWindowBuilder};
+
+/// Whether `url` is the app's own page: its scheme on macOS and Linux, its host on Windows, Vite's server in development.
+fn is_app_page(url: &Url) -> bool {
+    match (url.scheme(), url.host_str(), url.port()) {
+        ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None) => true,
+        ("http", Some("localhost"), Some(1420)) => cfg!(debug_assertions),
+        _ => false,
+    }
+}
+
+/// The main window, which never leaves the app's page.
+fn main_window(app: &App) -> tauri::Result<()> {
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default());
+    // Windows asks here for the window alone. Elsewhere it asks for every frame, and doesn't say which.
+    #[cfg(windows)]
+    let window = window.on_navigation(is_app_page);
+    let window = window.build()?;
+
+    #[cfg(target_os = "linux")]
+    window.with_webview(|webview| {
+        use webkit2gtk::glib::prelude::Cast;
+        use webkit2gtk::{PolicyDecisionExt, ResponsePolicyDecision, ResponsePolicyDecisionExt, URIRequestExt, WebViewExt};
+
+        webview.inner().connect_decide_policy(|_, decision, _| {
+            let Some(response) = decision.downcast_ref::<ResponsePolicyDecision>() else {
+                return false;
+            };
+            let url = response.request().and_then(|request| request.uri());
+            let is_ours = url.and_then(|url| Url::parse(&url).ok()).is_some_and(|url| is_app_page(&url));
+            if is_ours || !response.is_main_frame_main_resource() {
+                return false;
+            }
+            decision.ignore();
+            true
+        });
+    })?;
+    Ok(())
+}
+```
+
+It needs the `webkit2gtk` crate on Linux, the version Tauri uses:
+
+```toml
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "2", features = ["v2_40"] }
+```
+
+- **On Linux the request is sent before it is refused**, since the guard decides on the answer. The other page never shows, but its server is asked for it.
+- **On macOS**, WebKit does tell the webview library which frame is navigating, but the library (wry 0.57 and 0.58) doesn't pass it on. Don't use `on_navigation` there if your documents have embeds.
+- **A document's links meet the guard in host mode.** There they are your page's own links, so a click on one to a website would take the window to it ([chapter 7](07-rendering-and-styling.md)). The guard refuses that, and the link then does nothing: listen for clicks on the document's links in your page, and open them in the reader's browser. This is also what protects macOS. In frame mode, and from a component's frame, each click comes to your page as `link` instead, and a frame can't navigate the window.
+
 ## The app checks itself
 
 A desktop app's webview is the browser that matters, so the app checks itself in it. With `--check`, the example's page checks what it drew (each component mounted in its frame, the code highlighted, the probe's frame opaque, with no Tauri in it), then runs the hosting check every host runs, with Tauri's globals as the host API a frame must not see:

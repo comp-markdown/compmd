@@ -3314,7 +3314,7 @@
       "description": "A post on CompMD for developer documentation: wireframes with the wireframe pack, architecture and sequence diagrams with Mermaid, hand-drawn diagrams with Excalidraw, and the rest a design doc or a README needs (tabs, steps, code groups), each readable as text in a pull request. Its examples are a small project's docs. Drafted and reviewed with the user before it is published.\n\nPublishing (the push) needs the user's go.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a1ebb5-4120-7007-85a3-68efa9d8fbb8"
       ],
@@ -3322,7 +3322,7 @@
         "website/blog/"
       ],
       "created_at": "2026-11-20T10:26:34Z",
-      "updated_at": "2026-12-22T09:31:41Z",
+      "updated_at": "2026-12-22T09:35:24Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -3343,7 +3343,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "933e29e837e612190bda97753ecddb00e462aee5",
+      "code_reviews": [
+        {
+          "id": "01a29d1b-09fe-7315-863e-5fbcacff0b32",
+          "ref": "CR-584"
+        }
+      ],
+      "review_requested_at": "2026-12-22T09:35:24Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-22T09:35:24Z",
+          "kind": "review",
+          "text": "CR-584: Blog draft: CompMD for developer documentation",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a1f9ca-ad61-762d-a15d-84f121843da1",
@@ -21784,13 +21801,13 @@
       "description": "A desktop app that keeps every navigation of its webview on its own page, frames included, leaves CompMD's embeds blank: the provider's page inside `player.html` is refused. Letting the whole webview go anywhere isn't the answer, since the window itself could then load any web page and look like part of the app. Reported by atm (CMD-IN-24). [The Tauri chapter](guides/developers/19-a-tauri-app.md) covers the content security policy and says nothing about navigation guards.\n\n## To write\n\n- **The rule:** the main frame goes nowhere but the app's own page; frames are left to CompMD's policies, the page's `frame-src` (from `cspFor`, checked by `runCheck`) and `player.html`'s own.\n- **How to tell the main frame apart** on each platform, since Tauri's `on_navigation` gets only the URL.\n\n## To check first\n\nThese are atm's findings (wry 0.57), to confirm in wry's source and the platforms' documentation before the guide says them:\n\n- Windows (WebView2): `on_navigation` is wired to `NavigationStarting`, which fires for the main frame only.\n- Linux (WebKitGTK 2.40 and later): the response decision says whether it is the main frame's, through `is_main_frame_main_resource`; the navigation decision doesn't.\n- macOS (WKWebView): WebKit gives the frame, but wry doesn't pass it on.\n\nThe guides' tests and `cargo make site` pass.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "guides/developers/19-a-tauri-app.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:11:54Z",
+      "updated_at": "2026-12-22T09:35:24Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 818,
@@ -21803,7 +21820,13 @@
           "from": "2026-12-22T09:11:54Z"
         }
       ],
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "started_at": "2026-12-22T09:35:24Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec8edceab9a",
