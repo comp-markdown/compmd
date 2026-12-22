@@ -191,7 +191,7 @@ itself, as the sandbox does today (*today*). Each run's output is in `results/` 
   changed.
 - **Not checked:** play on Spotify, SoundCloud and the posts (they drew; their play isn't a `video` element the spike
   reads); a real second site, in another process; a custom scheme (a desktop app's), where `'self'` is the case
-  [hosting](hosting.md) decision 3 covers.
+  [hosting](hosting.md) decision 3 covers (its referrer was checked later: [YouTube in a desktop app on WebKit](#youtube-in-a-desktop-app-on-webkit)).
 
 **Recommendation: build B, with decision 3 as changed.** The player page keeps the host's `frame-src` and `runCheck` as
 they are, every threat it was checked against held, and every provider shows as it does today, in both browsers. For the
@@ -222,6 +222,31 @@ What the spike left to find:
   Chrome or WebKit.
 - **Chrome's warning on one origin (P4)** still shows. The hosting check doesn't read the console, and the sandbox's
   console test runs on a second origin.
+
+## YouTube in a desktop app on WebKit
+
+**Status: open, for the maintainer to choose (CMD-817, 2026-12-22).** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
+
+**What was tried**, once each, in WebKitGTK 2.52.6, with a small program that registers the schemes as Tauri's webview library does and nests the pages as the sandbox does (the app's page, the player page, the provider's). It set no content security policy, and it isn't the plugin's example app.
+
+| The player page | What the provider gets | YouTube |
+|---|---|---|
+| on `compmd://localhost`, `referrerpolicy` as today | no referrer | Error 153 |
+| the same, with `referrerpolicy="unsafe-url"` | no referrer | not tried: nothing changed |
+| the same, with YouTube's `origin` and `widget_referrer` parameters | no referrer | Error 153 |
+| on `http://localhost:4270` | `http://localhost:4270/` | loads, ready to play |
+
+So neither the pack nor the frame's attributes can fix it: the player page has to be on an `http` or `https` origin. macOS wasn't tried; its webview serves the scheme the same way.
+
+| | A. `player.html` from the app, on a loopback address | B. `player.html` on a website | C. A link in its place |
+|---|---|---|---|
+| How | the Tauri plugin serves this one file on `127.0.0.1`, at a port the app names; every other frame stays on the scheme | the host names an `https` page of its own, or CompMD's website has one | on a custom scheme, the box says the video can't play here, with a link that opens it in the browser |
+| The video plays in the document | yes | yes | no |
+| The app's `frame-src` | gains that one address and port | gains that site | unchanged |
+| What a component's frame could reach by navigating itself | that port on the reader's own machine | that site, with data in the address: **strict code reaches the network, which spec §15 forbids** | nothing new |
+| Costs | a port open while the app runs, which other programs on the machine can read (one public file); a port in use means C | a site every reader's app depends on, and which sees each embed opened | none |
+
+**Recommended: A, turned on by the app, with C where it is off or its port is taken.** A keeps everything on the reader's machine, and C replaces an error the reader can't act on. Before A is built, macOS is checked: its webview may refuse an `http` frame in a page of a secure scheme, and then macOS gets C.
 
 ## Implementation plan
 
