@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 824,
+    "next_number": 835,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -21941,7 +21941,7 @@
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T21:30:25Z",
+      "updated_at": "2026-12-22T21:30:28Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 821,
@@ -21961,7 +21961,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "78cb5297dcb3d16b8e907dab126ca20ad583a173",
+      "commit": "170060c4b78be3e3f54b3a41d21f5984258bc246",
       "code_reviews": [
         {
           "id": "01a29d27-2469-7734-9b4c-51cc4bcda4a4",
@@ -22052,6 +22052,263 @@
       "from": [
         "IN-22"
       ]
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cbf237252e7",
+      "name": "MCP app: try a written-in frame in Claude and in ChatGPT",
+      "type": "infra",
+      "priority": "P1",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "The first step of [the MCP app's design](docs/mcp-app.md). It confirms decision 3 (components run in strict frames written into the view with `srcdoc`) or reopens Q1. Done together with the maintainer: it needs their accounts, and an address both products can reach.\n\n## What to try\n\nA small MCP server with one tool and a view of a few lines that writes an `<iframe srcdoc>` with a script in it. No CompMD in it yet, and no framed address declared.\n\n## What to record, for each product\n\n- whether the frame shows and its script runs, and whether the product counts it as a framed site;\n- the policy the view really gets, and whether it is stricter than the specification's;\n- whether the frame can load a script from an origin the app declares;\n- how tall the view can be, and what happens when it reports a new height;\n- the same in the mobile apps, if the maintainer has them.\n\n## Outcome\n\nThe results go into the design (*What was tried*, *What each product allows*). If it doesn't work in both, stop: the tasks after this one wait until Q1 is settled again.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "with": "user",
+      "number": 824
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc0c24b5899",
+      "name": "MCP app: decide where the server runs and who answers for the listing",
+      "type": "docs",
+      "priority": "P2",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "Settle Q3 and Q4 of [the MCP app's design](docs/mcp-app.md) with the maintainer, and write the answers into it.\n\n- **Q3:** where the server runs and under what name. Bring two or three hosts with a rough cost for each at a stated guess of use, and what the [move to Cloudflare](docs/cloudflare-move.md) would mean for it.\n- **Q4:** who answers for the listing: the privacy policy and the support contact.\n- Whether either product charges for a listing, from its documentation. It wasn't checked for the design.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cbf237252e7"
+      ],
+      "files": [
+        "docs/mcp-app.md"
+      ],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "with": "user",
+      "number": 825
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc19bcce17e",
+      "name": "Sandbox: strict frames written into the page (srcdoc)",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "mcp-app",
+        "security"
+      ],
+      "description": "An option of `@compmd/sandbox` that writes the strict frame's document into the page instead of loading it from an address, as [the MCP app's design](docs/mcp-app.md) needs (*What it needs from CompMD*, 1).\n\n## Change\n\n- The option gives the frame document's text, with every address in it absolute and its origin named in its policy.\n- The frame's runtime no longer reads `location`, which is `about:srcdoc` in such a frame: `new URL(\"strict.html\", location.href)` throws there. The spike read `import.meta.url` instead.\n- Strict frames only; permissive packs show their fallback.\n\n## Security\n\nGo through the threats in [running components in the sandbox](docs/running-components-in-the-sandbox.md) again for a written-in frame, and write the result there. Settle any open point with the maintainer before building.\n\n## Tests\n\nBrowser tests in Chrome and WebKit: a component draws in host mode; its attempts to reach the network fail; the frame can't read the page. They run with the page's policy as the MCP Apps specification writes it, too.\n\n## Release\n\nIt changes what `@compmd/sandbox` ships: create its release task, or add this one to the open one.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cbf237252e7"
+      ],
+      "files": [
+        "npm-packages/sandbox/src/frame/runtime.ts",
+        "npm-packages/sandbox/README.md",
+        "docs/running-components-in-the-sandbox.md"
+      ],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 826
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc2eb8e84af",
+      "name": "MCP app: each component's parameters and an example, as data the server searches",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "A build step that gathers what `find_components` answers from ([the MCP app's design](docs/mcp-app.md), *The tools*), for the packs the server ships: CompMD's own, strict ones only.\n\n- For each component: its name, summary, keywords, parameters, import line and one short example.\n- The pack index's entries have the parameters (`compmd-index/builder/entry.ts`). They have no example for each component: take it from the pack's demo document, or pick one, whichever is simpler and reads better.\n- Leave out what the server can't draw: `graphviz` and `jq` (WebAssembly), and the embeds (permissive).\n\n## Tests\n\nEvery example is processed with its pack and has no diagnostic; every component of the shipped packs is in the data, or on the list of those left out.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cbf237252e7"
+      ],
+      "files": [],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 827
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc316403451",
+      "name": "MCP app: the server with its guide, search and check tools",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "The MCP server of [the MCP app's design](docs/mcp-app.md), in a folder of its own, with three of its four tools:\n\n- `compmd_guide`: the ten rules and the list of sections, or one section, from `spec/llms-full.txt`;\n- `find_components`: a few matches at most, each with its parameters, an example and its import line;\n- `check_document`: the diagnostics of a document and its data files, each with its code, line and suggested fix.\n\n## Rules\n\n- The document is untrusted: limits on its size and on the time it takes, set and tested.\n- Nothing is kept or logged of a document or its data. The server fetches nothing a document names.\n- The tools only read, and are marked so.\n\n## Tests\n\nUnit tests of each tool, its limits included, and a run through the MCP inspector.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cc2eb8e84af"
+      ],
+      "files": [
+        "spec/llms-full.txt"
+      ],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 828
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc4f8295df3",
+      "name": "MCP app: render_document and its view",
+      "type": "feature",
+      "priority": "P2",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "The fourth tool of [the MCP app's design](docs/mcp-app.md) and the view it shows.\n\n- **The tool** processes the document on the server and gives the view its tree; the model gets the diagnostics and a line on what is shown. A chat without views gets a useful text.\n- **The view** draws in host mode with written-in frames: light and dark as the chat says, the height it reports to the chat, a switch to the document's text, and links opened by the chat (`ui/open-link`) on a click.\n- What can't be drawn shows its fallback. Remote images don't load.\n\n## Tests\n\nBrowser tests in Chrome and WebKit, in a stand-in for a chat with the specification's frames and policy: the design's test case (a chart and a searchable table), its height, both colour schemes, a link, and a component that shows its fallback. Check the pictures too: the spike once reported success for a page cut off at 150 px.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cc19bcce17e",
+        "01a29fab-946b-709a-9718-6cc316403451"
+      ],
+      "files": [],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 829
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc5eaabff97",
+      "name": "MCP app: put the server online",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "Run the server of [the MCP app's design](docs/mcp-app.md) where Q3 decided, under the name decided there.\n\n- It serves the tools, and the frames' and packs' files as [the serving contract](docs/hosting.md) says.\n- Logs hold counts, times and diagnostic codes, never text, data or addresses. A test shows it.\n- A limit on how often one caller may call it.\n- How it is deployed and taken back is written down.\n\nThe account, its credentials, any cost and the first deployment are the maintainer's to approve.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cc0c24b5899",
+        "01a29fab-946b-709a-9718-6cc4f8295df3"
+      ],
+      "files": [],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 830
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc692553a3d",
+      "name": "MCP app: the earthquake test case in Claude and in ChatGPT",
+      "type": "test",
+      "priority": "P2",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "Run [the design's test case](docs/mcp-app.md) in both products with the maintainer, with the app added as a private connector: a searchable table of last week's earthquakes in the USA, with a chart.\n\nRecord in the design, for each product:\n\n- whether the model reads the guide, finds the components and checks the document before it renders;\n- whether the rows it copied match the source;\n- how the page looks, light and dark, and on a phone;\n- what went wrong. Each problem found becomes a task, with the maintainer's word.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cc5eaabff97"
+      ],
+      "files": [
+        "docs/mcp-app.md"
+      ],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "with": "user",
+      "number": 831
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc7a8e0f3de",
+      "name": "MCP app: the privacy policy and the two listings",
+      "type": "docs",
+      "priority": "P3",
+      "labels": [
+        "mcp-app"
+      ],
+      "description": "List the app of [the MCP app's design](docs/mcp-app.md) in Claude's and ChatGPT's directories, once people have used it as a private connector.\n\n- The privacy policy, saying what the server keeps (nothing) and logs, and the support contact, as Q4 decided.\n- What each product asks for: screenshots, test cases, the domain's verification. Read their current documentation first.\n\nThe maintainer submits both listings.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a29fab-946b-709a-9718-6cc692553a3d"
+      ],
+      "files": [],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "with": "user",
+      "number": 832
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc88d9732ff",
+      "name": "Blog: the pre-rendered page's box styles clash with the live page's",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "website"
+      ],
+      "description": "`@compmd/blog` keeps the pre-rendered page's `compmd-bN` style rules (`npm-packages/blog/src/render.ts`, `npm-packages/blog/src/build.ts`) when the live page takes over. The live page numbers its boxes on its own, so an old rule can land on another box.\n\n**Seen:** in the draft on developer documentation (CMD-344, CR-584), the steps example is cut off after step 2.\n\n## Work\n\n- A test that shows the clash first, then the fix.\n- Check the ten published posts that carry such rules, before and after the fix. Whether any of them looks wrong isn't known.\n\n## Tests\n\nA browser test in Chrome and WebKit: a post whose live page numbers its boxes differently looks the same before and after it goes live.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/blog/src/render.ts",
+        "npm-packages/blog/src/build.ts"
+      ],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 833
+    },
+    {
+      "id": "01a29fab-946b-709a-9718-6cc9e912418b",
+      "name": "chart: a warning mark shows in the drawing when dates are text",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "packs",
+        "component"
+      ],
+      "description": "The `chart` pack draws a small ⚠️ in the corner of a chart whose `x` values are dates written as text. Seen on 2026-12-22 in a scatter chart, in Chrome and WebKit, while trying the MCP app's design (CMD-821).\n\n## Work\n\n- Reproduce it in the pack, and find the cause. It looks like a warning that Observable Plot draws itself; this isn't checked.\n- Settle with the maintainer what should happen: such text read as dates, a diagnostic for the author, or both. A reader shouldn't see the mark.\n\n## Tests\n\nA browser test in Chrome and WebKit with dates as text. A new version of the pack goes into the packs' release task.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-22T21:32:31Z",
+      "updated_at": "2026-12-22T21:32:31Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 834
     }
   ]
 }
