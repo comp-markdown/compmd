@@ -75,10 +75,10 @@ fn main() {
 The app's `main` gives the embedded bundle to the plugin:
 
 ```rust excerpt=../../../crates/tauri/examples/tauri-app/src-tauri/src/mode.rs
-                tauri_plugin_compmd::init(tauri_plugin_compmd::include_bundle!())
+                tauri_plugin_compmd::init_with_player(tauri_plugin_compmd::include_bundle!(), 4270)
 ```
 
-`init` takes the bundle (`include_bundle!()` gives `None` when the build found none), and from it:
+`init_with_player` is `init` with a port for [YouTube videos](#youtube-videos); an app whose documents embed none calls `init(include_bundle!())`. Either takes the bundle (`include_bundle!()` gives `None` when the build found none), and from it:
 
 - serves the scheme its manifest names, `compmd`, with the serving contract ([chapter 18](18-other-hosts.md)): the frames of the bundle's hash and the packs' files, each with the contract's headers, and a `404` for anything else, with `compmd-host`'s `respond`;
 - gives the app's page the origin, in an initialization script: `globalThis.__COMPMD__ = { origin }`, `compmd://localhost` on macOS, iOS and Linux, and `http://compmd.localhost` on Windows and Android, where Tauri serves a scheme in that form;
@@ -191,12 +191,23 @@ A frame's code must never reach the app: a strict component sees its params and 
   "app": {
     "windows": [{ "label": "main", "title": "CompMD in Tauri", "width": 900, "height": 760 }],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src compmd://localhost/ http://compmd.localhost/; script-src 'self' compmd://localhost/frames/ http://compmd.localhost/frames/ 'wasm-unsafe-eval'; connect-src 'self' ipc: http://ipc.localhost compmd://localhost/frames/ http://compmd.localhost/frames/; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src compmd://localhost/ http://compmd.localhost/ http://127.0.0.1:4270/; script-src 'self' compmd://localhost/frames/ http://compmd.localhost/frames/ 'wasm-unsafe-eval'; connect-src 'self' ipc: http://ipc.localhost compmd://localhost/frames/ http://compmd.localhost/frames/; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     }
   },
   "bundle": { "active": false }
 }
 ```
+
+## YouTube videos
+
+YouTube plays a video only for a page that says where it is, and on macOS and Linux WebKit says nothing for a page on a scheme such as `compmd://`: the reader sees *Error 153*. So the plugin can serve the page around a player, CompMD's `player.html`, on an http address of the reader's own machine:
+
+- **Turn it on** with `init_with_player(bundle, port)`, as above, with a port of your choice.
+- **Name the address in your page's policy**, if it has one: `http://127.0.0.1:4270/` in `frame-src`, as above. `cspFor("compmd://localhost", undefined, "http://127.0.0.1:4270")` gives it.
+
+The port is open while the app runs, to programs on the same machine only, and serves only CompMD's player page and the frames' scripts: never a document or a pack. On Windows no port is opened, since YouTube plays there without it.
+
+When you don't turn it on, or another program has the port, a YouTube embed shows its link in place of the player. The other embeds play either way. `app.compmd().player()` gives the address, or `None`.
 
 ## Keeping the window on the app's page
 

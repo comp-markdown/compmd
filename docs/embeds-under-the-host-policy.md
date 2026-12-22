@@ -225,7 +225,7 @@ What the spike left to find:
 
 ## YouTube in a desktop app on WebKit
 
-**Status: A chosen by the maintainer, with C as its fallback (CMD-817, 2026-12-22); not built, macOS to be checked first with [`spikes/youtube-on-macos/check.sh`](../spikes/youtube-on-macos/check.sh).** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
+**Status: built (CMD-817, 2026-12-22): A, chosen by the maintainer, with C as its fallback for YouTube alone ([What was built for it](#what-was-built-for-it)); to be tried in the example app on macOS.** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
 
 **What was tried**, once each, in WebKitGTK 2.52.6, with a small program that registers the schemes as Tauri's webview library does and nests the pages as the sandbox does (the app's page, the player page, the provider's). It set no content security policy, and it isn't the plugin's example app.
 
@@ -236,17 +236,27 @@ What the spike left to find:
 | the same, with YouTube's `origin` and `widget_referrer` parameters | no referrer | Error 153 |
 | on `http://localhost:4270` | `http://localhost:4270/` | loads, ready to play |
 
-So neither the pack nor the frame's attributes can fix it: the player page has to be on an `http` or `https` origin. macOS wasn't tried; its webview serves the scheme the same way.
+So neither the pack nor the frame's attributes can fix it: the player page has to be on an `http` or `https` origin. macOS is the same (27.2.1, WebKit 22625.2.8, checked by the maintainer with [`spikes/youtube-on-macos/check.sh`](../spikes/youtube-on-macos/check.sh)): on the scheme YouTube gets no referrer and doesn't play; on `http://127.0.0.1:4270` and `http://localhost:4270` it gets that origin and plays.
 
 | | A. `player.html` from the app, on a loopback address | B. `player.html` on a website | C. A link in its place |
 |---|---|---|---|
-| How | the Tauri plugin serves this one file on `127.0.0.1`, at a port the app names; every other frame stays on the scheme | the host names an `https` page of its own, or CompMD's website has one | on a custom scheme, the box says the video can't play here, with a link that opens it in the browser |
+| How | the Tauri plugin serves this page and the frames' scripts, which it loads, on `127.0.0.1`, at a port the app names; every other frame stays on the scheme | the host names an `https` page of its own, or CompMD's website has one | on a custom scheme, the box says the video can't play here, with a link that opens it in the browser |
 | The video plays in the document | yes | yes | no |
 | The app's `frame-src` | gains that one address and port | gains that site | unchanged |
 | What a component's frame could reach by navigating itself | that port on the reader's own machine | that site, with data in the address: **strict code reaches the network, which spec §15 forbids** | nothing new |
-| Costs | a port open while the app runs, which other programs on the machine can read (one public file); a port in use means C | a site every reader's app depends on, and which sees each embed opened | none |
+| Costs | a port open while the app runs, which other programs on the machine can read (CompMD's own public files); a port in use means C | a site every reader's app depends on, and which sees each embed opened | none |
 
-**Chosen: A, turned on by the app, with C where it is off or its port is taken.** A keeps everything on the reader's machine, and C replaces an error the reader can't act on. Before A is built, macOS is checked: its webview may refuse an `http` frame in a page of a secure scheme, and then macOS gets C.
+**Chosen: A, turned on by the app, with C where it is off or its port is taken.** A keeps everything on the reader's machine, and C replaces an error the reader can't act on. C is for YouTube alone (the maintainer, 2026-12-22): the other providers play without a referrer, and keep playing as before.
+
+### What was built for it
+
+1. **The app turns it on, naming the port:** `tauri_plugin_compmd::init_with_player(bundle, 4270)` in place of `init(bundle)`. The app names it because its page's policy does too: `frame-src` gains `http://127.0.0.1:4270/` (`cspFor`'s third argument). Off by default: a port is opened only for an app that asks.
+2. **What is served there** is `frames/<hash>/player.html` and the frames' scripts, through `respond`, with the contract's headers; anything else is refused, and so is a request whose `Host` isn't that address. Never a document, a pack or a component's frame.
+3. **On Windows and Android no port is opened:** the scheme is served over http there, and YouTube gets its referrer.
+4. **The page learns the address from the plugin,** beside the origin: `globalThis.__COMPMD__ = { origin, player }`. The sandbox frames every provider's player page there when it is given (`playerAddress`).
+5. **Without it** (the app doesn't ask, or another program has the port), a page of a site known to refuse a player without a referrer (`youtube.com`, `youtube-nocookie.com`) isn't framed on a scheme: the box shows the host's notice with the use's fallback, the link to the video. The list is the sandbox's, so no pack and nothing in the spec changes. An app reads whether it is served from `app.compmd().player()`.
+
+Tried in the example app on Linux, once, with a script pressing play: on the scheme, Error 153; on `http://127.0.0.1:4270`, 9 seconds played.
 
 ## Implementation plan
 

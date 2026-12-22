@@ -14,16 +14,19 @@ export type Csp = Record<string, string[]>;
  * @param origin Where the bundle is served: a custom scheme's (`compmd://localhost`), a user-content domain, or an
  *   app's own folder (`https://app.example/compmd/`).
  * @param config The configuration (`readConfig`): with registries the host fetches from, the page reaches the proxy.
+ * @param player Where a desktop app serves the player page of embeds beside its scheme, `http://127.0.0.1:4270`
+ *   (`tauri-plugin-compmd`'s `init_with_player`), which the page frames too.
  * @example
  * cspFor("compmd://localhost", readConfig(json));
  * // { "frame-src": ["compmd://localhost/"], "script-src": ["compmd://localhost/frames/", "'wasm-unsafe-eval'"], … }
  */
-export function cspFor(origin: string, config?: Pick<ReadConfig, "registries" | "fetch">): Csp {
-  const base = origin.replace(/\/*$/, "/");
+export function cspFor(origin: string, config?: Pick<ReadConfig, "registries" | "fetch">, player?: string): Csp {
+  const folder = (url: string) => url.replace(/\/*$/, "/");
+  const base = folder(origin);
   const frames = `${base}frames/`;
   const proxied = config !== undefined && config.fetch === "host" && Object.keys(config.registries).length > 0;
   return {
-    "frame-src": [base],
+    "frame-src": [base, ...(player === undefined ? [] : [folder(player)])],
     // Compiling WebAssembly, for code highlighted with Oniguruma: only in the host's page, which runs its own code.
     "script-src": [frames, "'wasm-unsafe-eval'"],
     "connect-src": [frames, ...(proxied ? [`${base}registry/`] : [])],

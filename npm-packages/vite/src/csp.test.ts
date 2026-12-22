@@ -16,6 +16,10 @@ describe("cspFor", () => {
     expect(cspFor("https://app.example/compmd/")["script-src"]).toEqual(["https://app.example/compmd/frames/", "'wasm-unsafe-eval'"]);
   });
 
+  it("frames the player page's own address too, when a desktop app serves one", () => {
+    expect(cspFor("compmd://localhost", undefined, "http://127.0.0.1:4270")["frame-src"]).toEqual(["compmd://localhost/", "http://127.0.0.1:4270/"]);
+  });
+
   it("adds the registry proxy only when the host fetches from registries", () => {
     const registries = { registries: { "*": "https://registry.npmjs.org/" } };
     expect(cspFor("compmd://localhost", readConfig(registries))["connect-src"]).toEqual(["compmd://localhost/frames/", "compmd://localhost/registry/"]);

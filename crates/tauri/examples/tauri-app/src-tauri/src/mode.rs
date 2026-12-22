@@ -53,7 +53,7 @@ impl Mode {
         match self {
             Self::CheckBroken => tauri_plugin_compmd::init(Bundle::read(&broken()).ok()),
             Self::Show | Self::Check => {
-                tauri_plugin_compmd::init(tauri_plugin_compmd::include_bundle!())
+                tauri_plugin_compmd::init_with_player(tauri_plugin_compmd::include_bundle!(), 4270)
             }
         }
     }

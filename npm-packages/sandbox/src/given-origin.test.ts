@@ -2,7 +2,7 @@
 // Where a sandbox's frames and modules are: the bundle's paths under the origin the host's adapter gives, or a base.
 import { afterEach, describe, expect, it } from "vitest";
 import { found, NO_FRAMES, packFileOf } from "./found.ts";
-import { givenOrigin } from "./given-origin.ts";
+import { givenOrigin, givenPlayer } from "./given-origin.ts";
 import { createSandbox } from "./sandbox.ts";
 
 const page = globalThis as { __COMPMD__?: unknown };
@@ -23,6 +23,14 @@ describe("the origin the host's adapter gives", () => {
       page.__COMPMD__ = wrong;
       expect(givenOrigin(), JSON.stringify(wrong)).toBeUndefined();
     }
+  });
+
+  it("comes with the player page's own, `player`, when it is text", () => {
+    expect(givenPlayer()).toBeUndefined();
+    page.__COMPMD__ = { origin: "app://localhost", player: "http://127.0.0.1:4270" };
+    expect(givenPlayer()).toBe("http://127.0.0.1:4270");
+    page.__COMPMD__ = { origin: "app://localhost", player: 4270 };
+    expect(givenPlayer()).toBeUndefined();
   });
 
   it("puts the bundle's frames under it, and createSandbox needs that or a base, saying so", () => {
