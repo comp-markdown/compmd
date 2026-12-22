@@ -21801,13 +21801,13 @@
       "description": "A desktop app that keeps every navigation of its webview on its own page, frames included, leaves CompMD's embeds blank: the provider's page inside `player.html` is refused. Letting the whole webview go anywhere isn't the answer, since the window itself could then load any web page and look like part of the app. Reported by atm (CMD-IN-24). [The Tauri chapter](guides/developers/19-a-tauri-app.md) covers the content security policy and says nothing about navigation guards.\n\n## To write\n\n- **The rule:** the main frame goes nowhere but the app's own page; frames are left to CompMD's policies, the page's `frame-src` (from `cspFor`, checked by `runCheck`) and `player.html`'s own.\n- **How to tell the main frame apart** on each platform, since Tauri's `on_navigation` gets only the URL.\n\n## To check first\n\nThese are atm's findings (wry 0.57), to confirm in wry's source and the platforms' documentation before the guide says them:\n\n- Windows (WebView2): `on_navigation` is wired to `NavigationStarting`, which fires for the main frame only.\n- Linux (WebKitGTK 2.40 and later): the response decision says whether it is the main frame's, through `is_main_frame_main_resource`; the navigation decision doesn't.\n- macOS (WKWebView): WebKit gives the frame, but wry doesn't pass it on.\n\nThe guides' tests and `cargo make site` pass.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "guides/developers/19-a-tauri-app.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T09:35:24Z",
+      "updated_at": "2026-12-22T09:44:21Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 818,
@@ -21826,7 +21826,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "401257034f359edc2dfb5c36ce8fe4e6ac008295",
+      "code_reviews": [
+        {
+          "id": "01a29d23-3c7c-7663-b524-fdf099b6fcda",
+          "ref": "CR-585"
+        }
+      ],
+      "review_requested_at": "2026-12-22T09:44:21Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-22T09:44:21Z",
+          "kind": "review",
+          "text": "CR-585: Guide: keep a Tauri window on the app without blanking embeds",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec8edceab9a",
@@ -21906,14 +21923,14 @@
       "description": "A design, `docs/mcp-app.md`, for an MCP app that lets Claude and ChatGPT write a CompMD document and show it rendered inside the chat (from CMD-IN-23).\n\n**The test case:** a reader asks for a searchable table of last week's earthquakes in the USA, with a chart, in CompMD and with existing components. They get the document's text and see it rendered in the chat.\n\n## To settle\n\n- **The tools it offers:** for example finding components in the pack index, checking a document and returning its diagnostics, rendering it.\n- **How the model learns CompMD:** what it is given from `spec/llms-full.txt`, and how it finds and reuses listed components before writing one.\n- **Rendering in the chat:** whether CompMD's sandboxed frames work inside each chat's own frame and content security policy. Check the current MCP Apps specification and each product's documentation, then try it in a spike.\n- **Data:** who fetches it (the model, the server or the document), and what the document holds afterwards.\n- **Hosting and distribution:** where the server runs, what it costs, what it logs and keeps of a reader's documents, and how each product lists it.\n- **Security:** documents and packs are untrusted input; which packs it allows and at what trust level.\n\nThe decisions go at the top, settled with the maintainer. Building it is tasks of their own once the design is approved.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/mcp-app.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:11:54Z",
+      "updated_at": "2026-12-22T09:44:22Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 821,
@@ -21926,7 +21943,13 @@
           "from": "2026-12-22T09:11:54Z"
         }
       ],
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "started_at": "2026-12-22T09:44:22Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ecbf76e3631",

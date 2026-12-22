@@ -39,6 +39,7 @@ The designs behind the spec and its implementation. Each starts with its status 
 - [Reading and showing typed values in CEL](typed-values-in-cel.md): approved, what CompMD's CEL profile adds so a host describes a value type with a few expressions (read, show, check): optional values, RE2 patterns with their groups, locale-free parsing and formatting, a bounded evaluation and pure expressions.
   - [An expression's read paths](read-paths.md): accepted, `Program::paths(root)`, each path an expression reads under a root as deep as written, through comprehension variables and `filter`, for a host that renames, reads and types only what an expression reads.
   - [Host object types in the CEL profile](host-object-types.md): approved, named and recursive types a host declares, whose objects it gives by id and whose fields it gives as an expression reads them; unset fields read as defaults, equality is identity.
+- [An MCP app for chats](mcp-app.md): proposed, an app that lets Claude and ChatGPT write a CompMD document and show it rendered in the chat: its tools, what a chat's policy allows, and strict frames written into the view.
 - [Hosting CompMD](hosting.md): what every host does (the configuration, the bundle, the pack store, serving, the page's configuration, the check), which of it is shared code, and the adapter a platform writes.
 
 ## How the packages build them
