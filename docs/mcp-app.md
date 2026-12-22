@@ -1,8 +1,8 @@
 # An MCP app that writes and renders CompMD in a chat
 
-**Status: proposed (2026-12-22, CMD-821), for the maintainer to decide.** An app for Claude and ChatGPT: a reader asks for a document, the model writes it in CompMD with components that exist, and the chat shows it rendered. Nothing is built. Its rendering was tried in a local stand-in for a chat, not in Claude or ChatGPT.
+**Status: approved (2026-12-22, CMD-821, CR-586), not built.** Decision 3 depends on a trial in both products, the first step; where the server runs and who answers for the listing (Q3, Q4) are decided after it. An app for Claude and ChatGPT: a reader asks for a document, the model writes it in CompMD with components that exist, and the chat shows it rendered. Its rendering was tried in a local stand-in for a chat, not in Claude or ChatGPT.
 
-## Decisions proposed
+## Decisions
 
 1. **One MCP server with four tools:** `compmd_guide`, `find_components`, `check_document` and `render_document` (*The tools*).
 2. **The server processes the document; the view only draws.** A chat's policy, as the specification writes it, doesn't let the view compile WebAssembly, so CompMD's processor can't run there.
@@ -15,8 +15,10 @@
 
 ## Questions for the maintainer
 
-- **Q1. Is decision 3 the way to go?** The alternative is one framed page of ours, which needs no change to the sandbox and allows every pack, but in Claude works only with a Verified listing, or for some organizations.
-- **Q2. Is a snapshot of the data enough (decision 5)?** Live data needs the server to fetch addresses that documents name.
+Q1 and Q2 were settled with the maintainer on 2026-12-22; Q3 and Q4 stay open until after the trial.
+
+- **Q1. Is decision 3 the way to go?** Yes, if the trial shows that it works in both products. The alternative is one framed page of ours, which needs no change to the sandbox and allows every pack, but in Claude works only with a Verified listing, or for some organizations.
+- **Q2. Is a snapshot of the data enough (decision 5)?** Yes. Live data needs the server to fetch addresses that documents name.
 - **Q3. Where does the server run, and under what name?** The [move to Cloudflare](cloudflare-move.md) isn't decided. The sites need no server code there; this does.
 - **Q4. Who answers for the listing?** Each product asks for a privacy policy and a support contact.
 
@@ -89,11 +91,11 @@ Neither documents a limit on a result's size or on the view's height. Claude's p
 
 | Who fetches | For | Against |
 |---|---|---|
-| **The model** (proposed) | nothing to secure; the document is complete, and works anywhere | slow and error-prone for many rows |
+| **The model** (chosen) | nothing to secure; the document is complete, and works anywhere | slow and error-prone for many rows |
 | The server, from an address in the call | exact, any size | a server that fetches any address is open to abuse: needs a list of allowed sources, limits and caching |
 | The document, in the view | always current | each origin must be declared to the chat beforehand |
 
-A short list of sources the server may fetch is the natural second step, if Q2 asks for it.
+A short list of sources the server may fetch is the natural second step, if a snapshot turns out not to be enough.
 
 ## Security
 
@@ -114,9 +116,9 @@ A short list of sources the server may fetch is the natural second step, if Q2 a
 2. **The server and the view,** in a folder of their own.
 3. **Each component's parameters and an example,** as data the server searches. The pack index has the parameters; the examples come from the packs' demo documents, or are picked for each component.
 
-## Steps, once approved
+## Steps
 
-1. Try a written-in frame in Claude and in ChatGPT, with a view of a few lines. **This decides Q1,** and costs little.
+1. Try a written-in frame in Claude and in ChatGPT, with a view of a few lines. **This confirms decision 3 or reopens Q1,** and costs little.
 2. The sandbox's option, with its threat review and tests.
 3. The server and its four tools, tested with MCP's inspector.
 4. The view: light and dark, the size it reports, the document's text, links.

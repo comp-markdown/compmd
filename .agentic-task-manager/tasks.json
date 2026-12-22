@@ -21934,14 +21934,14 @@
       "description": "A design, `docs/mcp-app.md`, for an MCP app that lets Claude and ChatGPT write a CompMD document and show it rendered inside the chat (from CMD-IN-23).\n\n**The test case:** a reader asks for a searchable table of last week's earthquakes in the USA, with a chart, in CompMD and with existing components. They get the document's text and see it rendered in the chat.\n\n## To settle\n\n- **The tools it offers:** for example finding components in the pack index, checking a document and returning its diagnostics, rendering it.\n- **How the model learns CompMD:** what it is given from `spec/llms-full.txt`, and how it finds and reuses listed components before writing one.\n- **Rendering in the chat:** whether CompMD's sandboxed frames work inside each chat's own frame and content security policy. Check the current MCP Apps specification and each product's documentation, then try it in a spike.\n- **Data:** who fetches it (the model, the server or the document), and what the document holds afterwards.\n- **Hosting and distribution:** where the server runs, what it costs, what it logs and keeps of a reader's documents, and how each product lists it.\n- **Security:** documents and packs are untrusted input; which packs it allows and at what trust level.\n\nThe decisions go at the top, settled with the maintainer. Building it is tasks of their own once the design is approved.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/mcp-app.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:48:37Z",
+      "updated_at": "2026-12-22T21:30:25Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 821,
@@ -21961,7 +21961,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "966dfb728cf49aa9cec806aafea86e852d6dae83",
+      "commit": "78cb5297dcb3d16b8e907dab126ca20ad583a173",
       "code_reviews": [
         {
           "id": "01a29d27-2469-7734-9b4c-51cc4bcda4a4",
@@ -21969,15 +21969,39 @@
         }
       ],
       "review_requested_at": "2026-12-22T09:48:37Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-22T09:48:37Z",
           "kind": "review",
           "text": "CR-586: Design: an MCP app that writes and renders CompMD in a chat",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T21:29:16Z",
+          "kind": "note",
+          "text": "Approved: in CR-586 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-22T21:30:25Z",
+          "kind": "outcome",
+          "text": "Design approved in CR-586: eight decisions, Q1 and Q2 settled, Q3 and Q4 open until after a trial in both products. Building it is tasks of their own.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-22T09:48:37Z",
+          "to": "2026-12-22T21:29:16Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-22T21:30:25Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ecbf76e3631",
