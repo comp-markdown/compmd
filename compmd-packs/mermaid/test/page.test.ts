@@ -50,6 +50,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
   let page: Page;
   let problems: string[];
+  /** How many diagrams the page showed as soon as `settled` said it had settled. */
+  let drawnAtSettling: number;
 
   afterEach(() => {
     expect(outsideOf(browser)).toEqual([]);
@@ -72,6 +74,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     page.on("console", (message) => log.push(`${message.type()}: ${message.text()} (${message.location().url})`));
     await steps.run("load", () => page.goto(`http://localhost:${String(PORT)}/`));
     await steps.run("settle", () => settled(page));
+    drawnAtSettling = await steps.run("count the drawings", async () => (await Promise.all(page.frames().map((frame) => frame.locator('[role="img"] svg').count()))).reduce((sum, count) => sum + count, 0));
     for (const label of LABELS) await steps.run(`draw "${label}"`, () => frameWith(page, drawing(label), log, steps.deadline));
   });
 
@@ -112,6 +115,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     await view.evaluate((element) => (element.scrollLeft = 0));
     await expect.poll(async () => (await shownWidth()) <= (await view.evaluate((element) => element.clientWidth)) + 0.5).toBe(true);
   }
+
+  // `settled`'s own test: Mermaid is the slowest pack to draw, so a page that settles while still empty shows here.
+  it("has drawn every diagram once it has settled", () => {
+    expect(drawnAtSettling).toBe(LABELS.length);
+  });
 
   it("draws every diagram, as a block and as a leaf, with nothing refused", async () => {
     const svgOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).innerHTML();

@@ -36,9 +36,10 @@ export interface PageElements {
 }
 
 /**
- * Resolves once the test page's view has settled (`data-compmd-settled`, as `@compmd/sandbox`'s `view.settled()`
- * says): its uses drawn, and their frames in their boxes with their last sizes. A test clicks in a component's frame
- * only then: before, the frame may still be where its use's fallback was, and the click lands elsewhere.
+ * Resolves once the test page's document has rendered and its view has settled (`data-compmd-settled`, as
+ * `@compmd/sandbox`'s `view.settled()` says): its uses drawn, and their frames in their boxes with their last sizes. A
+ * test clicks in a component's frame only then: before, the frame may still be where its use's fallback was, and the
+ * click lands elsewhere. The document has something to show: a page of an empty one never resolves.
  *
  * @example
  * await page.goto(url);
@@ -46,7 +47,9 @@ export interface PageElements {
  * await clickIn(frame.getByRole("button", { name: "Play" }));
  */
 export async function settled(page: PageElements): Promise<void> {
-  await page.locator("[data-compmd-settled]").waitFor({ state: "attached" });
+  // The view settles a first time while it is empty, before its document has come. A render takes the mark off before it
+  // draws, so a view with content and the mark has settled since.
+  await page.locator("[data-compmd-settled]:not(:empty)").waitFor({ state: "attached" });
 }
 
 /** An element a test clicks: a Playwright `Locator` is one. */
