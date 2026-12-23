@@ -21876,7 +21876,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-23T01:31:15Z",
+      "updated_at": "2026-12-23T01:34:49Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 817,
@@ -21890,7 +21890,7 @@
         }
       ],
       "sprint": "Performance",
-      "commit": "083bb5f02cd8ba5c41947b4b8337d2333f0cfa12",
+      "commit": "936e600dc8ee724bd892d54a714b9d205c59fc7c",
       "blocks": [
         {
           "from": "2026-12-22T09:31:46Z",

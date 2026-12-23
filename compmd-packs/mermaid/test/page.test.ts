@@ -1,15 +1,17 @@
-// The test page `compmd-pack preview` serves (`demo.comp.md`), as a host renders it: in host mode, each diagram in a strict
-// frame of its own with the pack's built module loaded by URL, in Chrome and WebKit, in light and dark. Every diagram of the demo's examples draws, the one Mermaid
-// can't read shows its code and is reported as W118 with what Mermaid found, the frame takes the page's colour scheme,
-// and the strict policy refuses nothing Mermaid does. One page per browser, loaded once: a test that changes it (zoom,
-// print, scheme) puts it back.
+// The pack on a page (`page.comp.md`), served as `compmd-pack preview` serves the demo and rendered as a host renders it: in host mode,
+// each diagram in a strict frame of its own with the pack's built module loaded by URL, in Chrome and WebKit, in light and dark.
+// Every diagram draws, the one Mermaid can't read shows its code and is reported as W118 with what Mermaid found, the
+// frame takes the page's colour scheme, and the strict policy refuses nothing Mermaid does. The page has only the
+// diagrams these tests read, since each frame loads all of Mermaid (CMD-814); `demo.test.ts` draws the whole demo. One
+// page per browser, loaded once: a test that changes it (zoom, print, scheme) puts it back.
 import { join } from "node:path";
 import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { previewPack, readPack } from "@compmd/pack";
 import { problemsOn, reported, settled } from "@compmd/pack/test-page";
-import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type Frame, type LaunchOptions, type Page } from "playwright";
+import { chromium, webkit, type Browser, type BrowserType, type ElementHandle, type LaunchOptions, type Page } from "playwright";
 import type { PreviewServer } from "vite";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { drawing, frameWith, pageReport } from "./drawn-page.ts";
 import { LoadSteps } from "./load-steps.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -20,22 +22,18 @@ const BROWSERS: [string, BrowserType, LaunchOptions][] = [
   ["WebKit", webkit, {}],
 ];
 
-const LABELS = [
-  "Draft, then review, then published",
-  "The reader asks the host for a page, and the host answers",
-  "The steps: draft, review, published",
-  "A request goes through the cache, then the server",
-  "Idea, then plan",
-  "A newsletter's long road, from an idea to the archive, in eleven steps",
-];
-
-/** The diagram wider than its column, which the box's controls zoom. */
-const WIDE = LABELS[5] ?? "";
+/** The diagram computed from the document's data, a leaf, no wider than its column. */
+const STEPS = "The steps: draft, review, published";
+/** The diagram wider than its column, laid out with ELK, which the box's controls zoom. */
+const WIDE = "A newsletter's long road, from an idea to the archive, in eleven steps";
+/** The diagram in a box smaller than it. */
+const SHORT = "Draft, then review, then published, in a short box";
+const LABELS = [STEPS, WIDE, SHORT];
 
 let server: PreviewServer;
 
 beforeAll(async () => {
-  server = await previewPack(await readPack(ROOT), { port: PORT });
+  server = await previewPack(await readPack(ROOT), { port: PORT, document: "test/page.comp.md" });
 }, 120_000);
 
 afterAll(async () => {
@@ -47,29 +45,6 @@ afterAll(async () => {
  * takes too long ends in its report (`LoadSteps`), not in a bare timeout.
  */
 const LOAD_BUDGET = 9_000;
-
-/** What the page did: its frames, its diagnostics and `log`, what it said meanwhile, since a frame that never draws says nothing else. */
-async function pageReport(page: Page, log: readonly string[]): Promise<string> {
-  const frames = page.frames().map((frame) => frame.url());
-  // A frame the host's page stopped says so only in the page's Console.
-  const diagnostics = await page.evaluate(reported).catch(() => []);
-  return `The page's ${String(frames.length)} frames: ${frames.join(", ")}. Its diagnostics: ${diagnostics.length > 0 ? diagnostics.join(" | ") : "none"}. What it logged: ${log.length > 0 ? log.join(" | ") : "nothing"}`;
-}
-
-/** The frame whose content matches `selector`, once there is one, by `deadline` (8 s from now unless given), else the page's report. */
-async function frameWith(page: Page, selector: string, log: readonly string[] = [], deadline = Date.now() + 8_000): Promise<Frame> {
-  // A plain loop rather than `expect.poll`, which runs only in a test: `beforeAll` waits with it for the page's drawings.
-  const start = Date.now();
-  while (Date.now() < deadline) {
-    // The frames alone: the page shows each example's source, which has the diagrams' code too.
-    for (const frame of page.frames().filter((frame) => frame !== page.mainFrame())) if ((await frame.locator(selector).count().catch(() => 0)) > 0) return frame;
-    await page.waitForTimeout(50);
-  }
-  throw new Error(`No frame has ${selector} after ${String(Date.now() - start)} ms. ${await pageReport(page, log)}`);
-}
-
-/** The drawing labelled `label`. */
-const drawing = (label: string) => `[role="img"][aria-label="${label}"] svg`;
 
 describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   let browser: Browser;
@@ -140,8 +115,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
 
   it("draws every diagram, as a block and as a leaf, with nothing refused", async () => {
     const svgOf = async (label: string) => (await frameWith(page, drawing(label))).locator(drawing(label)).innerHTML();
-    expect(await svgOf(LABELS[1] ?? "")).toContain("Open the page");
-    expect(await svgOf(LABELS[2] ?? "")).toContain("Published");
+    expect(await svgOf(WIDE)).toContain("Fact check");
+    expect(await svgOf(STEPS)).toContain("Published");
     expect(problems).toEqual([]);
   });
 
@@ -160,8 +135,8 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     expect(sizes.natural).toBeGreaterThan((await view()).box);
     expect((await view()).scrolls).toBe(false);
     // A diagram that fits is placed as before: no wider than its box.
-    const small = await frame.locator(drawing(LABELS[0] ?? "")).count();
-    if (small > 0) expect(await frame.locator(drawing(LABELS[0] ?? "")).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
+    const small = await frameWith(page, drawing(STEPS));
+    expect(await small.locator(drawing(STEPS)).evaluate((svg) => svg.getBoundingClientRect().width <= (svg.parentElement as HTMLElement).clientWidth)).toBe(true);
   });
 
   // The box's controls on a framed diagram (docs/box-controls.md, decisions 4 and 5): the frame is scaled from outside,
@@ -283,10 +258,9 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("fits a diagram in a box the author sized, smaller than the diagram: no natural size kept, nothing to scroll", async () => {
-    const label = "Draft, then review, then published, in a short box";
-    const frame = await frameWith(page, drawing(label));
+    const frame = await frameWith(page, drawing(SHORT));
     const rem = await frame.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).fontSize));
-    const sizes = await frame.locator(drawing(label)).evaluate((svg) => {
+    const sizes = await frame.locator(drawing(SHORT)).evaluate((svg) => {
       const scroller = svg.parentElement as HTMLElement;
       const drawn = (svg.querySelector("g") as SVGGElement).getBoundingClientRect();
       return { minWidth: (svg as SVGSVGElement).style.minWidth, drawnHeight: drawn.height, boxHeight: scroller.clientHeight, scrolls: scroller.scrollWidth > scroller.clientWidth };
@@ -305,11 +279,11 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
   });
 
   it("draws with Mermaid's dark theme, in a frame that takes the page's dark scheme, and back when switched", async () => {
-    const fill = async () => (await frameWith(page, drawing(LABELS[0] ?? ""))).locator(".node rect, .node path").first().evaluate((step) => getComputedStyle(step).fill);
+    const fill = async () => (await frameWith(page, drawing(STEPS))).locator(".node rect, .node path").first().evaluate((step) => getComputedStyle(step).fill);
     const lightFill = await fill();
     // The page's own switch: the frame and its diagrams follow it, with no render. The switch takes the settled mark
     // off at once, and the page settles again once every frame has drawn in the new scheme (`scheme` is a change each
-    // frame answers), however long seven diagrams take to draw again. Put back to light, and waited for, even when the
+    // frame answers), however long the diagrams take to draw again. Put back to light, and waited for, even when the
     // test fails.
     const switchTo = async (scheme: "light" | "dark") => {
       await page.getByLabel("Colour scheme").selectOption(scheme);
@@ -318,7 +292,7 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
     try {
       await switchTo("dark");
       expect(await fill()).not.toBe(lightFill);
-      const frame = await frameWith(page, drawing(LABELS[0] ?? ""));
+      const frame = await frameWith(page, drawing(STEPS));
       expect(await frame.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
     } finally {
       await switchTo("light");
