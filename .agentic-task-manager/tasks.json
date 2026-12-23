@@ -21627,7 +21627,7 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T06:47:50Z",
-      "updated_at": "2026-12-23T01:33:28Z",
+      "updated_at": "2026-12-23T01:34:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -21692,7 +21692,7 @@
           "by": "claude:e2b81b5b"
         }
       ],
-      "commit": "456d1c40da44140dd73d06aa69a16892e0f6b8f4",
+      "commit": "1daec6772507e0c5ce1d8f4ea01481d689b0d430",
       "blocks": [
         {
           "from": "2026-12-22T09:16:47Z",
@@ -22512,7 +22512,7 @@
       "description": "Chrome keeps nothing a strict frame loads, so nine Mermaid diagrams download Mermaid nine times, 20 MB, on every visit. The host's page fetches the module once, checks its hash and gives each frame the file, as it does for registry packs: [Performance](docs/performance.md), decision 4 and candidate 1. The maintainer chose this over loading modules in parts (CMD-648) on 2026-12-22.\n\n## To do\n- The sandbox fetches an installed pack's module once, checked by its hash, and gives it to each frame.\n- In Chromium only, told as the highlighter tells it. Other browsers load by URL as before.\n- When the page can't fetch it (its policy, the network), the frames load it by URL as before.\n- A page's other components don't wait for the download.\n- `cspFor` names what the page fetches.\n- [Running components](docs/running-components-in-the-sandbox.md), decision 7, revised.\n\n## Tests\nIn Chrome and WebKit: how many times the module is downloaded for several uses, and a module that fails its hash runs nowhere.\n\n## Done when\nThe tests pass and the downloads, times and memory of nine diagrams are recorded in Performance, before and after.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/host/runtime.ts",
@@ -22521,7 +22521,7 @@
         "docs/running-components-in-the-sandbox.md"
       ],
       "created_at": "2026-12-22T23:56:27Z",
-      "updated_at": "2026-12-23T01:30:54Z",
+      "updated_at": "2026-12-23T01:34:50Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -22553,7 +22553,13 @@
           "text": "May the policy cspFor gives let the host page fetch from packs/ (connect-src only, never script-src)? Hosting, decision 10, leaves packs/ out today, so a page with a policy keeps downloading a module once per frame in Chromium. → Yes: cspFor lets the host page fetch from packs/, in connect-src only, never script-src.; Built and committed as 30977e4d, with every check passing. May the nine-diagram downloads, times and memory be measured again in the real sandbox for docs/performance.md, or are the trial numbers enough? → The trial numbers are enough, no new measurement. Performance says that they come from the trial.",
           "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "started_at": "2026-12-23T01:34:50Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
