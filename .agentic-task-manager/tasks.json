@@ -17401,7 +17401,7 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.\n\n## The cause, checked (2026-12-15)\n\nThe values aren’t the drawing’s: they are the server’s inlay hints ([the design](docs/editor-rendering.md), decision 9), which the editor draws on its own, Eglot by default. The server pads a table’s cells in the drawing plan (decision 7) from their text, and nothing in `crates/lsp/src/features/drawing` knows about inlay hints. So every editor that draws tables and shows the hints has the same gap, not only Emacs. Neovim shows inlay hints only once `vim.lsp.inlay_hint.enable()` is called, and VS Code shows them by default.\n\nThe server can’t tell from the protocol whether an editor shows the hints it sends: the client capability `textDocument.inlayHint` says it can, not that it does.\n\n## Options\n\n- **(a)** The client says, in its drawing capability (`experimental.compmd.drawing`, as it says `concealsMarkdown`), whether it shows inlay hints. When it does and `render.values` is on, the server counts a value’s hint in its cell’s width. Each editor package sets it: Emacs from `eglot-inlay-hints-mode`, Neovim from `vim.lsp.inlay_hint.is_enabled`, VS Code from `editor.inlayHints.enabled`. A change to the drawing protocol (decision 3), so the design changes first.\n- **(b)** In a table that is drawn, the plan draws an interpolation’s value itself, as an `insert` counted in the cell’s width, and the server sends no inlay hint for it. That needs no new capability, but a writer who turned the hints off in their editor still sees values in tables (only `render.values` turns them off).\n- **(c)** The drawing leaves a table with an interpolation unpadded, as written, with no box.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-drawing.el",
@@ -17409,9 +17409,9 @@
         "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T06:56:43Z",
+      "updated_at": "2026-12-23T06:56:56Z",
       "created_by": "claude:310896f7",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:e2b81b5b",
       "number": 760,
       "sprint_history": [
         {
@@ -17456,6 +17456,12 @@
           "kind": "note",
           "text": "Approved: in CR-592 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:56:56Z",
+          "kind": "outcome",
+          "text": "A table with values in its cells lines up in an editor that shows them as inlay hints. The editor says so in each drawing request. Checked in Neovim. The Emacs and VS Code checks run before their releases (CMD-839 and CMD-838). Approved in CR-592.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "started_at": "2026-12-23T02:11:34Z",
@@ -17472,9 +17478,20 @@
         }
       ],
       "review_requested_at": "2026-12-23T02:35:06Z",
-      "review_state": "approved",
       "sprint": "Performance",
-      "reviewed_at": "2026-12-23T06:56:43Z"
+      "reviews": [
+        {
+          "from": "2026-12-23T02:35:06Z",
+          "to": "2026-12-23T06:56:43Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T06:56:56Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
