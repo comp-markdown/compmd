@@ -17295,13 +17295,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nWhen a document imports `@comp-markdown/…` and the project has no `compmd.config.json` naming npm, the server asks *Add npm for `@comp-markdown`?* with `window/showMessageRequest` (`ask_to_add` in `crates/lsp/src/server.rs`), as soon as the import is typed. VS Code and Zed show it as a notification. Eglot asks it in the minibuffer at once, so whatever the writer types next goes into the prompt: in the test, the rest of the chart’s line went there and was lost from the document.\n\nThe question should come when it doesn’t interrupt typing (for example after a pause, or on save), or not as a request in editors that ask it modally. To decide which, with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T06:53:33Z",
+      "updated_at": "2026-12-23T06:56:30Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 759,
@@ -17328,6 +17328,18 @@
           "at": "2026-12-23T02:11:33Z",
           "kind": "review",
           "text": "CR-591: The language server asks nothing about npm: the import’s warning and its quick fix",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T06:56:23Z",
+          "kind": "note",
+          "text": "Approved: in CR-591 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:56:30Z",
+          "kind": "outcome",
+          "text": "The language server asks nothing about npm: the import’s warning says what to do and its quick fix does it. Ships in CompMD 1.5.0 (CMD-837). Approved in CR-591.",
           "by": "claude:e2b81b5b"
         }
       ],
@@ -17363,8 +17375,20 @@
         }
       ],
       "review_requested_at": "2026-12-23T02:11:33Z",
-      "review_state": "waiting",
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "reviews": [
+        {
+          "from": "2026-12-23T02:11:33Z",
+          "to": "2026-12-23T06:56:23Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T06:56:30Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
