@@ -4096,13 +4096,13 @@
       "description": "[Promoting CompMD](docs/promotion.md), step 14. RustWeek 2027 (Utrecht, 24–29 May) takes proposals until **10 January 2027**.\n\n- [ ] the call's rules read\n- [ ] the abstract and outline drafted, then rewritten by the maintainer\n- [ ] submitted by the maintainer",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "skipped",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-23T06:53:33Z",
+      "updated_at": "2026-12-23T06:54:22Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "claude:e2b81b5b",
+      "updated_by": "Hakan Serce",
       "with": "user",
       "number": 574,
       "sprint_history": [
@@ -4116,17 +4116,12 @@
           "from": "2026-12-23T06:53:33Z"
         }
       ],
-      "started_at": "2026-12-07T06:01:24Z",
-      "started_by": "claude:b9a31f8c",
-      "commit": "ca1ef9c3823a2fa273ff81445dc15119d3b08057",
       "code_reviews": [
         {
           "id": "01a24f18-d32e-71b5-97f2-f393ec2d8542",
           "ref": "CR-365"
         }
       ],
-      "review_requested_at": "2026-12-07T06:02:36Z",
-      "review_state": "rejected",
       "notes": [
         {
           "at": "2026-12-07T06:02:36Z",
@@ -4139,10 +4134,47 @@
           "kind": "rejection",
           "text": "CR-365 closed: not doing",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:54:08Z",
+          "kind": "review",
+          "text": "CR-365 reopened: will skip",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:54:22Z",
+          "kind": "note",
+          "text": "Skipped: skipped",
+          "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-15T08:33:48Z",
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "reviews": [
+        {
+          "from": "2026-12-07T06:02:36Z",
+          "to": "2026-12-15T08:33:48Z",
+          "outcome": "rejected"
+        },
+        {
+          "from": "2026-12-23T06:54:08Z",
+          "to": "2026-12-23T06:54:22Z"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-07T06:01:24Z",
+          "to": "2026-12-07T06:02:36Z",
+          "by": "claude:b9a31f8c"
+        }
+      ],
+      "started_at": "2026-12-23T06:54:08Z",
+      "started_by": "Hakan Serce",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "review_requested_at": "2026-12-23T06:54:08Z",
+      "skipped_at": "2026-12-23T06:54:22Z"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
@@ -9623,14 +9655,14 @@
       "description": "`@comp-markdown/guitar-tab` is in the pack index's listing (`compmd-index/listing.json`) but not in the live `packs.json`, so the Components page doesn't show it. The builder can't process its document: `F037 :25 file isn't a type`. `file` params came with spec draft 30, in CompMD 0.18.0, and the builder pins `@compmd/processor` and `@compmd/registry` at `^0.17.0`, which excludes 0.18.\n\n## Change\n\nIn the `compmd-index` submodule, `@compmd/processor` and `@compmd/registry` at `^0.18.0`, with its `package-lock.json`. The submodule is pushed before the commit here that points to it.\n\n## Checks\n\n- `node builder/check-main.ts` with a base listing without guitar-tab against the current one passes, and the entry lists `guitar-tab` (`src`, `tex`) and `alphatex`.\n- `npm test` in `compmd-index` passes.\n- After the index's next build, `https://index.compmd.dev/v1/packs.json` lists guitar-tab.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-index/package.json",
         "compmd-index/package-lock.json"
       ],
       "created_at": "2026-12-10T20:03:50Z",
-      "updated_at": "2026-12-23T06:53:33Z",
+      "updated_at": "2026-12-23T06:55:50Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 661,
@@ -9644,7 +9676,6 @@
         }
       ],
       "review_requested_at": "2026-12-10T21:00:22Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-10T21:00:22Z",
@@ -9657,6 +9688,18 @@
           "kind": "note",
           "text": "After the push (index a3cafa9) the Pages build passed, and the live names.json lists guitar-tab and alphatex under @comp-markdown/guitar-tab.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-23T06:54:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-420 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:55:50Z",
+          "kind": "outcome",
+          "text": "The pack index builder is on CompMD 0.18.0 and the live index lists guitar-tab. Approved in CR-420.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "sprint_history": [
@@ -9665,7 +9708,20 @@
           "from": "2026-12-23T06:53:33Z"
         }
       ],
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "reviews": [
+        {
+          "from": "2026-12-10T21:00:22Z",
+          "to": "2026-12-23T06:54:40Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T06:55:50Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a261f3-455d-72ce-984c-42177d654b42",
@@ -16718,13 +16774,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 1).\n\n## What shows\nIn VS Code, `::: box {colour=red}` gets F008, *`box` has no param `colour`, so it is ignored; did you mean `color`?*, but its squiggle is under the `c` of `colour` only (screenshot `docs/editor-tests/2026-12-14/vscode/06-diagnostic.png`).\n\n## Why\nThe processor reports a param’s diagnostics at a point: `param_at` in `crates/processor/src/validate/params.rs` is `start_of(param.position)`, the param’s start, so the language server’s range is empty and an editor draws its shortest mark.\n\n## Change\nA param’s diagnostics (F008, F009, W120 and the rest `param_at` places) span the param, `key=value`, or the key for an unknown key, as the fix’s `key_at` already finds it. Check whether the spec’s diagnostic locations (§13) say a span, and whether other diagnostics reported with `start_of` have the same gap.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/processor/src/validate/params.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-23T06:53:33Z",
+      "updated_at": "2026-12-23T06:55:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 753,
@@ -16753,7 +16809,6 @@
         }
       ],
       "review_requested_at": "2026-12-15T03:54:08Z",
-      "review_state": "changes_requested",
       "notes": [
         {
           "at": "2026-12-15T03:54:08Z",
@@ -16766,10 +16821,34 @@
           "kind": "rejection",
           "text": "CR-525 round 1: 2 open comments",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:55:10Z",
+          "kind": "note",
+          "text": "Approved: in CR-525 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:55:51Z",
+          "kind": "outcome",
+          "text": "A param’s diagnostic spans the param, its key or its value. Released in CompMD 1.2.0. Approved in CR-525.",
+          "by": "claude:e2b81b5b"
         }
       ],
-      "reviewed_at": "2026-12-15T04:36:13Z",
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "reviews": [
+        {
+          "from": "2026-12-15T03:54:08Z",
+          "to": "2026-12-23T06:55:10Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T06:55:51Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276ee-c4ff-7374-b972-43045d14ae02",
@@ -16788,7 +16867,7 @@
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-23T06:53:33Z",
+      "updated_at": "2026-12-23T06:55:38Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 754,
@@ -16810,6 +16889,12 @@
           "kind": "review",
           "text": "CR-526: An alert’s marker is no broken link, in a .md file or a .comp.md one",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-23T06:55:38Z",
+          "kind": "note",
+          "text": "CR-526 taken over by claude:e2b81b5b from claude:310896f7",
+          "by": "claude:e2b81b5b"
         }
       ],
       "sprint_history": [
