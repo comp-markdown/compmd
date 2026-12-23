@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 841,
+    "next_number": 842,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23168,6 +23168,45 @@
       "updated_by": "claude:e2b81b5b",
       "number": 840,
       "with": "user"
+    },
+    {
+      "id": "01a2a1b2-4438-71ef-b4ff-d8b3b5299698",
+      "name": "Editor test of CompMD 1.5.0's changes, on Linux and Windows, with a report and screenshots",
+      "type": "test",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "description": "Asked for by the maintainer on 2026-12-23: the changes waiting for CompMD 1.5.0, tested in every supported editor before the release, on Linux and on Windows, in Docker, with a detailed report and screenshots. The kit is [tools/editor-tests](tools/editor-tests/README.md).\n\n## Editors\n\nVS Code, Zed, Emacs, Neovim and Helix, each on Debian 13 in its container and on Windows 11 in the `dockur/windows` machine.\n\n## What is tested\n\nThe changes aren't released, so each editor gets `compmd-lsp`, and its extension, mode or plugin where that changed, built from `main`. The report names the commit.\n\n1. **The npm question is gone** (CMD-759): a document that imports a pack, typed in a folder with no configuration. No prompt or message asks anything, every character typed is in the document, the import has its warning, and its quick fix writes `compmd.config.json`.\n2. **A table with values in its cells** (CMD-760): `notes.comp.md`'s table, with inlay hints on, then off, then on again, and after a value is edited. The box's right border lines up, as far as each editor's README says it does. Zed and Helix don't draw tables: their hints and text are checked for no change.\n3. **Diagnostics** (CMD-753, CMD-754, released since 1.2.0, not yet shown fixed in a report of every editor): the mark under an unknown param's whole key, and no broken-link warning on `[!NOTE]` in a `.md` file.\n4. **Nothing else broke**: highlighting, drawing, completion, hover, formatting, the preview, and a chart edited beside it.\n5. The editors' own checks: `editors/emacs/test/check.el` and `lint.el`, `cargo make vscode-check`, and Neovim's check.\n\n## Limits\n\nOne container at a time, at most 4 CPUs and 8 GB, the Windows machine too. It is shut down after the test.\n\n## Report\n\n`docs/editor-tests/<date>/README.md` with a table of editors, systems and outcomes, and one report per editor with its screenshots. Every problem is written as it showed, never worked around, and proposed to the maintainer as a task.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "in_progress",
+      "dependencies": [
+        "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+      ],
+      "files": [
+        "docs/editor-tests/",
+        "tools/editor-tests/README.md"
+      ],
+      "created_at": "2026-12-23T06:59:03Z",
+      "updated_at": "2026-12-23T06:59:42Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:59:03Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 841,
+      "started_at": "2026-12-23T06:59:42Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
