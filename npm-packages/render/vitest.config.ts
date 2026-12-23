@@ -22,6 +22,15 @@ const drag: BrowserCommand<[selector: string, dx: number, dy: number]> = async (
   await context.page.mouse.up();
 };
 
+/** One turn of the wheel by `dx` and `dy`, over the middle of the element `selector` finds. */
+const wheel: BrowserCommand<[selector: string, dx: number, dy: number]> = async (context, selector, dx, dy) => {
+  if (context.provider.name !== "playwright") throw new Error("wheel needs Playwright");
+  const box = await context.iframe.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} isn't shown`);
+  await context.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await context.page.mouse.wheel(dx, dy);
+};
+
 export default defineConfig({
   // Compiles the Svelte binding's runes and the test components.
   plugins: [svelte()],
@@ -40,7 +49,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             screenshotFailures: false,
-            commands: { emulateMedia, drag },
+            commands: { emulateMedia, drag, wheel },
             instances: [
               { browser: "chromium", provider: playwright({ launchOptions: { channel: "chrome" } }) },
               { browser: "webkit", provider: playwright() },

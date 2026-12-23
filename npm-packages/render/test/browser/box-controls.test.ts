@@ -88,6 +88,21 @@ describe("zoom", () => {
     await expect.poll(() => inside.style.inlineSize).toBe(`${String(DRAWING.width + 100)}px`);
     expect(view.scrollLeft).toBe(120);
   });
+
+  // WebKit scrolls smoothly by a wheel, and stops where it is when the view's scroll is clamped or written (CMD-849).
+  it("lets a wheel's scroll reach its end while it measures the drawing again", async () => {
+    const { box, button, view } = open();
+    await expect.poll(() => view.scrollWidth).toBe(DRAWING.width);
+    await userEvent.click(button("Zoom in"));
+    const drawing = box.querySelector(".drawing") as HTMLElement;
+    const change = () => {
+      drawing.append(document.createElement("i"));
+    };
+    view.addEventListener("wheel", change, { passive: true });
+    view.addEventListener("scroll", change);
+    await commands.wheel(".compmd-view", 200, 0);
+    await expect.poll(() => view.scrollLeft).toBe(200);
+  });
 });
 
 describe("the hand tool", () => {

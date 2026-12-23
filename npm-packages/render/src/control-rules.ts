@@ -25,6 +25,13 @@ export const VIEW_SCALE = "--compmd-view-scale";
  */
 export const NATURAL_WIDTH = "--compmd-natural-width";
 export const NATURAL_HEIGHT = "--compmd-natural-height";
+/**
+ * The custom properties, in CSS pixels, on the view that keep what it can scroll while the inside is measured without its
+ * size and scale. A browser clamps a view with less to scroll, and WebKit then ends a smooth scroll under way. A side not
+ * held is 1px: a box with no area adds nothing to scroll.
+ */
+export const HELD_WIDTH = "--compmd-held-width";
+export const HELD_HEIGHT = "--compmd-held-height";
 /** On a component's inside: the grid a component's box is (docs/sizing-components.md). */
 export const COMPONENT_INSIDE = "compmd-component-inside";
 export const TOOLBAR = "compmd-toolbar";
@@ -60,7 +67,8 @@ const ACCENT = "var(--compmd-accent, #0969da)";
  */
 export const CONTROL_RULES = `
 .${HAS_CONTROLS} { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.${VIEW} { overflow: auto; min-inline-size: 0; min-block-size: 0; isolation: isolate; }
+.${VIEW} { position: relative; overflow: auto; min-inline-size: 0; min-block-size: 0; isolation: isolate; }
+.${VIEW}::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: var(${HELD_WIDTH}, 1px); block-size: var(${HELD_HEIGHT}, 1px); visibility: hidden; pointer-events: none; }
 .${VIEW}:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: -2px; }
 .${INSIDE} { position: relative; box-sizing: border-box; block-size: 100%; min-block-size: 100%; }
 .${COMPONENT_INSIDE} { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, auto); }

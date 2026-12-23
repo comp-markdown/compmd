@@ -10,6 +10,8 @@ declare module "vitest/browser" {
     emulateMedia: (media: "print" | "screen") => Promise<void>;
     /** A drag with the mouse from the middle of what `selector` finds, by `dx` and `dy` (`vitest.config.ts`). */
     drag: (selector: string, dx: number, dy: number) => Promise<void>;
+    /** One turn of the wheel by `dx` and `dy`, over the middle of what `selector` finds (`vitest.config.ts`). */
+    wheel: (selector: string, dx: number, dy: number) => Promise<void>;
   }
 }
 

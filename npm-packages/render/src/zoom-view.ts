@@ -4,7 +4,7 @@
 // smaller. Fitting scales it down to the box's width; in the window (expanded), to the window's width and height. The
 // scale is on the inside as `VIEW_SCALE` too, by which a frame in it is scaled from outside instead.
 import type { ZoomStart } from "./control-params.ts";
-import { NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
+import { HELD_HEIGHT, HELD_WIDTH, NATURAL_HEIGHT, NATURAL_WIDTH, VIEW_SCALE } from "./control-rules.ts";
 import { forgetZoomView, registerZoomView } from "./live-zoom-views.ts";
 
 /** The largest scale, 4 times the natural size. */
@@ -93,6 +93,19 @@ export function naturalSizeOf(inside: HTMLElement): NaturalSize {
 }
 
 /**
+ * Runs `resize`, which may leave the inside smaller for a moment, with `view` keeping what it can scroll until the end,
+ * so where it is scrolled to, and a smooth scroll under way, aren't clamped by a size that never shows.
+ */
+function holdingScroll(view: HTMLElement, resize: () => void): void {
+  // A scroll size is rounded: a pixel more never clamps a view at its end.
+  if (view.scrollWidth > view.clientWidth) view.style.setProperty(HELD_WIDTH, `${String(view.scrollWidth + 1)}px`);
+  if (view.scrollHeight > view.clientHeight) view.style.setProperty(HELD_HEIGHT, `${String(view.scrollHeight + 1)}px`);
+  resize();
+  view.style.removeProperty(HELD_WIDTH);
+  view.style.removeProperty(HELD_HEIGHT);
+}
+
+/**
  * The view's scale and the inside's size, kept as the box and the drawing resize. Its scale starts where `zoom` says
  * (`start`); a view that fits keeps fitting as the box resizes, until the reader zooms. With `keys`, `+` (or `=`), `-`
  * and `0` zoom in, out and to fit while the view has focus, and the arrow keys scroll it. The view is focusable while it
@@ -169,16 +182,16 @@ export class ZoomView {
 
   /**
    * Measures the drawing again and sizes the inside for it, and says whether the inside's size or scale changed. The
-   * view keeps where it was scrolled to, which measuring at the column's width would clamp.
+   * view keeps where it was scrolled to, and a scroll under way goes on.
    */
   measure(): boolean {
     const shown = this.#inside.style.cssText;
-    const { scrollLeft, scrollTop } = this.#view;
-    this.#natural = naturalSizeOf(this.#inside);
-    if (this.#fitting) this.#scale = this.fitScale;
-    this.#apply();
-    this.#view.scrollLeft = scrollLeft;
-    this.#view.scrollTop = scrollTop;
+    holdingScroll(this.#view, () => {
+      this.#natural = naturalSizeOf(this.#inside);
+      if (this.#fitting) this.#scale = this.fitScale;
+      this.#size();
+    });
+    this.#focusable();
     return this.#inside.style.cssText !== shown;
   }
 
@@ -228,15 +241,16 @@ export class ZoomView {
   #zoom(scale: number, action: ZoomAction): void {
     this.#scale = scale;
     this.#fitting = action === "fit" || scale === this.fitScale;
-    this.#apply();
+    this.#size();
+    this.#focusable();
     this.#onZoom(scale, action);
   }
 
   /**
-   * Scales the inside, sizes it for the drawing, and makes the view focusable when it is larger than the box. At 1 the
-   * inside is the view's height (the rules' 100%), which `zoom` doesn't scale: a scaled inside keeps its height at 1.
+   * Scales the inside and sizes it for the drawing. At 1 the inside is the view's height (the rules' 100%), which `zoom`
+   * doesn't scale: a scaled inside keeps its height at 1.
    */
-  #apply(): void {
+  #size(): void {
     const { width, layoutHeight } = this.#natural;
     const across = this.#view.clientWidth;
     this.#inside.style.zoom = this.#scale === 1 ? "" : String(this.#scale);
@@ -248,6 +262,10 @@ export class ZoomView {
     // as its box, fitted to the window's height, would grow taller with it and be fitted smaller each time.
     this.#inside.style.inlineSize = sized ? `${String(Math.max(width, across / Math.max(1, this.#scale)))}px` : "";
     this.#inside.style.blockSize = this.#scale !== 1 && layoutHeight > 0 ? `${String(layoutHeight)}px` : "";
+  }
+
+  /** Makes the view focusable while it is larger than the box. */
+  #focusable(): void {
     const view = this.#view;
     const larger = view.scrollWidth > view.clientWidth + 1 || view.scrollHeight > view.clientHeight + 1;
     if (larger) view.tabIndex = 0;

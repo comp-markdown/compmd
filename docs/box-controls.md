@@ -48,7 +48,8 @@ holds them.
    scale is on the inside as `--compmd-view-scale`: the frame cancels the inside's CSS `zoom` with it (a browser
    zooms a frame's document with its element, and WebKit narrows its viewport) and is scaled by `transform` instead.
    The frame takes its pixel size from the page's observer of its sizer, which never sees the size the inside has for
-   a moment while the controls measure it. On paper, where no observer and no script runs, CSS alone fits it (CMD-602):
+   a moment while the controls measure it. The view keeps what it can scroll during that moment (CMD-849), so a scroll
+   under way goes on: WebKit ends one when the view is clamped or its scroll is written. On paper, where no observer and no script runs, CSS alone fits it (CMD-602):
    the sizer is a size container, the frame laid out at the drawing's natural width and scaled down to the sizer's
    (`min(1, 100cqi / natural width)`, as `transform` scales it on screen), and the sizer as tall as the drawing scaled.
    - **Dragging pans with the hand tool** (proposed in CR-334): a toggle beside the zoom buttons, as drawing tools have
