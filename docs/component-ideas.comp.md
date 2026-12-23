@@ -12,7 +12,7 @@ md:
 
 **Status: a list to choose from (CMD-819, 2026-12-23).** Ideas for components after [the first ones](first-components.md), and what CompMD covers of each today. No shortlist is made from it, at the maintainer's word. 32 ideas came from CMD-IN-27 and seven from the maintainer, who left out two more: headers, footers and bookmarks, and templates.
 
-::: data-table {rows=(md.data.ideas) visibleRows=0}
+::: data-table {rows=(md.data.ideas) visibleRows=20}
 ::: /data-table
 
 - **Today** says what there is now. *New*: nothing does it. *Extension*: an existing component would grow. *Covered*: it can be written today, by hand or in part where the table says so.
