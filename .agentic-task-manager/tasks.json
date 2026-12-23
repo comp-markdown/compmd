@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 842,
+    "next_number": 846,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23180,7 +23180,7 @@
       "description": "Asked for by the maintainer on 2026-12-23: the changes waiting for CompMD 1.5.0, tested in every supported editor before the release, on Linux and on Windows, in Docker, with a detailed report and screenshots. The kit is [tools/editor-tests](tools/editor-tests/README.md).\n\n## Editors\n\nVS Code, Zed, Emacs, Neovim and Helix, each on Debian 13 in its container and on Windows 11 in the `dockur/windows` machine.\n\n## What is tested\n\nThe changes aren't released, so each editor gets `compmd-lsp`, and its extension, mode or plugin where that changed, built from `main`. The report names the commit.\n\n1. **The npm question is gone** (CMD-759): a document that imports a pack, typed in a folder with no configuration. No prompt or message asks anything, every character typed is in the document, the import has its warning, and its quick fix writes `compmd.config.json`.\n2. **A table with values in its cells** (CMD-760): `notes.comp.md`'s table, with inlay hints on, then off, then on again, and after a value is edited. The box's right border lines up, as far as each editor's README says it does. Zed and Helix don't draw tables: their hints and text are checked for no change.\n3. **Diagnostics** (CMD-753, CMD-754, released since 1.2.0, not yet shown fixed in a report of every editor): the mark under an unknown param's whole key, and no broken-link warning on `[!NOTE]` in a `.md` file.\n4. **Nothing else broke**: highlighting, drawing, completion, hover, formatting, the preview, and a chart edited beside it.\n5. The editors' own checks: `editors/emacs/test/check.el` and `lint.el`, `cargo make vscode-check`, and Neovim's check.\n\n## Limits\n\nOne container at a time, at most 4 CPUs and 8 GB, the Windows machine too. It is shut down after the test.\n\n## Report\n\n`docs/editor-tests/<date>/README.md` with a table of editors, systems and outcomes, and one report per editor with its screenshots. Every problem is written as it showed, never worked around, and proposed to the maintainer as a task.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98"
@@ -23190,7 +23190,7 @@
         "tools/editor-tests/README.md"
       ],
       "created_at": "2026-12-23T06:59:03Z",
-      "updated_at": "2026-12-23T06:59:42Z",
+      "updated_at": "2026-12-23T09:03:10Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23206,7 +23206,148 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "231c99d59e55c7dbc5a6aec8f3f16bb2a3e8f646",
+      "code_reviews": [
+        {
+          "id": "01a2a223-e3c4-7765-a5c4-99468d8d09cc",
+          "ref": "CR-594"
+        }
+      ],
+      "review_requested_at": "2026-12-23T09:03:10Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-23T09:03:10Z",
+          "kind": "review",
+          "text": "CR-594: The editor test of the changes for CompMD 1.5.0, on Linux and Windows",
+          "by": "claude:e2b81b5b"
+        }
+      ]
+    },
+    {
+      "id": "01a2a22a-2814-7729-a319-091019dd6463",
+      "name": "CI run 51278564743: two website tests that build the whole blog timed out at 5 s",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci",
+        "testing",
+        "website"
+      ],
+      "description": "CI on `main` at c9a34b46 failed: two website tests passed vitest's 5 s limit, and 245 others passed.\n\n- `website/build/dev.test.ts`, */blog/ is styled before any script runs* in Chrome: 5003 ms (3395 and 3786 ms in the two green runs before)\n- `website/build/blog.integration.test.ts`, *builds every page in the layout…*: 5133 ms (3228 and 3539 ms)\n\n## What the log shows\n\nEach is the first test of its file to build the whole blog, so it carries the cold build. Tests that don't build the blog were slower in this run by about the same factor, 1.45. No pushed commit touched `website/`. This run's runner was in another region than the green ones'.\n\n## Fix\n\nThe cold build happens in setup, before any test is timed, so no test carries it. No raised timeout and no retry.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/build/dev.test.ts",
+        "website/build/dev-server.serve.ts",
+        "website/build/blog.integration.test.ts"
+      ],
+      "created_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:10:01Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T09:10:01Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 842
+    },
+    {
+      "id": "01a2a22a-2814-7729-a319-09114267f178",
+      "name": "Pages run 51278564909: the site check's network never went quiet on /blog/compmd-for-music/, with no request open",
+      "type": "bugfix",
+      "priority": "P0",
+      "labels": [
+        "ci",
+        "website"
+      ],
+      "description": "The Pages run on `main` at c9a34b46 failed in `website/scripts/check.ts`, so the website wasn't deployed: `/blog/compmd-for-music/` (phone, light) never reached `networkidle` in 30 s.\n\n## What the log shows\n\n- No request was open. 115 had started, the latest 28.8 s before the end. So the page was quiet for about 28 s, and Playwright never said so.\n- The same check passed locally on the same commit.\n- CMD-721 had the same symptom on `/blog/embeds-in-compmd/`; its cause was put down to the embeds' own requests, which the check now answers itself.\n- It is the first Pages run with CMD-835, by which the host's page downloads a pack's module for the frames. A suspect, not shown.\n\n## First the cause\n\nFind what keeps `networkidle` from coming with no request open: reproduce it, or add what the log needs to show it. Then fix that. No longer wait and no retry.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "website/scripts/check.ts",
+        "website/build/request-log.ts"
+      ],
+      "created_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:10:01Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T09:10:01Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 843
+    },
+    {
+      "id": "01a2a22a-2814-7729-a319-0912b2fdc53b",
+      "name": "Emacs: a file opened after the quick fix creates compmd.config.json has no server",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/emacs.md)).\n\nIn a folder with no config, Eglot runs `compmd-lsp` for the project `(transient . \"…/notes/\")`. The quick fix writes `compmd.config.json`, and the folder's project becomes `(vc nil \"…/notes/\")`. Eglot looks a server up by its project, so a file opened next in the folder has none until `M-x eglot` is run again.\n\n## Done when\n\nA file opened in the folder after the quick fix is managed by the server already running, with a check in `editors/emacs/test/check.el`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/test/check.el"
+      ],
+      "created_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:10:01Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T09:10:01Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 844
+    },
+    {
+      "id": "01a2a22a-2814-7729-a319-09131fbcb85c",
+      "name": "Neovim: a table keeps the inlay hints' layout after they are switched off, until the cursor moves",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/neovim.md)).\n\nAfter `:lua vim.lsp.inlay_hint.enable(false)`, a drawn table with values in its cells keeps the width it had with them, so its rows' right border stands inside the box. The next move of the cursor lays it out again. `editors/neovim/lua/compmd/drawing.lua` waits for that move, as Neovim has no event for hints switched off.\n\n## Done when\n\nThe table is laid out again after the switch with the cursor still, and `editors/neovim/test/check.lua` checks it without sending `CursorMoved` itself.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/neovim/lua/compmd/drawing.lua",
+        "editors/neovim/test/check.lua"
+      ],
+      "created_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:10:01Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T09:10:01Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 845
     }
   ]
 }
