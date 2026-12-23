@@ -23611,7 +23611,7 @@
       "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts`, in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*. The box was zoomed, one wheel of 200 was sent over the frame, and the box's `scrollLeft` was still 0 a second later.\n\n## A bug found in the renderer\n\n`ZoomView.measure()` (`npm-packages/render/src/zoom-view.ts`) stops a wheel's smooth scroll in WebKit. To measure the drawing it takes the zoom off the inside, which leaves the view nothing to scroll, then puts the zoom and `scrollLeft` back. It runs in an animation frame after a zoom, a resize or a change in the drawing.\n\nMeasured on 2026-12-23, in Playwright's WebKit on Linux, one wheel of 200 after a zoom:\n\n| A measure during the scroll | Rounds | Where the view ended |\n|---|---|---|\n| none | 40 | 200, every time |\n| forced, by a change in the drawing at the wheel | 40 | 11 or 12, every time |\n\nA reader who scrolls a zoomed box while it is measured loses the rest of the scroll. Chrome wasn't tested: the probe's change never ran there, since the page doesn't get a wheel sent over a frame. Safari wasn't either.\n\n## Is it the CI failure's cause?\n\nLikely, not shown.\n\n- For: in the probe, the measures a zoom causes ended about 14 ms before the wheel, less than a frame, so a slow machine can put one after it.\n- For: the failure came back once on the maintainer's machine, and the new report says that the page and the frame both got the wheel, with the pointer over the frame. The wheel wasn't lost.\n- Open: the failure stays at 0, and the forced measure stopped the scroll at 11 or 12. A measure before the scroll's first step would explain 0, but no run has shown it.\n- The WebKit page tests ran 165 times in 15 minutes in the container like CI's runner (4 cores, 8 GB), with every write of `scrollLeft` logged: none failed.\n\n## The pixel ratio\n\nAgreed with the maintainer and committed: the comparisons with the frame's window before the zoom accept a difference in `devicePixelRatio` up to 1e-6, as the count of changes does (CMD-679). WebKit gave 0.9999999403953552 once.\n\n## Done when\n\n- A measure no longer stops a scroll under way, with a browser test in `@compmd/render` that fails without the fix.\n- Mermaid's zoom test passes, with no longer timeout and no second wheel.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/test/page.test.ts",
@@ -23619,7 +23619,7 @@
         "npm-packages/render/src/zoom-view.ts"
       ],
       "created_at": "2026-12-23T17:16:37Z",
-      "updated_at": "2026-12-23T20:54:34Z",
+      "updated_at": "2026-12-23T21:03:24Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23630,13 +23630,42 @@
       ],
       "sprint": "Performance",
       "number": 849,
-      "started_at": "2026-12-23T17:23:36Z",
+      "commit": "6ca51a74b8be69b5ef87523ca638627312b6b59f",
+      "attempts": [
+        {
+          "from": "2026-12-23T17:23:36Z",
+          "to": "2026-12-23T21:03:08Z",
+          "outcome": "lapsed",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-23T21:03:24Z",
+          "kind": "failure",
+          "text": "lease expired (claude:e2b81b5b)"
+        },
+        {
+          "at": "2026-12-23T21:03:24Z",
+          "kind": "review",
+          "text": "CR-599: In WebKit, a wheel's scroll goes on while a box measures its drawing again (its claim had lapsed: taken back to open this review)",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "started_at": "2026-12-23T21:03:24Z",
       "started_by": "claude:e2b81b5b",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "556944733a9422de8aca67577b4bf3382d99449e"
+      "code_reviews": [
+        {
+          "id": "01a2a4b7-463b-75ae-b7ce-f63667574768",
+          "ref": "CR-599"
+        }
+      ],
+      "review_requested_at": "2026-12-23T21:03:24Z",
+      "review_state": "waiting"
     }
   ]
 }
