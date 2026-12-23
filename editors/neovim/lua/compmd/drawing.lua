@@ -425,18 +425,19 @@ function M.attach(client, buffer)
       end
     end,
   })
-  -- Neovim has no event for inlay hints switched on or off: on, they are asked for, which is one; off, the next move of
-  -- the cursor tells.
-  local request_if_hints_switched = function()
-    local state = buffers[buffer]
-    if state and state.inlay_hints ~= shows_hints(buffer) then
-      M.request(buffer)
-    end
-  end
-  on('LspRequest', request_if_hints_switched)
+  -- Neovim has no event for inlay hints switched on or off: they are looked at each time it waits for a key, so right
+  -- after the command that switched them, in whichever buffer it ran.
+  vim.api.nvim_create_autocmd('SafeState', {
+    group = group,
+    callback = function()
+      local state = buffers[buffer]
+      if state and state.inlay_hints ~= shows_hints(buffer) then
+        M.request(buffer)
+      end
+    end,
+  })
   on({ 'CursorMoved', 'CursorMovedI', 'ModeChanged' }, function()
     M.redraw(buffer)
-    request_if_hints_switched()
   end)
   on('BufWinEnter', function()
     local shown = vim.fn.bufwinid(buffer)

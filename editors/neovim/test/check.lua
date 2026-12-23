@@ -380,14 +380,53 @@ check(vim.wait(20000, function()
   return valued_box(0)
 end, 50), 'a table with values in its cells lines up with no hints shown: ' .. valued_lines())
 vim.lsp.inlay_hint.enable(true, { bufnr = valued_buffer })
+drawing.request(valued_buffer)
 check(vim.wait(20000, function()
   return valued_box(2)
-end, 50), 'and with them, once they are switched on: ' .. valued_lines())
+end, 50), 'and with them, once they are shown: ' .. valued_lines())
 vim.lsp.inlay_hint.enable(false, { bufnr = valued_buffer })
-vim.api.nvim_exec_autocmds('CursorMoved', { buffer = valued_buffer })
-check(vim.wait(20000, function()
-  return valued_box(0)
-end, 50), 'and without them again, once they are switched off: ' .. valued_lines())
+
+-- Hints switched by a command, in a Neovim of its own: this one runs a script, so it never waits for a key, which is
+-- when the drawing looks whether they were switched. The cursor doesn't move.
+local writer = vim.fn.jobstart({ vim.v.progpath, '--embed', '--headless', '--clean', '-n' }, { rpc = true })
+local function in_writer(code, ...)
+  return vim.rpcrequest(writer, 'nvim_exec_lua', code, { ... })
+end
+in_writer([[
+  local runtimepath, server, file = ...
+  vim.o.runtimepath = runtimepath
+  vim.cmd('filetype plugin on')
+  vim.cmd.runtime('plugin/compmd.lua')
+  vim.lsp.config('compmd', { cmd = { server, '--stdio' } })
+  vim.cmd.edit(file)
+  vim.api.nvim_win_set_cursor(0, { 4, 0 })
+]], vim.o.runtimepath, server, valued)
+local function writer_drawing()
+  return in_writer([[
+    local marks = vim.api.nvim_buf_get_extmarks(0, require('compmd.drawing').namespace, 0, -1, { details = true })
+    return vim.inspect(vim.iter(marks):map(function(mark)
+      return { mark[2], mark[3], mark[4].virt_text, mark[4].virt_lines }
+    end):totable())
+  ]])
+end
+local function writer_draws(holds)
+  return vim.wait(20000, function()
+    return holds(writer_drawing())
+  end, 50)
+end
+writer_draws(function(drawn_now)
+  return drawn_now:find('┌', 1, true) ~= nil
+end)
+local without_hints = writer_drawing()
+vim.rpcrequest(writer, 'nvim_input', ':lua vim.lsp.inlay_hint.enable(true)<CR>')
+check(writer_draws(function(drawn_now)
+  return drawn_now:find('┌', 1, true) ~= nil and drawn_now ~= without_hints
+end), 'a table is laid out for the hints as soon as a command switches them on')
+vim.rpcrequest(writer, 'nvim_input', ':lua vim.lsp.inlay_hint.enable(false)<CR>')
+check(writer_draws(function(drawn_now)
+  return drawn_now == without_hints
+end), 'and without them as soon as one switches them off, before the cursor moves')
+vim.fn.jobstop(writer)
 
 -- The frontmatter: its fences drawn as rules and its lines set back, both giving way while the cursor is in it.
 local front = folder .. '/front.md'

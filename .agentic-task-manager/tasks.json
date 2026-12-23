@@ -23336,7 +23336,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "b196b714fe6e83f34df55c64e47bd4e680ccce86"
     },
     {
       "id": "01a2a22a-2814-7729-a319-09131fbcb85c",
@@ -23349,14 +23350,14 @@
       "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/neovim.md)).\n\nAfter `:lua vim.lsp.inlay_hint.enable(false)`, a drawn table with values in its cells keeps the width it had with them, so its rows' right border stands inside the box. The next move of the cursor lays it out again. `editors/neovim/lua/compmd/drawing.lua` waits for that move, as Neovim has no event for hints switched off.\n\n## Done when\n\nThe table is laid out again after the switch with the cursor still, and `editors/neovim/test/check.lua` checks it without sending `CursorMoved` itself.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/neovim/lua/compmd/drawing.lua",
         "editors/neovim/test/check.lua"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:16:25Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23366,7 +23367,13 @@
         }
       ],
       "sprint": "Performance",
-      "number": 845
+      "number": 845,
+      "started_at": "2026-12-23T09:16:25Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
