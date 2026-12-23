@@ -143,7 +143,7 @@ A diagram's source is highlighted while its frame loads, then the drawing replac
 - [ ] The README says how an app chooses them, in development only or always, with `@compmd/vite` too
 - [ ] Tested: both files give the same result for a document, and a page that chose one never downloads the other
 
-**CMD-835: one download of a pack's module in Chromium** (P1), built
+**CMD-835: one download of a pack's module in Chromium** (P1), built, accepted in CR-589 (2026-12-23)
 - [x] The sandbox fetches an installed pack's module once, checked by its hash, and gives it to each frame
 - [x] Chromium only, told as the highlighter tells it
 - [x] A module that fails its hash runs nowhere, tested in Chrome and WebKit

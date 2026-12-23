@@ -22630,7 +22630,7 @@
       "description": "Chrome keeps nothing a strict frame loads, so nine Mermaid diagrams download Mermaid nine times, 20 MB, on every visit. The host's page fetches the module once, checks its hash and gives each frame the file, as it does for registry packs: [Performance](docs/performance.md), decision 4 and candidate 1. The maintainer chose this over loading modules in parts (CMD-648) on 2026-12-22.\n\n## To do\n- The sandbox fetches an installed pack's module once, checked by its hash, and gives it to each frame.\n- In Chromium only, told as the highlighter tells it. Other browsers load by URL as before.\n- When the page can't fetch it (its policy, the network), the frames load it by URL as before.\n- A page's other components don't wait for the download.\n- `cspFor` names what the page fetches.\n- [Running components](docs/running-components-in-the-sandbox.md), decision 7, revised.\n\n## Tests\nIn Chrome and WebKit: how many times the module is downloaded for several uses, and a module that fails its hash runs nowhere.\n\n## Done when\nThe tests pass and the downloads, times and memory of nine diagrams are recorded in Performance, before and after.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/sandbox/src/host/runtime.ts",
@@ -22639,7 +22639,7 @@
         "docs/running-components-in-the-sandbox.md"
       ],
       "created_at": "2026-12-22T23:56:27Z",
-      "updated_at": "2026-12-23T01:49:58Z",
+      "updated_at": "2026-12-23T05:39:21Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -22676,6 +22676,18 @@
           "kind": "review",
           "text": "CR-589: A pack’s module is downloaded once per page in Chromium",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T05:39:11Z",
+          "kind": "note",
+          "text": "Approved: in CR-589 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T05:39:21Z",
+          "kind": "outcome",
+          "text": "A pack module is downloaded once per page in Chromium, and a frame gets only the code its use needs. The finished code was not measured, as agreed.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "started_at": "2026-12-23T01:34:50Z",
@@ -22692,7 +22704,19 @@
         }
       ],
       "review_requested_at": "2026-12-23T01:49:58Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-23T01:49:58Z",
+          "to": "2026-12-23T05:39:11Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T05:39:21Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a08a-798d-73cd-bec5-437913c9e6f0",
