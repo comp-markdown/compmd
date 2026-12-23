@@ -226,6 +226,27 @@
                       "and shown as written while the cursor is in it")))
     (eglot-shutdown server))
 
+  ;; A folder that gets its configuration while its server runs, as the quick fix on an import gives it one.
+  (let* ((plain (make-temp-file "compmd-emacs-plain-" t))
+         (open (lambda (name)
+                 (let ((file (expand-file-name name plain)))
+                   (with-temp-file file (insert "# Notes\n"))
+                   (find-file file)))))
+    (funcall open "first.comp.md")
+    (eglot compmd-ts-lsp-modes (eglot--current-project) 'compmd-ts-server (list server "--stdio") '("compmd" "markdown" "markdown"))
+    (compmd-check--wait #'eglot-current-server)
+    (let ((running (eglot-current-server)))
+      (with-temp-file (expand-file-name "compmd.config.json" plain) (insert "{}\n"))
+      (funcall open "second.comp.md")
+      (compmd-check (and running (eq (eglot-current-server) running) (eglot-managed-p))
+                    "a file opened once its folder has a configuration has the folder's server")
+      (compmd-check (compmd-check--wait #'compmd-ts-drawing--covered-p) "and is drawn")
+      (funcall open "third.md")
+      (markdown-mode)
+      (compmd-check (and running (eq (eglot-current-server) running)) "and so has a Markdown file")
+      (when running (eglot-shutdown running))
+      (compmd-check (null (compmd-ts-server--of-folder plain)) "and none is left once it is shut down")))
+
   (compmd-check (equal (compmd-ts--expected-sum "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  compmd-lsp-0.12.0-aarch64-apple-darwin\n"
                                                 "compmd-lsp-0.12.0-aarch64-apple-darwin")
                        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")

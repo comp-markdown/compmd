@@ -23262,7 +23262,8 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "e184ec2b9d7575896790c093529d3d90bb65df5c"
     },
     {
       "id": "01a2a22a-2814-7729-a319-09114267f178",
@@ -23312,14 +23313,14 @@
       "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/emacs.md)).\n\nIn a folder with no config, Eglot runs `compmd-lsp` for the project `(transient . \"…/notes/\")`. The quick fix writes `compmd.config.json`, and the folder's project becomes `(vc nil \"…/notes/\")`. Eglot looks a server up by its project, so a file opened next in the folder has none until `M-x eglot` is run again.\n\n## Done when\n\nA file opened in the folder after the quick fix is managed by the server already running, with a check in `editors/emacs/test/check.el`.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/test/check.el"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:16:24Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23329,7 +23330,13 @@
         }
       ],
       "sprint": "Performance",
-      "number": 844
+      "number": 844,
+      "started_at": "2026-12-23T09:16:24Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a22a-2814-7729-a319-09131fbcb85c",

@@ -155,8 +155,8 @@ diagnostics, *Open preview*, `compmd-ts-preview` and the page served; the drawin
 client declares, a heading's level, a container's gutter and its opener as written, the faces, the sensors, a heading
 giving way while the cursor is on its line, and a `markdown-mode` buffer drawn with its `:::` left as text, an
 unaligned table padded and a table wider than the window laid out to fit it, a request for the drawing saying whether
-the buffer shows inlay hints; and the
-release binary's name and sum.
+the buffer shows inlay hints; a folder that gets its `compmd.config.json` while its server runs keeping that server; and
+the release binary's name and sum.
 [`test/install-grammars.el`](test/install-grammars.el) installs the three grammars into a folder, as a writer does:
 `emacs --batch -l test/install-grammars.el <folder>`.
 

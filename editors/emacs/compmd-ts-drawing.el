@@ -34,6 +34,7 @@
 
 (declare-function eglot--VersionedTextDocumentIdentifier "eglot")
 (defvar compmd-ts-drawing-mode)
+(defvar compmd-ts-lsp-modes)
 
 (defgroup compmd-ts-drawing nil
   "CompMD and Markdown documents drawn in place."
@@ -122,6 +123,29 @@ of its own is `default'."
   (let ((capabilities (cl-call-next-method)))
     (plist-put capabilities :experimental
                `(:compmd (:drawing (:primitives ,compmd-ts-drawing-primitives :refreshSupport t))))))
+
+(defun compmd-ts-server--of-folder (folder)
+  "The running `compmd-ts-server' whose project's root is FOLDER, if any."
+  (cl-loop for servers being the hash-values of eglot--servers-by-project
+           thereis (seq-find (lambda (server)
+                               (and (cl-typep server 'compmd-ts-server)
+                                    (file-equal-p (project-root (eglot--project server)) folder)))
+                             servers)))
+
+(defun compmd-ts-server--follow-project ()
+  "Give the buffer's project the server its folder already has.
+A folder that gets its `compmd.config.json' while a server runs for it
+is another project from then on, for which Eglot would find no server."
+  (when (and buffer-file-name (apply #'derived-mode-p compmd-ts-lsp-modes))
+    (let* ((project (eglot--current-project))
+           (server (compmd-ts-server--of-folder (project-root project))))
+      (when (and server (not (equal (eglot--project server) project)))
+        (cl-callf2 delq server (gethash (eglot--project server) eglot--servers-by-project))
+        (setf (eglot--project server) project)
+        (push server (gethash project eglot--servers-by-project))))))
+
+;; Before Eglot's own function on the hook, which looks for the buffer's server.
+(add-hook 'after-change-major-mode-hook #'compmd-ts-server--follow-project -50)
 
 (defvar compmd-ts-drawing--buffers nil
   "The buffers drawn, each asking again on a refresh from its server.")
