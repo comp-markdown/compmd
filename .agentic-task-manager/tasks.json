@@ -16861,13 +16861,13 @@
       "description": "Found by the editor test of 2026-12-14 (CMD-752, `docs/editor-tests/2026-12-14/vscode.md`, problem 2).\n\n## What shows\nIn a plain `.md` file (no frontmatter), the alert\n\n```md\n> [!NOTE]\n> The water goes off on December 15.\n```\n\ngets the language server’s warning *no definition defines the label `!NOTE`* (`broken-link`, at 13:4), in VS Code’s Problems (screenshot `docs/editor-tests/2026-12-14/vscode/10-markdown-problems.png`).\n\n## Change\nThe broken-links check (`crates/lsp/src/features/broken_links.rs`) leaves an alert’s marker alone (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` as a blockquote’s first line, as GFM reads it), in Markdown files and in CompMD ones. A test for each.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-23T06:55:38Z",
+      "updated_at": "2026-12-23T06:56:04Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 754,
@@ -16894,6 +16894,18 @@
           "at": "2026-12-23T06:55:38Z",
           "kind": "note",
           "text": "CR-526 taken over by claude:e2b81b5b from claude:310896f7",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T06:55:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-526 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:56:04Z",
+          "kind": "outcome",
+          "text": "An alert’s marker gets no broken-link warning, in a .md file or a .comp.md one. Released in CompMD 1.2.0. Approved in CR-526.",
           "by": "claude:e2b81b5b"
         }
       ],
@@ -16922,8 +16934,20 @@
         }
       ],
       "review_requested_at": "2026-12-15T03:56:32Z",
-      "review_state": "waiting",
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "reviews": [
+        {
+          "from": "2026-12-15T03:56:32Z",
+          "to": "2026-12-23T06:55:55Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T06:56:04Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a276ee-c4ff-7374-b972-4305a88bf346",
