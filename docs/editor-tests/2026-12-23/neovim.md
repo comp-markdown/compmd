@@ -37,6 +37,11 @@ event for hints switched off, so the plugin asks for a new layout at the next mo
 ![5 seconds after the switch](neovim/15-hints-off-before-a-move.png)
 ![After one move of the cursor](neovim/16-hints-off-after-a-move.png)
 
+**Fixed by CMD-845,** and tested again with `editors/neovim` at 5b2c1fe: the box is laid out again right after the
+command, with the cursor still.
+
+![Hints off, the cursor still, after the fix](neovim/17-hints-off-after-the-fix.png)
+
 With hints on, the value edited from 8 to 800: the box followed.
 
 ![The value edited](neovim/04-value-edited.png)
@@ -69,7 +74,8 @@ line more at its end, from the test's way of typing. The import has its warning;
 
   ![Beans at 60, unsaved](neovim/12-chart-edited.png)
 - **Its own check** (`cargo make neovim-check`'s command, in the container): all hold. It covers the switch to off, but
-  sends `CursorMoved` first, so it can't show the problem above.
+  sends `CursorMoved` first, so it can't show the problem above. Since CMD-845 it types the command into a Neovim of
+  its own and sends nothing else.
 
 ## Windows
 
@@ -89,6 +95,11 @@ line more at its end, from the test's way of typing. The import has its warning;
 
   ![Hints off, before a move](windows/neovim-03-hints-off-before-a-move.png)
   ![Hints off, after one move](windows/neovim-04-hints-off-after-a-move.png)
+
+  After CMD-845's fix, the box is exact before a move:
+
+  ![Hints off, the cursor still, after the fix](windows/neovim-16-hints-off-after-the-fix.png)
+
   ![The value edited](windows/neovim-05-value-edited.png)
 
   The saved file has CRLF line endings, and differs from the document in the two padded rows and an empty line at its

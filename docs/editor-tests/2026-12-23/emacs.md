@@ -52,6 +52,10 @@ starts one.
 
 ![notes.md without a server](emacs/14-markdown-alert.png)
 
+**Fixed by CMD-844,** and tested again with `editors/emacs` at 5b2c1fe: `notes.md` has the server the folder already had.
+
+![notes.md served and drawn, after the fix](emacs/17-markdown-served-after-the-fix.png)
+
 ### The rest: pass
 
 - **Completion** after `{{md.doc.` ([07](emacs/07-completion.png)) and **hover** on `box`, in ElDoc's buffer
@@ -102,6 +106,10 @@ starts one.
 become `(vc nil "c:/Users/writer/My Notes/841/emacs/")`. `M-x eglot` again started one.
 
 ![notes.md without a server](windows/emacs-14-markdown-alert.png)
+
+After CMD-844's fix it has the server of the other two files:
+
+![notes.md served and drawn, after the fix](windows/emacs-20-markdown-served-after-the-fix.png)
 
 **The import's warning came late**, which is CMD-796: on Windows, Eglot drops the diagnostics of a file not on disk yet.
 Its quick fix was offered all along. In a new folder, the warning wasn't there 10 seconds after the first save, and

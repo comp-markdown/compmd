@@ -23240,7 +23240,7 @@
       "description": "CI on `main` at c9a34b46 failed: two website tests passed vitest's 5 s limit, and 245 others passed.\n\n- `website/build/dev.test.ts`, */blog/ is styled before any script runs* in Chrome: 5003 ms (3395 and 3786 ms in the two green runs before)\n- `website/build/blog.integration.test.ts`, *builds every page in the layout…*: 5133 ms (3228 and 3539 ms)\n\n## What the log shows\n\nEach is the first test of its file to build the whole blog, so it carries the cold build. Tests that don't build the blog were slower in this run by about the same factor, 1.45. No pushed commit touched `website/`. This run's runner was in another region than the green ones'.\n\n## Fix\n\nThe cold build happens in setup, before any test is timed, so no test carries it. No raised timeout and no retry.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/build/dev.test.ts",
@@ -23248,7 +23248,7 @@
         "website/build/blog.integration.test.ts"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:17:51Z",
+      "updated_at": "2026-12-23T09:40:30Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23273,15 +23273,39 @@
         }
       ],
       "review_requested_at": "2026-12-23T09:17:51Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-23T09:17:51Z",
           "kind": "review",
           "text": "CR-595: The blog's first build before the tests that open it",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T09:36:52Z",
+          "kind": "note",
+          "text": "Approved: in CR-595 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T09:40:30Z",
+          "kind": "outcome",
+          "text": "The dev server builds the blog once before the tests, and the blog tests build in beforeAll: /blog/ in Chrome takes 0.9 s here. CI shows its own times after the next push.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T09:17:51Z",
+          "to": "2026-12-23T09:36:52Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T09:40:30Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a22a-2814-7729-a319-09114267f178",
@@ -23295,14 +23319,14 @@
       "description": "The Pages run on `main` at c9a34b46 failed in `website/scripts/check.ts`, so the website wasn't deployed: `/blog/compmd-for-music/` (phone, light) never reached `networkidle` in 30 s.\n\n## What the log shows\n\n- No request was open. 115 had started, the latest 28.8 s before the end. So the page was quiet for about 28 s, and Playwright never said so.\n- The same check passed locally on the same commit.\n- CMD-721 had the same symptom on `/blog/embeds-in-compmd/`; its cause was put down to the embeds' own requests, which the check now answers itself.\n- It is the first Pages run with CMD-835, by which the host's page downloads a pack's module for the frames. A suspect, not shown.\n\n## First the cause\n\nFind what keeps `networkidle` from coming with no request open: reproduce it, or add what the log needs to show it. Then fix that. No longer wait and no retry.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [],
       "files": [
         "website/scripts/check.ts",
         "website/build/request-log.ts"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:10:16Z",
+      "updated_at": "2026-12-23T09:40:50Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23318,6 +23342,47 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
+      },
+      "commit": "d7c90dfd49c01313a9e5d31c2eea83979b137aa2",
+      "code_reviews": [
+        {
+          "id": "01a2a231-93c7-703d-b818-a2f10b290058",
+          "ref": "CR-598"
+        }
+      ],
+      "review_requested_at": "2026-12-23T09:18:07Z",
+      "notes": [
+        {
+          "at": "2026-12-23T09:18:07Z",
+          "kind": "review",
+          "text": "CR-598: The site check tells a quiet network by its own log",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T09:37:01Z",
+          "kind": "note",
+          "text": "Approved: in CR-598 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T09:40:50Z",
+          "kind": "outcome",
+          "text": "The site check waits for its own request log to be quiet for half a second. Playwright 1.64.1 never reports networkidle for some quiet pages, reproduced without CompMD. The full site check passes.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T09:18:07Z",
+          "to": "2026-12-23T09:37:01Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T09:40:50Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
       }
     },
     {
@@ -23331,14 +23396,14 @@
       "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/emacs.md)).\n\nIn a folder with no config, Eglot runs `compmd-lsp` for the project `(transient . \"…/notes/\")`. The quick fix writes `compmd.config.json`, and the folder's project becomes `(vc nil \"…/notes/\")`. Eglot looks a server up by its project, so a file opened next in the folder has none until `M-x eglot` is run again.\n\n## Done when\n\nA file opened in the folder after the quick fix is managed by the server already running, with a check in `editors/emacs/test/check.el`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/test/check.el"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:17:52Z",
+      "updated_at": "2026-12-23T09:40:50Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23363,15 +23428,39 @@
         }
       ],
       "review_requested_at": "2026-12-23T09:17:52Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-23T09:17:52Z",
           "kind": "review",
           "text": "CR-596: Emacs: a folder that gets its configuration keeps its running server",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T09:37:09Z",
+          "kind": "note",
+          "text": "Approved: in CR-596 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T09:40:50Z",
+          "kind": "outcome",
+          "text": "The running server moves to the new project of its folder. Tested by check.el, and in the editor on Linux and Windows.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T09:17:52Z",
+          "to": "2026-12-23T09:37:09Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T09:40:50Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a22a-2814-7729-a319-09131fbcb85c",
@@ -23384,14 +23473,14 @@
       "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/neovim.md)).\n\nAfter `:lua vim.lsp.inlay_hint.enable(false)`, a drawn table with values in its cells keeps the width it had with them, so its rows' right border stands inside the box. The next move of the cursor lays it out again. `editors/neovim/lua/compmd/drawing.lua` waits for that move, as Neovim has no event for hints switched off.\n\n## Done when\n\nThe table is laid out again after the switch with the cursor still, and `editors/neovim/test/check.lua` checks it without sending `CursorMoved` itself.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "editors/neovim/lua/compmd/drawing.lua",
         "editors/neovim/test/check.lua"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:17:53Z",
+      "updated_at": "2026-12-23T09:40:51Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23416,15 +23505,39 @@
         }
       ],
       "review_requested_at": "2026-12-23T09:17:53Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-23T09:17:53Z",
           "kind": "review",
           "text": "CR-597: Neovim: a table laid out again as soon as inlay hints are switched",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T09:37:14Z",
+          "kind": "note",
+          "text": "Approved: in CR-597 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T09:40:51Z",
+          "kind": "outcome",
+          "text": "The drawing looks at the hints on SafeState, so right after the command. Tested by check.lua in a second Neovim, and in the editor on Linux and Windows.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T09:17:53Z",
+          "to": "2026-12-23T09:37:14Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T09:40:51Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
