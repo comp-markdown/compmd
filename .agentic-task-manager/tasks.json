@@ -22177,14 +22177,14 @@
       "description": "The first part of a document on new component ideas (from CMD-IN-27): `docs/component-ideas.md`, with every idea below marked and a shortlist chosen with the maintainer.\n\n## To do\n\n1. Mark each idea **new**, **an extension** of an existing pack or built-in component (name it), or **already covered** (say by what, with an example that works). Check the packs in `compmd-packs/`, the pack index and the spec's built-in components. Some to look at: Gantt charts in Mermaid, LaTeX math, `foldable` for an FAQ, `data-table`, `gallery`, `embed-codepen`.\n2. Rank what is left by value and risk, a line of reasons each.\n3. Choose the shortlist with the maintainer. Only those get the full write-up, in the task that depends on this one.\n\n## The ideas\n\n**Planning and status**\n- Countdown timer for launches and events\n- Progress bar or step indicator\n- Kanban board for tasks or status\n- Gantt chart for timelines and dependencies\n\n**Page content**\n- File tree for a project's structure\n- Quote block with attribution and a source link\n- FAQ accordion\n- Comments thread anchored to a section\n- Map with a pin or a full route, for travel write-ups and local guides\n- Slideshow or carousel with auto-advance\n- Generic video embed for any source, beyond YouTube and Vimeo\n- Audio transcript synced to the audio, with timestamps\n- 3D model viewer (for example Three.js)\n\n**Tables and data**\n- Tiered pricing table\n- Feature comparison table\n- Editable spreadsheet or table, beyond the current data table\n- Heatmap for matrix-style data\n\n**Code**\n- Terminal with fake typed output, for tutorials\n- Live playground: readers change code and see the result in the page\n- Diff viewer, side by side or inline, for pull request summaries\n- Code execution sandbox (for example Python on Pyodide)\n- Code tracing: a program stepped through line by line, showing its variables\n\n**Input**\n- Form to collect input (signup, poll)\n- Poll or voting widget\n- Math editor, rendering inline and block LaTeX\n\n**Learning and play**\n- Chessboard for puzzles and game analysis\n- Flashcards for study documents\n- Multiple choice quiz written in Markdown, checked in the page, with a score at the end\n- Fill-in-the-blank variant, for language and vocabulary\n- Spaced repetition that remembers missed flashcards\n- Interactive diagram whose regions reveal labels or definitions, such as an anatomy figure\n- Concept map: readers drag nodes to match relationships",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "docs/component-ideas.md",
         "docs/README.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:11:54Z",
+      "updated_at": "2026-12-23T05:40:13Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
@@ -22198,7 +22198,13 @@
           "from": "2026-12-22T09:11:54Z"
         }
       ],
-      "sprint": "Performance"
+      "sprint": "Performance",
+      "started_at": "2026-12-23T05:40:13Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec951f128e0",
@@ -22729,14 +22735,14 @@
       "description": "`settled(page)` in `@compmd/pack/test-page` waits for `data-compmd-settled`. The test page's view settles once while it is still empty, before its document has come and rendered, so `settled` may return before anything is drawn. Found in CMD-814: on CI it passed after 178 ms, and the first diagram drew 7.5 s later. The maintainer asked for this task on 2026-12-23.\n\n## To do\n- `settled(page)` resolves only at a settling after the document has rendered.\n- The packs' tests that work around the early settling use it alone (`compmd-packs/music-abc/test/page.test.ts` waits for the mark a second time).\n\n## Tests\nA browser test that fails without the change: once `settled(page)` resolves, the page's document has rendered and its use is drawn. Every pack's own tests pass.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/test-page.ts",
         "compmd-packs/music-abc/test/page.test.ts"
       ],
       "created_at": "2026-12-23T01:35:59Z",
-      "updated_at": "2026-12-23T01:59:51Z",
+      "updated_at": "2026-12-23T05:39:44Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -22761,15 +22767,39 @@
         }
       ],
       "review_requested_at": "2026-12-23T01:59:51Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-23T01:59:51Z",
           "kind": "review",
           "text": "CR-590: settled(page) waits until the test page’s document has rendered",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T05:39:36Z",
+          "kind": "note",
+          "text": "Approved: in CR-590 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T05:39:44Z",
+          "kind": "outcome",
+          "text": "settled(page) resolves only once the test page has rendered its document and the view has settled.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T01:59:51Z",
+          "to": "2026-12-23T05:39:36Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T05:39:44Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a08a-798d-73cd-bec5-437a839cac16",
