@@ -1,6 +1,6 @@
 # Component ideas
 
-**Status: draft (CMD-819, 2026-12-23): every idea marked and ranked; the shortlist is proposed, not chosen yet.** Which components could come after [the first ones](first-components.md): 32 ideas, what CompMD covers of each today, and the few worth a full write-up (CMD-820).
+**Status: draft (CMD-819, 2026-12-23): every idea marked and ranked; the shortlist is proposed, not chosen yet.** Which components could come after [the first ones](first-components.md): 41 ideas, what CompMD covers of each today, and the few worth a full write-up (CMD-820). The first 32 came from CMD-IN-27; the maintainer added [nine more](#added-by-the-maintainer) on 2026-12-23, not yet ranked with the rest.
 
 ## Decisions
 
@@ -65,9 +65,25 @@ Three limits of today decide much of the risk:
 | 31 | Form (signup) | not now | Sending answers needs a design of its own. |
 | 32 | Poll or voting | not now | As a form, and it needs a count shared by all readers. |
 
+### Added by the maintainer
+
+| # | Idea | Mark | Value | Risk | Why |
+|---|---|---|---|---|---|
+| 33 | Food recipe | new | high | low | Works today with an input for the servings and an expression on each amount. A pack would read a plain ingredient list, scale it, and lay out the times and steps. |
+| 34 | Function graph (Desmos) | new | high | low to medium | Desmos's own calculator needs an API key and its terms allow personal, non-commercial use, so it can't be bundled; a saved graph's page may show with `embed-page`, not tried. An open library is the other way: JSXGraph is MIT or LGPL. |
+| 35 | Citations and references | covered for one source, else needs the spec | high | medium | A footnote cites a source today. A numbered list of the works cited needs a component to know the rest of the document, which none does: [the spec review](spec-review-2026-12/opportunities.md)'s O-1, advised for a 1.x version. After that it is a pack. |
+| 36 | LaTeX | math covered, the rest new | medium | medium to high | Formulas are in the base syntax. Whole LaTeX documents or TikZ drawings need a TeX engine: the ones found are large, and some are GPL or AGPL, which a pack can't use. `latex.js` is smaller and does no TikZ that we know of; its licence is to check. |
+| 37 | Image filters | new | medium | low | Greyscale, sepia, blur, contrast. For a look the author sets, a common param like `object-fit` fits better than a component, and is a spec change. Sliders for the reader would be a pack. |
+| 38 | Handwritten notes | extension of `excalidraw` | medium | medium | Excalidraw has a freehand pen, and saves to a file in the reader's own documents. Lined paper and a pen's pressure would be new. |
+| 39 | Language translator | new | medium | high | A component sees only its own content, not the page. Chrome's built-in translator works on desktop only, and not in Firefox or Safari; a service would be sent the text. Browsers already translate whole pages. |
+| 40 | Header, footer, bookmark *(meaning to settle)* | depends | | | **Header and footer:** at the top and bottom of each printed page, it is the spec's printing, not a component; once in the document, a definition does it. **Bookmark:** a link to a place in the document works with a heading's anchor; a saved web page is `link-card`; the reader's place in a document is the host's to keep. |
+| 41 | Templates *(meaning to settle)* | depends | | | A letter or a report whose parts are filled in is a definition with slots, which works today. Starter documents to copy would be a tool or a gallery, not a component. |
+
+Sources, read as search results on 2026-12-23, to confirm before building: [Desmos's terms](https://desmos.com/terms) and [API](https://www.desmos.com/api), [JSXGraph](https://jsxgraph.uni-bayreuth.de/home/), [SwiftLaTeX](https://github.com/SwiftLaTeX/SwiftLaTeX), [TikZJax](https://www.npmjs.com/package/node-tikzjax), [LaTeX.js](https://latex.js.org/), [Chrome's Translator API](https://developer.chrome.com/docs/ai/translator-api).
+
 ## What works today
 
-Checked on 2026-12-23: the first six examples were run through the processor, with no diagnostics. The two Mermaid ones were read by Mermaid 13.0.0's parser.
+Checked on 2026-12-23: every example but the two Mermaid ones was run through the processor, with no diagnostics. Those two were read by Mermaid 13.0.0's parser.
 
 **A countdown in days**, with `launch: "2027-03-01"` in the frontmatter:
 
@@ -127,6 +143,24 @@ What is the capital of France?
 ::: if {when=(md.input.capital == "Paris")}
 Right.
 ::: /if
+```
+
+**A recipe's ingredients for any number of servings**, with the input `servings: number = 4` and `ingredients` a list in the frontmatter:
+
+```md
+:: number-input[Servings: 4] {bind=servings}
+
+::: each {in=(md.doc.ingredients) as=i join=list}
+- :value[250]{of=(md.number(i.amount * md.input.servings / 4, 0))} {{i.unit}} {{i.name}}
+::: /each
+```
+
+**A cited source:**
+
+```md
+The beds were dug twice.[^moss]
+
+[^moss]: Ada Moss, [*The Long Bed*](https://example.org/the-long-bed), 2019.
 ```
 
 **A Gantt chart and a kanban board**, with the Mermaid pack:
