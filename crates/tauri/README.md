@@ -25,7 +25,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
 - **1.3.0:** nothing changed; released with `compmd` 1.3.0, on the spec's version 1.2 (a component's state, in a file it writes), which also reads a GFM alert in a file with CRLF line endings as an alert.
 - **1.4.0:** nothing changed; released with `@compmd/render` 1.4.0, whose box keeps its toolbar above a drawing's own layers, and `@compmd/registry` 1.4.0, whose listed packs' demos bring their files that aren't text.
-- **1.5.0 (not released yet):** YouTube videos play on macOS and Linux: `init_with_player(bundle, port)` serves the player page of embeds on `http://127.0.0.1:<port>`, since WebKit sends YouTube no referrer from the scheme, and `app.compmd().player()` gives that address. Without it, a YouTube embed shows its link in place of Error 153.
+- **1.5.0:** YouTube videos play on macOS and Linux: `init_with_player(bundle, port)` serves the player page of embeds on `http://127.0.0.1:<port>`, since WebKit sends YouTube no referrer from the scheme, and `app.compmd().player()` gives that address. Without it, a YouTube embed shows its link in place of Error 153.
 - **1.0.0:** serving the sandbox's 1.0.0 frames, which speak the protocol's version 9, on `compmd-host`'s 1.0.0. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** serving the sandbox's 0.20.0 frames, which speak the protocol's version 8. Nothing else changed.
 
