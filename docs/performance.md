@@ -7,7 +7,7 @@
 1. **Six numbers are kept**, each with a target (*The numbers*, below). A target checks a design; it doesn't trim one already approved.
 2. **Sizes are checked by `cargo make ci`, times are not.** A file's size is the same on every machine, so a build over its size fails. Times stay local, as [CI](ci.md), decision 8, says.
 3. **The processor's WebAssembly loses its function names** in the published build: 136 KB less gzipped, for nothing a reader sees. The API, the diagnostics and the errors it throws stay the same. Only a crash inside the processor (a panic) reads differently: its stack trace has numbers in place of names. So **the package also ships the file with its names, and an app chooses it** when it starts the processor, for its development build or while it looks into a crash: `init({ module_or_path: url })` takes it today. A page downloads only the one it chose; the npm package grows by about 1.4 MB compressed.
-4. **In Chromium, a pack's module is downloaded once per page**: the host's page fetches it, checks its hash and gives the frames the file, as it does for registry packs. Elsewhere the frames keep loading it by URL, which WebKit caches already and which is faster there. **Built 2026-12-22** in `@compmd/sandbox`, for uses in frames of their own (host mode): a page that can't fetch the file, as one whose policy doesn't allow it, leaves the frames to load it by URL. With it, **in every browser a use's frame gets the code of the components its use holds, and no other**: until then each frame loaded every pack of the document, a calendar's Mermaid's too.
+4. **In Chromium, a pack's module is downloaded once per page**: the host's page fetches it, checks its hash and gives the frames the file, as it does for registry packs. Elsewhere the frames keep loading it by URL, which WebKit caches already and which is faster there. **Built 2026-12-22** in `@compmd/sandbox`, for uses in frames of their own (host mode): a page that can't fetch the file, as one whose policy doesn't allow it, leaves the frames to load it by URL. The policy `cspFor` gives allows it, to fetch and never to run ([hosting](hosting.md), decision 10; the maintainer, 2026-12-23). With it, **in every browser a use's frame gets the code of the components its use holds, and no other**: until then each frame loaded every pack of the document, a calendar's Mermaid's too.
 5. **A block that a component draws isn't highlighted** unless its drawing fails.
 6. **Rejected: `wasm-opt`.** It makes the file 6% smaller, and no smaller once compressed.
 
@@ -86,9 +86,11 @@ Chrome keeps nothing a strict frame loads ([packs from a registry](packs-from-a-
 
 In Chrome it costs 70 ms and 58 MB on a fast connection, and saves 13 s at 10 Mbit/s. In WebKit it costs time and memory and saves nothing, hence decision 4. The 464 KB left is mostly the frames' own `runtime.js`, 50 KB for each frame.
 
+**These numbers are the trial's, from before it was built.** The finished code wasn't measured (the maintainer, 2026-12-23); its tests count the downloads, one for a page's diagrams in Chrome.
+
 ### 2. Mermaid in parts
 
-Each frame parses and runs all of Mermaid, 6.1 MB, to draw one diagram. In WebKit the frames take turns on one thread, so the demo's nine take over 2 s. This is what times out on CI (CMD-814).
+Each frame parses and runs all of Mermaid, 6.1 MB, to draw one diagram. In WebKit the frames take turns on one thread, so the demo's nine take over 2 s. This is what timed out on CI (CMD-814), whose test now reads a page of four diagrams in WebKit.
 
 Mermaid also publishes itself in parts. One diagram in an empty page, median of three:
 
@@ -141,16 +143,14 @@ A diagram's source is highlighted while its frame loads, then the drawing replac
 - [ ] The README says how an app chooses them, in development only or always, with `@compmd/vite` too
 - [ ] Tested: both files give the same result for a document, and a page that chose one never downloads the other
 
-**One download of a pack's module in Chromium** (P1)
-- [ ] The sandbox fetches an installed pack's module once, checked by its hash, and gives it to each frame
-- [ ] Chromium only, told as the highlighter tells it
-- [ ] A module that fails its hash runs nowhere, tested in Chrome and WebKit
-- [ ] *Running components*, decision 7, revised
+**CMD-835: one download of a pack's module in Chromium** (P1), built
+- [x] The sandbox fetches an installed pack's module once, checked by its hash, and gives it to each frame
+- [x] Chromium only, told as the highlighter tells it
+- [x] A module that fails its hash runs nowhere, tested in Chrome and WebKit
+- [x] *Running components*, decision 7, revised
+- [x] `cspFor` lets the host's page fetch from `packs/`
 
-**CMD-648: Mermaid in parts** (P1, raised from P2: CMD-814 waits on it)
-- [ ] The spike of B: the loader's cost in a strict frame, Chrome and WebKit
-- [ ] The way agreed with the maintainer, and the spec changed first if it is C
-- [ ] The demo settles within 1000 ms in WebKit
+**CMD-648: Mermaid in parts**, not going ahead (2026-12-22)
 
 **Why WebKit downloads the WebAssembly again** (P2)
 - [ ] Seen or not in Safari and in a Tauri app

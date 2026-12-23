@@ -3,11 +3,11 @@ import { readConfig } from "./config.ts";
 import { cspFor } from "./csp.ts";
 
 describe("cspFor", () => {
-  it("gives the frames from the origin, Shiki and Temml from its frames and WebAssembly for Shiki, never its packs", () => {
+  it("gives the frames from the origin, Shiki and Temml from its frames and WebAssembly for Shiki, its packs only to fetch, never as scripts", () => {
     expect(cspFor("compmd://localhost")).toEqual({
       "frame-src": ["compmd://localhost/"],
       "script-src": ["compmd://localhost/frames/", "'wasm-unsafe-eval'"],
-      "connect-src": ["compmd://localhost/frames/"],
+      "connect-src": ["compmd://localhost/frames/", "compmd://localhost/packs/"],
       "frame-ancestors": ["'none'"],
     });
   });
@@ -22,8 +22,9 @@ describe("cspFor", () => {
 
   it("adds the registry proxy only when the host fetches from registries", () => {
     const registries = { registries: { "*": "https://registry.npmjs.org/" } };
-    expect(cspFor("compmd://localhost", readConfig(registries))["connect-src"]).toEqual(["compmd://localhost/frames/", "compmd://localhost/registry/"]);
-    expect(cspFor("compmd://localhost", readConfig({ ...registries, fetch: "direct" }))["connect-src"]).toEqual(["compmd://localhost/frames/"]);
-    expect(cspFor("compmd://localhost", readConfig({}))["connect-src"]).toEqual(["compmd://localhost/frames/"]);
+    const always = ["compmd://localhost/frames/", "compmd://localhost/packs/"];
+    expect(cspFor("compmd://localhost", readConfig(registries))["connect-src"]).toEqual([...always, "compmd://localhost/registry/"]);
+    expect(cspFor("compmd://localhost", readConfig({ ...registries, fetch: "direct" }))["connect-src"]).toEqual(always);
+    expect(cspFor("compmd://localhost", readConfig({}))["connect-src"]).toEqual(always);
   });
 });
