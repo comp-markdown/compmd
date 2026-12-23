@@ -23238,7 +23238,7 @@
       "description": "CI on `main` at c9a34b46 failed: two website tests passed vitest's 5 s limit, and 245 others passed.\n\n- `website/build/dev.test.ts`, */blog/ is styled before any script runs* in Chrome: 5003 ms (3395 and 3786 ms in the two green runs before)\n- `website/build/blog.integration.test.ts`, *builds every page in the layout…*: 5133 ms (3228 and 3539 ms)\n\n## What the log shows\n\nEach is the first test of its file to build the whole blog, so it carries the cold build. Tests that don't build the blog were slower in this run by about the same factor, 1.45. No pushed commit touched `website/`. This run's runner was in another region than the green ones'.\n\n## Fix\n\nThe cold build happens in setup, before any test is timed, so no test carries it. No raised timeout and no retry.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/build/dev.test.ts",
@@ -23246,7 +23246,7 @@
         "website/build/blog.integration.test.ts"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:16:23Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23256,7 +23256,13 @@
         }
       ],
       "sprint": "Performance",
-      "number": 842
+      "number": 842,
+      "started_at": "2026-12-23T09:16:23Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a22a-2814-7729-a319-09114267f178",
@@ -23270,14 +23276,14 @@
       "description": "The Pages run on `main` at c9a34b46 failed in `website/scripts/check.ts`, so the website wasn't deployed: `/blog/compmd-for-music/` (phone, light) never reached `networkidle` in 30 s.\n\n## What the log shows\n\n- No request was open. 115 had started, the latest 28.8 s before the end. So the page was quiet for about 28 s, and Playwright never said so.\n- The same check passed locally on the same commit.\n- CMD-721 had the same symptom on `/blog/embeds-in-compmd/`; its cause was put down to the embeds' own requests, which the check now answers itself.\n- It is the first Pages run with CMD-835, by which the host's page downloads a pack's module for the frames. A suspect, not shown.\n\n## First the cause\n\nFind what keeps `networkidle` from coming with no request open: reproduce it, or add what the log needs to show it. Then fix that. No longer wait and no retry.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "website/scripts/check.ts",
         "website/build/request-log.ts"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:10:01Z",
+      "updated_at": "2026-12-23T09:10:16Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23287,7 +23293,13 @@
         }
       ],
       "sprint": "Performance",
-      "number": 843
+      "number": 843,
+      "started_at": "2026-12-23T09:10:16Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a22a-2814-7729-a319-0912b2fdc53b",
