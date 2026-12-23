@@ -53,6 +53,10 @@ impl UnregisteredOwnImports {
         text: &str,
         encoding: Encoding,
     ) {
+        let step = match &self.add {
+            Some(add) => format!("add npm for `{SCOPE}` to {}, or install the pack", add.file),
+            None => "install it, or add a registry".to_owned(),
+        };
         self.warnings = processor
             .imported_packs()
             .into_iter()
@@ -71,10 +75,7 @@ impl UnregisteredOwnImports {
                     range,
                     severity: Some(DiagnosticSeverity::WARNING),
                     source: Some(SOURCE.to_owned()),
-                    message: format!(
-                        "your site can't load `{}`: install it, or add a registry",
-                        release.pack
-                    ),
+                    message: format!("your site can't load `{}` yet: {step}", release.pack),
                     ..LspDiagnostic::default()
                 }
             })

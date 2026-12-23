@@ -103,9 +103,6 @@ pub(crate) enum Output {
     Message(String),
     /// The answer to a request.
     Response(Response),
-    /// The document imports one of CompMD's own packs its site can't load: the writer is asked whether to add its
-    /// registry to the configuration of the project at `root` (Q4).
-    Question { root: PathBuf, add: AddRegistry },
     /// The document's preview is served at `url`: the server opens the browser at it, and answers the request `id`.
     Preview { id: RequestId, url: String },
     /// A change moved the document's drawing beyond the lines it edited: the server asks the client to ask for its
@@ -273,8 +270,6 @@ struct Worker {
     /// The document's imports of CompMD's own packs its site can't load, when its configuration names no registry
     /// for them.
     unregistered: Option<UnregisteredOwnImports>,
-    /// Whether the writer was asked to add their registry, which a worker does once.
-    questioned: bool,
     /// The document's preview, once the writer opens it.
     preview: DocumentPreview,
     /// The fetch thread.
@@ -410,7 +405,7 @@ impl Worker {
     }
 
     /// The document's diagnostics: the processor's, and a warning on each import of one of CompMD's own packs its site
-    /// can't load. The first time there is one, the writer is asked whether to add their registry.
+    /// can't load.
     fn diagnostics_of(&mut self, processor: &Processor<Expanded>) -> Vec<LspDiagnostic> {
         let mut diagnostics = self.lsp_diagnostics(processor);
         diagnostics.extend(self.broken_links(processor));
@@ -419,16 +414,6 @@ impl Worker {
         };
         unregistered.find(processor, &self.places, &self.document.text, self.encoding);
         diagnostics.extend(unregistered.warnings.iter().cloned());
-        if !self.questioned
-            && !unregistered.warnings.is_empty()
-            && let Some(add) = &unregistered.add
-        {
-            self.questioned = true;
-            let _ = self.output.send(Output::Question {
-                root: self.document.root.clone(),
-                add: add.clone(),
-            });
-        }
         diagnostics
     }
 
@@ -664,7 +649,6 @@ pub(crate) fn run_worker(
         indexed: Arc::default(),
         registries: None,
         unregistered: None,
-        questioned: false,
         preview: DocumentPreview::new(previews),
         registry,
         jobs: queue.sender,

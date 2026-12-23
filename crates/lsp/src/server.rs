@@ -19,8 +19,8 @@ use lsp_types::notification::{
     DidOpenTextDocument, LogMessage, Notification as _, PublishDiagnostics, ShowMessage,
 };
 use lsp_types::request::{
-    ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _, ShowMessageRequest,
-    WillRenameFiles, WorkspaceConfiguration, WorkspaceSymbolRequest,
+    ExecuteCommand, InlayHintRefreshRequest, RegisterCapability, Request as _, WillRenameFiles,
+    WorkspaceConfiguration, WorkspaceSymbolRequest,
 };
 use lsp_types::{
     ClientCapabilities, CodeActionOptions, CodeActionProviderCapability, CompletionOptions,
@@ -29,13 +29,13 @@ use lsp_types::{
     DidOpenTextDocumentParams, DocumentOnTypeFormattingOptions, ExecuteCommandOptions,
     ExecuteCommandParams, FileEvent, FileOperationFilter, FileOperationPattern,
     FileOperationRegistrationOptions, FoldingRangeProviderCapability, HoverProviderCapability,
-    InitializeParams, InitializeResult, LogMessageParams, MessageActionItem, MessageType, OneOf,
+    InitializeParams, InitializeResult, LogMessageParams, MessageType, OneOf,
     PublishDiagnosticsParams, RegistrationParams, RenameFilesParams, RenameOptions,
     SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
-    ServerCapabilities, ServerInfo, ShowMessageParams, ShowMessageRequestParams,
-    SignatureHelpOptions, TextDocumentSyncCapability, TextDocumentSyncKind,
-    TextDocumentSyncOptions, Uri, WorkDoneProgressOptions,
-    WorkspaceFileOperationsServerCapabilities, WorkspaceServerCapabilities, WorkspaceSymbolParams,
+    ServerCapabilities, ServerInfo, ShowMessageParams, SignatureHelpOptions,
+    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
+    WorkDoneProgressOptions, WorkspaceFileOperationsServerCapabilities,
+    WorkspaceServerCapabilities, WorkspaceSymbolParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -92,10 +92,6 @@ struct Server {
     output: Sender<Output>,
     /// The fetch thread for registry packs.
     registry: RegistryPacks,
-    /// The projects whose writer was asked to add the registry of CompMD's own packs, each once.
-    questioned: HashSet<PathBuf>,
-    /// The project root each question still unanswered is about, by its request's id.
-    questions: HashMap<RequestId, PathBuf>,
     /// What opens a page in the browser: the system's, or the one the settings name.
     open_page: Opener,
     /// What each document's worker processes it with, and where its preview gets its page and bundle.
@@ -116,9 +112,6 @@ struct Server {
 
 /// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
 pub(crate) type Opener = Box<dyn Fn(&str, Option<&str>) -> io::Result<()>>;
-
-/// The answer to the question that adds a registry.
-const ADD: &str = "Add";
 
 /// The path of a `file:` URI.
 fn path_of(uri: &Uri) -> Option<PathBuf> {
@@ -276,9 +269,6 @@ impl Server {
     /// The client's answer to a request: the settings, when it answers the last `workspace/configuration`; a client
     /// with none keeps those it gave at `initialize`.
     fn answered(&mut self, response: Response) {
-        if let Some(root) = self.questions.remove(&response.id) {
-            return self.question_answered(response.result.as_ref(), &root);
-        }
         if self.settings_request.as_ref() != Some(&response.id) {
             return;
         }
@@ -287,35 +277,6 @@ impl Server {
             && let Some(settings) = sections.first().filter(|settings| !settings.is_null())
         {
             self.set_settings(Settings::from_value(settings));
-        }
-    }
-
-    /// Asks the writer whether to add the registry of CompMD's own packs to the configuration of the project at
-    /// `root`, as `add` does: once for each project.
-    fn ask_to_add(&mut self, root: PathBuf, add: &AddRegistry) {
-        if !self.questioned.insert(root.clone()) {
-            return;
-        }
-        let action = |title: &str| MessageActionItem {
-            title: title.to_owned(),
-            properties: HashMap::new(),
-        };
-        let id = self.request::<ShowMessageRequest>(ShowMessageRequestParams {
-            typ: MessageType::INFO,
-            message: add.question(),
-            actions: Some(vec![action(ADD), action("Not now")]),
-        });
-        self.questions.insert(id, root);
-    }
-
-    /// The writer's answer to the question about the project at `root`: **Add** writes the registry into its
-    /// configuration; anything else leaves the import's warning and its quick fix.
-    fn question_answered(&self, answer: Option<&Value>, root: &Path) {
-        let chosen = answer
-            .and_then(|answer| answer.get("title"))
-            .and_then(Value::as_str);
-        if chosen == Some(ADD) {
-            self.add_registry(root);
         }
     }
 
@@ -496,7 +457,6 @@ impl Server {
             Output::Log(message) => self.log(message),
             Output::Message(message) => self.tell(message),
             Output::Response(response) => self.respond(response),
-            Output::Question { root, add } => self.ask_to_add(root, &add),
             Output::Preview { id, url } => self.open_preview(id, &url),
             Output::DrawingMoved => self.refresh_drawing(),
             Output::ValuesChanged if self.settings.render.values => self.refresh_inlay_hints(),
@@ -879,8 +839,6 @@ fn serve_with(
         documents: HashMap::new(),
         output,
         registry: RegistryPacks::start(cache, own, index),
-        questioned: HashSet::new(),
-        questions: HashMap::new(),
         open_page,
         backends,
         drawing,

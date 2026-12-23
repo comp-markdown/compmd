@@ -120,7 +120,6 @@ fn codes(posted: &Receiver<Output>) -> (Option<i32>, Vec<String>) {
             Output::Log(_)
             | Output::Message(_)
             | Output::Response(_)
-            | Output::Question { .. }
             | Output::Preview { .. }
             | Output::DrawingMoved
             | Output::ValuesChanged => {}

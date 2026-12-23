@@ -31,13 +31,11 @@ fn a_configuration_without_registries_gets_them_and_direct_without_a_proxy() {
         &[("compmd.config.json", "{\n  \"imports\": \"any\"\n}\n")],
     );
     let add = AddRegistry::of(&root, NPM).expect("a change");
-    assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Direct));
+    assert_eq!(add.file, CONFIG_FILE);
     assert_eq!(
         written(&add, &root, CONFIG_FILE),
         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\",\n  \"imports\": \"any\"\n}\n"
     );
-    assert!(add.question().contains("compmd.config.json names it"));
-    assert!(add.question().contains("which sees their addresses"));
     assert_eq!(
         add.title(),
         "Add npm for `@comp-markdown` to compmd.config.json"
@@ -56,14 +54,9 @@ fn registries_already_named_get_one_more_and_their_host_fetches_it() {
     let config = "{ \"registries\": { \"@kit\": \"https://npm.kit.example/\" } }";
     let root = project("named", &[("compmd.config.json", config)]);
     let add = AddRegistry::of(&root, NPM).expect("a change");
-    assert_eq!(add.fetch, Fetch::Host);
     assert_eq!(
         written(&add, &root, CONFIG_FILE),
         "{ \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\", \"@kit\": \"https://npm.kit.example/\" } }"
-    );
-    assert!(
-        add.question()
-            .contains("your site's host then fetches them")
     );
 }
 
@@ -72,7 +65,7 @@ fn a_configuration_in_package_json_is_written_there_and_vite_proxies() {
     let manifest = "{\n  \"name\": \"site\",\n  \"devDependencies\": { \"@compmd/vite\": \"^0.11.0\" },\n  \"compmd\": {}\n}\n";
     let root = project("manifest", &[("package.json", manifest)]);
     let add = AddRegistry::of(&root, NPM).expect("a change");
-    assert_eq!((add.file, add.fetch), ("package.json", Fetch::Host));
+    assert_eq!(add.file, "package.json");
     assert!(
         written(&add, &root, "package.json").contains(
             "\"compmd\": {\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}"
@@ -87,14 +80,16 @@ fn what_the_configuration_says_of_fetch_stays() {
         &[("compmd.config.json", "{\"fetch\": \"direct\"}")],
     );
     let add = AddRegistry::of(&root, NPM).expect("a change");
-    assert_eq!(add.fetch, Fetch::Direct);
     assert_eq!(
         written(&add, &root, CONFIG_FILE),
         "{\"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\"fetch\": \"direct\"}"
     );
     let root = project("host", &[("compmd.config.json", "{\"fetch\": \"host\"}")]);
     let add = AddRegistry::of(&root, NPM).expect("a change");
-    assert_eq!(add.fetch, Fetch::Host);
+    assert_eq!(
+        written(&add, &root, CONFIG_FILE),
+        "{\"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\"fetch\": \"host\"}"
+    );
 }
 
 #[test]
@@ -102,14 +97,13 @@ fn without_a_configuration_or_with_an_empty_one_one_is_written() {
     let manifest = r#"{"dependencies": {"@compmd/vite": "^0.11.0"}}"#;
     let root = project("created", &[("package.json", manifest)]);
     let add = AddRegistry::of(&root, NPM).expect("a change");
-    assert_eq!((add.file, add.fetch), (CONFIG_FILE, Fetch::Host));
+    assert_eq!(add.file, CONFIG_FILE);
     assert_eq!(
         written(&add, &root, CONFIG_FILE),
         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" }\n}\n"
     );
     let empty = project("empty", &[("compmd.config.json", "")]);
     let add = AddRegistry::of(&empty, NPM).expect("a change");
-    assert_eq!(add.fetch, Fetch::Direct, "no proxy");
     assert_eq!(
         written(&add, &empty, CONFIG_FILE),
         "{\n  \"registries\": { \"@comp-markdown\": \"https://registry.npmjs.org/\" },\n  \"fetch\": \"direct\"\n}\n"

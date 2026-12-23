@@ -1,5 +1,5 @@
 //! CompMD's own packs with no configuration (decision 4, Q4): resolved from npm, here a registry served on the
-//! machine, with a warning on each import the site can't load, its quick fix, and the question.
+//! machine, with a warning on each import the site can't load and its quick fix, and nothing asked.
 
 use std::path::Path;
 
@@ -12,7 +12,7 @@ use super::*;
 const DOCUMENT: &str = "---\nmd:\n  import:\n    - from: \"@comp-markdown/notes@1\"\n      names: [note, absent]\n---\n\n:: note[Hi]\n";
 
 /// The warning on its import.
-const WARNING: &str = "your site can't load `@comp-markdown/notes`: install it, or add a registry";
+const WARNING: &str = "your site can't load `@comp-markdown/notes` yet: add npm for `@comp-markdown` to compmd.config.json, or install the pack";
 
 fn notes() -> ServedPack {
     let package =
@@ -41,14 +41,15 @@ fn open(client: &Client, dir: &Path, name: &str) -> String {
     uri
 }
 
-/// The next diagnostics published, each its code or, without one, its message.
+/// The next diagnostics published; the server asking anything meanwhile fails the test.
 fn published(client: &Client) -> Vec<Value> {
-    client.next_of(PublishDiagnostics::METHOD)["diagnostics"]
+    client.next_unasked(PublishDiagnostics::METHOD)["diagnostics"]
         .as_array()
         .expect("a list")
         .clone()
 }
 
+/// Each diagnostic's code or, without one, its message.
 fn codes(diagnostics: &[Value]) -> Vec<&str> {
     diagnostics
         .iter()
@@ -68,24 +69,6 @@ fn with_no_configuration_compmds_pack_loads_and_its_import_says_what_the_site_ne
     let client = client(&dir, &registry);
     let uri = open(&client, &dir, "a.comp.md");
     assert_eq!(codes(&published(&client)), Vec::<&str>::new(), "pending");
-    let question = client.next_request();
-    assert_eq!(question.method, "window/showMessageRequest");
-    let message = question.params["message"].as_str().unwrap_or_default();
-    assert!(
-        message.starts_with("Your site loads packs from npm at runtime only if compmd.config.json names it. Add npm for `@comp-markdown`?"),
-        "{message}"
-    );
-    assert!(
-        message.contains("`fetch: \"direct\"`"),
-        "no proxy: {message}"
-    );
-    let titles: Vec<&str> = question.params["actions"]
-        .as_array()
-        .expect("actions")
-        .iter()
-        .filter_map(|action| action["title"].as_str())
-        .collect();
-    assert_eq!(titles, ["Add", "Not now"]);
     let loaded = published(&client);
     assert_eq!(
         codes(&loaded),
@@ -100,9 +83,10 @@ fn with_no_configuration_compmds_pack_loads_and_its_import_says_what_the_site_ne
         "to the end of the import's line"
     );
 
-    client.send(Message::Response(Response::new_ok(
-        question.id,
-        json!({ "title": "Add" }),
+    client.send(Message::Request(Request::new(
+        3.into(),
+        "workspace/executeCommand".into(),
+        json!({ "command": "compmd.addRegistry", "arguments": [uri] }),
     )));
     let config = dir.join("compmd.config.json");
     let shown = client.next_unasked("window/showMessage");
@@ -147,26 +131,13 @@ fn actions_at(client: &Client, id: i32, uri: &str, (line, character): (u32, u32)
 const FIX: &str = "Add npm for `@comp-markdown` to compmd.config.json";
 
 #[test]
-fn not_now_keeps_the_warning_and_a_project_is_asked_once() {
-    let dir = folder("own-not-now");
+fn the_warnings_quick_fix_is_offered_on_the_imports_line() {
+    let dir = folder("own-quick-fix");
     let registry = LocalRegistry::serve(&[notes()]).expect("served");
     let client = client(&dir, &registry);
-    open(&client, &dir, "a.comp.md");
-    let question = client.next_request();
-    client.send(Message::Response(Response::new_ok(
-        question.id,
-        json!({ "title": "Not now" }),
-    )));
-    let uri = open(&client, &dir, "b.comp.md");
-    loop {
-        let published = client.next_unasked(PublishDiagnostics::METHOD);
-        let diagnostics = published["diagnostics"].as_array();
-        if published["uri"] == uri
-            && diagnostics.is_some_and(|found| codes(found).contains(&WARNING))
-        {
-            break;
-        }
-    }
+    let uri = open(&client, &dir, "a.comp.md");
+    assert_eq!(codes(&published(&client)), Vec::<&str>::new(), "pending");
+    assert_eq!(codes(&published(&client)), ["F021", WARNING]);
     let fixes = |id, at| {
         actions_at(&client, id, &uri, at)
             .into_iter()

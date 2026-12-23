@@ -17153,13 +17153,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nWhen a document imports `@comp-markdown/…` and the project has no `compmd.config.json` naming npm, the server asks *Add npm for `@comp-markdown`?* with `window/showMessageRequest` (`ask_to_add` in `crates/lsp/src/server.rs`), as soon as the import is typed. VS Code and Zed show it as a notification. Eglot asks it in the minibuffer at once, so whatever the writer types next goes into the prompt: in the test, the rest of the chart’s line went there and was lost from the document.\n\nThe question should come when it doesn’t interrupt typing (for example after a pause, or on save), or not as a request in editors that ask it modally. To decide which, with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T01:30:54Z",
+      "updated_at": "2026-12-23T01:59:51Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 759,
@@ -17196,7 +17196,13 @@
           "to": "2026-12-23T01:30:54Z",
           "on": "user"
         }
-      ]
+      ],
+      "started_at": "2026-12-23T01:59:51Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -22615,14 +22621,14 @@
       "description": "`settled(page)` in `@compmd/pack/test-page` waits for `data-compmd-settled`. The test page's view settles once while it is still empty, before its document has come and rendered, so `settled` may return before anything is drawn. Found in CMD-814: on CI it passed after 178 ms, and the first diagram drew 7.5 s later. The maintainer asked for this task on 2026-12-23.\n\n## To do\n- `settled(page)` resolves only at a settling after the document has rendered.\n- The packs' tests that work around the early settling use it alone (`compmd-packs/music-abc/test/page.test.ts` waits for the mark a second time).\n\n## Tests\nA browser test that fails without the change: once `settled(page)` resolves, the page's document has rendered and its use is drawn. Every pack's own tests pass.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "npm-packages/pack/src/test-page.ts",
         "compmd-packs/music-abc/test/page.test.ts"
       ],
       "created_at": "2026-12-23T01:35:59Z",
-      "updated_at": "2026-12-23T01:50:09Z",
+      "updated_at": "2026-12-23T01:59:51Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -22638,7 +22644,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "e21feb52dea7b37eaf6528b5f55af8ef4460924f",
+      "code_reviews": [
+        {
+          "id": "01a2a0a0-5212-77d2-978c-7a2c054946be",
+          "ref": "CR-590"
+        }
+      ],
+      "review_requested_at": "2026-12-23T01:59:51Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-23T01:59:51Z",
+          "kind": "review",
+          "text": "CR-590: settled(page) waits until the test page’s document has rendered",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a2a08a-798d-73cd-bec5-437a839cac16",
