@@ -17230,7 +17230,7 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.\n\n## The cause, checked (2026-12-15)\n\nThe values aren’t the drawing’s: they are the server’s inlay hints ([the design](docs/editor-rendering.md), decision 9), which the editor draws on its own, Eglot by default. The server pads a table’s cells in the drawing plan (decision 7) from their text, and nothing in `crates/lsp/src/features/drawing` knows about inlay hints. So every editor that draws tables and shows the hints has the same gap, not only Emacs. Neovim shows inlay hints only once `vim.lsp.inlay_hint.enable()` is called, and VS Code shows them by default.\n\nThe server can’t tell from the protocol whether an editor shows the hints it sends: the client capability `textDocument.inlayHint` says it can, not that it does.\n\n## Options\n\n- **(a)** The client says, in its drawing capability (`experimental.compmd.drawing`, as it says `concealsMarkdown`), whether it shows inlay hints. When it does and `render.values` is on, the server counts a value’s hint in its cell’s width. Each editor package sets it: Emacs from `eglot-inlay-hints-mode`, Neovim from `vim.lsp.inlay_hint.is_enabled`, VS Code from `editor.inlayHints.enabled`. A change to the drawing protocol (decision 3), so the design changes first.\n- **(b)** In a table that is drawn, the plan draws an interpolation’s value itself, as an `insert` counted in the cell’s width, and the server sends no inlay hint for it. That needs no new capability, but a writer who turned the hints off in their editor still sees values in tables (only `render.values` turns them off).\n- **(c)** The drawing leaves a table with an interpolation unpadded, as written, with no box.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-drawing.el",
@@ -17238,7 +17238,7 @@
         "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T02:11:34Z",
+      "updated_at": "2026-12-23T02:35:06Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 760,
@@ -17269,6 +17269,12 @@
           "kind": "answer",
           "text": "The values are the server’s inlay hints, which the table padding doesn’t know about, in every editor that draws tables, not only Emacs. Which fix, of the description’s *Options*: (a) the client says in its drawing capability whether it shows inlay hints and the server counts them in the cells’ widths (a drawing-protocol change), (b) in a drawn table the plan draws the value itself instead of a hint, or (c) a table with an interpolation is left unpadded? Recommended: (a). → Option (a): the client says in its drawing capability whether it shows inlay hints, and the server counts them in the cells’ widths. The design changes first.",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T02:35:06Z",
+          "kind": "review",
+          "text": "CR-592: A table with values in its cells lines up in an editor that shows them as inlay hints",
+          "by": "claude:e2b81b5b"
         }
       ],
       "started_at": "2026-12-23T02:11:34Z",
@@ -17276,7 +17282,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "23cf703036125561994888176d68f2a6a0dadc96",
+      "code_reviews": [
+        {
+          "id": "01a2a0c0-9a81-7037-a624-314cd4c52415",
+          "ref": "CR-592"
+        }
+      ],
+      "review_requested_at": "2026-12-23T02:35:06Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
@@ -21650,11 +21665,11 @@
       "description": "CI on main's push of 10e64bd (CMD-790) failed in `compmd-packs/mermaid/test/page.test.ts`: *the test page in WebKit*, `beforeAll` (line 80), `Hook timed out in 10000ms`. Chrome's eight tests passed in the same run; the next tests (`registry.test.ts`) passed too.\n\n## What is known\n\n- The hook launches WebKit, opens the page, waits for it to settle, then waits for every diagram with `frameWith`, up to 8 s each, all within vitest's default 10 s hook timeout.\n- So the hook times out before `frameWith` gives its report (the frames, the diagnostics, what the page logged): the run says nothing about why WebKit was slow. The same kind of failure as CMD-717.\n- The cause of the slowness is not shown.\n\n## To do\n\n1. Diagnostics first: the hook's waits fit inside its timeout, so a slow draw ends in `frameWith`'s report (which diagram, the frames, the page's log), with the time each step took (launch, load, settle, each diagram).\n2. Find the cause from that evidence (a run on CI; locally, WebKit in the CPU-capped container if a load is needed, with the maintainer's go). No longer timeout and no retry as the fix.\n3. A flaky test blocks a release: this is done before the next packs' release.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T06:47:50Z",
-      "updated_at": "2026-12-23T01:49:57Z",
+      "updated_at": "2026-12-23T05:37:59Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -21723,6 +21738,18 @@
           "kind": "review",
           "text": "CR-588: The Mermaid page test reads a page of four diagrams",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T05:37:45Z",
+          "kind": "note",
+          "text": "Approved: in CR-588 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T05:37:59Z",
+          "kind": "outcome",
+          "text": "The Mermaid page test reads a page of four diagrams in Chrome and WebKit, and the whole demo is drawn in Chrome only. Not shown yet: that it passes on CI, which the next push shows.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "commit": "1daec6772507e0c5ce1d8f4ea01481d689b0d430",
@@ -21746,7 +21773,19 @@
         }
       ],
       "review_requested_at": "2026-12-23T01:49:57Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-23T01:49:57Z",
+          "to": "2026-12-23T05:37:45Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T05:37:59Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2923f-0406-7469-8e9e-99ca0387f103",
@@ -21908,7 +21947,7 @@
       "description": "In a Tauri app on Linux (WebKitGTK), a YouTube embed loads in `player.html` but shows *Video player configuration error, Error 153*. Reported by atm (CMD-IN-25) with `@comp-markdown/embed-youtube` 1.0.0, CompMD 1.2.0 and `tauri-plugin-compmd`.\n\n## What is known\n\n- As reported: WebKit sends no `Referer` from the frames' custom scheme (`compmd://localhost`) to an `https:` page, and YouTube refuses an embed without one. The same video plays on Windows, where the frames are on `http://compmd.localhost`, and in a browser. Spotify draws everywhere.\n- The player frame already sets `referrerpolicy=\"strict-origin-when-cross-origin\"` ([player-frame.ts](npm-packages/sandbox/src/player-frame.ts)).\n- That YouTube refuses a player with no referrer is noted in [the embeds' design](docs/embeds-under-the-host-policy.md) (P6).\n- macOS (WKWebView) serves the scheme the same way, so it probably fails too: not tested.\n\n## To do\n\n1. Reproduce it in the plugin's example app on Linux, and check macOS. Record the referrer the provider's page gets.\n2. Compare the fixes, each tried: the frames on an `http(s)` origin on WebKit too, as on Windows; or the YouTube pack identifying its embedder in a way YouTube accepts (its player's `origin` or `widget_referrer` parameters). Say what each changes for the frames' isolation, the policies and other hosts.\n3. The maintainer chooses the fix before any code is written. A change to what the spec says goes into the spec first.\n4. The fix, with a test that fails without it, and the design and the guides updated.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "crates/tauri/",
@@ -21917,7 +21956,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-23T01:49:57Z",
+      "updated_at": "2026-12-23T05:38:47Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 817,
@@ -22006,6 +22045,18 @@
           "kind": "review",
           "text": "CR-587: YouTube videos play in a Tauri app on macOS and Linux",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T05:38:33Z",
+          "kind": "note",
+          "text": "Approved: in CR-587 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T05:38:47Z",
+          "kind": "outcome",
+          "text": "YouTube videos play in a Tauri app on macOS and Linux, through the player page on a local port the app names. The finished code was tried on Linux only, and the approach on macOS.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "started_at": "2026-12-23T01:31:15Z",
@@ -22021,7 +22072,19 @@
         }
       ],
       "review_requested_at": "2026-12-23T01:49:57Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-23T01:49:57Z",
+          "to": "2026-12-23T05:38:33Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T05:38:47Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d01-75f4-7080-a125-6d19a6967c47",

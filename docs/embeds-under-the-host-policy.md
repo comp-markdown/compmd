@@ -225,7 +225,7 @@ What the spike left to find:
 
 ## YouTube in a desktop app on WebKit
 
-**Status: built (CMD-817, 2026-12-22): A, chosen by the maintainer, with C as its fallback for YouTube alone ([What was built for it](#what-was-built-for-it)). The approach was checked on macOS (below); the finished code was tried on Linux only.** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
+**Status: built (CMD-817, 2026-12-22), accepted in CR-587 (2026-12-23): A, chosen by the maintainer, with C as its fallback for YouTube alone ([What was built for it](#what-was-built-for-it)). The approach was checked on macOS (below); the finished code was tried on Linux only.** In a Tauri app on Linux, a YouTube embed shows *Video player configuration error, Error 153*: YouTube refuses a player that is sent no referrer, and WebKit sends none from the frames' custom scheme, `compmd://localhost`. On Windows the frames are on `http://compmd.localhost`, and the video plays.
 
 **What was tried**, once each, in WebKitGTK 2.52.6, with a small program that registers the schemes as Tauri's webview library does and nests the pages as the sandbox does (the app's page, the player page, the provider's). It set no content security policy, and it isn't the plugin's example app.
 
