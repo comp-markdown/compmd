@@ -17,7 +17,7 @@ md:
 
 - **Today** says what there is now. *New*: nothing does it. *Extension*: an existing component would grow. *Covered*: it can be written today, by hand or in part where the table says so.
 - **Value and risk** are a judgement, by what people write in CompMD: posts, newsletters, notes and lessons. No usage data was gathered. A dash is an idea that needs no component, or can't be one for now.
-- **What the notes say of Desmos, JSXGraph, TeX engines and Chrome's translator** comes from search results of 2026-12-23, to confirm before building.
+- **What the notes say of TeX engines and Chrome's translator** comes from search results of 2026-12-23, to confirm before building. What they say of Mafs is from its own site and repository, read the same day.
 
 ## What limits a component today
 

@@ -37,4 +37,4 @@ Fill-in-the-blank,Learning and play,Covered by hand,High,Low,"As the quiz, with 
 Spaced repetition,Learning and play,New,Medium,High,"Flashcards that remember what was missed. That needs a memory for each reader, which a website can't keep today."
 Interactive diagram with labels,Learning and play,New,Medium,Low,An image whose regions show a label. Placing the regions by hand is the hard part for an author.
 Concept map,Learning and play,New,Low,Medium,"Dragging needs another way in for the keyboard, and for paper."
-Function graph (Desmos),Learning and play,New,High,Low to medium,"[Desmos's terms](https://desmos.com/terms) look personal and non-commercial, and its API needs a key. An open library such as [JSXGraph](https://jsxgraph.uni-bayreuth.de/home/) could draw the graphs instead."
+Function graph (Mafs),Learning and play,New,High,Low to medium,"With [Mafs](https://mafs.dev/), MIT licensed: function plots, points a reader drags with the mouse or the keyboard, pan and zoom. It needs React, and plots JavaScript functions, so the component would read the formula itself. Not Desmos: it isn't free for commercial use."
