@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 846,
+    "next_number": 849,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23192,7 +23192,7 @@
         "tools/editor-tests/README.md"
       ],
       "created_at": "2026-12-23T06:59:03Z",
-      "updated_at": "2026-12-23T09:03:10Z",
+      "updated_at": "2026-12-23T09:50:42Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23209,7 +23209,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "231c99d59e55c7dbc5a6aec8f3f16bb2a3e8f646",
+      "commit": "605cdb6dbbe2c87f4baeac06a159d57736f42e01",
       "code_reviews": [
         {
           "id": "01a2a223-e3c4-7765-a5c4-99468d8d09cc",
@@ -23538,6 +23538,69 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       }
+    },
+    {
+      "id": "01a2a3d8-7e11-7219-a2da-edf8744d00e7",
+      "name": "compmd-lsp exits with an error when it is shut down right after its start",
+      "type": "bugfix",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "description": "Found while testing CMD-844, with Emacs 30.1 on Linux.\n\nWhen an editor sends `shutdown` right after the server's start, the editor's answer to the server's own first request can arrive during the shutdown. `compmd-lsp` then exits with status 1 and *unexpected message during shutdown: Response…*, and the editor reports that the server died. It happens without CMD-844's change too. `editors/emacs/test/check.el` avoids it: it waits until the file is drawn before it shuts the server down.\n\n## Done when\n\n- A response that arrives between `shutdown` and `exit` is accepted, and the server exits with status 0.\n- A test sends `shutdown` before it answers the server's first request.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [],
+      "created_at": "2026-12-23T17:00:03Z",
+      "updated_at": "2026-12-23T17:00:03Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 846
+    },
+    {
+      "id": "01a2a3d8-7e11-7219-a2da-edf917e31664",
+      "name": "Emacs: the end of a file just typed is drawn late",
+      "type": "bugfix",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "description": "Seen once, in the second run of the editor test of CMD-841, with Emacs 30.1 on Linux ([the report](docs/editor-tests/2026-12-23/README.md)).\n\nTwo seconds after `notes.md` was typed and the list of diagnostics opened, the table's last row and the alert below it weren't drawn yet. After the next command they were. The cause isn't known: find it before a fix.\n\n## Done when\n\n- The cause is shown, with steps that repeat it.\n- The end of a file is drawn without another command, with a check in `editors/emacs/test/check.el`.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "editors/emacs/compmd-ts-drawing.el",
+        "editors/emacs/test/check.el"
+      ],
+      "created_at": "2026-12-23T17:00:03Z",
+      "updated_at": "2026-12-23T17:00:03Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 847
+    },
+    {
+      "id": "01a2a3d8-7e11-7219-a2da-edfa1380fb0a",
+      "name": "data-table: visibleRows=0 shows no rows",
+      "type": "bugfix",
+      "priority": "P2",
+      "description": "The pack's README and its `index.comp.md` say `visibleRows=0` shows every row. In `docs/component-ideas.comp.md` a table with `visibleRows=0` wasn't visible at all; with 20 it was.\n\nThe cause isn't known. `compmd-packs/data-table/src/data-table.test.ts` has a case for 0, but it updates a table already on the page; the first mount with 0, in a browser, isn't covered there.\n\n## Done when\n\n- The cause is shown, by a browser test that mounts a table with `visibleRows=0`.\n- Every row shows from the first mount, in Chrome and WebKit.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/data-table/src/data-table.ts",
+        "compmd-packs/data-table/src/data-table.test.ts"
+      ],
+      "created_at": "2026-12-23T17:00:03Z",
+      "updated_at": "2026-12-23T17:00:03Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 848
     }
   ]
 }
