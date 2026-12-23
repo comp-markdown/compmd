@@ -22167,7 +22167,7 @@
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec8edceab9a",
-      "name": "Component ideas: sort the list and choose a shortlist",
+      "name": "Component ideas: the full list, each with what covers it today, its value and its risk",
       "type": "docs",
       "priority": "P2",
       "labels": [
@@ -22177,14 +22177,15 @@
       "description": "The first part of a document on new component ideas (from CMD-IN-27): `docs/component-ideas.md`, with every idea below marked and a shortlist chosen with the maintainer.\n\n## To do\n\n1. Mark each idea **new**, **an extension** of an existing pack or built-in component (name it), or **already covered** (say by what, with an example that works). Check the packs in `compmd-packs/`, the pack index and the spec's built-in components. Some to look at: Gantt charts in Mermaid, LaTeX math, `foldable` for an FAQ, `data-table`, `gallery`, `embed-codepen`.\n2. Rank what is left by value and risk, a line of reasons each.\n3. Choose the shortlist with the maintainer. Only those get the full write-up, in the task that depends on this one.\n\n## The ideas\n\n**Planning and status**\n- Countdown timer for launches and events\n- Progress bar or step indicator\n- Kanban board for tasks or status\n- Gantt chart for timelines and dependencies\n\n**Page content**\n- File tree for a project's structure\n- Quote block with attribution and a source link\n- FAQ accordion\n- Comments thread anchored to a section\n- Map with a pin or a full route, for travel write-ups and local guides\n- Slideshow or carousel with auto-advance\n- Generic video embed for any source, beyond YouTube and Vimeo\n- Audio transcript synced to the audio, with timestamps\n- 3D model viewer (for example Three.js)\n\n**Tables and data**\n- Tiered pricing table\n- Feature comparison table\n- Editable spreadsheet or table, beyond the current data table\n- Heatmap for matrix-style data\n\n**Code**\n- Terminal with fake typed output, for tutorials\n- Live playground: readers change code and see the result in the page\n- Diff viewer, side by side or inline, for pull request summaries\n- Code execution sandbox (for example Python on Pyodide)\n- Code tracing: a program stepped through line by line, showing its variables\n\n**Input**\n- Form to collect input (signup, poll)\n- Poll or voting widget\n- Math editor, rendering inline and block LaTeX\n\n**Learning and play**\n- Chessboard for puzzles and game analysis\n- Flashcards for study documents\n- Multiple choice quiz written in Markdown, checked in the page, with a score at the end\n- Fill-in-the-blank variant, for language and vocabulary\n- Spaced repetition that remembers missed flashcards\n- Interactive diagram whose regions reveal labels or definitions, such as an anatomy figure\n- Concept map: readers drag nodes to match relationships",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
-        "docs/component-ideas.md",
-        "docs/README.md"
+        "docs/README.md",
+        "docs/component-ideas.comp.md",
+        "docs/component-ideas.csv"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-23T06:13:47Z",
+      "updated_at": "2026-12-23T06:17:19Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
@@ -22205,7 +22206,23 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "9215225e818a5525994115c743f6f5eafa957e28"
+      "commit": "529b9dfbc3a2e378675e890866e5c9864c417839",
+      "code_reviews": [
+        {
+          "id": "01a2a18c-0ae1-761b-ab3f-d6fb28f9e78e",
+          "ref": "CR-593"
+        }
+      ],
+      "review_requested_at": "2026-12-23T06:17:19Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-23T06:17:19Z",
+          "kind": "review",
+          "text": "CR-593: The full list of component ideas, as a CompMD document",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec951f128e0",

@@ -13,7 +13,48 @@ md:
 **Status: a list to choose from (CMD-819, 2026-12-23).** Ideas for components after [the first ones](first-components.md), and what CompMD covers of each today. No shortlist is made from it, at the maintainer's word. 32 ideas came from CMD-IN-27 and seven from the maintainer, who left out two more: headers, footers and bookmarks, and templates.
 
 ::: data-table {rows=(md.data.ideas) visibleRows=0}
-The table needs the `data-table` component. Its rows are in [component-ideas.csv](component-ideas.csv).
+| Idea | Area | Today | Value | Risk | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Countdown timer | Planning | Covered in days | Medium | Low | An expression counts the days (see the examples). A clock that ticks would be new, and has nothing useful to print. |
+| Progress bar or step indicator | Planning | Covered by hand | Medium | Low | A bar is two boxes (see the examples). A small definition with no code would make it one line. |
+| Kanban board | Planning | Covered read-only | Medium | Medium | Mermaid draws one. A board the reader drags cards on would be new, saved to a file, in the reader's own documents only. |
+| Gantt chart | Planning | Covered | – | – | Mermaid draws it. |
+| File tree | Page content | New | Medium | Low | 4 of 11 documentation frameworks ship one. Written as a nested list, which is its fallback. |
+| Quote block with attribution | Page content | Covered by hand | Medium | Low | A quote and a link in a box (see the examples). A small definition with no code would make it one block. |
+| FAQ accordion | Page content | Covered | – | – | The built-in foldable, one for each question. |
+| Comments thread on a section | Page content | Not a component | – | – | Who may comment, and where comments are kept, is the host's. |
+| Map with a pin or a route | Page content | New | High | Medium to high | Travel posts and local guides. Map images come from a server, which then sees the reader's address, or from a small file beside the document. |
+| Slideshow or carousel | Page content | Extension of gallery | Medium | Low | The gallery shows every image at once. Moving by itself is hard on readers and needs a pause button. |
+| Generic video embed | Page content | Extension of embed-page | High | Medium | embed-page shows a provider's player page. A video file of the document's own needs the frames' policy to allow media files, as the audio transcript does. |
+| Audio transcript synced to the audio | Page content | New | High | Medium | Podcasts, interviews, language lessons. The frames' policy blocks media files today. |
+| 3D model viewer | Page content | New | Low | Medium | A large library, and WebGL in the frames is untested. |
+| Food recipe | Page content | Covered by hand | High | Low | An input scales the amounts (see the examples). A component would read a plain ingredient list, and lay out the times and steps. |
+| Citations and references | Page content | Covered for one source | High | Medium | A footnote cites a source. A list of the works cited needs a spec change first: no component sees the rest of the document ([the spec review](spec-review-2026-12/opportunities.md), O-1). |
+| LaTeX | Page content | Covered for math | Medium | Medium to high | Whole LaTeX documents and TikZ drawings need a TeX engine. Those found are large, and some are GPL or AGPL, which a pack can't use. |
+| Image filters | Page content | New | Medium | Low | Greyscale, sepia, blur, contrast. A look the author sets fits a common param better than a component, which is a spec change. |
+| Language translator | Page content | New | Medium | High | A component sees only its own content, not the page. Chrome's [built-in translator](https://developer.chrome.com/docs/ai/translator-api) works on desktop only, and a service would be sent the text. |
+| Tiered pricing table | Tables and data | Covered | – | – | A grid of boxes (see the examples). |
+| Feature comparison table | Tables and data | Covered | – | – | A Markdown table. |
+| Editable table or spreadsheet | Tables and data | Extension of data-table | Medium | Medium | It could save to a CSV file, in the reader's own documents only. Formulas would make it far larger. |
+| Heatmap | Tables and data | Covered | – | – | The chart pack's heatmap type. |
+| Terminal with typed output | Code | New | Low | Low | A code block says the same, and can be copied. |
+| Live playground | Code | New | Medium | High | Runs what the reader types. embed-codepen covers the usual case. |
+| Diff viewer | Code | New | High | Low | Draws a diff code block side by side or inline. A plain renderer still shows the diff. |
+| Code execution sandbox (Python) | Code | New | Medium | High | A whole Python in each frame. Frames have no workers, so an endless loop hangs it. |
+| Code tracing | Code | New | Medium | Medium | Safe if the author gives the steps as data. Running the program to get them needs the code execution sandbox. |
+| Form (signup) | Input | Not now | – | – | Sending a reader's answers somewhere needs a design of its own. |
+| Poll or voting | Input | Not now | – | – | As a form, and it needs a count shared by all readers. |
+| Math editor | Input | Covered for showing math | – | – | LaTeX math is in the base syntax. Editing it is an editor's work, not a document's. |
+| Handwritten notes | Input | Extension of excalidraw | Medium | Medium | Excalidraw has a freehand pen, and saves in the reader's own documents. Lined paper and a pen's pressure would be new. |
+| Chessboard | Learning and play | New | Medium | Low | For few authors, but a strong fit for them, as the music packs are. The libraries' licences are to check: no GPL. |
+| Flashcards | Learning and play | New | High | Low | A foldable hides an answer, but doesn't flip, shuffle or go card by card. |
+| Multiple choice quiz | Learning and play | Covered by hand | High | Low | Each question needs an input and an expression (see the examples). A component would read a plain list and keep the score. The answers stay readable in the source. |
+| Fill-in-the-blank | Learning and play | Covered by hand | High | Low | As the quiz, with a typed answer. |
+| Spaced repetition | Learning and play | New | Medium | High | Flashcards that remember what was missed. That needs a memory for each reader, which a website can't keep today. |
+| Interactive diagram with labels | Learning and play | New | Medium | Low | An image whose regions show a label. Placing the regions by hand is the hard part for an author. |
+| Concept map | Learning and play | New | Low | Medium | Dragging needs another way in for the keyboard, and for paper. |
+| Function graph (Desmos) | Learning and play | New | High | Low to medium | [Desmos's terms](https://desmos.com/terms) look personal and non-commercial, and its API needs a key. An open library such as [JSXGraph](https://jsxgraph.uni-bayreuth.de/home/) could draw the graphs instead. |
+
 ::: /data-table
 
 - **Today** says what there is now. *New*: nothing does it. *Extension*: an existing component would grow. *Covered*: it can be written today, by hand or in part where the table says so.
