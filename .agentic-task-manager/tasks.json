@@ -23608,17 +23608,18 @@
       "name": "CI run 51388638915: mermaid's zoom test in WebKit, a wheel over the frame didn't scroll the box",
       "type": "bugfix",
       "priority": "P1",
-      "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts`, in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*.\n\n## The wheel (the CI failure)\n\n- The box was zoomed, then one wheel of 200 was sent over the frame. The box's `scrollLeft` was still 0 when the poll ended, after its default 1 second. Chrome passed in the same run.\n- On the maintainer's machine the same step repeated 120 times in WebKit scrolled every time, about 33 ms after the wheel.\n- **The cause isn't known.** The test didn't record whether the wheel reached the frame. It does now (`test/wheel-report.ts`): when the box doesn't scroll, the failure says which wheels the page and the frame got, and where the pointer, the frame and the view were.\n- CI stopped at this pack, so the packs after it and the website's tests, CMD-842's among them, didn't run.\n\n## The pixel ratio (seen once, on the maintainer's machine)\n\nThe same test, in WebKit, failed at its check just after the zoom: `expect(await frameWindow()).toEqual(before)` got a `devicePixelRatio` of 0.9999999403953552, not 1. It looks like the rounding CMD-679 measured in Chrome. That task made the count of changes accept a difference up to 1e-6; the two comparisons with `before` are still exact.\n\nBoth failures come after the zoom in WebKit. Whether they are related isn't known.\n\n## Done when\n\n- The wheel's cause is shown, and fixed. No longer timeout and no second wheel without it.\n- The maintainer has agreed what the comparisons with `before` accept, and they accept it.\n",
+      "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts`, in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*. The box was zoomed, one wheel of 200 was sent over the frame, and the box's `scrollLeft` was still 0 a second later.\n\n## A bug found in the renderer\n\n`ZoomView.measure()` (`npm-packages/render/src/zoom-view.ts`) stops a wheel's smooth scroll in WebKit. To measure the drawing it takes the zoom off the inside, which leaves the view nothing to scroll, then puts the zoom and `scrollLeft` back. It runs in an animation frame after a zoom, a resize or a change in the drawing.\n\nMeasured on 2026-12-23, in Playwright's WebKit on Linux, one wheel of 200 after a zoom:\n\n| A measure during the scroll | Rounds | Where the view ended |\n|---|---|---|\n| none | 40 | 200, every time |\n| forced, by a change in the drawing at the wheel | 40 | 11 or 12, every time |\n\nA reader who scrolls a zoomed box while it is measured loses the rest of the scroll. Chrome wasn't tested: the probe's change never ran there, since the page doesn't get a wheel sent over a frame. Safari wasn't either.\n\n## Is it the CI failure's cause?\n\nLikely, not shown.\n\n- For: in the probe, the measures a zoom causes ended about 14 ms before the wheel, less than a frame, so a slow machine can put one after it.\n- For: the failure came back once on the maintainer's machine, and the new report says that the page and the frame both got the wheel, with the pointer over the frame. The wheel wasn't lost.\n- Open: the failure stays at 0, and the forced measure stopped the scroll at 11 or 12. A measure before the scroll's first step would explain 0, but no run has shown it.\n- The WebKit page tests ran 165 times in 15 minutes in the container like CI's runner (4 cores, 8 GB), with every write of `scrollLeft` logged: none failed.\n\n## The pixel ratio\n\nAgreed with the maintainer and committed: the comparisons with the frame's window before the zoom accept a difference in `devicePixelRatio` up to 1e-6, as the count of changes does (CMD-679). WebKit gave 0.9999999403953552 once.\n\n## Done when\n\n- A measure no longer stops a scroll under way, with a browser test in `@compmd/render` that fails without the fix.\n- Mermaid's zoom test passes, with no longer timeout and no second wheel.\n",
       "requirements": [],
       "use_cases": [],
       "status": "in_progress",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/test/page.test.ts",
-        "compmd-packs/mermaid/test/wheel-report.ts"
+        "compmd-packs/mermaid/test/wheel-report.ts",
+        "npm-packages/render/src/zoom-view.ts"
       ],
       "created_at": "2026-12-23T17:16:37Z",
-      "updated_at": "2026-12-23T17:34:44Z",
+      "updated_at": "2026-12-23T20:54:34Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23635,7 +23636,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "e9e82df855e7415b63a86c6aa658c498954c2c91"
+      "commit": "556944733a9422de8aca67577b4bf3382d99449e"
     }
   ]
 }
