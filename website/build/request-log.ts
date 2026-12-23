@@ -1,6 +1,9 @@
-// The requests a page makes, for the site check to say what kept its network busy when it never went quiet (CMD-721):
-// the ones still open, and the ones started lately. Chrome's network goes quiet after half a second with no request
-// open, so a page that keeps starting short requests is never quiet with none open at the moment it is asked.
+// The requests a page makes, for the site check to wait until its network is quiet, and to say what kept it busy when it
+// never is (CMD-721): the ones still open, and the ones started lately. A page that keeps starting short requests is
+// never quiet with none open at the moment it is asked.
+//
+// Not Playwright's `networkidle`, which never comes for some quiet pages (1.64.1, CMD-843): a frame quiet for half a
+// second that then makes one more request, while the page is still busy, is never counted as idle again.
 
 /** A request as the log keeps it: what it asked for, from where, and when it started and ended (ms, the log's clock). */
 export interface LoggedRequest {
@@ -23,21 +26,32 @@ const LATEST = 10;
 export class RequestLog {
   readonly #requests = new Map<object, LoggedRequest>();
   readonly #now: () => number;
+  /** When a request last started or ended, or the log began. */
+  #changed: number;
 
   /** @param now the clock, in milliseconds. */
   constructor(now: () => number = () => performance.now()) {
     this.#now = now;
+    this.#changed = now();
   }
 
   /** `request` started; `request` is the key its end is told by. */
   started(request: object, details: Omit<LoggedRequest, "started" | "ended">): void {
-    this.#requests.set(request, { ...details, started: this.#now() });
+    this.#changed = this.#now();
+    this.#requests.set(request, { ...details, started: this.#changed });
   }
 
   /** `request` was answered, or failed. */
   ended(request: object): void {
     const logged = this.#requests.get(request);
-    if (logged) logged.ended = this.#now();
+    if (!logged) return;
+    this.#changed = this.#now();
+    logged.ended = this.#changed;
+  }
+
+  /** How long no request has been open, in milliseconds: 0 while one is. */
+  quietFor(): number {
+    return this.open().length > 0 ? 0 : this.#now() - this.#changed;
   }
 
   /** The requests not answered yet, oldest first. */

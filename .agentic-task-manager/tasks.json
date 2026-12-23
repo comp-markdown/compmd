@@ -23129,14 +23129,15 @@
       "status": "todo",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
-        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98",
+        "01a2a22a-2814-7729-a319-0912b2fdc53b"
       ],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-23T02:34:53Z",
+      "updated_at": "2026-12-23T09:16:26Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 839,
@@ -23157,13 +23158,14 @@
       "status": "todo",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
-        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98",
+        "01a2a22a-2814-7729-a319-09131fbcb85c"
       ],
       "files": [
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-23T02:34:54Z",
+      "updated_at": "2026-12-23T09:16:27Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 840,
@@ -23238,7 +23240,7 @@
       "description": "CI on `main` at c9a34b46 failed: two website tests passed vitest's 5 s limit, and 245 others passed.\n\n- `website/build/dev.test.ts`, */blog/ is styled before any script runs* in Chrome: 5003 ms (3395 and 3786 ms in the two green runs before)\n- `website/build/blog.integration.test.ts`, *builds every page in the layout…*: 5133 ms (3228 and 3539 ms)\n\n## What the log shows\n\nEach is the first test of its file to build the whole blog, so it carries the cold build. Tests that don't build the blog were slower in this run by about the same factor, 1.45. No pushed commit touched `website/`. This run's runner was in another region than the green ones'.\n\n## Fix\n\nThe cold build happens in setup, before any test is timed, so no test carries it. No raised timeout and no retry.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "website/build/dev.test.ts",
@@ -23246,7 +23248,7 @@
         "website/build/blog.integration.test.ts"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:16:23Z",
+      "updated_at": "2026-12-23T09:17:51Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23263,7 +23265,23 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "e184ec2b9d7575896790c093529d3d90bb65df5c"
+      "commit": "e184ec2b9d7575896790c093529d3d90bb65df5c",
+      "code_reviews": [
+        {
+          "id": "01a2a231-5294-7077-a608-e1cc7dda0a20",
+          "ref": "CR-595"
+        }
+      ],
+      "review_requested_at": "2026-12-23T09:17:51Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-23T09:17:51Z",
+          "kind": "review",
+          "text": "CR-595: The blog's first build before the tests that open it",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a2a22a-2814-7729-a319-09114267f178",
@@ -23313,14 +23331,14 @@
       "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/emacs.md)).\n\nIn a folder with no config, Eglot runs `compmd-lsp` for the project `(transient . \"…/notes/\")`. The quick fix writes `compmd.config.json`, and the folder's project becomes `(vc nil \"…/notes/\")`. Eglot looks a server up by its project, so a file opened next in the folder has none until `M-x eglot` is run again.\n\n## Done when\n\nA file opened in the folder after the quick fix is managed by the server already running, with a check in `editors/emacs/test/check.el`.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-mode.el",
         "editors/emacs/test/check.el"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:16:24Z",
+      "updated_at": "2026-12-23T09:17:52Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23337,7 +23355,23 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "b196b714fe6e83f34df55c64e47bd4e680ccce86"
+      "commit": "b196b714fe6e83f34df55c64e47bd4e680ccce86",
+      "code_reviews": [
+        {
+          "id": "01a2a231-56fd-72ff-9d25-60fe8b7d7397",
+          "ref": "CR-596"
+        }
+      ],
+      "review_requested_at": "2026-12-23T09:17:52Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-23T09:17:52Z",
+          "kind": "review",
+          "text": "CR-596: Emacs: a folder that gets its configuration keeps its running server",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a2a22a-2814-7729-a319-09131fbcb85c",
@@ -23350,14 +23384,14 @@
       "description": "Found in the editor test of CMD-841, on Linux and Windows ([the report](docs/editor-tests/2026-12-23/neovim.md)).\n\nAfter `:lua vim.lsp.inlay_hint.enable(false)`, a drawn table with values in its cells keeps the width it had with them, so its rows' right border stands inside the box. The next move of the cursor lays it out again. `editors/neovim/lua/compmd/drawing.lua` waits for that move, as Neovim has no event for hints switched off.\n\n## Done when\n\nThe table is laid out again after the switch with the cursor still, and `editors/neovim/test/check.lua` checks it without sending `CursorMoved` itself.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "editors/neovim/lua/compmd/drawing.lua",
         "editors/neovim/test/check.lua"
       ],
       "created_at": "2026-12-23T09:10:01Z",
-      "updated_at": "2026-12-23T09:16:25Z",
+      "updated_at": "2026-12-23T09:17:53Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23373,7 +23407,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "5b2c1fe2f6e6c7de104fdd72eedd79a973349b41",
+      "code_reviews": [
+        {
+          "id": "01a2a231-5aee-7748-aaa8-25cffc2cc8ec",
+          "ref": "CR-597"
+        }
+      ],
+      "review_requested_at": "2026-12-23T09:17:53Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-23T09:17:53Z",
+          "kind": "review",
+          "text": "CR-597: Neovim: a table laid out again as soon as inlay hints are switched",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     }
   ]
 }

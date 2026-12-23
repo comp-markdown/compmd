@@ -32,6 +32,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, sep } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { chromium, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "playwright-core";
@@ -68,8 +69,10 @@ const BUDGET_KB = 100;
 /** A post's: its examples highlighted at build time, each token with its colours, and the blog's own script. */
 const POST_BUDGET_KB = 200;
 const BUDGET_PAINT_MS = 1000;
-/** How long a page's network may take to go quiet: Playwright's default timeout, written out for the report's window. */
-const QUIET_MS = 30_000;
+/** How long a page's network may take to go quiet. */
+const QUIET_LIMIT_MS = 30_000;
+/** How long no request is open before a page's network counts as quiet. */
+const QUIET_MS = 500;
 
 function assertCondition(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -126,6 +129,16 @@ async function openPage(browser: Browser, path: string, options: { width: number
   return { page, problems, requests };
 }
 
+/** Waits until the page whose requests `requests` logs has a quiet network; whether it had within the limit. */
+async function goesQuiet(requests: RequestLog): Promise<boolean> {
+  const deadline = performance.now() + QUIET_LIMIT_MS;
+  while (requests.quietFor() < QUIET_MS) {
+    if (performance.now() > deadline) return false;
+    await setTimeout(50);
+  }
+  return true;
+}
+
 /**
  * How far from the window's bottom the page's footer ends, as the page opens: 0 when it is pinned there, one line tall;
  * a footer that wraps is as far off as its lines past the first.
@@ -145,9 +158,7 @@ async function everyPage(browser: Browser): Promise<void> {
     for (const view of VIEWS) {
       for (const scheme of ["light", "dark"] as const) {
         const { page, problems, requests } = await openPage(browser, path, { ...view, scheme });
-        await page.waitForLoadState("networkidle", { timeout: QUIET_MS }).catch((error: unknown) => {
-          throw new Error(`/${path} (${view.name}, ${scheme})'s network never went quiet in ${String(QUIET_MS)} ms\n${requests.report(QUIET_MS)}`, { cause: error });
-        });
+        assertCondition(await goesQuiet(requests), `/${path} (${view.name}, ${scheme})'s network never went quiet in ${String(QUIET_LIMIT_MS)} ms\n${requests.report(QUIET_LIMIT_MS)}`);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         assertCondition(problems.length === 0, `/${path} (${view.name}, ${scheme}): ${problems.join("; ")}`);
         assertCondition(overflow <= 0, `/${path} (${view.name}, ${scheme}) is ${String(overflow)}px wider than the window`);

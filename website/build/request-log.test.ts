@@ -22,6 +22,31 @@ describe("RequestLog", () => {
     expect(log.open()).toEqual([]);
   });
 
+  it("is quiet from the last request's end, and not while one is open", () => {
+    const { log, at } = logAt();
+    at(200);
+    expect(log.quietFor()).toBe(200);
+    const first = {};
+    log.started(first, { url: "http://localhost/a.json", ...PAGE });
+    at(1_000);
+    expect(log.quietFor()).toBe(0);
+    log.ended(first);
+    at(1_800);
+    expect(log.quietFor()).toBe(800);
+  });
+
+  it("is quiet again after a late request, however long it was quiet before", () => {
+    const { log, at } = logAt();
+    at(800);
+    const late = {};
+    log.started(late, { url: "http://localhost/late.json", ...PAGE });
+    at(810);
+    log.ended(late);
+    expect(log.quietFor()).toBe(0);
+    at(1_310);
+    expect(log.quietFor()).toBe(500);
+  });
+
   it("names each open request with where it came from and how long it has been open", () => {
     const { log, at } = logAt();
     log.started({}, { url: "http://localhost/feed", type: "eventsource", from: "service worker http://localhost/sw.js" });
