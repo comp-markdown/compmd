@@ -26,10 +26,7 @@ pub(crate) fn inlay_hints(range: Range, asked: &RequestContext) -> Vec<InlayHint
     let Some(processor) = asked.processor else {
         return Vec::new();
     };
-    let ends = ends(&processor.tokens());
-    let hint = |evaluation: &compmd::evaluations::Evaluation| {
-        let end = ends.get(&evaluation.at)?;
-        let ValueLabel { label, tooltip } = ValueLabel::of(evaluation)?;
+    let hint = |(end, ValueLabel { label, tooltip }): (Location, ValueLabel)| {
         let position = asked.encoding.position(asked.text, end.line, end.column);
         (range.start <= position && position <= range.end).then(|| InlayHint {
             position,
@@ -42,7 +39,24 @@ pub(crate) fn inlay_hints(range: Range, asked: &RequestContext) -> Vec<InlayHint
             data: None,
         })
     };
-    processor.evaluations().iter().filter_map(hint).collect()
+    value_hints(processor, &processor.tokens())
+        .into_iter()
+        .filter_map(hint)
+        .collect()
+}
+
+/// The values the hints of `processor`'s document show, each with the place its hint is at, in written order; `tokens`
+/// are the document's.
+pub(crate) fn value_hints(
+    processor: &Processor<Expanded>,
+    tokens: &[SyntaxToken],
+) -> Vec<(Location, ValueLabel)> {
+    let ends = ends(tokens);
+    processor
+        .evaluations()
+        .iter()
+        .filter_map(|evaluation| Some((*ends.get(&evaluation.at)?, ValueLabel::of(evaluation)?)))
+        .collect()
 }
 
 /// What the document's hints show, in written order, wherever they are: when it changes, the hints changed.

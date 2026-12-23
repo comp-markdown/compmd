@@ -459,7 +459,10 @@ impl Server {
             Output::Response(response) => self.respond(response),
             Output::Preview { id, url } => self.open_preview(id, &url),
             Output::DrawingMoved => self.refresh_drawing(),
-            Output::ValuesChanged if self.settings.render.values => self.refresh_inlay_hints(),
+            Output::ValuesChanged if self.settings.render.values => {
+                self.refresh_inlay_hints();
+                self.refresh_drawing();
+            }
             Output::ValuesChanged => {}
         }
     }

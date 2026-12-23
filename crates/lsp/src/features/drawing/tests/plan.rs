@@ -293,6 +293,48 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
 }
 
 #[test]
+fn cells_are_padded_with_the_values_an_editor_shows_beside_them() {
+    let text = "---\ntide: 6.5\n---\n\n| Tide | At |\n| - | -: |\n| {{md.doc.tide}} | x |\n| Low | {{md.doc.tide}} m |\n";
+    let range = Range::new(Position::new(0, 0), Position::new(9, 0));
+    let padding = |inlay_hints: bool, settings: serde_json::Value| {
+        let viewport = Viewport {
+            inlay_hints,
+            ..Viewport::lines(range)
+        };
+        let planning = Planning {
+            primitives: all(),
+            render: render(settings),
+            ..Planning::default()
+        };
+        described(&plan_in(text, viewport, &planning))
+            .into_iter()
+            .filter(|mark| mark.starts_with("insert"))
+            .collect::<Vec<_>>()
+    };
+    let spaces = |count: usize| " ".repeat(count);
+    let padded = |hint: usize| {
+        [
+            format!("insert 4:6 \"{}\" compmd.text reveal 4", spaces(11 + hint)),
+            format!("insert 4:9 \"{}\" compmd.text reveal 4", spaces(15 + hint)),
+            format!("insert 6:20 \"{}\" compmd.text reveal 6", spaces(16 + hint)),
+            format!("insert 7:5 \"{}\" compmd.text reveal 7", spaces(12 + hint)),
+        ]
+    };
+    let hint = " = 6.5".len();
+    assert_eq!(padding(true, serde_json::json!({})), padded(hint));
+    assert_eq!(
+        padding(false, serde_json::json!({})),
+        padded(0),
+        "an editor that shows no hints"
+    );
+    assert_eq!(
+        padding(true, serde_json::json!({ "values": false })),
+        padded(0),
+        "the server gives no hints"
+    );
+}
+
+#[test]
 fn a_md_files_cells_are_padded_as_a_client_that_conceals_its_markup_shows_them() {
     let text = "| A | B |\n| - | - |\n| **bold** | x |\n";
     let range = Range::new(Position::new(0, 0), Position::new(3, 0));

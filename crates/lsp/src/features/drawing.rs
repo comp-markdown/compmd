@@ -37,6 +37,7 @@ mod shown_width;
 mod source;
 mod style;
 mod table;
+mod value_widths;
 mod viewport;
 mod walk;
 mod wide_table;
@@ -61,6 +62,7 @@ use super::RequestContext;
 use line_span::LineSpan;
 use mark::Mark;
 use planner::Planner;
+use value_widths::ValueWidths;
 use walk::Nesting;
 use window::Window;
 
@@ -75,17 +77,19 @@ struct DrawingParams {
     range: Range,
     #[serde(default)]
     window: Option<Window>,
+    #[serde(default)]
+    inlay_hints: bool,
 }
 
-/// The document `params` asks the plan of, and the lines and window it asks for.
+/// The document `params` asks the plan of, and the lines it asks for, as the editor shows them.
 pub(crate) fn read_drawing_params(params: Value) -> Result<(Uri, Viewport), serde_json::Error> {
-    serde_json::from_value(params).map(
-        |DrawingParams {
-             text_document,
-             range,
-             window,
-         }| (text_document.uri, Viewport { range, window }),
-    )
+    let params: DrawingParams = serde_json::from_value(params)?;
+    let viewport = Viewport {
+        range: params.range,
+        window: params.window,
+        inlay_hints: params.inlay_hints,
+    };
+    Ok((params.text_document.uri, viewport))
 }
 
 /// The answer: the plan of the document at `version`.
@@ -118,8 +122,14 @@ fn marks(
 ) -> Vec<Mark> {
     let tokens = processor.tokens();
     let source = Source::new(asked.text, asked.encoding);
+    let values = if viewport.inlay_hints && planning.render.values {
+        ValueWidths::of(processor, &tokens)
+    } else {
+        ValueWidths::default()
+    };
     let mut planner = Planner::new(source, (planning, viewport.window), &tokens)
-        .concealing_markup(planning.conceals_markdown && asked.plain_markdown_file);
+        .concealing_markup(planning.conceals_markdown && asked.plain_markdown_file)
+        .showing_values(values);
     let lines = LineSpan::of_range(&viewport.range);
     for node in &processor.tree().children {
         if lines_of(node).is_none_or(|of| of.meets(lines)) {

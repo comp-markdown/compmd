@@ -116,8 +116,10 @@ frontmatter's fences as rules and its lines greyed out. A mark gives way to the 
 line, or on its element. A table wider than a window that wraps (`visual-line-mode`, as Doom's text buffers have) is
 laid out to fit it, its columns narrowed and its cells wrapped in them, drawn in place of its lines, and shown as
 written while the cursor is in it; it is laid out again when the window is resized or starts or stops wrapping. Any
-other line wider than the window wraps as Emacs wraps it. Everything is a server setting, under
-`render`:
+other line wider than the window wraps as Emacs wraps it. A table's cells are padded with the values
+`eglot-inlay-hints-mode` shows beside its interpolations counted; in a graphical frame Eglot draws them smaller than the
+text (`eglot-inlay-hint-face`, 0.8 of its height), so such a row ends a little short of the others unless that face's
+height is 1.0. Everything is a server setting, under `render`:
 
 ```elisp
 (setq-default eglot-workspace-configuration
@@ -152,7 +154,8 @@ project, the faces of a container's name, a param, an interpolation and an inlin
 diagnostics, *Open preview*, `compmd-ts-preview` and the page served; the drawing, by its overlays: the primitives the
 client declares, a heading's level, a container's gutter and its opener as written, the faces, the sensors, a heading
 giving way while the cursor is on its line, and a `markdown-mode` buffer drawn with its `:::` left as text, an
-unaligned table padded and a table wider than the window laid out to fit it; and the
+unaligned table padded and a table wider than the window laid out to fit it, a request for the drawing saying whether
+the buffer shows inlay hints; and the
 release binary's name and sum.
 [`test/install-grammars.el`](test/install-grammars.el) installs the three grammars into a folder, as a writer does:
 `emacs --batch -l test/install-grammars.el <folder>`.

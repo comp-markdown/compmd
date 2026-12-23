@@ -42,10 +42,10 @@ The server then answers `"experimental": { "compmd": { "drawing": {} } }` in its
 
 ### `compmd/drawing`
 
-A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing. A client that draws `block` also sends its `window`: its text's width in display cells and whether it wraps long lines, and asks again when the window is resized.
+A request from the client: the document and the range it shows (with some lines around it), asked on scrolling and on editing. A client that draws `block` also sends its `window`: its text's width in display cells and whether it wraps long lines, and asks again when the window is resized. A client that shows the document's inlay hints says so (`inlayHints`, `false` when left out), and asks again when they are switched on or off: a table's cells are then padded with [their values](#values-as-inlay-hints) counted, each a space and its label.
 
 ```json
-{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } }, "window": { "width": 80, "wrap": true } }
+{ "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } }, "window": { "width": 80, "wrap": true }, "inlayHints": true }
 ```
 
 The answer is the plan of the lines of the range, its marks sorted by where they start, every range and position in the encoding agreed at `initialize`:
@@ -58,7 +58,7 @@ The plan is always of the text as the server holds it, which has every change th
 
 ### `compmd/drawing/refresh`
 
-A request from the server, with no params and no result, as `workspace/inlayHint/refresh` is: the client asks again for the plans of the documents it draws. It is sent only to a client that declared `refreshSupport`, when the drawing settings change, and after a change that moved marks beyond the lines it edited: the lines of an element that spans lines (a container from its opener to its closer, a fenced code block, a table, a block quote, a setext heading, the frontmatter) aren't where they were moved by the lines the change added or removed, or a table's header's pipes moved (a fence opened, a closer typed, a column widened). It may be sent more often than needed.
+A request from the server, with no params and no result, as `workspace/inlayHint/refresh` is: the client asks again for the plans of the documents it draws. It is sent only to a client that declared `refreshSupport`, when the drawing settings change, when the values shown as inlay hints change, and after a change that moved marks beyond the lines it edited: the lines of an element that spans lines (a container from its opener to its closer, a fenced code block, a table, a block quote, a setext heading, the frontmatter) aren't where they were moved by the lines the change added or removed, or a table's header's pipes moved (a fence opened, a closer typed, a column widened). It may be sent more often than needed.
 
 ### Marks
 
@@ -169,7 +169,7 @@ Released with CompMD's packages at the same version, and published on crates.io 
 - **1.2.1:** the Windows binaries carry their C runtime, so they start on a Windows without the Visual C++ runtime, where 1.2.0's didn't start; nothing else changed.
 - **1.3.0:** state a component keeps ([the design](https://github.com/comp-markdown/compmd/blob/main/docs/component-state.md)): on the processor's 1.3.0, with writable file params (`write: true`); the preview of a document in a folder the editor opened writes its uses' state files beside it, and tells the page of someone else's change to one as of any file it served. Also, a GFM alert in a file with CRLF line endings is read as an alert, where 1.2.1 read its marker as text (and, in a Markdown file, reported it as a broken link).
 - **1.4.0:** nothing changed; released with `@compmd/render` 1.4.0, whose box keeps its toolbar above a drawing's own layers, and `@compmd/registry` 1.4.0, whose listed packs' demos bring their files that aren't text.
-- **1.5.0 (not released yet):** the server no longer asks whether to add npm for CompMD's own packs, a question that took what was typed next in Emacs and Neovim: the import's warning says what to do, and its quick fix does it.
+- **1.5.0 (not released yet):** the server no longer asks whether to add npm for CompMD's own packs, a question that took what was typed next in Emacs and Neovim: the import's warning says what to do, and its quick fix does it. A table with values in its cells lines up in an editor that shows inlay hints: a `compmd/drawing` request says whether it does (`inlayHints`), and the cells are padded with the hints counted.
 - **1.0.0:** on the processor's 1.0.0, the spec's version 1.0, and `compmd-project`'s 1.0.0, so a document gets the library packs its installed packs need without a configuration listing them; its preview on the sandbox's 1.0.0, whose frames speak the protocol's version 9. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0, the spec's draft `1.0-draft.33`, and `compmd-project`'s 0.20.0, whose `network` takes patterns; its preview on the sandbox's 0.20.0, whose frames speak the protocol's version 8. Nothing else changed.
 - **0.19.0:** on the processor's 0.19.0, the spec's draft `1.0-draft.31`; its preview on the sandbox's 0.19.0, which shows a provider's page in a use's box (embeds). Nothing else changed.

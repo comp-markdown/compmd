@@ -16,6 +16,7 @@ use super::planner::Part;
 use super::source::Source;
 use super::style;
 use super::table::{self, BOTTOM, DELIMITER, Ends, TOP};
+use super::value_widths::ValueWidths;
 use super::word_wrap::{longest_word, wrap};
 
 /// A table that may be laid out: its lines, the column it starts at, its columns' alignments, and the part its
@@ -35,11 +36,13 @@ struct Row<'a> {
     cells: Vec<Vec<DrawnChar<'a>>>,
 }
 
-/// What a layout is drawn with: the window's width, whether the table has borders, and the glyphs.
+/// What a layout is drawn with: the window's width, whether the table has borders, the glyphs, and the room the
+/// client's inlay hints take on the table's lines as written (the laid-out rows show none).
 pub(crate) struct Fitting<'g> {
     pub(crate) width: usize,
     pub(crate) borders: bool,
     pub(crate) glyph: &'g dyn Fn(&str) -> String,
+    pub(crate) values: &'g ValueWidths,
 }
 
 impl WideTable {
@@ -54,10 +57,11 @@ impl WideTable {
         let lines: Vec<Vec<DrawnChar>> = (self.first..=self.last)
             .map(|line| drawn_line(source, line, marks.iter().copied()))
             .collect();
-        if lines
-            .iter()
-            .all(|drawn| drawn_line::width(drawn) <= fitting.width)
-        {
+        let fits = |(line, drawn): (usize, &Vec<DrawnChar>)| {
+            let values = fitting.values.between(line, 0, source.len(line));
+            drawn_line::width(drawn) + values <= fitting.width
+        };
+        if (self.first..=self.last).zip(&lines).all(fits) {
             return None;
         }
         let mut rows = Vec::new();

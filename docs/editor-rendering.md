@@ -2,7 +2,8 @@
 
 - **Status:** Approved (2026-11-27, CR-171). Its tasks: CMD-438 to CMD-448 (T1 to T11, below). Decision 15, layouts
   for what is wider than the window, added with CMD-462. Decision 7's padding and decision 15's container lines changed
-  with CMD-476, as render-markdown.nvim draws them.
+  with CMD-476, as render-markdown.nvim draws them. Values counted in a table's cells (decisions 4, 7, 9 and 15) added
+  with CMD-760.
 
 This document designs how CompMD's language server and editor packages draw a document in place, in Markdown and
 CompMD files alike, in every editor as far as the editor allows. Headings, code blocks, tables, lists, callouts, and
@@ -74,7 +75,8 @@ too, which no tool today draws the same in two editors.
    protocol allows custom methods; `$/` is kept for the protocol's own), with the document as a
    `VersionedTextDocumentIdentifier`, the visible range (a renderer asks for what is on screen, with some lines
    around it) and, from a renderer that draws `block`, the window (`window: { width, wrap }`, Terms), which it sends
-   again when the window is resized; the answer is the plan, its marks sorted by position, every range and position in the encoding agreed
+   again when the window is resized, and whether the editor shows inlay hints in the document (`inlayHints`, decision
+   7), which it sends again when that changes; the answer is the plan, its marks sorted by position, every range and position in the encoding agreed
    at `initialize`, as the server's other answers are. A plan for an older version than the buffer's is dropped. The
    server asks the editor to ask again as the protocol's own refreshes do (`workspace/semanticTokens/refresh`,
    `workspace/inlayHint/refresh`): a request from the server, `compmd/drawing/refresh`, with no params and no result,
@@ -132,8 +134,16 @@ too, which no tool today draws the same in two editors.
    above and below where it is as wide as the row it is drawn on. An aligned table needs no padding. Each row gives way
    on its own line, as render-markdown's anti-conceal does. A client that hides Markdown's inline markup in a `.md` file
    (Neovim's Markdown parser: `**`, a code span's backticks, a link's address, at `conceallevel` 2) says so
-   (`concealsMarkdown`, decision 3), and the widths leave that markup out. A table wider than a window that wraps is
-   laid out (decision 15); in one that doesn't, its padded rows run on and scroll.
+   (`concealsMarkdown`, decision 3), and the widths leave that markup out. A client that shows inlay hints says so too,
+   and the widths count each value's hint in a cell (decision 9): a space, then its label (*settled with the user,
+   2026-12-23, CMD-760*: the values pushed the row's border out). It says it in each request (`inlayHints`, decision 4)
+   rather than once in `initialize`: hints are switched per buffer and later than that (Eglot turns its own on in each
+   buffer once the server has answered; `vim.lsp.inlay_hint.enable()` is usually called when the server attaches; VS
+   Code's `editor.inlayHints.enabled` is a live setting per language). A client that doesn't say shows none. The count is
+   exact where a hint is drawn in the text's own cells (a terminal); a graphical editor that draws it narrower is out by
+   the difference: Eglot's hints are 0.8 of the text's height by default (`eglot-inlay-hint-face`), and VS Code's space
+   before a hint is a third of the font's size, about half a cell. A table wider than a window that wraps is laid out
+   (decision 15); in one that doesn't, its padded rows run on and scroll.
 
 8. **VS Code hides text by CSS in a decoration's `textDecoration`, the one way it can.** Its API has no way to hide or
    replace text; extensions that draw Markdown in place (Markless, Markdown Inline Editor) put `none; display: none`
@@ -149,7 +159,9 @@ too, which no tool today draws the same in two editors.
    - **inlay hints**: an interpolation's value beside it (`{{md.doc.title}}` → `Harbour notes`), an expression's
      result, with no `kind` (the protocol's kinds are a type and a parameter; without one, "the client should fall
      back to a reasonable default"); every editor (off by default in Helix and Zed, by their own setting); on by
-     default from the server, and `compmd.render.values` turns them off (*settled with the user, 2026-11-26*);
+     default from the server, and `compmd.render.values` turns them off (*settled with the user, 2026-11-26*); a table's
+     cells are padded with them counted (decision 7), so a change of the values asks for the plan again
+     (`compmd/drawing/refresh`) as it does for the hints;
    - **formatting and on-type formatting**: tables aligned (decision 7); on-type in Neovim, Emacs, VS Code and Zed,
      not Helix;
    - **code actions** on a table: insert or delete a row or a column, move a column, change its alignment;
@@ -267,7 +279,9 @@ too, which no tool today draws the same in two editors.
       to one cell, and a word wider than its column is broken at the column's edge. The table is then one `block` over
       all its lines: the top border, each row with its cells word-wrapped in their columns (as many rows as its
       tallest cell needs, each cell aligned as its column is), the delimiter row and the bottom border, all at the new
-      widths. Only when the columns at one cell each don't fit is the table drawn as decision 7 says.
+      widths. Only when the columns at one cell each don't fit is the table drawn as decision 7 says. The values shown
+      as inlay hints count in whether a row is wider than the window; the laid-out rows show none, as the lines they
+      belong to are hidden whole.
     - **A line in a container** isn't laid out (*changed 2026-11-29, asked by the user: as render-markdown.nvim leaves
       a quote's bar*): its gutters are `insert`s, and a line wider than the window wraps as the editor wraps it, its
       wrapped rows without the gutter, editable and highlighted as written.

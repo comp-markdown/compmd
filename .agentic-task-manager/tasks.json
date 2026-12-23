@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 838,
+    "next_number": 841,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -17153,13 +17153,13 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nWhen a document imports `@comp-markdown/…` and the project has no `compmd.config.json` naming npm, the server asks *Add npm for `@comp-markdown`?* with `window/showMessageRequest` (`ask_to_add` in `crates/lsp/src/server.rs`), as soon as the import is typed. VS Code and Zed show it as a notification. Eglot asks it in the minibuffer at once, so whatever the writer types next goes into the prompt: in the test, the rest of the chart’s line went there and was lost from the document.\n\nThe question should come when it doesn’t interrupt typing (for example after a pause, or on save), or not as a request in editors that ask it modally. To decide which, with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [],
       "files": [
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T01:59:51Z",
+      "updated_at": "2026-12-23T02:11:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 759,
@@ -17180,6 +17180,12 @@
           "at": "2026-12-23T01:30:54Z",
           "kind": "answer",
           "text": "docs/language-server.md Q4 settled that the server asks at once with window/showMessageRequest. Drop the question and keep only what Not now leaves today, the import’s warning with its quick fix compmd.addRegistry (what Helix showed)? The warning’s text would then carry what the question says, including that with fetch direct npm sees readers’ addresses, so the writer still sees it before choosing. Recommended: yes, the same in every editor, with Q4 updated. → Yes, only the warning with its quick fix, the same in every editor, with Q4 updated. The warning does not say that npm sees readers’ addresses: using a package from npm already means reaching npm, and the text would sound scarier than it is.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T02:11:33Z",
+          "kind": "review",
+          "text": "CR-591: The language server asks nothing about npm: the import’s warning and its quick fix",
           "by": "claude:e2b81b5b"
         }
       ],
@@ -17202,7 +17208,16 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "21f79891976d36f352afbd4c830f88d5ec70b5e4",
+      "code_reviews": [
+        {
+          "id": "01a2a0ab-0b53-756a-9eff-1e76c6a7108a",
+          "ref": "CR-591"
+        }
+      ],
+      "review_requested_at": "2026-12-23T02:11:33Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -17215,7 +17230,7 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.\n\n## The cause, checked (2026-12-15)\n\nThe values aren’t the drawing’s: they are the server’s inlay hints ([the design](docs/editor-rendering.md), decision 9), which the editor draws on its own, Eglot by default. The server pads a table’s cells in the drawing plan (decision 7) from their text, and nothing in `crates/lsp/src/features/drawing` knows about inlay hints. So every editor that draws tables and shows the hints has the same gap, not only Emacs. Neovim shows inlay hints only once `vim.lsp.inlay_hint.enable()` is called, and VS Code shows them by default.\n\nThe server can’t tell from the protocol whether an editor shows the hints it sends: the client capability `textDocument.inlayHint` says it can, not that it does.\n\n## Options\n\n- **(a)** The client says, in its drawing capability (`experimental.compmd.drawing`, as it says `concealsMarkdown`), whether it shows inlay hints. When it does and `render.values` is on, the server counts a value’s hint in its cell’s width. Each editor package sets it: Emacs from `eglot-inlay-hints-mode`, Neovim from `vim.lsp.inlay_hint.is_enabled`, VS Code from `editor.inlayHints.enabled`. A change to the drawing protocol (decision 3), so the design changes first.\n- **(b)** In a table that is drawn, the plan draws an interpolation’s value itself, as an `insert` counted in the cell’s width, and the server sends no inlay hint for it. That needs no new capability, but a writer who turned the hints off in their editor still sees values in tables (only `render.values` turns them off).\n- **(c)** The drawing leaves a table with an interpolation unpadded, as written, with no box.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-drawing.el",
@@ -17223,7 +17238,7 @@
         "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T01:30:55Z",
+      "updated_at": "2026-12-23T02:11:34Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 760,
@@ -17255,7 +17270,13 @@
           "text": "The values are the server’s inlay hints, which the table padding doesn’t know about, in every editor that draws tables, not only Emacs. Which fix, of the description’s *Options*: (a) the client says in its drawing capability whether it shows inlay hints and the server counts them in the cells’ widths (a drawing-protocol change), (b) in a drawn table the plan draws the value itself instead of a hint, or (c) a table with an interpolation is left unpadded? Recommended: (a). → Option (a): the client says in its drawing capability whether it shows inlay hints, and the server counts them in the cells’ widths. The design changes first.",
           "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "started_at": "2026-12-23T02:11:34Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
@@ -22671,22 +22692,107 @@
       "labels": [
         "release"
       ],
-      "description": "CompMD's npm packages and crates at 1.5.0, as [RELEASING.md](RELEASING.md) says. Released when the maintainer says so.\n\n## What it ships\n- `tauri-plugin-compmd`: `init_with_player`, so YouTube videos play on macOS and Linux (CMD-817).\n- `@compmd/sandbox`: a pack's module downloaded once per page in Chromium, and a frame given only the code its use needs (CMD-835).\n- `@compmd/vite`: `cspFor` with the player page's address (CMD-817) and `packs/` in `connect-src` (CMD-835).\n- `@compmd/pack`: `settled(page)` waits until the document has rendered.\n\nEach README's `1.5.0 (not released yet)` note loses its marker; the other packages get their one line. The VS Code extension's release task depends on this one, since the extension ships the language server.",
+      "description": "CompMD's npm packages and crates at 1.5.0, as [RELEASING.md](RELEASING.md) says. Released when the maintainer says so.\n\n## What it ships\n- `tauri-plugin-compmd`: `init_with_player`, so YouTube videos play on macOS and Linux (CMD-817).\n- `@compmd/sandbox`: a pack's module downloaded once per page in Chromium, and a frame given only the code its use needs (CMD-835).\n- `@compmd/vite`: `cspFor` with the player page's address (CMD-817) and `packs/` in `connect-src` (CMD-835).\n- `@compmd/pack`: `settled(page)` waits until the document has rendered (CMD-836).\n- `compmd-lsp` and `@compmd/lsp`: no question about npm, the import's warning says what to do (CMD-759); a table's cells padded with the values shown as inlay hints counted, `inlayHints` in a `compmd/drawing` request (CMD-760).\n\nEach README's `1.5.0 (not released yet)` note loses its marker; the other packages get their one line. The VS Code extension's release task depends on this one, since the extension ships the language server.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
       "dependencies": [
         "01a29d01-75f4-7080-a125-6d18aa10e8a2",
         "01a2a02f-58e9-7559-8c8f-c1120eb0fec2",
-        "01a2a08a-798d-73cd-bec5-437913c9e6f0"
+        "01a2a08a-798d-73cd-bec5-437913c9e6f0",
+        "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
       ],
       "files": [],
       "created_at": "2026-12-23T01:35:59Z",
-      "updated_at": "2026-12-23T01:35:59Z",
+      "updated_at": "2026-12-23T02:18:26Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
       "number": 837
+    },
+    {
+      "id": "01a2a0b1-54ed-7536-bf34-5f35fe823e7f",
+      "name": "Release: the VS Code extension 1.0.5",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "The VS Code extension 1.0.5, on the language server CompMD 1.5.0 ships (CMD-837), as [RELEASING.md](RELEASING.md), *The VS Code extension*, says. Released when the maintainer says so.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n- The language server 1.5.0: the import's warning in place of the question about npm (CMD-759).\n\n## Before it\n`cargo make vscode-check` in a real VS Code: CMD-760's change to the extension was made where VS Code isn't installed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2a08a-798d-73cd-bec5-437a839cac16",
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+      ],
+      "files": [
+        "editors/vscode/package.json",
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-23T02:18:25Z",
+      "updated_at": "2026-12-23T02:34:49Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 838,
+      "with": "user"
+    },
+    {
+      "id": "01a2a0b1-54ed-7536-bf34-5f367aa214cd",
+      "name": "Release: compmd-ts-mode 1.0.3",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "The Emacs mode 1.0.3, published as [its README](editors/emacs/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n\n## Before it\n`test/check.el` and `test/lint.el` in Emacs 30 or later: CMD-760's change to the mode was made where Emacs isn't installed.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2a08a-798d-73cd-bec5-437a839cac16",
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+      ],
+      "files": [
+        "editors/emacs/compmd-ts-mode.el",
+        "editors/emacs/README.md"
+      ],
+      "created_at": "2026-12-23T02:18:25Z",
+      "updated_at": "2026-12-23T02:34:53Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 839,
+      "with": "user"
+    },
+    {
+      "id": "01a2a0b1-54ed-7536-bf34-5f37f7dd4ab9",
+      "name": "Release: compmd.nvim 1.0.2",
+      "type": "infra",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "description": "The Neovim plugin 1.0.2, published as [its README](editors/neovim/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted, once they are switched on (CMD-760).\n\n## Before it\nThe plugin's check green (`cargo make neovim-check`, and the published repository's CI).",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [
+        "01a2a08a-798d-73cd-bec5-437a839cac16",
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+      ],
+      "files": [
+        "editors/neovim/README.md"
+      ],
+      "created_at": "2026-12-23T02:18:25Z",
+      "updated_at": "2026-12-23T02:34:54Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "number": 840,
+      "with": "user"
     }
   ]
 }

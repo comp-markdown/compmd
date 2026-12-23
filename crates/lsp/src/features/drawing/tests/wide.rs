@@ -8,6 +8,7 @@ fn plan_for(text: &str, window: Window, primitives: Primitives, value: serde_jso
     let viewport = Viewport {
         range: Range::new(Position::new(0, 0), Position::new(u32::MAX, 0)),
         window: Some(window),
+        inlay_hints: false,
     };
     let planning = Planning {
         primitives,
@@ -63,6 +64,34 @@ fn a_table_wider_than_the_window_is_laid_out_in_narrowed_columns() {
             "│      │ comes in at   │",
             "│      │ dawn          │",
             "└──────┴───────────────┘",
+        ]]
+    );
+}
+
+#[test]
+fn a_table_only_its_values_make_wider_than_the_window_is_laid_out_without_them() {
+    let text = "---\ntide: 6.5\n---\n\n| Tide |\n| - |\n| {{md.doc.tide}} |\n";
+    let laid_out = |inlay_hints: bool| {
+        let viewport = Viewport {
+            range: Range::new(Position::new(0, 0), Position::new(u32::MAX, 0)),
+            window: Some(wrapping(22)),
+            inlay_hints,
+        };
+        let planning = Planning {
+            primitives: neovim(),
+            ..Planning::default()
+        };
+        rows(&plan_in(text, viewport, &planning))
+    };
+    assert!(laid_out(false).is_empty(), "19 cells fit in 22");
+    assert_eq!(
+        laid_out(true),
+        [[
+            "┌─────────────────┐",
+            "│ Tide            │",
+            "├─────────────────┤",
+            "│ {{md.doc.tide}} │",
+            "└─────────────────┘",
         ]]
     );
 }

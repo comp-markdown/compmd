@@ -14,6 +14,7 @@ use super::mark::{Mark, MarkDrawing, Segment};
 use super::planning::Planning;
 use super::primitive::Primitive;
 use super::source::Source;
+use super::value_widths::ValueWidths;
 use super::wide_table::{Fitting, WideTable};
 use super::window::Window;
 use crate::settings::{RenderSettings, Reveal};
@@ -39,6 +40,8 @@ pub(crate) struct Planner<'a> {
     wide: WideTables,
     /// Whether the client conceals Markdown's inline markup in this document (a `.md` file in Neovim).
     conceals_markup: bool,
+    /// The room the client's inlay hints take on the document's lines.
+    values: ValueWidths,
 }
 
 impl<'a> Planner<'a> {
@@ -61,7 +64,19 @@ impl<'a> Planner<'a> {
             layout_width,
             wide: WideTables::default(),
             conceals_markup: false,
+            values: ValueWidths::default(),
         }
+    }
+
+    /// The planner, for a client whose inlay hints take the room `values` says.
+    pub(crate) fn showing_values(mut self, values: ValueWidths) -> Self {
+        self.values = values;
+        self
+    }
+
+    /// The room the client's inlay hints take on the document's lines.
+    pub(crate) const fn values(&self) -> &ValueWidths {
+        &self.values
     }
 
     /// The planner, for a document whose Markdown markup the client conceals when `concealed`.
@@ -212,6 +227,7 @@ impl<'a> Planner<'a> {
                 width,
                 borders: self.planning.render.table.options.borders,
                 glyph: &glyph,
+                values: &self.values,
             };
             let reveal = self.planning.render.reveal;
             marks = fit::lay_out(marks, &self.wide, &self.source, (&fitting, reveal));

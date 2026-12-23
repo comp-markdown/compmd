@@ -64,7 +64,7 @@ Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-1
 | Message | Direction | What it is |
 | --- | --- | --- |
 | `compmd/drawing` | request, client to server | the drawing plan of a range of a document (below) |
-| `compmd/drawing/refresh` | request, server to client | ask again for the plans of the documents drawn: the settings changed, or an edit moved marks beyond the lines it changed |
+| `compmd/drawing/refresh` | request, server to client | ask again for the plans of the documents drawn: the settings or the values shown as inlay hints changed, or an edit moved marks beyond the lines it changed |
 | `compmd/blocks` | request, client to server | each code block a code renderer renders, with its `language`, its `component` (the renderer) and the `range` of its text, and the language's other names from its pack (`aliases`, `languageId`, `extensions`), for an editor package to hand the requests inside it to the writer's server for that language |
 | `compmd.preview` | command (`workspace/executeCommand`) | the document's page, served on `127.0.0.1` under a random token, the frames on a port of their own, sent each change, and the browser opened at it; its argument is the document's URI, its answer the page's address |
 | `compmd.addRegistry` | command | npm written as the registry of CompMD's own packs into the configuration |
@@ -80,10 +80,10 @@ The server plans what an editor draws in place of, or beside, the text; the edit
    ```
 
    The server answers `"experimental": { "compmd": { "drawing": {} } }`, and plans only with the primitives declared: without `line`, a code block's language goes on its fence; without `prefix`, a container's gutter is an `insert` on each line. A client that declares nothing gets no plan.
-2. **Asks for the plan** of the lines it shows, with some around them, after each edit, on a scroll that shows lines its plan doesn't cover, and when its window is resized: `compmd/drawing`, with the document's versioned identifier, the range and, from a renderer that draws `block`, its window's width and whether it wraps:
+2. **Asks for the plan** of the lines it shows, with some around them, after each edit, on a scroll that shows lines its plan doesn't cover, and when its window is resized: `compmd/drawing`, with the document's versioned identifier, the range and, from a renderer that draws `block`, its window's width and whether it wraps. `inlayHints` says whether the editor shows the document's inlay hints, so a table's cells are measured with the values beside them; ask again when they are switched on or off:
 
    ```json
-   { "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } }, "window": { "width": 80, "wrap": true } }
+   { "textDocument": { "uri": "file:///notes/harbour.comp.md", "version": 4 }, "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 60, "character": 0 } }, "window": { "width": 80, "wrap": true }, "inlayHints": true }
    ```
 
    The answer is `{ version, marks }`, the plan of the text as the server holds it; a plan for an older version than the buffer's is dropped, and what a plan covers is its range.

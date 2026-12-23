@@ -343,6 +343,11 @@ function M.redraw(buffer)
   draw_blocks(buffer, shown, hidden_lines(shown, drawn_over))
 end
 
+--- Whether `buffer` shows inlay hints: the server counts the values they show in a table's cells.
+local function shows_hints(buffer)
+  return vim.lsp.inlay_hint.is_enabled({ bufnr = buffer })
+end
+
 --- Asks for the plan of the lines `buffer`'s window shows, and draws it unless the buffer changed since.
 function M.request(buffer)
   local state = buffers[buffer]
@@ -359,7 +364,9 @@ function M.request(buffer)
     textDocument = { uri = vim.uri_from_bufnr(buffer), version = vim.lsp.util.buf_versions[buffer] },
     range = { start = { line = first, character = 0 }, ['end'] = { line = last, character = 0 } },
     window = view_of(window),
+    inlayHints = shows_hints(buffer),
   }
+  state.inlay_hints = params.inlayHints
   state.client:request('compmd/drawing', params, function(err, plan)
     if err or not plan or plan == vim.NIL or not buffers[buffer] then
       return
@@ -418,8 +425,18 @@ function M.attach(client, buffer)
       end
     end,
   })
+  -- Neovim has no event for inlay hints switched on or off: on, they are asked for, which is one; off, the next move of
+  -- the cursor tells.
+  local request_if_hints_switched = function()
+    local state = buffers[buffer]
+    if state and state.inlay_hints ~= shows_hints(buffer) then
+      M.request(buffer)
+    end
+  end
+  on('LspRequest', request_if_hints_switched)
   on({ 'CursorMoved', 'CursorMovedI', 'ModeChanged' }, function()
     M.redraw(buffer)
+    request_if_hints_switched()
   end)
   on('BufWinEnter', function()
     local shown = vim.fn.bufwinid(buffer)

@@ -193,7 +193,8 @@ newer one asks again."
        server :compmd/drawing
        `(:textDocument ,(eglot--VersionedTextDocumentIdentifier)
          :range (:start (:line ,(car lines) :character 0) :end (:line ,(cdr lines) :character 0))
-         :window ,(compmd-ts-drawing--window))
+         :window ,(compmd-ts-drawing--window)
+         :inlayHints ,(if eglot-inlay-hints-mode t :json-false))
        :deferred 'compmd/drawing
        :success-fn (lambda (plan)
                      (when (and plan (buffer-live-p buffer))
@@ -449,11 +450,15 @@ written; the raw text comes back on the cursor's line."
         (add-hook 'after-change-functions #'compmd-ts-drawing--after-change nil t)
         (add-hook 'window-scroll-functions #'compmd-ts-drawing--after-scroll nil t)
         (add-hook 'window-size-change-functions #'compmd-ts-drawing--resized nil t)
+        ;; The server counts the values the hints show in a table's cells.  Asked for after a moment: Eglot turns the
+        ;; hints off too as it stops managing the buffer, when its server may be gone.
+        (add-hook 'eglot-inlay-hints-mode-hook #'compmd-ts-drawing--after-change nil t)
         (compmd-ts-drawing-request))
     (setq compmd-ts-drawing--buffers (delq (current-buffer) compmd-ts-drawing--buffers))
     (remove-hook 'after-change-functions #'compmd-ts-drawing--after-change t)
     (remove-hook 'window-scroll-functions #'compmd-ts-drawing--after-scroll t)
     (remove-hook 'window-size-change-functions #'compmd-ts-drawing--resized t)
+    (remove-hook 'eglot-inlay-hints-mode-hook #'compmd-ts-drawing--after-change t)
     (when (timerp compmd-ts-drawing--timer)
       (cancel-timer compmd-ts-drawing--timer))
     (cursor-sensor-mode -1)

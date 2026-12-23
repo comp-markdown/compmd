@@ -21,7 +21,9 @@ The language server plans how a document is drawn, and the extension draws the p
 heading's `#`s as its level's marker and the line in its colour, list bullets and checkboxes as glyphs, quotes and
 alerts with their bars, tables with their borders and their cells padded, code blocks' fences set back, a container's
 lines with a `│` gutter, a component's name in its colour and its params set back, the frontmatter set back. The line
-the cursor is on shows its text as written (`compmd.render.reveal`: `line`, `element` or `off`).
+the cursor is on shows its text as written (`compmd.render.reveal`: `line`, `element` or `off`). A table's cells are
+padded with the values shown beside its interpolations (inlay hints, `editor.inlayHints.enabled`) counted; VS Code draws
+the space before a hint narrower than a character, so such a row ends about half a character short for each value in it.
 
 VS Code has no way to draw a line of its own, so nothing is drawn on one: a code block's language goes on its fence
 instead. Hiding text (a heading's `#`s, a bullet replaced by its glyph) is done with CSS in a decoration, which VS Code

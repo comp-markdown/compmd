@@ -175,6 +175,34 @@ fn a_renderer_that_draws_block_sends_its_window_and_gets_what_is_wider_laid_out(
 }
 
 #[test]
+fn a_client_that_shows_inlay_hints_has_them_counted_and_asks_again_when_the_values_change() {
+    let text = "---\ntide: 6\n---\n\n| Tide |\n| - |\n| {{md.doc.tide}} |\n";
+    let (client, _, uri) = opened("inlay-hints", &drawing(true), text);
+    let header_padding = |id: i32| {
+        let mut asking = asking_plan(&uri);
+        asking["inlayHints"] = json!(true);
+        let plan = client.ask(id, METHOD, asking).result.expect("a plan");
+        let marks = plan["marks"].as_array().expect("marks").clone();
+        let padding = marks
+            .into_iter()
+            .find(|mark| mark["kind"] == json!("insert"));
+        padding.expect("the header padded")["text"]
+            .as_str()
+            .map(str::len)
+    };
+    let written = "{{md.doc.tide}}".len() - "Tide".len();
+    assert_eq!(header_padding(3), Some(written + " = 6".len()));
+    let at = json!({ "line": 1, "character": 7 });
+    client.notify(
+        "textDocument/didChange",
+        json!({ "textDocument": { "uri": uri, "version": 2 }, "contentChanges": [{ "range": { "start": at, "end": at }, "text": ".25" }] }),
+    );
+    client.refreshed();
+    assert_eq!(header_padding(4), Some(written + " = 6.25".len()));
+    client.stop();
+}
+
+#[test]
 fn a_client_that_takes_no_refreshes_is_sent_none() {
     let (client, _, uri) = opened("no-refresh", &drawing(false), "::: box\nIn.\n::: /box\n");
     client.change_line(&uri, 2, 0, "```\n");

@@ -108,7 +108,8 @@ check below fails if a Neovim changes it.
 
 A table is drawn as render-markdown draws one, whether its text is aligned or not: its cells padded to their columns'
 widths as they are shown (in a `.md` buffer, without the `**`, backticks and link addresses Neovim's Markdown parser
-hides), its borders where they line up, each row as written while the cursor is on it. Wider than a window that wraps,
+hides; with inlay hints on, `vim.lsp.inlay_hint.enable()`, with the values beside its interpolations), its borders where
+they line up, each row as written while the cursor is on it. Wider than a window that wraps,
 it is laid out to fit it: its columns narrowed and its cells wrapped in them, drawn as virtual lines in place of the
 text, so they show the drawing's colours but not tree-sitter's, and the whole table shows as written while the cursor
 is in it. It is laid out again when the window is resized; in a window with `nowrap`, as LazyVim's are, its padded
@@ -179,6 +180,7 @@ checkout. It checks:
   Neovim has no screen): an aligned table's box lined up, typing `|` aligning an unaligned one, and a table with bold,
   a code span and a link in its cells lined up as shown;
 - an unaligned table drawn as a box, its cells padded, in a window that wraps and one that doesn't;
+- a table with values in its cells lined up with inlay hints off, switched on, and off again;
 - a table wider than the window laid out to fit it and shown as written while the cursor is in it, and a long line in
   a box left to wrap with its gutter;
 - the frontmatter's fences drawn as rules, one still drawn while the cursor is on the other, its lines set back over

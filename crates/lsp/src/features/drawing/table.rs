@@ -38,7 +38,7 @@ struct Row {
     cells: Vec<Cell>,
 }
 
-/// A cell: the columns between its pipes (or the row's edge), and its width as shown.
+/// A cell: the columns between its pipes (or the row's edge), and its width as shown, its values' hints counted.
 struct Cell {
     from: usize,
     to: usize,
@@ -118,10 +118,11 @@ fn row(planner: &Planner, table: &Table, (line, column): (usize, usize)) -> Row 
         .map(|(index, (from, to))| {
             let written = source.slice(line, from, to).width();
             let hidden = concealed.get(index).copied().unwrap_or(0);
+            let values = planner.values().between(line, from, to);
             Cell {
                 from,
                 to,
-                width: written.saturating_sub(hidden),
+                width: written.saturating_sub(hidden) + values,
             }
         })
         .collect();

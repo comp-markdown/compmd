@@ -2,8 +2,8 @@
 // shows (`compmd/drawing`), drawn by decorations. Text is hidden by CSS in a decoration's `textDecoration` (decision
 // 8), drawn before a place by a `before` attachment, and styled by a theme colour per style. A mark gives way while
 // the cursor is on one of its reveal lines. A plan is asked for when a document is shown, after an edit, on a
-// scroll, and when the server asks (`compmd/drawing/refresh`); it is drawn again when the cursor moves to another
-// line.
+// scroll, when inlay hints are switched on or off, and when the server asks (`compmd/drawing/refresh`); it is drawn
+// again when the cursor moves to another line.
 //
 // [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
@@ -11,6 +11,7 @@ import * as vscode from "vscode";
 import type { LanguageClient } from "vscode-languageclient/node";
 import { colorOf, isHeading } from "./colors.ts";
 import { decorationsOf, shownText, type Decoration } from "./decorations.ts";
+import { INLAY_HINTS_SETTING, showsInlayHints } from "./inlay-hints.ts";
 import { isCurrent, type Plan, type Span, type Spot } from "./plan.ts";
 
 /** How many lines around an editor's are asked for, so a scroll of a few lines needs no new plan. */
@@ -47,6 +48,9 @@ export class Renderer implements vscode.Disposable {
       vscode.window.onDidChangeTextEditorVisibleRanges((event) => this.requestLater(event.textEditor.document)),
       vscode.window.onDidChangeVisibleTextEditors((editors) => editors.forEach((editor) => this.request(editor.document))),
       vscode.window.onDidChangeTextEditorSelection((event) => this.drawIfMoved(event.textEditor)),
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration(INLAY_HINTS_SETTING)) this.refresh();
+      }),
     ];
   }
 
@@ -83,6 +87,7 @@ export class Renderer implements vscode.Disposable {
     const params = {
       textDocument: { uri: this.client.code2ProtocolConverter.asUri(document.uri), version },
       range: { start: { line: first, character: 0 }, end: { line: last, character: 0 } },
+      inlayHints: showsInlayHints(vscode.workspace.getConfiguration(undefined, document).get<string>(INLAY_HINTS_SETTING)),
     };
     this.client.sendRequest<Plan | null>("compmd/drawing", params).then(
       (plan) => {

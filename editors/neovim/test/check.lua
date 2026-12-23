@@ -334,6 +334,61 @@ end
 check(vim.wait(20000, marked_box, 50), "a table with bold, a code span and a link in its cells lines up as shown: "
   .. table.concat(drawn_lines(marked_buffer), ' / '))
 
+-- A table whose cells hold a value, shown beside it as an inlay hint: its box lines up with the hints shown, once they
+-- are switched on, and without them, once they are switched off.
+local valued = folder .. '/valued.comp.md'
+vim.fn.writefile({
+  '---',
+  'tide: 6.5',
+  '---',
+  '',
+  '| Tide | Height |',
+  '| --- | ---: |',
+  '| High | {{md.doc.tide}} m |',
+  '| {{md.doc.tide}} | 1 m |',
+}, valued)
+vim.cmd.edit(valued)
+local valued_buffer = vim.api.nvim_get_current_buf()
+vim.api.nvim_win_set_cursor(0, { 4, 0 })
+-- Whether the table's box lines up with each line's hints counted, `count` hints in all.
+local function valued_box(count)
+  local hints = vim.lsp.inlay_hint.is_enabled({ bufnr = valued_buffer }) and vim.lsp.inlay_hint.get({ bufnr = valued_buffer }) or {}
+  local lines = drawn_lines(valued_buffer)
+  local top = vim.iter(ipairs(lines)):find(function(_, line)
+    return line:find('┌', 1, true) == 1
+  end)
+  if #hints ~= count or not top then
+    return false
+  end
+  local widths = {}
+  for offset = 0, 5 do
+    local width = vim.fn.strdisplaywidth(lines[top + offset] or '')
+    for _, hint in ipairs(hints) do
+      -- The table's rows from the sixth line on, two borders and the header above them.
+      if hint.inlay_hint.position.line - 6 + 2 == offset - 1 then
+        width = width + 1 + vim.fn.strdisplaywidth(hint.inlay_hint.label)
+      end
+    end
+    widths[width] = true
+  end
+  return vim.tbl_count(widths) == 1
+end
+local function valued_lines()
+  return table.concat(drawn_lines(valued_buffer), ' / ')
+end
+check(vim.wait(20000, function()
+  return valued_box(0)
+end, 50), 'a table with values in its cells lines up with no hints shown: ' .. valued_lines())
+vim.lsp.inlay_hint.enable(true, { bufnr = valued_buffer })
+check(vim.wait(20000, function()
+  return valued_box(2)
+end, 50), 'and with them, once they are switched on: ' .. valued_lines())
+vim.lsp.inlay_hint.enable(false, { bufnr = valued_buffer })
+vim.api.nvim_exec_autocmds('CursorMoved', { buffer = valued_buffer })
+check(vim.wait(20000, function()
+  return valued_box(0)
+end, 50), 'and without them again, once they are switched off: ' .. valued_lines())
+
 -- The frontmatter: its fences drawn as rules and its lines set back, both giving way while the cursor is in it.
 local front = folder .. '/front.md'
 vim.fn.writefile({ '---', 'title: Harbour notes', '---', '', 'Text.' }, front)
