@@ -22177,7 +22177,7 @@
       "description": "The first part of a document on new component ideas (from CMD-IN-27): `docs/component-ideas.md`, with every idea below marked and a shortlist chosen with the maintainer.\n\n## To do\n\n1. Mark each idea **new**, **an extension** of an existing pack or built-in component (name it), or **already covered** (say by what, with an example that works). Check the packs in `compmd-packs/`, the pack index and the spec's built-in components. Some to look at: Gantt charts in Mermaid, LaTeX math, `foldable` for an FAQ, `data-table`, `gallery`, `embed-codepen`.\n2. Rank what is left by value and risk, a line of reasons each.\n3. Choose the shortlist with the maintainer. Only those get the full write-up, in the task that depends on this one.\n\n## The ideas\n\n**Planning and status**\n- Countdown timer for launches and events\n- Progress bar or step indicator\n- Kanban board for tasks or status\n- Gantt chart for timelines and dependencies\n\n**Page content**\n- File tree for a project's structure\n- Quote block with attribution and a source link\n- FAQ accordion\n- Comments thread anchored to a section\n- Map with a pin or a full route, for travel write-ups and local guides\n- Slideshow or carousel with auto-advance\n- Generic video embed for any source, beyond YouTube and Vimeo\n- Audio transcript synced to the audio, with timestamps\n- 3D model viewer (for example Three.js)\n\n**Tables and data**\n- Tiered pricing table\n- Feature comparison table\n- Editable spreadsheet or table, beyond the current data table\n- Heatmap for matrix-style data\n\n**Code**\n- Terminal with fake typed output, for tutorials\n- Live playground: readers change code and see the result in the page\n- Diff viewer, side by side or inline, for pull request summaries\n- Code execution sandbox (for example Python on Pyodide)\n- Code tracing: a program stepped through line by line, showing its variables\n\n**Input**\n- Form to collect input (signup, poll)\n- Poll or voting widget\n- Math editor, rendering inline and block LaTeX\n\n**Learning and play**\n- Chessboard for puzzles and game analysis\n- Flashcards for study documents\n- Multiple choice quiz written in Markdown, checked in the page, with a score at the end\n- Fill-in-the-blank variant, for language and vocabulary\n- Spaced repetition that remembers missed flashcards\n- Interactive diagram whose regions reveal labels or definitions, such as an anatomy figure\n- Concept map: readers drag nodes to match relationships",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "docs/README.md",
@@ -22185,7 +22185,7 @@
         "docs/component-ideas.csv"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-23T06:25:42Z",
+      "updated_at": "2026-12-23T06:41:38Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
@@ -22206,7 +22206,7 @@
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
       },
-      "commit": "ce6991f59711a2ac0aa0dc6c295c175f76263691",
+      "commit": "4ebafe0d1a1bab7a0ad1bbc022045f49fc5a65bb",
       "code_reviews": [
         {
           "id": "01a2a18c-0ae1-761b-ab3f-d6fb28f9e78e",
@@ -22214,26 +22214,50 @@
         }
       ],
       "review_requested_at": "2026-12-23T06:17:19Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-23T06:17:19Z",
           "kind": "review",
           "text": "CR-593: The full list of component ideas, as a CompMD document",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T06:41:29Z",
+          "kind": "note",
+          "text": "Approved: in CR-593 (round 4)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T06:41:38Z",
+          "kind": "outcome",
+          "text": "The full list of 39 component ideas, as a CompMD document with a data-table: docs/component-ideas.comp.md. No shortlist, at the maintainer’s word.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T06:17:19Z",
+          "to": "2026-12-23T06:41:29Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T06:41:38Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a29d02-b061-73c5-9730-4ec951f128e0",
-      "name": "Component ideas: a mock, use cases, value and risks for each shortlisted one",
+      "name": "Component ideas: plan what to implement, and when",
       "type": "docs",
       "priority": "P2",
       "labels": [
         "packs",
         "component"
       ],
-      "description": "The second part of `docs/component-ideas.md` (from CMD-IN-27): a section for each component on the shortlist.\n\nEach section has:\n\n- **A mock:** a wireframe of the component, and how an author writes it in CompMD.\n- **Use cases:** real documents it is for.\n- **Value:** what it gives that Markdown and the existing packs don't.\n- **Risks:** security and the trust level it needs, network access, state it keeps, size, accessibility, how it reads in a plain Markdown renderer, and the upkeep of any library it wraps.\n- **A recommendation:** build, wait or drop, and whether it is a new pack or an extension of one.\n\nWhere a component needs something the spec doesn't have, say what. Building any of them is a task of its own, once the maintainer has chosen.",
+      "description": "Decide with the maintainer which of the [component ideas](docs/component-ideas.comp.md) to implement, and when. Nothing is implemented in this task, and none of the ideas is to be started before it.\n\n## To do\n\n1. Go through the list with the maintainer: which ideas to build, which to leave.\n2. Put the chosen ones in order, each with the sprint or release it is for, and what it waits for (a spec change, a change to the frames' policy, a library to choose).\n3. Write the plan into `docs/component-ideas.comp.md`.\n4. Draft a task for each chosen idea, created once the maintainer agrees.\n",
       "requirements": [],
       "use_cases": [],
       "status": "todo",
@@ -22241,10 +22265,10 @@
         "01a29d02-b061-73c5-9730-4ec8edceab9a"
       ],
       "files": [
-        "docs/component-ideas.md"
+        "docs/component-ideas.comp.md"
       ],
       "created_at": "2026-12-22T09:08:48Z",
-      "updated_at": "2026-12-22T09:11:54Z",
+      "updated_at": "2026-12-23T06:43:00Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 820,
@@ -22254,10 +22278,26 @@
       "sprint_history": [
         {
           "sprint": "Performance",
-          "from": "2026-12-22T09:11:54Z"
+          "from": "2026-12-22T09:11:54Z",
+          "to": "2026-12-23T06:43:00Z"
         }
       ],
-      "sprint": "Performance"
+      "blocks": [
+        {
+          "from": "2026-12-23T06:41:38Z",
+          "to": "2026-12-23T06:43:00Z",
+          "on": "user"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-23T06:43:00Z",
+          "kind": "answer",
+          "text": "CMD-819 made a full list with no shortlist, so there is nothing chosen to write up. Which ideas should get a mock, use cases, value and risks, or should this task go to the backlog until you pick some? Recommended: the backlog. → None of the ideas is implemented yet. This task becomes the plan of what to implement when, and goes to the backlog.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "with": "user"
     },
     {
       "id": "01a29d02-b061-73c5-9730-4eca47e59cef",

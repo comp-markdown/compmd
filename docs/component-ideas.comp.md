@@ -10,7 +10,7 @@ md:
 
 # Component ideas
 
-**Status: a list to choose from (CMD-819, 2026-12-23).** Ideas for components after [the first ones](first-components.md), and what CompMD covers of each today. No shortlist is made from it, at the maintainer's word. 32 ideas came from CMD-IN-27 and seven from the maintainer, who left out two more: headers, footers and bookmarks, and templates.
+**Status: a list to choose from, accepted in CR-593 (CMD-819, 2026-12-23).** Ideas for components after [the first ones](first-components.md), and what CompMD covers of each today. No shortlist is made from it, at the maintainer's word. 32 ideas came from CMD-IN-27 and seven from the maintainer, who left out two more: headers, footers and bookmarks, and templates.
 
 ::: data-table {rows=(md.data.ideas) visibleRows=20}
 ::: /data-table
