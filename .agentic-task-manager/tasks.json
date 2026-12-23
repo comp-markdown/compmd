@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 849,
+    "next_number": 850,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23076,11 +23076,12 @@
         "01a2a02f-58e9-7559-8c8f-c1120eb0fec2",
         "01a2a08a-798d-73cd-bec5-437913c9e6f0",
         "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
-        "01a27739-e6d7-747a-b72e-02ffe7cfef98"
+        "01a27739-e6d7-747a-b72e-02ffe7cfef98",
+        "01a2a3e7-a802-7474-879c-832105e4a7b6"
       ],
       "files": [],
       "created_at": "2026-12-23T01:35:59Z",
-      "updated_at": "2026-12-23T02:18:26Z",
+      "updated_at": "2026-12-23T17:16:38Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
@@ -23601,6 +23602,32 @@
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 848
+    },
+    {
+      "id": "01a2a3e7-a802-7474-879c-832105e4a7b6",
+      "name": "CI run 51388638915: mermaid's zoom test in WebKit, a wheel over the frame didn't scroll the box",
+      "type": "bugfix",
+      "priority": "P1",
+      "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts` (line 191), in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*.\n\n## What is known\n\n- The box was zoomed, then one wheel of 200 was sent over the frame. The box's `scrollLeft` was still 0 when the poll ended, after its default 1 second. Chrome passed in the same run.\n- On the maintainer's machine the test passes, and the same step repeated 120 times in WebKit scrolled every time, about 33 ms after the wheel.\n- The test doesn't record whether the wheel reached the frame, so the log can't tell a lost wheel from a slow one. **The cause isn't known.**\n- CI stopped at this pack, so the packs after it and the website's tests, CMD-842's among them, didn't run.\n\n## Done when\n\n- The test says, when the box doesn't scroll, whether the wheel reached the frame's document or the page's, and where the frame and the pointer were.\n- The cause is shown, and fixed. No longer timeout and no second wheel without it.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "compmd-packs/mermaid/test/page.test.ts"
+      ],
+      "created_at": "2026-12-23T17:16:37Z",
+      "updated_at": "2026-12-23T17:16:37Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T17:16:37Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 849
     }
   ]
 }
