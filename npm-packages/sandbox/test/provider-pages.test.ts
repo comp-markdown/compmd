@@ -115,6 +115,21 @@ describe("a provider's page in a use's box", () => {
     await expect.poll(() => hits(allowed, tag), { timeout: 5000 }).toEqual([`/${tag}/embed`]);
   });
 
+  it("is framed by the player page on the http origin the host's adapter gives, as a desktop app's does", async () => {
+    const host = globalThis as { __COMPMD__?: unknown };
+    const origin = new URL(frames).origin.replace("127.0.0.1", "localhost");
+    host.__COMPMD__ = { player: origin };
+    try {
+      const url = `${allowed}${tagged()}/embed`;
+      const { open, pages, shown } = await mounted(permissive([new URL(allowed).origin]), playerCode(url, []));
+      await open();
+      expect(pages()[0]?.src).toBe(`${origin}${new URL(PLAYER).pathname}`);
+      expect((await shown()).src).toBe(url);
+    } finally {
+      delete host.__COMPMD__;
+    }
+  });
+
   it("is framed from a `url` param the component gets with no question about its origin (decision 9)", async () => {
     const tag = tagged();
     const url = `${allowed}${tag}/embed`;

@@ -12,6 +12,7 @@ use tauri::http::{HeaderValue, Request, Response, StatusCode, header};
 pub struct Compmd {
     bundle: Option<Arc<Bundle>>,
     origin: Option<String>,
+    player: Option<String>,
     store: Arc<dyn Store>,
     /// The `registry/` proxy, when the bundle's configuration fetches registry packs through the host.
     proxy: Option<Proxy>,
@@ -37,18 +38,20 @@ fn proxy_of(manifest: &Manifest) -> Option<Proxy> {
 }
 
 impl Compmd {
-    /// The state of an app serving `bundle` at `origin`, with `store`.
+    /// The state of an app serving `bundle` at `origin`, and its player page at `player` too, with `store`.
     pub(crate) fn new(
-        bundle: Option<Bundle>,
+        bundle: Option<Arc<Bundle>>,
         origin: Option<String>,
+        player: Option<String>,
         store: Arc<dyn Store>,
     ) -> Self {
         Self {
             proxy: bundle
                 .as_ref()
                 .and_then(|bundle| proxy_of(bundle.manifest())),
-            bundle: bundle.map(Arc::new),
+            bundle,
             origin,
+            player,
             store,
         }
     }
@@ -64,6 +67,14 @@ impl Compmd {
     #[must_use]
     pub fn origin(&self) -> Option<&str> {
         self.origin.as_deref()
+    }
+
+    /// Where the player page of embeds is served beside the scheme, `http://127.0.0.1:4270`, as the page has it in
+    /// `__COMPMD__`; `None` when the app didn't ask for it (`init_with_player`), when its port is taken, and on Windows
+    /// and Android, which don't need it.
+    #[must_use]
+    pub fn player(&self) -> Option<&str> {
+        self.player.as_deref()
     }
 
     /// The store of the packs the app fetches, in its data folder.

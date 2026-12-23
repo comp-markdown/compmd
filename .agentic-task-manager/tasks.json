@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 835,
+    "next_number": 836,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -1406,7 +1406,7 @@
       "description": "Asked by the user (2026-10-30): don't carry locale data a reader never uses; keep the packages as small as they can be.\n\n**Today.** The processor formats by CLDR (`md.date`, `md.number`, `md.currency`, …, for `md.lang`) with ICU4X's compiled data for every locale (`icu` 2.4.0 in `crates/processor/Cargo.toml`), so every language formats offline. All of it is inside `@compmd/processor`'s WebAssembly: 808 KB gzipped, a tarball of 844 KB.\n\n**First, measure** how much of the WebAssembly is locale data (a build with only `en`, against today's), so the choice rests on numbers.\n\n**The alternatives to weigh, then settle with the user:**\n\n1. **Two builds**: a small one with a few locales (`en`, `tr` and the most used few more, the list to settle), and a full one with all of CLDR, for example `@compmd/processor` and `@compmd/processor-full`, or a Cargo feature for the crate.\n2. **Locale data as separate packages**: one processor without locale data (or with `en` only), and the data for other locales loaded when a document's `md.lang` needs it (ICU4X's blob data, per locale or per group, for example `@compmd/locale-tr`), cached like any module.\n3. A mix: the small build with its locales compiled in, and the others loadable.\n\nFor each: the sizes (gzipped, the WebAssembly and the tarball), what a host does to use it, what a document in a locale that isn't there shows (a fallback locale and a diagnostic, which may need a change to the spec's formatting functions), offline use, the crate's features, and what the release workflow publishes.\n\n**Then** implement the chosen one: the build, the packages, the website and playground on the right build, READMEs and `RELEASING.md`, tests for a missing locale, sizes in the bench.\n\n## From earlier work\n\n- The WebAssembly is about 946 KB gzipped now.\n- The measurement needs an English-only build of ICU4X's data, made with ICU4X's `icu4x-datagen` tool (`cargo install icu4x-datagen`), used only to generate the data for the measurement, nothing added to the project. The user put the task in the backlog (2026-11-17) before it was installed: ask for the go to install it when the task is taken again, then bring the numbers and the three options for the user to choose from.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "skipped",
       "dependencies": [],
       "files": [
         ".github/workflows/release.yml",
@@ -1415,7 +1415,7 @@
         "npm-packages/wasm/package.json"
       ],
       "created_at": "2026-11-17T22:51:26Z",
-      "updated_at": "2026-12-22T22:10:49Z",
+      "updated_at": "2026-12-22T22:34:15Z",
       "created_by": "Hakan Serce",
       "updated_by": "claude:e2b81b5b",
       "number": 1,
@@ -1446,8 +1446,21 @@
           "kind": "answer",
           "text": "May I install the tool icu4x-datagen on this machine with cargo install? It builds an English-only copy of the locale data, only to measure how much of the WebAssembly is locale data. Nothing is added to the project. The WebAssembly is 1,393 KB gzipped now, measured in CMD-615. I then bring the numbers and the three options for you to choose from. → Yes, install icu4x-datagen as needed, for the measurement.",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T22:34:15Z",
+          "kind": "note",
+          "text": "Skipped: Decided by the maintainer: every language stays in the one package. Measured on 2026-12-22, the processor's WebAssembly gzipped without its function names: every language 1,299 KB, twelve 1,126 KB, English only 1,099 KB. So the data beyond English is 200 KB, 15 percent, and splitting it is not worth a second package or a change to the spec. Using the browser's own Intl instead was named as an idea and not tried.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "started_at": "2026-12-22T22:11:50Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "skipped_at": "2026-12-22T22:34:15Z"
     },
     {
       "id": "01a1ebb5-4120-7007-85a3-68df443abb7a",
@@ -8598,18 +8611,21 @@
         "packs"
       ],
       "description": "Mermaid's former test page, nine diagrams in host mode, settled about 550 ms after the view opened in Chrome and 1.1 s in WebKit (measured 2026-12-08, CMD-647). Every other pack's test page settles within 300 ms. The test page now has two diagrams, and the nine-diagram page is a stress test with a larger limit. This task makes such a page faster, in WebKit first: Tauri uses it.\n\n## What was measured\nTimes on a reload, in ms after the reload began; the view opened at about 140 ms (Chrome) and 160 ms (WebKit).\n\n| | Chrome | WebKit |\n|---|---|---|\n| Frames start importing Mermaid's 5 MB bundle | 195 | 245 |\n| All nine imports done | ~560 | ~960 |\n| Diagrams drawn | 350 to ~640 | 790 to ~1180 |\n| Page settled | 671 | 1295 |\n| Per diagram, frames taking turns on one thread | ~40 import + ~35 draw | ~80 import + ~50 draw |\n\n- **WebKit runs every frame and the host's page in one process**, so all the work takes turns on one thread; it is about twice as slow as Chrome.\n- **Importing is about 60% of the time.** Each frame is its own JavaScript realm, so each one parses and runs the whole bundle, though it draws one diagram type.\n- **Drawing is the other 40%**, Mermaid's own work: about 50 ms a diagram in WebKit, so nine draws alone take about 400 ms.\n- **Each frame's component list names `mermaid` seven times.** The frame loads it once, so it costs little, but the list should name it once.\n\n## Options\n1. **Split the bundle:** a frame loads Mermaid's core and only the diagram type it draws, so less is parsed in each. First measure the core's size without its diagram types (cytoscape, KaTeX and ELK are used by some diagrams only). The pieces Mermaid imports itself must still be checked against their hashes ([running components](docs/running-components-in-the-sandbox.md), decision 7, T8), for example each piece preloaded with `<link rel=\"modulepreload\" integrity>`, which Chrome and Safari 17+ check; integrity in the import map is another way, if WebKit supports it. A change to how a built module's files are checked: a design note and its review before the code.\n2. **One frame per pack instead of per use, in host mode.** Spec §15 allows uses of one trust to share a sandbox. It can't be built as such: every iframe is its own realm, and one frame is one rectangle, while each use sits in its own place in the host's page. What loads a module once for many uses is frame mode, which already does. A hidden frame per pack that draws and hands each use its SVG would work only for static drawings: not proposed.\n3. **Draw uses off screen only once they come near view**, settled meaning what is in view is drawn and the rest has its space kept; printing draws everything. Meets 300 ms whatever the page holds; changes what settled means (spec §7.4).\n\nSharing a sandbox would lose: isolation between uses of one trust (allowed by §15), stopping one use alone when it hangs (T9; in WebKit a spinning frame freezes the host's page anyway), and naming the use that threw later (§7.4's W118).\n\n## Done when\nThe options are measured in Chrome and WebKit, the chosen one is agreed with the maintainer, built, and the stress page's numbers recorded before and after.",
-      "requirements": [],
+      "requirements": [
+        "[The design: a pack's module in parts](docs/modules-in-parts.md)"
+      ],
       "use_cases": [],
-      "status": "blocked",
+      "status": "skipped",
       "dependencies": [
         "01a24f1e-a931-755d-8832-3e8451986e02"
       ],
       "files": [
         "compmd-packs/mermaid/src/mermaid.ts",
-        "npm-packages/sandbox/src/frame/load.ts"
+        "npm-packages/sandbox/src/frame/load.ts",
+        "docs/modules-in-parts.md"
       ],
       "created_at": "2026-12-08T19:38:30Z",
-      "updated_at": "2026-12-22T21:46:07Z",
+      "updated_at": "2026-12-22T23:43:42Z",
       "created_by": "claude:b9a31f8c",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -8632,6 +8648,12 @@
           "kind": "note",
           "text": "Measured 2026-12-22 on Linux, idle, a reload of the nine-diagram demo with Mermaid 13 (6.1 MB). Settled in 568 ms in Chrome and 2284 ms in WebKit (limit 1500). Two diagrams take 333 and 418 ms. In WebKit no frame draws until about 2270 ms, then all draw within 200 ms, so loading the bundle in each frame, about 200 ms each on one thread, is nearly all of it. This is what times out CMD-814 on CI.",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T23:43:42Z",
+          "kind": "note",
+          "text": "Skipped: The maintainer chose the smaller fix on 2026-12-22: a module downloaded once per page in Chromium. The design and its numbers stay in docs/modules-in-parts.md.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "started_at": "2026-12-22T21:39:57Z",
@@ -8641,12 +8663,14 @@
         "email": "hakanserce@gmail.com"
       },
       "commit": "f921ae9f7393c8b738ff25a6e3dcaeade9470d96",
-      "waiting_on": "user",
-      "questions": [
-        "Do you agree the design in docs/modules-in-parts.md (Mermaid in parts, given to the frames as files), including the change it needs to section 2 of the registry spec?",
-        "How should the Mermaid pack ship its parts: a new major version (recommended), or both forms in one version, which about doubles the pack?"
+      "blocks": [
+        {
+          "from": "2026-12-22T21:46:07Z",
+          "to": "2026-12-22T23:43:42Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-22T21:46:07Z"
+      "skipped_at": "2026-12-22T23:43:42Z"
     },
     {
       "id": "01a257d9-0c88-754d-a516-899e5b10906b",
@@ -17129,15 +17153,15 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nWhen a document imports `@comp-markdown/…` and the project has no `compmd.config.json` naming npm, the server asks *Add npm for `@comp-markdown`?* with `window/showMessageRequest` (`ask_to_add` in `crates/lsp/src/server.rs`), as soon as the import is typed. VS Code and Zed show it as a notification. Eglot asks it in the minibuffer at once, so whatever the writer types next goes into the prompt: in the test, the rest of the chart’s line went there and was lost from the document.\n\nThe question should come when it doesn’t interrupt typing (for example after a pause, or on save), or not as a request in editors that ask it modally. To decide which, with the maintainer.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [],
       "files": [
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:36:43Z",
+      "updated_at": "2026-12-23T01:30:54Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "number": 759,
       "notes": [
         {
@@ -17151,6 +17175,12 @@
           "kind": "note",
           "text": "Helix 25.07 shows no question at all: the offer is only the code action Add npm for @comp-markdown to compmd.config.json, which takes no typing (docs/editor-tests/2026-12-14/helix.md). A code action alone may be the fix for every editor.",
           "by": "claude:310896f7"
+        },
+        {
+          "at": "2026-12-23T01:30:54Z",
+          "kind": "answer",
+          "text": "docs/language-server.md Q4 settled that the server asks at once with window/showMessageRequest. Drop the question and keep only what Not now leaves today, the import’s warning with its quick fix compmd.addRegistry (what Helix showed)? The warning’s text would then carry what the question says, including that with fetch direct npm sees readers’ addresses, so the writer still sees it before choosing. Recommended: yes, the same in every editor, with Q4 updated. → Yes, only the warning with its quick fix, the same in every editor, with Q4 updated. The warning does not say that npm sees readers’ addresses: using a package from npm already means reaching npm, and the text would sound scarier than it is.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "sprint_history": [
@@ -17160,11 +17190,13 @@
           "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "waiting_on": "user",
-      "questions": [
-        "docs/language-server.md Q4 settled that the server asks at once with window/showMessageRequest. Drop the question and keep only what Not now leaves today, the import’s warning with its quick fix compmd.addRegistry (what Helix showed)? The warning’s text would then carry what the question says, including that with fetch direct npm sees readers’ addresses, so the writer still sees it before choosing. Recommended: yes, the same in every editor, with Q4 updated."
-      ],
-      "blocked_at": "2026-12-15T03:48:49Z"
+      "blocks": [
+        {
+          "from": "2026-12-15T03:48:49Z",
+          "to": "2026-12-23T01:30:54Z",
+          "on": "user"
+        }
+      ]
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -17177,7 +17209,7 @@
       "description": "Found by the editor test of 2026-12-14 ([the report](docs/editor-tests/2026-12-14/emacs.md#problems)).\n\nIn `notes.comp.md`, the table’s cells `{{md.doc.plots.small}}` and `{{md.doc.plots.large}}` get their values drawn after them (`= 12`, `= 8`). The box is drawn to the cells’ text widths without the values, so on those rows the right border is drawn after the value, outside the box. The cells’ widths should include what is drawn in them.\n\n## The cause, checked (2026-12-15)\n\nThe values aren’t the drawing’s: they are the server’s inlay hints ([the design](docs/editor-rendering.md), decision 9), which the editor draws on its own, Eglot by default. The server pads a table’s cells in the drawing plan (decision 7) from their text, and nothing in `crates/lsp/src/features/drawing` knows about inlay hints. So every editor that draws tables and shows the hints has the same gap, not only Emacs. Neovim shows inlay hints only once `vim.lsp.inlay_hint.enable()` is called, and VS Code shows them by default.\n\nThe server can’t tell from the protocol whether an editor shows the hints it sends: the client capability `textDocument.inlayHint` says it can, not that it does.\n\n## Options\n\n- **(a)** The client says, in its drawing capability (`experimental.compmd.drawing`, as it says `concealsMarkdown`), whether it shows inlay hints. When it does and `render.values` is on, the server counts a value’s hint in its cell’s width. Each editor package sets it: Emacs from `eglot-inlay-hints-mode`, Neovim from `vim.lsp.inlay_hint.is_enabled`, VS Code from `editor.inlayHints.enabled`. A change to the drawing protocol (decision 3), so the design changes first.\n- **(b)** In a table that is drawn, the plan draws an interpolation’s value itself, as an `insert` counted in the cell’s width, and the server sends no inlay hint for it. That needs no new capability, but a writer who turned the hints off in their editor still sees values in tables (only `render.values` turns them off).\n- **(c)** The drawing leaves a table with an interpolation unpadded, as written, with no box.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "todo",
       "dependencies": [],
       "files": [
         "editors/emacs/compmd-ts-drawing.el",
@@ -17185,9 +17217,9 @@
         "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-15T04:36:43Z",
+      "updated_at": "2026-12-23T01:30:55Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "number": 760,
       "sprint_history": [
         {
@@ -17196,17 +17228,28 @@
           "to": "2026-12-15T04:36:43Z"
         }
       ],
-      "started_at": "2026-12-15T04:09:51Z",
-      "started_by": "claude:310896f7",
-      "started_by_person": {
-        "name": "Hakan Serce",
-        "email": "hakanserce@gmail.com"
-      },
-      "waiting_on": "user",
-      "questions": [
-        "The values are the server’s inlay hints, which the table padding doesn’t know about, in every editor that draws tables, not only Emacs. Which fix, of the description’s *Options*: (a) the client says in its drawing capability whether it shows inlay hints and the server counts them in the cells’ widths (a drawing-protocol change), (b) in a drawn table the plan draws the value itself instead of a hint, or (c) a table with an interpolation is left unpadded? Recommended: (a)."
+      "blocks": [
+        {
+          "from": "2026-12-15T04:10:29Z",
+          "to": "2026-12-23T01:30:55Z",
+          "on": "user"
+        }
       ],
-      "blocked_at": "2026-12-15T04:10:29Z"
+      "attempts": [
+        {
+          "from": "2026-12-15T04:09:51Z",
+          "to": "2026-12-15T04:10:29Z",
+          "by": "claude:310896f7"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-23T01:30:55Z",
+          "kind": "answer",
+          "text": "The values are the server’s inlay hints, which the table padding doesn’t know about, in every editor that draws tables, not only Emacs. Which fix, of the description’s *Options*: (a) the client says in its drawing capability whether it shows inlay hints and the server counts them in the cells’ widths (a drawing-protocol change), (b) in a drawn table the plan draws the value itself instead of a hint, or (c) a table with an interpolation is left unpadded? Recommended: (a). → Option (a): the client says in its drawing capability whether it shows inlay hints, and the server counts them in the cells’ widths. The design changes first.",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
@@ -21580,11 +21623,11 @@
       "description": "CI on main's push of 10e64bd (CMD-790) failed in `compmd-packs/mermaid/test/page.test.ts`: *the test page in WebKit*, `beforeAll` (line 80), `Hook timed out in 10000ms`. Chrome's eight tests passed in the same run; the next tests (`registry.test.ts`) passed too.\n\n## What is known\n\n- The hook launches WebKit, opens the page, waits for it to settle, then waits for every diagram with `frameWith`, up to 8 s each, all within vitest's default 10 s hook timeout.\n- So the hook times out before `frameWith` gives its report (the frames, the diagnostics, what the page logged): the run says nothing about why WebKit was slow. The same kind of failure as CMD-717.\n- The cause of the slowness is not shown.\n\n## To do\n\n1. Diagnostics first: the hook's waits fit inside its timeout, so a slow draw ends in `frameWith`'s report (which diagram, the frames, the page's log), with the time each step took (launch, load, settle, each diagram).\n2. Find the cause from that evidence (a run on CI; locally, WebKit in the CPU-capped container if a load is needed, with the maintainer's go). No longer timeout and no retry as the fix.\n3. A flaky test blocks a release: this is done before the next packs' release.",
       "requirements": [],
       "use_cases": [],
-      "status": "blocked",
+      "status": "in_progress",
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-20T06:47:50Z",
-      "updated_at": "2026-12-22T09:16:47Z",
+      "updated_at": "2026-12-23T01:33:28Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -21610,6 +21653,11 @@
           "from": "2026-12-20T10:09:19Z",
           "to": "2026-12-20T10:25:19Z",
           "by": "claude:310896f7"
+        },
+        {
+          "from": "2026-12-22T09:12:45Z",
+          "to": "2026-12-22T09:16:47Z",
+          "by": "claude:e2b81b5b"
         }
       ],
       "notes": [
@@ -21636,21 +21684,28 @@
           "kind": "note",
           "text": "Cause: each of the nine frames parses and runs the whole 6.1 MB Mermaid bundle, one after another on the one thread WebKit gives them. Idle, that is 2.3 s in WebKit and 0.57 s in Chrome, and a slower runner takes it to 7.5 s. Mermaid 13 is no jump: the test file took 23.0 s on CI before it (run 49970312699) and 24.0 s after (50343241095). The settle step passes at 178 ms because a view first settles while still empty.",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T01:30:54Z",
+          "kind": "answer",
+          "text": "The cause is shown (see the note). Fix it in the pack through CMD-648, so a frame loads only the diagram type it draws, with this task waiting for that one? Recommended. The other way is a smaller page for this test, which passes on CI but leaves readers with the slow page. → With CMD-648 dropped: a smaller test page, with fewer diagrams. No longer timeout and no retry.; The settle step passes at the first, empty settle, before any diagram is drawn. Should settled() in @compmd/pack wait for the settle after the document has rendered, for the tests of every pack, as a task of its own? → Yes, as a task of its own, in this sprint.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "commit": "456d1c40da44140dd73d06aa69a16892e0f6b8f4",
-      "started_at": "2026-12-22T09:12:45Z",
+      "blocks": [
+        {
+          "from": "2026-12-22T09:16:47Z",
+          "to": "2026-12-23T01:30:54Z",
+          "on": "user"
+        }
+      ],
+      "started_at": "2026-12-23T01:33:28Z",
       "started_by": "claude:e2b81b5b",
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      },
-      "waiting_on": "user",
-      "questions": [
-        "The cause is shown (see the note). Fix it in the pack through CMD-648, so a frame loads only the diagram type it draws, with this task waiting for that one? Recommended. The other way is a smaller page for this test, which passes on CI but leaves readers with the slow page.",
-        "The settle step passes at the first, empty settle, before any diagram is drawn. Should settled() in @compmd/pack wait for the settle after the document has rendered, for the tests of every pack, as a task of its own?"
-      ],
-      "blocked_at": "2026-12-22T09:16:47Z"
+      }
     },
     {
       "id": "01a2923f-0406-7469-8e9e-99ca0387f103",
@@ -21821,7 +21876,7 @@
         "docs/embeds-under-the-host-policy.md"
       ],
       "created_at": "2026-12-22T09:07:28Z",
-      "updated_at": "2026-12-22T22:11:38Z",
+      "updated_at": "2026-12-23T01:31:15Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 817,
@@ -21835,11 +21890,26 @@
         }
       ],
       "sprint": "Performance",
-      "commit": "56b4b79d4c1291d885dde781c8e8f150e3eac07a",
+      "commit": "083bb5f02cd8ba5c41947b4b8337d2333f0cfa12",
       "blocks": [
         {
           "from": "2026-12-22T09:31:46Z",
           "to": "2026-12-22T22:10:38Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-22T22:11:39Z",
+          "to": "2026-12-22T22:30:01Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-22T22:30:31Z",
+          "to": "2026-12-22T22:32:52Z",
+          "on": "user"
+        },
+        {
+          "from": "2026-12-22T22:54:26Z",
+          "to": "2026-12-23T01:31:11Z",
           "on": "user"
         }
       ],
@@ -21847,6 +21917,21 @@
         {
           "from": "2026-12-22T09:29:10Z",
           "to": "2026-12-22T09:31:46Z",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "from": "2026-12-22T22:11:38Z",
+          "to": "2026-12-22T22:11:39Z",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "from": "2026-12-22T22:30:08Z",
+          "to": "2026-12-22T22:30:31Z",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "from": "2026-12-22T22:33:02Z",
+          "to": "2026-12-22T22:54:26Z",
           "by": "claude:e2b81b5b"
         }
       ],
@@ -21856,9 +21941,27 @@
           "kind": "answer",
           "text": "Which fix for YouTube on WebKit? **A** (recommended): the Tauri plugin serves player.html alone on a loopback address the app turns on, with a link to the video where it is off or the port is taken. **B**: player.html on an https site. **C**: only the link. Compared in docs/embeds-under-the-host-policy.md, section YouTube in a desktop app on WebKit. → Fix A: the plugin serves only the player page from a local address, with a link as the fallback.; Can you check macOS, or say to go on without it? No Mac is available here, and its webview may refuse an http frame, which would leave macOS with the link only. → The maintainer checks it on macOS, with steps the agent writes.",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T22:30:01Z",
+          "kind": "answer",
+          "text": "What does spikes/youtube-on-macos/check.sh show on macOS: which of its three windows play the video, and what does it print? → Fix A works on macOS (27.2.1): YouTube plays with the player page on http://127.0.0.1:4270 and on http://localhost:4270, each sent as the referrer. On compmd://localhost it gets no referrer and does not play.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-22T22:32:52Z",
+          "kind": "answer",
+          "text": "When the local address is off or its port is taken, which embeds show a link in place of the player? Recommended: only YouTube, from a short list in the sandbox of sites known to refuse a player without a referrer, so Spotify and the others keep playing as today, with no change to the spec or the packs. The other way: every embed on a custom scheme shows the link, which is simpler but takes away players that work today. → Only YouTube falls back to a link, from a short list in the sandbox. The other embeds stay as they are.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T01:31:11Z",
+          "kind": "answer",
+          "text": "Does YouTube play in the example app on macOS, from the branch test/youtube-on-macos? The fix is built and passes every check on Linux, where the same video shows Error 153 from the scheme and plays from the local address. → Go on without trying the finished code on macOS. The fix comes to main without the trial commit, and its review says that the finished code was not tried on macOS, only the approach.",
+          "by": "claude:e2b81b5b"
         }
       ],
-      "started_at": "2026-12-22T22:11:38Z",
+      "started_at": "2026-12-23T01:31:15Z",
       "started_by": "claude:e2b81b5b",
       "started_by_person": {
         "name": "Hakan Serce",
@@ -22397,6 +22500,60 @@
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 834
+    },
+    {
+      "id": "01a2a02f-58e9-7559-8c8f-c1120eb0fec2",
+      "name": "Sandbox: a pack's module is downloaded once per page in Chromium",
+      "type": "feature",
+      "priority": "P1",
+      "labels": [
+        "performance"
+      ],
+      "description": "Chrome keeps nothing a strict frame loads, so nine Mermaid diagrams download Mermaid nine times, 20 MB, on every visit. The host's page fetches the module once, checks its hash and gives each frame the file, as it does for registry packs: [Performance](docs/performance.md), decision 4 and candidate 1. The maintainer chose this over loading modules in parts (CMD-648) on 2026-12-22.\n\n## To do\n- The sandbox fetches an installed pack's module once, checked by its hash, and gives it to each frame.\n- In Chromium only, told as the highlighter tells it. Other browsers load by URL as before.\n- When the page can't fetch it (its policy, the network), the frames load it by URL as before.\n- A page's other components don't wait for the download.\n- `cspFor` names what the page fetches.\n- [Running components](docs/running-components-in-the-sandbox.md), decision 7, revised.\n\n## Tests\nIn Chrome and WebKit: how many times the module is downloaded for several uses, and a module that fails its hash runs nowhere.\n\n## Done when\nThe tests pass and the downloads, times and memory of nine diagrams are recorded in Performance, before and after.",
+      "requirements": [],
+      "use_cases": [],
+      "status": "todo",
+      "dependencies": [],
+      "files": [
+        "npm-packages/sandbox/src/host/runtime.ts",
+        "npm-packages/vite/src/csp.ts",
+        "docs/performance.md",
+        "docs/running-components-in-the-sandbox.md"
+      ],
+      "created_at": "2026-12-22T23:56:27Z",
+      "updated_at": "2026-12-23T01:30:54Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-22T23:56:27Z"
+        }
+      ],
+      "sprint": "Performance",
+      "number": 835,
+      "blocks": [
+        {
+          "from": "2026-12-22T23:56:32Z",
+          "to": "2026-12-23T01:30:54Z",
+          "on": "user"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-22T23:56:32Z",
+          "to": "2026-12-22T23:56:32Z",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-23T01:30:54Z",
+          "kind": "answer",
+          "text": "May the policy cspFor gives let the host page fetch from packs/ (connect-src only, never script-src)? Hosting, decision 10, leaves packs/ out today, so a page with a policy keeps downloading a module once per frame in Chromium. → Yes: cspFor lets the host page fetch from packs/, in connect-src only, never script-src.; Built and committed as 30977e4d, with every check passing. May the nine-diagram downloads, times and memory be measured again in the real sandbox for docs/performance.md, or are the trial numbers enough? → The trial numbers are enough, no new measurement. Performance says that they come from the trial.",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     }
   ]
 }

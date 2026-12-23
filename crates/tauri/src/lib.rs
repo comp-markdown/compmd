@@ -29,8 +29,8 @@
 //!
 //! # Stable surface
 //!
-//! What the crate keeps from one minor version to the next ([compatibility]): [`init`], [`include_bundle!`],
-//! [`embedded`], [`CompmdExt`] and [`Compmd`]; with the `build` feature, the [`build`] module and [`BuildError`]; and
+//! What the crate keeps from one minor version to the next ([compatibility]): [`init`], [`init_with_player`],
+//! [`include_bundle!`], [`embedded`], [`CompmdExt`] and [`Compmd`]; with the `build` feature, the [`build`] module and [`BuildError`]; and
 //! [`compmd_host`], re-exported. Anything this documentation doesn't show is internal.
 //!
 //! [compatibility]: https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md
@@ -41,6 +41,7 @@ pub mod build;
 mod build_error;
 mod compmd;
 mod origin;
+mod player_server;
 mod scheme;
 
 use std::path::PathBuf;
@@ -106,7 +107,37 @@ pub fn embedded(files: Option<&'static [(&'static str, &'static [u8])]>) -> Opti
 /// ```
 #[must_use]
 pub fn init<R: Runtime>(bundle: impl Into<Option<Bundle>>) -> TauriPlugin<R> {
-    let bundle = bundle.into();
+    plugin(bundle.into(), None)
+}
+
+/// The plugin as [`init`] gives it, with the player page of embeds served on `http://127.0.0.1:<port>` too, on macOS
+/// and Linux: `WebKit` sends a provider's page no referrer from a custom scheme, and `YouTube` needs one to play.
+/// Elsewhere the scheme is served over http, and no port is opened.
+///
+/// The app chooses the port, and its page's content security policy names the address in `frame-src`. Other programs on
+/// the machine can read what is served there: only the player page and the frames' scripts, never a document or a pack.
+/// When the port is taken, the app runs without it ([`Compmd::player`] is `None`), and a `YouTube` embed shows its link.
+///
+/// # Panics
+///
+/// As [`init`] does.
+///
+/// # Example
+///
+/// ```ignore
+/// tauri::Builder::default().plugin(tauri_plugin_compmd::init_with_player(tauri_plugin_compmd::include_bundle!(), 4270))
+/// ```
+#[must_use]
+pub fn init_with_player<R: Runtime>(
+    bundle: impl Into<Option<Bundle>>,
+    port: u16,
+) -> TauriPlugin<R> {
+    plugin(bundle.into(), Some(port))
+}
+
+/// The plugin, with the player page on `player_port` when there is one.
+fn plugin<R: Runtime>(bundle: Option<Bundle>, player_port: Option<u16>) -> TauriPlugin<R> {
+    let bundle = bundle.map(Arc::new);
     let scheme = bundle.as_ref().map(|bundle| {
         let scheme = bundle.manifest().scheme();
         let scheme = scheme.unwrap_or_else(|| panic!("{}", BUILT_WITHOUT_SOURCE));
@@ -117,16 +148,20 @@ pub fn init<R: Runtime>(bundle: impl Into<Option<Bundle>>) -> TauriPlugin<R> {
         scheme.to_owned()
     });
     let origin = scheme.as_deref().map(origin::origin_of);
+    let player = bundle
+        .as_ref()
+        .zip(player_port.filter(|_| !origin::OVER_HTTP))
+        .and_then(|(bundle, port)| player_server::serve(Arc::clone(bundle), port).ok());
     let mut plugin = Builder::new("compmd");
     if let (Some(scheme), Some(origin)) = (&scheme, &origin) {
         plugin = plugin
-            .js_init_script(origin::init_script(origin))
+            .js_init_script(origin::init_script(origin, player.as_deref()))
             .register_asynchronous_uri_scheme_protocol(scheme.clone(), scheme::serve_request);
     }
     plugin
         .setup(move |app, _api| {
             let store = store_in(app.path().app_data_dir().ok());
-            app.manage(Compmd::new(bundle, origin, store));
+            app.manage(Compmd::new(bundle, origin, player, store));
             Ok(())
         })
         .build()

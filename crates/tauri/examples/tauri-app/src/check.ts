@@ -6,6 +6,7 @@
 import type { Observation, View, ViewEvents } from "@compmd/sandbox";
 import { runCheck } from "@compmd/sandbox/check";
 import { sandbox } from "virtual:compmd";
+import { given, playerListens } from "./player.ts";
 
 /** Tauri's globals: what a frame's code would call the app with, and must not see. */
 const TAURI = ["__TAURI_INTERNALS__", "__TAURI__"];
@@ -86,6 +87,10 @@ export async function checkDrawn(mode: Exclude<Mode, "show">, drawn: DrawnPage):
   const guarded = seen?.ipc === true ? "; a strict frame's call through WebKit's ipc handler ran nothing" : "";
   const fallbacks = observation.events.filter((event) => event.type === "fallback");
   if (fallbacks.length > 0) failed.push(`fallbacks: ${JSON.stringify(fallbacks)}`);
+  // Embeds need the player page on http where the bundle is on a scheme; elsewhere the plugin gives none.
+  const { origin: bundle = "", player } = given();
+  if (player === undefined && !bundle.startsWith("http:")) failed.push("the plugin gave no address for the player page: is its port taken?");
+  if (player !== undefined && !(await playerListens(player, sandbox.frames))) failed.push(`the player page on ${player} didn't load`);
   // The hosting check, on the bundled Mermaid pack's module.
   const mermaid = drawn.components.find(({ name }) => name === "mermaid")?.module;
   const packs = mermaid ? [{ place: mermaid, params: { code: "graph LR; A --> B", theme: "auto" } }] : [];

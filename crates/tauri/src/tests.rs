@@ -161,9 +161,29 @@ fn the_processor_gets_the_packs_the_frames_load() {
 #[test]
 fn the_page_gets_the_origin_from_a_script_as_createsandbox_reads_it() {
     assert_eq!(
-        origin::init_script("compmd://localhost"),
-        "globalThis.__COMPMD__ = Object.freeze({ origin: \"compmd://localhost\" });"
+        origin::init_script("compmd://localhost", None),
+        r#"globalThis.__COMPMD__ = Object.freeze({"origin":"compmd://localhost"});"#
     );
+    assert_eq!(
+        origin::init_script("compmd://localhost", Some("http://127.0.0.1:4270")),
+        r#"globalThis.__COMPMD__ = Object.freeze({"origin":"compmd://localhost","player":"http://127.0.0.1:4270"});"#
+    );
+}
+
+#[cfg(not(windows))]
+#[test]
+fn the_player_page_is_served_on_loopback_only_when_the_app_asks() {
+    let bundle = || bundle(Some("compmd://localhost/"));
+    assert_eq!(app(init(bundle())).compmd().player(), None);
+    let asking = app(init_with_player(bundle(), 0));
+    let player = asking.compmd().player().expect("an address");
+    assert!(player.starts_with("http://127.0.0.1:"), "{player}");
+    // Its port is taken now: another app asking for it runs without.
+    let port = player.rsplit(':').next().and_then(|port| port.parse().ok());
+    let late = app(init_with_player(bundle(), port.expect("a port")));
+    assert_eq!(late.compmd().player(), None);
+    assert!(late.compmd().origin().is_some());
+    assert_eq!(app(init_with_player(None, 0)).compmd().player(), None);
 }
 
 #[test]

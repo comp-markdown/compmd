@@ -25,6 +25,7 @@ It shares its version with the `@compmd` packages: use `@compmd/vite` and `@comp
 - **1.2.1:** nothing changed; released with `compmd-lsp` 1.2.1, whose Windows binaries start without the Visual C++ runtime.
 - **1.3.0:** nothing changed; released with `compmd` 1.3.0, on the spec's version 1.2 (a component's state, in a file it writes), which also reads a GFM alert in a file with CRLF line endings as an alert.
 - **1.4.0:** nothing changed; released with `@compmd/render` 1.4.0, whose box keeps its toolbar above a drawing's own layers, and `@compmd/registry` 1.4.0, whose listed packs' demos bring their files that aren't text.
+- **1.5.0 (not released yet):** YouTube videos play on macOS and Linux: `init_with_player(bundle, port)` serves the player page of embeds on `http://127.0.0.1:<port>`, since WebKit sends YouTube no referrer from the scheme, and `app.compmd().player()` gives that address. Without it, a YouTube embed shows its link in place of Error 153.
 - **1.0.0:** serving the sandbox's 1.0.0 frames, which speak the protocol's version 9, on `compmd-host`'s 1.0.0. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** serving the sandbox's 0.20.0 frames, which speak the protocol's version 8. Nothing else changed.
 
@@ -90,11 +91,19 @@ import { cspFor } from "@compmd/vite/config";
 cspFor("compmd://localhost"); cspFor("http://compmd.localhost"); // Windows and Android
 ```
 
+**If documents embed YouTube videos,** give the player page an address of its own, with `init_with_player` and a port you choose in place of `init`. On macOS and Linux, WebKit tells YouTube nothing about the page a video is in when that page is on a custom scheme, and YouTube then refuses to play (Error 153):
+
+```rust
+tauri_plugin_compmd::init_with_player(tauri_plugin_compmd::include_bundle!(), 4270)
+```
+
+The page's policy names it in `frame-src`, `http://127.0.0.1:4270/`: `cspFor("compmd://localhost", undefined, "http://127.0.0.1:4270")`. The port is open to the reader's own machine only, while the app runs, and serves only CompMD's player page and the frames' scripts. Without it, or when another program has the port, a YouTube embed shows its link; other embeds play either way.
+
 **Keeping frames from the app's commands:** a frame's code can't call a command, since Tauri gives its invoke key to the app's own page only. A capability doesn't do it: Tauri counts a page on a scheme the app registers as one of its own. Declare the app's commands (`tauri_build::AppManifest`) and grant them in the capability, as the example app does. On WebKit (macOS, Linux) a frame has Tauri's `ipc` message handler, which WebKit gives every frame and no content security policy governs: Tauri drops a message without the key, which the example's check shows by posting one ([the research](https://github.com/comp-markdown/compmd/blob/main/docs/tauri-plugin.md#appendix-webkits-ipc-handler-in-a-frame)). The plugin needs Tauri 2.11.1 or later, which has the fix for [GHSA-7gmj-67g7-phm9](https://github.com/tauri-apps/tauri/security/advisories/GHSA-7gmj-67g7-phm9).
 
 ## Stable surface
 
-What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): `init`, `include_bundle!`, `embedded`, `CompmdExt` and `Compmd`; with the `build` feature, the `build` module and `BuildError`; and `compmd_host`, re-exported. Anything its API documentation doesn't show is internal.
+What the crate keeps from one minor version to the next ([compatibility](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)): `init`, `init_with_player`, `include_bundle!`, `embedded`, `CompmdExt` and `Compmd`; with the `build` feature, the `build` module and `BuildError`; and `compmd_host`, re-exported. Anything its API documentation doesn't show is internal.
 
 ## Building it from this repository
 

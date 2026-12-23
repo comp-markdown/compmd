@@ -12,6 +12,8 @@ import { framedNode } from "./framed-node.ts";
 import { networkPolicy } from "./frame/narrow.ts";
 import { pageConfirmation } from "./page-confirmation.ts";
 import { pageRefusedNotice } from "./page-refused.ts";
+import { givenPlayer } from "./given-origin.ts";
+import { playerAddress } from "./player-address.ts";
 import { playerFrame } from "./player-frame.ts";
 import type { ProviderPage } from "./provider-page.ts";
 import { componentNames, neededCode } from "./needed-code.ts";
@@ -119,7 +121,8 @@ export interface UseFrame {
   mode(modes: FrameModes): void;
   /**
    * Shows `page` in the use's box in place of the component's frame, which stays, hidden, until the use's node or code
-   * changes: then the page goes, and the component shows again (docs/embeds.md).
+   * changes: then the page goes, and the component shows again (docs/embeds.md). A page whose site would refuse to play
+   * where the frames are served shows the notice in its place, as `showRefusal` does (`playerAddress`).
    */
   showPage(page: ProviderPage): void;
   /**
@@ -392,8 +395,14 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
     iframe.style.visibility = "hidden";
     sizer.append(element);
   };
-  /** The player page, served with the frames next to the use's frame document. */
-  const player = new URL("player.html", options.url).href;
+  const showRefusal = () => {
+    if (options.fallback) cover(pageRefusedNotice(document, options.fallback));
+  };
+  const showPage = (page: ProviderPage) => {
+    const player = playerAddress(options.url, page.url, givenPlayer());
+    if (player === undefined) showRefusal();
+    else cover(playerFrame(document, page, iframe.title, player));
+  };
   return {
     iframe,
     update: (next, nextInputs) => {
@@ -474,16 +483,12 @@ export function frameUse(target: Element, options: UseFrameOptions): UseFrame {
       modes = next;
       child?.mode(next);
     },
-    showPage: (next) => {
-      cover(playerFrame(document, next, iframe.title, player));
-    },
-    showRefusal: () => {
-      if (options.fallback) cover(pageRefusedNotice(document, options.fallback));
-    },
+    showPage,
+    showRefusal,
     confirmPage: (next) => {
       cover(
         pageConfirmation(document, next.url, options.fallback, () => {
-          cover(playerFrame(document, next, iframe.title, player));
+          showPage(next);
         }),
       );
     },
