@@ -4100,9 +4100,9 @@
       "dependencies": [],
       "files": [],
       "created_at": "2026-12-05T07:24:49Z",
-      "updated_at": "2026-12-15T08:33:48Z",
+      "updated_at": "2026-12-23T06:53:33Z",
       "created_by": "claude:b9a31f8c",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:e2b81b5b",
       "with": "user",
       "number": 574,
       "sprint_history": [
@@ -4110,6 +4110,10 @@
           "sprint": "Packs 4: music",
           "from": "2026-12-07T05:25:35Z",
           "to": "2026-12-07T09:45:35Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:53:33Z"
         }
       ],
       "started_at": "2026-12-07T06:01:24Z",
@@ -4137,7 +4141,8 @@
           "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-15T08:33:48Z"
+      "reviewed_at": "2026-12-15T08:33:48Z",
+      "sprint": "Performance"
     },
     {
       "id": "01a24517-617c-74c9-9d41-917d1db21f8f",
@@ -9625,9 +9630,9 @@
         "compmd-index/package-lock.json"
       ],
       "created_at": "2026-12-10T20:03:50Z",
-      "updated_at": "2026-12-10T21:01:28Z",
+      "updated_at": "2026-12-23T06:53:33Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "number": 661,
       "started_at": "2026-12-10T20:03:52Z",
       "started_by": "claude:310896f7",
@@ -9653,7 +9658,14 @@
           "text": "After the push (index a3cafa9) the Pages build passed, and the live names.json lists guitar-tab and alphatex under @comp-markdown/guitar-tab.",
           "by": "claude:310896f7"
         }
-      ]
+      ],
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:53:33Z"
+        }
+      ],
+      "sprint": "Performance"
     },
     {
       "id": "01a261f3-455d-72ce-984c-42177d654b42",
@@ -16712,15 +16724,19 @@
         "crates/processor/src/validate/params.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T04:36:43Z",
+      "updated_at": "2026-12-23T06:53:33Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "number": 753,
       "sprint_history": [
         {
           "sprint": "Release 1.0.0",
           "from": "2026-12-15T03:47:54Z",
           "to": "2026-12-15T04:36:43Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:53:33Z"
         }
       ],
       "started_at": "2026-12-15T03:48:56Z",
@@ -16752,7 +16768,8 @@
           "by": "Hakan Serce"
         }
       ],
-      "reviewed_at": "2026-12-15T04:36:13Z"
+      "reviewed_at": "2026-12-15T04:36:13Z",
+      "sprint": "Performance"
     },
     {
       "id": "01a276ee-c4ff-7374-b972-43045d14ae02",
@@ -16771,9 +16788,9 @@
         "crates/lsp/src/features/broken_links.rs"
       ],
       "created_at": "2026-12-14T23:41:29Z",
-      "updated_at": "2026-12-15T04:36:43Z",
+      "updated_at": "2026-12-23T06:53:33Z",
       "created_by": "claude:310896f7",
-      "updated_by": "claude:310896f7",
+      "updated_by": "claude:e2b81b5b",
       "number": 754,
       "notes": [
         {
@@ -16800,6 +16817,10 @@
           "sprint": "Release 1.0.0",
           "from": "2026-12-15T03:47:54Z",
           "to": "2026-12-15T04:36:43Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:53:33Z"
         }
       ],
       "started_at": "2026-12-15T03:54:10Z",
@@ -16816,7 +16837,8 @@
         }
       ],
       "review_requested_at": "2026-12-15T03:56:32Z",
-      "review_state": "waiting"
+      "review_state": "waiting",
+      "sprint": "Performance"
     },
     {
       "id": "01a276ee-c4ff-7374-b972-4305a88bf346",
@@ -17170,7 +17192,7 @@
         "crates/lsp/src/server.rs"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T02:11:33Z",
+      "updated_at": "2026-12-23T06:53:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 759,
@@ -17205,6 +17227,10 @@
           "sprint": "Release 1.0.0",
           "from": "2026-12-15T03:47:54Z",
           "to": "2026-12-15T04:36:43Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:53:33Z"
         }
       ],
       "blocks": [
@@ -17228,7 +17254,8 @@
         }
       ],
       "review_requested_at": "2026-12-23T02:11:33Z",
-      "review_state": "waiting"
+      "review_state": "waiting",
+      "sprint": "Performance"
     },
     {
       "id": "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -17249,7 +17276,7 @@
         "crates/lsp/src/features/drawing"
       ],
       "created_at": "2026-12-15T01:03:33Z",
-      "updated_at": "2026-12-23T02:35:06Z",
+      "updated_at": "2026-12-23T06:53:33Z",
       "created_by": "claude:310896f7",
       "updated_by": "claude:e2b81b5b",
       "number": 760,
@@ -17258,6 +17285,10 @@
           "sprint": "Release 1.0.0",
           "from": "2026-12-15T03:47:54Z",
           "to": "2026-12-15T04:36:43Z"
+        },
+        {
+          "sprint": "Performance",
+          "from": "2026-12-23T06:53:33Z"
         }
       ],
       "blocks": [
@@ -17302,7 +17333,8 @@
         }
       ],
       "review_requested_at": "2026-12-23T02:35:06Z",
-      "review_state": "waiting"
+      "review_state": "waiting",
+      "sprint": "Performance"
     },
     {
       "id": "01a27749-4e71-741a-9a9e-1a54cb64a560",
