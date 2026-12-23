@@ -13,6 +13,7 @@ import type { PreviewServer } from "vite";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { drawing, frameWith, pageReport } from "./drawn-page.ts";
 import { LoadSteps } from "./load-steps.ts";
+import { wheelReport } from "./wheel-report.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const PORT = 4221;
@@ -186,9 +187,14 @@ describe.each(BROWSERS)("the test page in %s", (_name, type, options) => {
       await view.evaluate((element) => (element.scrollLeft = 0));
       const at = (await frameElement.boundingBox()) as { x: number; y: number; height: number };
       const middle = { x: at.x + 100, y: at.y + at.height / 2 };
+      const whereItWent = await wheelReport({ page, frame, frameElement, view });
       await page.mouse.move(middle.x, middle.y);
       await page.mouse.wheel(200, 0);
-      await expect.poll(scrollLeft).toBeGreaterThan(0);
+      try {
+        await expect.poll(scrollLeft).toBeGreaterThan(0);
+      } catch (error) {
+        throw new Error(`The wheel didn't scroll the box's view. ${await whereItWent(middle)}`, { cause: error });
+      }
       // A wheel scrolls smoothly in WebKit on Linux: the view is read once it has come to rest.
       await expect
         .poll(async () => {

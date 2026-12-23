@@ -23608,16 +23608,17 @@
       "name": "CI run 51388638915: mermaid's zoom test in WebKit, a wheel over the frame didn't scroll the box",
       "type": "bugfix",
       "priority": "P1",
-      "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts` (line 191), in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*.\n\n## What is known\n\n- The box was zoomed, then one wheel of 200 was sent over the frame. The box's `scrollLeft` was still 0 when the poll ended, after its default 1 second. Chrome passed in the same run.\n- On the maintainer's machine the test passes, and the same step repeated 120 times in WebKit scrolled every time, about 33 ms after the wheel.\n- The test doesn't record whether the wheel reached the frame, so the log can't tell a lost wheel from a slow one. **The cause isn't known.**\n- CI stopped at this pack, so the packs after it and the website's tests, CMD-842's among them, didn't run.\n\n## Done when\n\n- The test says, when the box doesn't scroll, whether the wheel reached the frame's document or the page's, and where the frame and the pointer were.\n- The cause is shown, and fixed. No longer timeout and no second wheel without it.",
+      "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts`, in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*.\n\n## The wheel (the CI failure)\n\n- The box was zoomed, then one wheel of 200 was sent over the frame. The box's `scrollLeft` was still 0 when the poll ended, after its default 1 second. Chrome passed in the same run.\n- On the maintainer's machine the same step repeated 120 times in WebKit scrolled every time, about 33 ms after the wheel.\n- **The cause isn't known.** The test didn't record whether the wheel reached the frame. It does now (`test/wheel-report.ts`): when the box doesn't scroll, the failure says which wheels the page and the frame got, and where the pointer, the frame and the view were.\n- CI stopped at this pack, so the packs after it and the website's tests, CMD-842's among them, didn't run.\n\n## The pixel ratio (seen once, on the maintainer's machine)\n\nThe same test, in WebKit, failed at its check just after the zoom: `expect(await frameWindow()).toEqual(before)` got a `devicePixelRatio` of 0.9999999403953552, not 1. It looks like the rounding CMD-679 measured in Chrome. That task made the count of changes accept a difference up to 1e-6; the two comparisons with `before` are still exact.\n\nBoth failures come after the zoom in WebKit. Whether they are related isn't known.\n\n## Done when\n\n- The wheel's cause is shown, and fixed. No longer timeout and no second wheel without it.\n- The maintainer has agreed what the comparisons with `before` accept, and they accept it.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [],
       "files": [
-        "compmd-packs/mermaid/test/page.test.ts"
+        "compmd-packs/mermaid/test/page.test.ts",
+        "compmd-packs/mermaid/test/wheel-report.ts"
       ],
       "created_at": "2026-12-23T17:16:37Z",
-      "updated_at": "2026-12-23T17:16:37Z",
+      "updated_at": "2026-12-23T17:34:36Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23627,7 +23628,13 @@
         }
       ],
       "sprint": "Performance",
-      "number": 849
+      "number": 849,
+      "started_at": "2026-12-23T17:23:36Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
