@@ -6,7 +6,7 @@ use super::Converter;
 use super::line::matching_bracket;
 use super::params::{self, interpolation_at, is_space, name_len, string_parts};
 use super::source::right;
-use crate::diagnostic::Code;
+use crate::diagnostic::{Code, Diagnostic, Range};
 use crate::tree::{
     Image, ImageReference, Interpolation, Leaf, Link, LinkReference, Literal, Node, Parent, Point,
     Position, Reference, ReferenceType, StringPart, Void, WikiLink,
@@ -126,11 +126,11 @@ impl Converter<'_, '_> {
                 }));
             }
             mdast::CompmdRawKind::InterpolationLiteral => {
-                self.diagnose(
+                self.diagnostics.push(Diagnostic::spanning(
                     Code::W106,
-                    start,
+                    Range::spanning(start.into(), "{{"),
                     "`{{` isn't followed by a path, so it is text; write `\\{{` for literal braces, and use `:value` for a computed value",
-                );
+                ));
                 out.push(Node::Text(Literal {
                     value: raw.value,
                     position,
@@ -397,6 +397,21 @@ mod tests {
             found,
             [(Code::W107, crate::diagnostic::Location::new(1, 23))]
         );
+    }
+
+    #[test]
+    fn braces_with_no_path_after_them_are_marked_themselves() {
+        let parsed = crate::parse::parse_document(
+            "Sum {{ 1 + 2 }} here.\n",
+            &crate::parse::ParseOptions::default(),
+        );
+        let found: Vec<_> = parsed
+            .diagnostics
+            .iter()
+            .map(|diagnostic| (diagnostic.code, diagnostic.range))
+            .collect();
+        let braces = Range::spanning(crate::diagnostic::Location::new(1, 5), "{{");
+        assert_eq!(found, [(Code::W106, braces)]);
     }
 
     #[test]

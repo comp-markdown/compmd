@@ -88,10 +88,12 @@ fn code_math_and_prose_have_no_hint() {
 
 #[test]
 fn a_diagnostic_alone_has_a_hint_without_a_subject() {
-    let json = hint(&format!("Say {{{{ 1 {CARET}}}}}.\n"));
+    let json = hint(&format!("Say {CARET}{{{{ 1 }}}}.\n"));
     assert_eq!(json["subject"], Value::Null);
     assert_eq!(json["diagnostics"][0]["code"], "W106");
-    assert_eq!(json["range"], range(1, 10, 10));
+    assert_eq!(json["range"], range(1, 5, 5));
+    let after = hint(&format!("Say {{{{ 1 {CARET}}}}}.\n"));
+    assert_eq!(after, Value::Null, "the warning is the braces' only");
 }
 
 #[test]
