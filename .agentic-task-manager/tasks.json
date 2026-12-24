@@ -23070,7 +23070,7 @@
       "description": "CompMD's npm packages and crates at 1.5.0, as [RELEASING.md](RELEASING.md) says. Released when the maintainer says so.\n\n## What it ships\n- `tauri-plugin-compmd`: `init_with_player`, so YouTube videos play on macOS and Linux (CMD-817).\n- `@compmd/sandbox`: a pack's module downloaded once per page in Chromium, and a frame given only the code its use needs (CMD-835).\n- `@compmd/vite`: `cspFor` with the player page's address (CMD-817) and `packs/` in `connect-src` (CMD-835).\n- `@compmd/pack`: `settled(page)` waits until the document has rendered (CMD-836).\n- `compmd-lsp` and `@compmd/lsp`: no question about npm, the import's warning says what to do (CMD-759); a table's cells padded with the values shown as inlay hints counted, `inlayHints` in a `compmd/drawing` request (CMD-760).\n\nEach README's `1.5.0 (not released yet)` note loses its marker; the other packages get their one line. The VS Code extension's release task depends on this one, since the extension ships the language server.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_review",
       "dependencies": [
         "01a29d01-75f4-7080-a125-6d18aa10e8a2",
         "01a2a02f-58e9-7559-8c8f-c1120eb0fec2",
@@ -23081,11 +23081,39 @@
       ],
       "files": [],
       "created_at": "2026-12-23T01:35:59Z",
-      "updated_at": "2026-12-23T17:16:38Z",
+      "updated_at": "2026-12-24T01:05:23Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "with": "user",
-      "number": 837
+      "number": 837,
+      "started_at": "2026-12-23T23:52:46Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "notes": [
+        {
+          "at": "2026-12-24T00:08:36Z",
+          "kind": "note",
+          "text": "Before the tag, at 6c490550: the release dry run 51440883850 passed (its first attempt had one job that GitHub gave no Mac runner, and that part was run again). The packs dry run (cargo make release-packs --dry-run) found nothing to release. CI 51440869993, Tauri 51440869938 and Pages 51440869870 are green.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T01:05:23Z",
+          "kind": "review",
+          "text": "CR-600: CompMD 1.5.0 is released: its version commit",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "code_reviews": [
+        {
+          "id": "01a2a594-d1f1-73a8-97e2-cc597468a3fb",
+          "ref": "CR-600"
+        }
+      ],
+      "review_requested_at": "2026-12-24T01:05:23Z",
+      "review_state": "waiting"
     },
     {
       "id": "01a2a0b1-54ed-7536-bf34-5f35fe823e7f",
@@ -23611,7 +23639,7 @@
       "description": "[CI run 51388638915](https://github.com/comp-markdown/compmd/actions/runs/51388638915), at df4aea1c, failed in `compmd-packs/mermaid/test/page.test.ts`, in WebKit only: *zooms a diagram wider than its column, pans it by scrolling…*. The box was zoomed, one wheel of 200 was sent over the frame, and the box's `scrollLeft` was still 0 a second later.\n\n## A bug found in the renderer\n\n`ZoomView.measure()` (`npm-packages/render/src/zoom-view.ts`) stops a wheel's smooth scroll in WebKit. To measure the drawing it takes the zoom off the inside, which leaves the view nothing to scroll, then puts the zoom and `scrollLeft` back. It runs in an animation frame after a zoom, a resize or a change in the drawing.\n\nMeasured on 2026-12-23, in Playwright's WebKit on Linux, one wheel of 200 after a zoom:\n\n| A measure during the scroll | Rounds | Where the view ended |\n|---|---|---|\n| none | 40 | 200, every time |\n| forced, by a change in the drawing at the wheel | 40 | 11 or 12, every time |\n\nA reader who scrolls a zoomed box while it is measured loses the rest of the scroll. Chrome wasn't tested: the probe's change never ran there, since the page doesn't get a wheel sent over a frame. Safari wasn't either.\n\n## Is it the CI failure's cause?\n\nLikely, not shown.\n\n- For: in the probe, the measures a zoom causes ended about 14 ms before the wheel, less than a frame, so a slow machine can put one after it.\n- For: the failure came back once on the maintainer's machine, and the new report says that the page and the frame both got the wheel, with the pointer over the frame. The wheel wasn't lost.\n- Open: the failure stays at 0, and the forced measure stopped the scroll at 11 or 12. A measure before the scroll's first step would explain 0, but no run has shown it.\n- The WebKit page tests ran 165 times in 15 minutes in the container like CI's runner (4 cores, 8 GB), with every write of `scrollLeft` logged: none failed.\n\n## The pixel ratio\n\nAgreed with the maintainer and committed: the comparisons with the frame's window before the zoom accept a difference in `devicePixelRatio` up to 1e-6, as the count of changes does (CMD-679). WebKit gave 0.9999999403953552 once.\n\n## Done when\n\n- A measure no longer stops a scroll under way, with a browser test in `@compmd/render` that fails without the fix.\n- Mermaid's zoom test passes, with no longer timeout and no second wheel.\n",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [],
       "files": [
         "compmd-packs/mermaid/test/page.test.ts",
@@ -23619,7 +23647,7 @@
         "npm-packages/render/src/zoom-view.ts"
       ],
       "created_at": "2026-12-23T17:16:37Z",
-      "updated_at": "2026-12-23T21:03:24Z",
+      "updated_at": "2026-12-23T23:52:42Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23650,6 +23678,18 @@
           "kind": "review",
           "text": "CR-599: In WebKit, a wheel's scroll goes on while a box measures its drawing again (its claim had lapsed: taken back to open this review)",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-23T23:52:22Z",
+          "kind": "note",
+          "text": "Approved: in CR-599 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-23T23:52:42Z",
+          "kind": "outcome",
+          "text": "Measuring a zoomed box no longer stops a wheel scroll in WebKit, with a browser test that failed before the fix. Mermaid compares the pixel ratio within 1e-6. Approved in CR-599. Not shown to be what failed CI run 51388638915, so the wheel report stays in the test.",
+          "by": "claude:e2b81b5b"
         }
       ],
       "started_at": "2026-12-23T21:03:24Z",
@@ -23665,7 +23705,19 @@
         }
       ],
       "review_requested_at": "2026-12-23T21:03:24Z",
-      "review_state": "waiting"
+      "reviews": [
+        {
+          "from": "2026-12-23T21:03:24Z",
+          "to": "2026-12-23T23:52:22Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-23T23:52:42Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     }
   ]
 }
