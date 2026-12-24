@@ -1,6 +1,6 @@
 {
   "name": "@compmd/create-blog",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Writes a blog in CompMD: its configuration and a first post, built with @compmd/blog. npm create @compmd/blog <folder>",
   "keywords": [
     "compmd",

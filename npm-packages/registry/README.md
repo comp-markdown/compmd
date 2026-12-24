@@ -22,6 +22,7 @@ It implements version **1.2** of the [CompMD specification](https://compmd.dev/s
 - **1.3.0:** the spec's version 1.2, whose changes are the processor's and the renderer's; nothing else changed.
 - **1.4.0:** a listed pack's demo with its files that aren't text (a PDF its file params name): `readDemo` gives a `Demo`, its `binary` files beside its text `files` and each file's media type as the index served it (`types`), and refuses a demo document that isn't text; `demoFiles(demo)` gives a host's document folder its files, of their types (`@compmd/sandbox`'s `files`), so a use's file param reads the demo's own file, not one beside the page.
 - **1.5.0:** nothing changed; released with `@compmd/render` 1.5.0, whose zoomed box no longer stops a wheel's scroll short in WebKit, and `compmd-lsp` 1.5.0, which asks nothing about npm.
+- **1.6.0:** nothing changed; released with `compmd-lsp` 1.6.0, whose preview follows links between documents and can be opened over SSH.
 - **1.0.0:** on the processor's 1.0.0 and the spec's version 1.0; nothing else changed. From 1.0.0, a 1.x release only adds to what *Stable surface* names ([what 1.0 promises](https://github.com/comp-markdown/compmd/blob/main/docs/compatibility.md)).
 - **0.20.0:** on the processor's 0.20.0; nothing else changed.
 - **0.19.0:** on the processor's 0.19.0; nothing else changed.

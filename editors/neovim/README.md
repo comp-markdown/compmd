@@ -76,7 +76,7 @@ app's objects (`host:` sources, spec §8.6) needs no setting here: the app write
 ## The preview over SSH
 
 With Neovim on a remote machine you reach over SSH, the preview opens in your own machine's browser. It needs a
-`compmd-lsp` later than 1.5.0 on the remote.
+`compmd-lsp` 1.6.0 or later on the remote.
 
 1. On the remote, give the preview a port in Neovim's configuration. The pages are on it, and the frames on the next
    one:
@@ -115,7 +115,7 @@ as they are typed and their code actions, folding and the preview, with the code
 
 - a plain `.md` file is left to the other plugin, whose own switch turns its drawing off and on;
 - a `.md` file with an `md` key, and a `.comp.md` file, is drawn by this one, and the other is switched off for that
-  buffer only. That needs a `compmd-lsp` later than 1.5.0: with an older one, every `.md` file is left to the other
+  buffer only. That needs `compmd-lsp` 1.6.0 or later: with an older one, every `.md` file is left to the other
   plugin.
 
 To have this plugin draw the plain ones too, disable the other. To turn Markdown files off, or only their drawing:
