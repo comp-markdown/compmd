@@ -1,7 +1,7 @@
 //! A table ([a document drawn in the editor], decisions 3, 5, 7 and 11), drawn as render-markdown.nvim draws one: each
 //! `|` replaced by `│`, each cell padded with spaces to its column's widest cell as shown, whether its text is aligned
 //! or not, the delimiter row replaced by `├─┼─┤` at the columns' widths, and, with `table.borders`, a border above it
-//! and below it, each a `line`, where it is as wide as the row it is drawn on. Each row's marks give way on its line,
+//! and below it, each a `line`, where it is as wide as the row it is drawn on, after the row's gutter. Each row's marks give way on its line,
 //! so a cell is edited raw. Where the client draws no `replace`, the pipes and the delimiter row are styled; where it
 //! draws no `line`, there are no borders, and no `insert`, no padding. A table wider than a window that wraps is laid
 //! out to fit it (decision 15, [`WideTable`]).
@@ -11,6 +11,7 @@
 use compmd::tree::{Align, Node, Table};
 use unicode_width::UnicodeWidthStr;
 
+use super::drawn_line::{self, Origin, styled};
 use super::line_span::LineSpan;
 use super::mark::Segment;
 use super::planner::{Part, Planner};
@@ -67,12 +68,11 @@ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
         let borders = [(Some(header), true, TOP), (bottom, false, BOTTOM)];
         for (row, above, ends) in borders {
             let Some(row) = row else { continue };
-            let text = format!(
-                "{}{}",
-                " ".repeat(column),
-                rule(planner, row, &widths, ends)
+            let segments = border(
+                planner,
+                (row.line, column),
+                &rule(planner, row, &widths, ends),
             );
-            let segments = vec![Segment::new(text, style::TABLE_BORDER)];
             planner.line((row.line, above), segments, None, part(row.line));
         }
     }
@@ -94,6 +94,23 @@ pub(crate) fn draw(table: &Table, planner: &mut Planner) {
             element: lines,
         },
     });
+}
+
+/// The border `rule` of the row on `line`, at `column` as the row is drawn: after the gutters inserted before the
+/// table, and spaces for the text there (a quote's `>`, a list's indent).
+fn border(planner: &Planner, (line, column): (usize, usize), rule: &str) -> Vec<Segment> {
+    let row = planner.drawn_so_far(line);
+    let (before, _) = drawn_line::split_at(&row, column);
+    let mut chars = Vec::new();
+    for &drawn in before {
+        if drawn.origin == Origin::Insert {
+            chars.push(drawn);
+        } else {
+            chars.extend(styled(" ", style::TABLE_BORDER));
+        }
+    }
+    chars.extend(styled(rule, style::TABLE_BORDER));
+    drawn_line::segments(&chars)
 }
 
 /// The row on `line`, from `column`: its pipes and its cells, each as wide as a client shows it.

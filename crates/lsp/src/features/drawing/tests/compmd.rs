@@ -54,6 +54,46 @@ fn a_box_further_in_than_a_lines_start_inserts_its_gutter_at_its_column() {
     );
 }
 
+/// The borders of the tables in `text`, as a client that draws `primitives` shows them.
+fn borders(text: &str, primitives: Primitives) -> Vec<String> {
+    drawn(text, primitives)
+        .into_iter()
+        .filter(|mark| mark.starts_with("line "))
+        .collect()
+}
+
+#[test]
+fn a_tables_borders_in_boxes_come_after_the_gutters_inserted_before_its_rows() {
+    let text = "::: box\n::: box\n| A |\n| - |\n| b |\n::: /box\n::: /box\n";
+    assert_eq!(
+        borders(text, all_but(&[Primitive::Prefix])),
+        [
+            "line above 2 [\"│ │ \" compmd.container.border, \"┌───┐\" compmd.table.border] reveal 2",
+            "line below 4 [\"│ │ \" compmd.container.border, \"└───┘\" compmd.table.border] reveal 4",
+        ]
+    );
+    assert_eq!(
+        borders(text, all()),
+        [
+            "line above 2 [\"┌───┐\" compmd.table.border] reveal 2",
+            "line below 4 [\"└───┘\" compmd.table.border] reveal 4",
+        ],
+        "a client that draws a prefix puts it on the borders itself"
+    );
+}
+
+#[test]
+fn a_tables_borders_in_a_box_in_a_list_come_after_the_indent_and_the_gutter() {
+    let text = "- Item\n\n  ::: box\n  | A |\n  | - |\n  | b |\n  ::: /box\n";
+    assert_eq!(
+        borders(text, all()),
+        [
+            "line above 3 [\"  \" compmd.table.border, \"│ \" compmd.container.border, \"┌───┐\" compmd.table.border] reveal 3",
+            "line below 5 [\"  \" compmd.table.border, \"│ \" compmd.container.border, \"└───┘\" compmd.table.border] reveal 5",
+        ]
+    );
+}
+
 #[test]
 fn a_container_recovery_closed_has_its_gutter_to_its_last_line() {
     let text = "::: box\nOpen.\n";

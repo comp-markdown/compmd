@@ -7,6 +7,7 @@
 use compmd::tokens::SyntaxToken;
 use lsp_types::{Position, Range};
 
+use super::drawn_line::{DrawnChar, drawn_line};
 use super::fit::{self, WideTables};
 use super::glyphs::Glyphs;
 use super::line_span::{LineSpan, lsp_line};
@@ -120,6 +121,17 @@ impl<'a> Planner<'a> {
     /// The glyph `name` names.
     pub(crate) fn glyph(&self, name: &str) -> String {
         self.glyphs.get(name)
+    }
+
+    /// `line` as the marks so far draw it. An element is drawn before what it holds, so an element's drawing finds what
+    /// those around it put on its lines (a container's gutter).
+    pub(crate) fn drawn_so_far(&self, line: usize) -> Vec<DrawnChar<'_>> {
+        let marks = self.marks.iter().map(|mark| &mark.drawn);
+        drawn_line(
+            &self.source,
+            line,
+            marks.filter(|drawn| self.has(drawn.primitive())),
+        )
     }
 
     /// A mark that draws `part`: it gives way on the part's lines, or the element's, or never, by `render.reveal`.

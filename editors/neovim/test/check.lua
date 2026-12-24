@@ -588,6 +588,26 @@ check(
   'its lines as written, with no borders: ' .. boxed_lines()
 )
 
+-- A table in a box: its borders after the gutter, as its rows are.
+local boxed_table = folder .. '/boxed-table.comp.md'
+vim.fn.writefile({ '::: box', '| Port | Boats |', '| --- | --- |', '| Hull | 3 |', '::: /box', '', 'After.' }, boxed_table)
+vim.cmd.edit(boxed_table)
+local boxed_table_buffer = vim.api.nvim_get_current_buf()
+vim.api.nvim_win_set_cursor(0, { 7, 0 })
+check(vim.wait(20000, function()
+  return vim.deep_equal(drawn_lines(boxed_table_buffer), {
+    '::: box',
+    '│ ┌──────┬───────┐',
+    '│ │ Port │ Boats │',
+    '│ ├──────┼───────┤',
+    '│ │ Hull │ 3     │',
+    '│ └──────┴───────┘',
+    '::: /box',
+    '',
+    'After.',
+  })
+end, 50), 'a table in a box lines up, its borders after the gutter: ' .. table.concat(drawn_lines(boxed_table_buffer), ' / '))
+
 -- What is wider than the window: a table laid out to fit it, its cells wrapped in narrowed columns; a line in a box
 -- left to wrap as Neovim wraps it, its gutter before it, as render-markdown.nvim leaves a quote's; the cursor's line
 -- shows as written.

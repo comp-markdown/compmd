@@ -131,7 +131,8 @@ too, which no tool today draws the same in two editors.
    too. The drawing doesn't wait for it: as render-markdown draws a table (its `cell = 'padded'`), each pipe is drawn
    as `│`, each cell padded with `insert`ed spaces to its column's widest cell as shown (before its text when its
    column is aligned right, around it when centred), the delimiter row as `├─┼─┤` at the columns' widths, and a border
-   above and below where it is as wide as the row it is drawn on. An aligned table needs no padding. Each row gives way
+   above and below where it is as wide as the row it is drawn on, after the row's gutter where that is `insert`ed
+   (a box's, in Neovim). An aligned table needs no padding. Each row gives way
    on its own line, as render-markdown's anti-conceal does. A client that hides Markdown's inline markup in a `.md` file
    (Neovim's Markdown parser: `**`, a code span's backticks, a link's address, at `conceallevel` 2) says so
    (`concealsMarkdown`, decision 3), and the widths leave that markup out. A client that shows inlay hints says so too,
