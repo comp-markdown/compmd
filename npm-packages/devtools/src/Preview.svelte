@@ -11,6 +11,7 @@
   import { chosenHostStyle, keepHostStyle } from "./host-style-choice.ts";
   import { HOST_STYLES, hostStyleUrl, type HostStyle } from "./host-styles.ts";
   import Inspector from "./Inspector.svelte";
+  import { followPlace } from "./page-place.ts";
   import { projectFileUrl } from "./project-file-url.ts";
   import type { Registries, RegistryConfig } from "./protocol.ts";
 
@@ -24,10 +25,11 @@
     hostStyles?: string;
     inspector?: boolean;
     resolve?: DocumentFolderOptions["resolve"];
+    wikiLink?: DocumentFolderOptions["wikiLink"];
     stateFiles?: ViewOptions["stateFiles"];
   }
 
-  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles, inspector: withInspector = true, resolve, stateFiles }: Props = $props();
+  let { sandbox: sandboxOptions, events, files, request, registries, stylesheets = [], hostStyles, inspector: withInspector = true, resolve, wikiLink, stateFiles }: Props = $props();
 
   /** In host mode the page's uses are in this document, so their boxes can be outlined; in a frame they can't. */
   const hostMode = untrack(() => sandboxOptions.page === "host");
@@ -66,12 +68,15 @@
     });
     const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     if (registries) worker.postMessage({ type: "registry", ...registries } satisfies RegistryConfig);
-    const view = sandbox.open(container, { components: [], resolve, stateFiles });
+    const view = sandbox.open(container, { components: [], resolve, wikiLink, stateFiles });
     page = view;
     applyStylesheets();
-    // Only to another site, a reader's click the sandbox passes on: never a script or a page of the host's own.
+    // A reader's click in a component, which the sandbox passes on: to another site, or to another document of the
+    // project, never to a script or any other page of the host's own.
     view.on("link", ({ url }) => {
-      if (/^(https?|mailto):/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
+      const to = new URL(url, document.baseURI);
+      if (files !== undefined && to.href.startsWith(files) && /\.md$/i.test(to.pathname)) location.assign(to);
+      else if (/^(https?|mailto):/i.test(url)) window.open(url, "_blank", "noopener,noreferrer");
     });
     const editor: Editor = new Editor(
       worker,
@@ -97,6 +102,15 @@
         worker.terminate();
       };
     }
+    // In host mode the page is here, so its headings and the pane it scrolls in, the container's parent, can be reached.
+    const pane = hostMode ? container.parentElement : null;
+    const place = pane ? followPlace(pane, container.getRootNode() as ShadowRoot) : undefined;
+    let arrived = false;
+    view.on("rendered", () => {
+      if (arrived) return;
+      arrived = true;
+      void view.settled().then(place?.arrive);
+    });
     const follower = new Follower(editor, view, request, (message) => (failure = message));
     const source = new EventSource(events);
     source.addEventListener("change", ({ data }: MessageEvent<string>) => {
@@ -113,6 +127,7 @@
       view.filesChanged(paths.map((path) => projectFileUrl(path, files)));
     });
     return () => {
+      place?.stop();
       source.close();
       view.destroy();
       worker.terminate();

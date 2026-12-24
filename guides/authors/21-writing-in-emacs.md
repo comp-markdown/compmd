@@ -52,7 +52,7 @@ Type `|` in a table, and its cells are padded so the pipes line up in the file; 
 
 ### The preview
 
-`C-c C-p` (or the code action *Open preview*) opens the document in your browser, as a site renders it, and follows as you type.
+`C-c C-p` (or the code action *Open preview*) opens the document in your browser, as a site renders it, and follows as you type. Its links to your other `.md` and `.comp.md` files open them there too, so you can read a folder of notes in the browser.
 
 ### Markdown files
 

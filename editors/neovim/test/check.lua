@@ -93,7 +93,7 @@ if client then
     arguments = { vim.uri_from_bufnr(buffer) },
   }, 20000, buffer)
   local url = preview and preview.result
-  check(type(url) == 'string' and url:match('^http://127%.0%.0%.1:%d+/%x+/$') ~= nil, 'compmd.preview serves the page')
+  check(type(url) == 'string' and url:match('^http://127%.0%.0%.1:%d+/%x+/%d+/files/.*notes%.comp%.md$') ~= nil, 'compmd.preview serves the page')
 end
 
 -- The drawing: the server's plan, drawn by extmarks, giving way on the cursor's line.

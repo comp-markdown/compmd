@@ -26,7 +26,7 @@ use serde_json::json;
 use crate::add_registry::AddRegistry;
 use crate::client::Client;
 use crate::diagnostics::{lsp_diagnostic, project_diagnostic};
-use crate::document_preview::{DocumentPreview, line_of};
+use crate::document_preview::{DocumentPreview, line_changed, line_of};
 use crate::document_processor::DocumentProcessor;
 use crate::encoding::Encoding;
 use crate::features::drawing::Layout;
@@ -82,8 +82,10 @@ pub(crate) enum Job {
         components: Arc<Vec<PackComponent>>,
         unread: Vec<String>,
     },
-    /// The writer asks for the document's preview (`compmd.preview`), as its request `id`: it opens if it isn't.
+    /// The writer asks for the document's preview (`compmd.preview`), as its request `id`: the browser opens it.
     Preview { id: RequestId },
+    /// A page shows the document, a link's or one there already: it gets the document as it is, and each change.
+    ShowPreview,
     /// The document closed.
     Close,
 }
@@ -124,6 +126,8 @@ pub(crate) struct Document {
     /// Whether it is in a folder the editor opened: the reader's own, whose preview writes its uses' state files
     /// (docs/component-state.md, decision 18).
     pub(crate) own: bool,
+    /// Whether it is the saved file, which the preview shows and no editor has open.
+    pub(crate) saved: bool,
     /// Its root's project index, which its worker keeps its entry of (decision 15).
     pub(crate) index: Arc<ProjectIndex>,
     /// Its text, as the editor holds it.
@@ -143,7 +147,7 @@ fn now() -> i128 {
 
 /// The path of `path` in `root`, `/`-separated, as the processor names a document: its file name alone when it isn't
 /// under the root.
-fn relative(path: &Path, root: &Path) -> String {
+pub(crate) fn relative(path: &Path, root: &Path) -> String {
     let Ok(inside) = path.strip_prefix(root) else {
         return path
             .file_name()
@@ -519,7 +523,12 @@ impl Worker {
     /// whole text, processed again.
     fn change(&mut self, version: i32, changes: Vec<TextDocumentContentChangeEvent>) {
         self.document.version = version;
-        let line = line_of(&changes);
+        let line = match changes.last() {
+            Some(change) if self.document.saved => {
+                Some(line_changed(&self.document.text, &change.text))
+            }
+            _ => line_of(&changes),
+        };
         let mut whole = self.processor.is_none();
         let mut expected = Some(self.layout.clone());
         for change in changes {
@@ -558,8 +567,7 @@ impl Worker {
                 }
             }
         }
-        self.open
-            .set(self.document.path.clone(), self.document.text.clone());
+        self.hold_text();
         self.preview.changed(&self.document.text, line);
         let processor = match self.processor.take() {
             Some(processor) if !whole => processor,
@@ -579,16 +587,20 @@ impl Worker {
         self.laid_out(expected.as_ref());
     }
 
-    /// The writer asks for the preview, as the request `id`: opened if it isn't, and its address posted for the
-    /// server to open; or why it can't be.
-    fn open_preview(&mut self, id: RequestId) {
+    /// The other documents read the text as the editor holds it, when one does.
+    fn hold_text(&self) {
         let Document {
-            root, own, text, ..
+            path, text, saved, ..
         } = &self.document;
-        let output = match self
-            .preview
-            .open(root, *own, text, self.registries.as_ref())
-        {
+        if !saved {
+            self.open.set(path.clone(), text.clone());
+        }
+    }
+
+    /// The writer asks for the preview, as the request `id`: the document is shown in it, and its page's address posted
+    /// for the server to open; or why it can't be.
+    fn open_preview(&mut self, id: RequestId) {
+        let output = match self.preview.show(&self.document, self.registries.as_ref()) {
             Ok(url) => Output::Preview { id, url },
             Err(why) => Output::Response(Response::new_err(
                 id,
@@ -629,7 +641,6 @@ pub(crate) fn run_worker(
     registry: RegistryPacks,
     backends: WorkerBackends,
 ) {
-    open.set(document.path.clone(), document.text.clone());
     let WorkerBackends {
         previews,
         processor: processing,
@@ -655,6 +666,7 @@ pub(crate) fn run_worker(
         layout: Layout::default(),
         values: Vec::new(),
     };
+    worker.hold_text();
     worker.process_whole();
     worker.registry.index(worker.jobs.clone());
     worker.indexed();
@@ -677,6 +689,12 @@ pub(crate) fn run_worker(
             } => worker.suggested(resolved, unsearched),
             Job::Indexed { components, unread } => worker.pack_index_read(components, unread),
             Job::Preview { id } => worker.open_preview(id),
+            Job::ShowPreview => {
+                // The preview runs: a page of it asked for the document.
+                let _ = worker
+                    .preview
+                    .show(&worker.document, worker.registries.as_ref());
+            }
             Job::Request { id, request, links } => {
                 if matches!(
                     request,
@@ -715,7 +733,9 @@ pub(crate) fn run_worker(
             Job::Close => break,
         }
     }
-    worker.open.close(&worker.document.path);
+    if !worker.document.saved {
+        worker.open.close(&worker.document.path);
+    }
     let _ = worker.output.send(Output::Diagnostics {
         uri: worker.document.uri.clone(),
         version: None,

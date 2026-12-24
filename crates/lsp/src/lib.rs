@@ -38,6 +38,7 @@ mod pack_index;
 mod places;
 mod plain_markdown_file;
 mod preview;
+mod previews;
 mod processor_inputs;
 mod processor_reads;
 mod project;

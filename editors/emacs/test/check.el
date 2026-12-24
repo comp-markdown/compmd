@@ -193,7 +193,7 @@
     (compmd-check (condition-case nil (progn (compmd-ts-preview) t) (error nil)) "compmd-ts-preview runs the server's command")
     (let* ((url (jsonrpc-request server :workspace/executeCommand
                                  `(:command "compmd.preview" :arguments [,(eglot-path-to-uri document)])))
-           (page (and (stringp url) (string-match-p "\\`http://127\\.0\\.0\\.1:[0-9]+/[0-9a-f]+/\\'" url)
+           (page (and (stringp url) (string-match-p "\\`http://127\\.0\\.0\\.1:[0-9]+/[0-9a-f]+/[0-9]+/files/" url)
                       (url-retrieve-synchronously url t t 20))))
       (compmd-check (and page (with-current-buffer page (goto-char (point-min)) (looking-at "HTTP/1\\.[01] 200")))
                     "compmd.preview serves the page"))

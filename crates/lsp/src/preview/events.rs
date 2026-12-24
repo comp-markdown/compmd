@@ -76,6 +76,16 @@ impl Events {
         );
     }
 
+    /// Writes a comment, which a page ignores, to each one listening: one that is gone stops listening.
+    pub(crate) fn ping(&self) {
+        Self::send(&mut self.lock(), ":\n\n");
+    }
+
+    /// Whether a page listens.
+    pub(crate) fn is_listened(&self) -> bool {
+        !self.lock().streams.is_empty()
+    }
+
     /// How many pages listen.
     #[cfg(test)]
     pub(crate) fn listening(&self) -> usize {
@@ -164,7 +174,8 @@ mod tests {
         events.listen(Box::new(going.clone()));
         assert_eq!(events.listening(), 2);
         going.1.store(true, Ordering::Relaxed);
-        events.reload();
-        assert_eq!(events.listening(), 1, "gone at the next event");
+        events.ping();
+        assert_eq!(events.listening(), 1, "gone at the next write");
+        assert!(events.is_listened());
     }
 }

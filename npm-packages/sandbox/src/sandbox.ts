@@ -300,8 +300,8 @@ const shapeOf = (components: readonly HostComponent[]): string =>
 export function createSandbox(given: SandboxOptions): Sandbox {
   const options: FoundOptions = found(given);
   return {
-    open(container, { components, resolve, files, stateFiles, readOnly }) {
-      const folder = new DocumentFolder({ resolve, files }, options.packs);
+    open(container, { components, resolve, files, wikiLink, stateFiles, readOnly }) {
+      const folder = new DocumentFolder({ resolve, files, wikiLink }, options.packs);
       const listeners: Listeners = { set: [], exampleSet: [], link: [], error: [], recovered: [], uncaught: [], refusedStyle: [], rendered: [], loaded: [], pointed: [], layout: [], settled: [] };
       /** What the page shows changed or moved: it isn't settled until it settles again. */
       let changed: () => void = () => undefined;

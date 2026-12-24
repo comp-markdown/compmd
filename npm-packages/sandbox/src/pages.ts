@@ -78,6 +78,7 @@ export function hostPage(container: HTMLElement, runtime: HostRuntime, options: 
     printsFallback: (name) => runtime.printsFallback(name),
     // The document's relative destinations as the host resolves them, for this view's document.
     ...(resolve === undefined ? {} : { resolve }),
+    ...(folder.wikiLink === undefined ? {} : { wikiLink: folder.wikiLink }),
     // Images of the host's own schemes from the host's files; remote ones once the reader allows their origin (spec §15).
     images: hostImages(runtime.schemes, options.ownImages, runtime.gate, packs, folder),
     // The document's own fonts as the page loads them, a registry pack's the host holds from its file (spec §9.4).

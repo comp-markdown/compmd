@@ -124,10 +124,12 @@ export interface PreviewOptions {
   inspector?: boolean;
   /**
    * The address each relative destination of the document stands for, its links' and images' (`@compmd/sandbox`'s
-   * `resolve`); without it, they resolve against the page's own URL. A link the reader follows to an `https:`,
-   * `http:` or `mailto:` address opens in a new tab.
+   * `resolve`); without it, they resolve against the page's own URL. A link the reader follows in a component to an
+   * `https:`, `http:` or `mailto:` address opens in a new tab, and one to a Markdown file under `files` in this one.
    */
   resolve?: DocumentFolderOptions["resolve"];
+  /** The address a wiki link's target stands for (`@compmd/sandbox`'s `wikiLink`); without it, one shows its label. */
+  wikiLink?: DocumentFolderOptions["wikiLink"];
   /**
    * Where the page's uses save their state files (`@compmd/sandbox`'s `stateFiles`, docs/component-state.md), and why
    * they may not; without it, they are in `view`.

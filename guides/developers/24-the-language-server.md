@@ -66,7 +66,7 @@ Positions are counted in UTF-32 or UTF-8 when the editor offers them, else UTF-1
 | `compmd/drawing` | request, client to server | the drawing plan of a range of a document (below) |
 | `compmd/drawing/refresh` | request, server to client | ask again for the plans of the documents drawn: the settings or the values shown as inlay hints changed, or an edit moved marks beyond the lines it changed |
 | `compmd/blocks` | request, client to server | each code block a code renderer renders, with its `language`, its `component` (the renderer) and the `range` of its text, and the language's other names from its pack (`aliases`, `languageId`, `extensions`), for an editor package to hand the requests inside it to the writer's server for that language |
-| `compmd.preview` | command (`workspace/executeCommand`) | the document's page, served on `127.0.0.1` under a random token, the frames on a port of their own, sent each change, and the browser opened at it; its argument is the document's URI, its answer the page's address |
+| `compmd.preview` | command (`workspace/executeCommand`) | the document's page, served on `127.0.0.1` under a random token, the frames on a port of their own, sent each change, and the browser opened at it; a link in it to another document of the project leads to that document's page; its argument is the document's URI, its answer the page's address |
 | `compmd.addRegistry` | command | npm written as the registry of CompMD's own packs into the configuration |
 
 ## Drawing in an editor

@@ -52,7 +52,7 @@ The value of each interpolation and expression shows beside it, as the last rend
 
 ### The preview
 
-The code action *Open preview*, in `space a`, opens the document in your browser, as a site renders it, and follows as you type.
+The code action *Open preview*, in `space a`, opens the document in your browser, as a site renders it, and follows as you type. Its links to your other `.md` and `.comp.md` files open them there too, so you can read a folder of notes in the browser.
 
 ### Markdown files
 

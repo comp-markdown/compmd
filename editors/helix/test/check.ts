@@ -131,7 +131,7 @@ try {
   keys("Enter");
   for (let tries = 0; tries < 100 && !existsSync(opened); tries += 1) await sleep(200);
   const url = existsSync(opened) ? readFileSync(opened, "utf8").trim() : "";
-  check(/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]+\/$/.test(url), "Open preview opens the browser at the page");
+  check(/^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]+\/\d+\/files\//.test(url), "Open preview opens the browser at the page");
   const page = url ? await fetch(url) : undefined;
   check(page?.status === 200, "the page is served");
 } finally {

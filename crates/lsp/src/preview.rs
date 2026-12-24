@@ -1,22 +1,30 @@
-//! The preview's server ([editor support], decision 8; [the language server], decision 13): a document's page in the
-//! browser, a host of its own. It listens on `127.0.0.1` alone, on two ports chosen when it starts: the page's, under a
-//! random token, with the routes the page reads beside it (`events`, `request.json`, `registry/`, and the project's
-//! files under `files/`, which the page writes its uses' state files to with `PUT` in the reader's own project); and
-//! the frames', so
-//! they have an origin of their own, served by `compmd-host`'s routes and headers. A request whose `Host` isn't the
-//! port's own is refused, so a page elsewhere can't reach it by naming `127.0.0.1` otherwise.
+//! The preview's server ([editor support], decision 8; [the language server], decision 13): the pages of the documents in
+//! the browser, a host of its own, one for every document of the language server. It listens on `127.0.0.1` alone, on two
+//! ports chosen when it starts: the pages', under a random token, where each document's page is at its path under its
+//! project's `files/`, so its links to the project's other documents are their pages, with the routes a page reads
+//! (`events/`, `request/`, `registry/`, `wiki/`, and the project's files, which it writes its uses' state files to with
+//! `PUT` in the reader's own project); and the frames', so they have an origin of their own, served by `compmd-host`'s
+//! routes and headers. A request whose `Host` isn't the port's own is refused, so a page elsewhere can't reach it by
+//! naming `127.0.0.1` otherwise.
+//!
+//! What a document shows comes from its worker. A page asked for that has none, a link's, is asked of the language
+//! server ([`PreviewAsk`]).
 //!
 //! [editor support]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-support.md
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
+mod document_page;
 mod events;
 mod file_stamp;
 mod file_watch;
 mod file_write_error;
 mod files;
 mod look_schedule;
+mod page_html;
 mod page_request;
 mod page_route;
+mod preview_ask;
+mod previewed_project;
 mod project_files;
 mod project_store;
 #[cfg(test)]
@@ -28,20 +36,22 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
 
-use compmd_host::registry::Proxy;
-use compmd_host::{Store, content_type, respond};
-use serde_json::Value;
+use compmd_host::{content_type, respond};
+use crossbeam_channel::Sender;
 use tiny_http::{Header, Request, Response, Server};
 
+pub(crate) use document_page::DocumentPage;
 pub(crate) use files::PreviewFiles;
 pub(crate) use look_schedule::{LookInterval, LookSchedule};
 pub(crate) use page_request::PageRequest;
-pub(crate) use project_files::ProjectFiles;
+pub(crate) use preview_ask::{PreviewAsk, PreviewedDocument};
+pub(crate) use previewed_project::{PreviewedProject, ProjectPacks};
 pub(crate) use project_store::ProjectStore;
 
-use events::Events;
 use file_write_error::FileWriteError;
-use page_route::{PageRoute, page_route, with_globals};
+use page_html::{page_globals, page_html};
+use page_route::{PageRoute, ProjectRoute, encoded_path, page_route};
+use previewed_project::document_name;
 use token::token;
 
 /// The folder of the host styles, the page's looks the writer chooses from, which the frames link from their own
@@ -51,24 +61,18 @@ const HOST_STYLES: &str = "/host-styles/";
 /// The largest state file the page writes, in bytes: the renderer's cap (docs/component-state.md, decision 15), 25 MB.
 const SAVE_CAP: u64 = 25 * 1024 * 1024;
 
-/// What the page's requests and the frames' are answered from.
+/// What the pages' requests and the frames' are answered from.
 struct PreviewContent {
     token: String,
     files: PreviewFiles,
-    /// The packs the bundle doesn't hold, which the frames load: the project's.
-    store: Box<dyn Store>,
-    /// The proxy of the registries the document's configuration names; `None` when it names none.
-    proxy: Option<Proxy>,
-    /// The project's files, which the page loads by URL under `files/`: its images, fonts and the rest.
-    project: ProjectFiles,
-    events: Events,
-    /// The document's request but its text, as JSON; `None` until it is given.
-    request: Mutex<Option<String>>,
+    /// The projects, each at its number.
+    projects: Mutex<Vec<Arc<PreviewedProject>>>,
+    asks: Sender<PreviewAsk>,
     page_port: u16,
     frames_port: u16,
 }
 
-/// A document's preview, served until it is dropped.
+/// The preview's server, which serves until it is dropped.
 pub(crate) struct Preview {
     served: Arc<PreviewContent>,
     page: Arc<Server>,
@@ -86,14 +90,23 @@ fn listening() -> io::Result<(Server, u16)> {
     Ok((server, port))
 }
 
-/// Whether `request` names the server on `port` as its `Host`, as a browser that opened it at `127.0.0.1` does.
-fn is_own_host(request: &Request, port: u16) -> bool {
-    let own = format!("127.0.0.1:{port}");
+/// The value of `request`'s header `name`.
+fn header_of<'r>(request: &'r Request, name: &'static str) -> Option<&'r str> {
     request
         .headers()
         .iter()
-        .find(|header| header.field.equiv("Host"))
-        .is_some_and(|header| header.value.as_str() == own)
+        .find(|header| header.field.equiv(name))
+        .map(|header| header.value.as_str())
+}
+
+/// Whether `request` names the server on `port` as its `Host`, as a browser that opened it at `127.0.0.1` does.
+fn is_own_host(request: &Request, port: u16) -> bool {
+    header_of(request, "Host") == Some(format!("127.0.0.1:{port}").as_str())
+}
+
+/// Whether `request` is the browser going to a page, by a link or an address, rather than a page reading a file.
+fn is_navigation(request: &Request) -> bool {
+    header_of(request, "Accept").is_some_and(|accept| accept.contains("text/html"))
 }
 
 /// A header, from a name and a value both valid in one.
@@ -101,22 +114,36 @@ fn header(name: &str, value: &str) -> Option<Header> {
     Header::from_bytes(name.as_bytes(), value.as_bytes()).ok()
 }
 
-/// A plain-text answer with `status`, saying `why`.
-fn plain(status: u16, why: &str) -> Response<Cursor<Vec<u8>>> {
-    let response = Response::from_data(why.as_bytes().to_vec()).with_status_code(status);
-    match header("Content-Type", "text/plain; charset=utf-8") {
+/// `response` with the header `name`, its value `value` valid in one.
+fn with_header(
+    response: Response<Cursor<Vec<u8>>>,
+    name: &str,
+    value: &str,
+) -> Response<Cursor<Vec<u8>>> {
+    match header(name, value) {
         Some(header) => response.with_header(header),
         None => response,
     }
 }
 
+/// A plain-text answer with `status`, saying `why`.
+fn plain(status: u16, why: &str) -> Response<Cursor<Vec<u8>>> {
+    typed(why.as_bytes().to_vec(), "text/plain; charset=utf-8").with_status_code(status)
+}
+
 /// `body` with its `media_type`.
 fn typed(body: Vec<u8>, media_type: &str) -> Response<Cursor<Vec<u8>>> {
-    let response = Response::from_data(body);
-    match header("Content-Type", media_type) {
-        Some(header) => response.with_header(header),
-        None => response,
-    }
+    with_header(Response::from_data(body), "Content-Type", media_type)
+}
+
+/// The project's file `body`, at `path`, as the page loads it. One the browser would show as a page of its own runs no
+/// script there: it would have the pages' origin, and with it every project the preview shows.
+fn project_file(body: Vec<u8>, path: &str) -> Response<Cursor<Vec<u8>>> {
+    with_header(
+        typed(body, content_type(path)),
+        "Content-Security-Policy",
+        "sandbox",
+    )
 }
 
 /// `response`, `compmd-host`'s, as the server sends it.
@@ -134,105 +161,191 @@ fn sent(response: http::Response<Vec<u8>>) -> Response<Cursor<Vec<u8>>> {
 }
 
 impl PreviewContent {
-    /// Answers `request` on the page's port.
+    fn projects(&self) -> Vec<Arc<PreviewedProject>> {
+        self.projects
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    /// The path of the project `number` on the pages' port.
+    fn project_path(&self, number: usize) -> String {
+        format!("/{}/{number}/", self.token)
+    }
+
+    /// Asks the language server for the document `name` of `project`, by `ask`.
+    fn ask(
+        &self,
+        ask: fn(PreviewedDocument) -> PreviewAsk,
+        project: &PreviewedProject,
+        name: &str,
+    ) {
+        let _ = self.asks.send(ask(PreviewedDocument {
+            root: project.root().to_path_buf(),
+            own: project.files.is_own(),
+            path: name
+                .split('/')
+                .fold(project.root().to_path_buf(), |path, part| path.join(part)),
+        }));
+    }
+
+    /// The page of the document `name` of `project`, asked of the language server when it had none.
+    fn document(&self, project: &PreviewedProject, name: &str) -> Arc<DocumentPage> {
+        let (page, new) = project.page_or_new(name);
+        if new {
+            self.ask(PreviewAsk::Document, project, name);
+        }
+        page
+    }
+
+    /// Answers `request` on the pages' port.
     fn page(self: &Arc<Self>, request: Request) {
         if !is_own_host(&request, self.page_port) {
             return drop(request.respond(plain(403, "this isn't the preview's host")));
         }
-        let route = page_route(request.url(), &self.token);
-        match (request.method().as_str(), &route) {
-            ("GET", _) => {}
-            ("PUT", PageRoute::Project(path)) => {
-                let path = (*path).to_owned();
-                return self.write(request, &path);
+        let url = request.url().to_owned();
+        let method = request.method().to_string();
+        let route = match page_route(&url, &self.token) {
+            PageRoute::Project(number, route) => self
+                .projects()
+                .get(number)
+                .map(|project| (number, Arc::clone(project), route)),
+            PageRoute::Asset(path) if method == "GET" => {
+                return drop(request.respond(self.asset(path)));
             }
-            _ => {
-                return drop(request.respond(plain(
-                    405,
-                    "the preview answers GET, and PUT for a project file",
-                )));
+            PageRoute::Asset(_) | PageRoute::Unknown => None,
+        };
+        let response = match (method.as_str(), route) {
+            ("GET", Some((number, project, route))) => {
+                return self.project_route(request, number, &project, &route);
             }
-        }
-        let response = match route {
-            PageRoute::File(path) => self.page_file(path),
-            PageRoute::Events => return self.events.listen(request.into_writer()),
-            PageRoute::Request => self.request(),
-            PageRoute::Registry(path) => {
-                let (served, path) = (Arc::clone(self), path.to_owned());
-                // A registry can be slow: the page's other requests aren't held up by it.
+            ("PUT", Some((_, project, ProjectRoute::File(path)))) => {
+                return write(request, &project, path);
+            }
+            ("GET", None) => plain(404, "not the preview's"),
+            _ => plain(405, "the preview answers GET, and PUT for a project file"),
+        };
+        drop(request.respond(response));
+    }
+
+    /// Answers `request`, a `GET` of `route` in `project`, whose number is `number`.
+    fn project_route(
+        self: &Arc<Self>,
+        request: Request,
+        number: usize,
+        project: &Arc<PreviewedProject>,
+        route: &ProjectRoute,
+    ) {
+        let missing = |path: &str| {
+            let name = document_name(path).unwrap_or_else(|| path.to_owned());
+            plain(404, &format!("there is no {name} in the project"))
+        };
+        let response = match *route {
+            ProjectRoute::Events(path) => match project.document_at(path) {
+                Some(name) => {
+                    let page = self.document(project, &name);
+                    return page.events.listen(request.into_writer());
+                }
+                None => missing(path),
+            },
+            ProjectRoute::Request(path) => {
+                let given = document_name(path)
+                    .and_then(|name| project.page(&name))
+                    .and_then(|page| page.request());
+                match given {
+                    Some(json) => typed(json.into_bytes(), "application/json"),
+                    None => plain(503, "the document isn't processed yet"),
+                }
+            }
+            ProjectRoute::Registry(path) => {
+                let (served, project) = (Arc::clone(self), Arc::clone(project));
+                let path = path.to_owned();
+                // A registry can be slow: the pages' other requests aren't held up by it.
                 thread::spawn(move || {
-                    let answer = served.registry(&path);
+                    let answer = served.registry(number, &project, &path);
                     drop(request.respond(answer));
                 });
                 return;
             }
-            PageRoute::Project(path) => match self.project.file(path) {
-                Some(bytes) => typed(bytes, content_type(path)),
-                None => plain(404, "no such file in the project"),
+            ProjectRoute::File(path)
+                if is_navigation(&request) && document_name(path).is_some() =>
+            {
+                match project.document_at(path) {
+                    Some(name) => {
+                        self.document(project, &name);
+                        self.document_page(number, project, &name)
+                    }
+                    None => missing(path),
+                }
+            }
+            ProjectRoute::File(path) => match project.files.file(path) {
+                Some(bytes) => project_file(bytes, path),
+                None => missing(path),
             },
-            PageRoute::Unknown => plain(404, "not the preview's"),
-        };
-        drop(request.respond(response));
-    }
-
-    /// Writes the body of `request`, a `PUT`, as the project file at `path` (its URL's path under `files/`): a use's
-    /// state file the page saves (docs/component-state.md, decision 1), up to `SAVE_CAP` bytes. Only another site that
-    /// knew the token could ask: the page's port takes no request without it, and another site's `PUT` can't be sent
-    /// without the preflight it doesn't answer.
-    fn write(&self, mut request: Request, path: &str) {
-        let mut body = Vec::new();
-        let read = request
-            .as_reader()
-            .take(SAVE_CAP + 1)
-            .read_to_end(&mut body);
-        let response = if read.is_err() {
-            plain(400, "the file's contents couldn't be read")
-        } else if u64::try_from(body.len()).unwrap_or(u64::MAX) > SAVE_CAP {
-            plain(413, "the file is larger than the cap of 25 MB")
-        } else {
-            match self.project.write(path, &body) {
-                Ok(()) => Response::from_data(Vec::new()).with_status_code(204),
-                Err(error @ FileWriteError::Io(_)) => plain(500, &error.to_string()),
-                Err(error) => plain(403, &error.to_string()),
+            ProjectRoute::Wiki { document, target } => {
+                match project.wiki_address(document, target) {
+                    Some(address) => with_header(
+                        plain(302, ""),
+                        "Location",
+                        &format!("{}files/{address}", self.project_path(number)),
+                    ),
+                    None => plain(
+                        404,
+                        "no document of the project has the name the link gives",
+                    ),
+                }
             }
         };
         drop(request.respond(response));
     }
 
-    /// The page's file at `path`: the page itself with the frames' origin, and whether the project is the reader's own.
-    fn page_file(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
-        let Some(bytes) = self.files.page_file(path) else {
+    /// The page's own file at `path`.
+    fn asset(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
+        match self.files.page_file(path) {
+            Some(bytes) => typed(bytes.to_vec(), content_type(path)),
+            None => plain(404, "no such file in the preview"),
+        }
+    }
+
+    /// The page of the document `name` of `project`, whose number is `number`.
+    fn document_page(
+        &self,
+        number: usize,
+        project: &PreviewedProject,
+        name: &str,
+    ) -> Response<Cursor<Vec<u8>>> {
+        let Some(html) = self.files.page_file("index.html") else {
             return plain(404, "no such file in the preview");
         };
-        if path == "index.html" {
-            let origin = format!("http://127.0.0.1:{}", self.frames_port);
-            let page = with_globals(
-                &String::from_utf8_lossy(bytes),
-                &origin,
-                self.project.is_own(),
-            );
-            return typed(page.into_bytes(), content_type(path));
-        }
-        typed(bytes.to_vec(), content_type(path))
+        let given = page_globals(
+            &format!("http://127.0.0.1:{}/{number}", self.frames_port),
+            project.files.is_own(),
+            &self.project_path(number),
+            &encoded_path(name),
+            project.index.wiki_links().followed,
+        );
+        let page = page_html(
+            &String::from_utf8_lossy(html),
+            &format!("/{}/page/", self.token),
+            &given,
+        );
+        typed(page.into_bytes(), content_type("index.html"))
     }
 
-    /// The document's request but its text, once it is given.
-    fn request(&self) -> Response<Cursor<Vec<u8>>> {
-        let request = self.request.lock().unwrap_or_else(PoisonError::into_inner);
-        match request.as_deref() {
-            Some(json) => typed(json.as_bytes().to_vec(), "application/json"),
-            None => plain(503, "the document isn't processed yet"),
-        }
-    }
-
-    /// The registries' proxy's answer to `path`; a 404 when the configuration names no registry.
-    fn registry(&self, path: &str) -> Response<Cursor<Vec<u8>>> {
-        let Some(proxy) = &self.proxy else {
+    /// The registries' proxy's answer to `path`; a 404 when the project's configuration names no registry.
+    fn registry(
+        &self,
+        number: usize,
+        project: &PreviewedProject,
+        path: &str,
+    ) -> Response<Cursor<Vec<u8>>> {
+        let Some(proxy) = project.packs().proxy else {
             return plain(404, "the document's configuration names no registry");
         };
         let base = format!(
-            "http://127.0.0.1:{}/{}/registry/",
-            self.page_port, self.token
+            "http://127.0.0.1:{}{}registry/",
+            self.page_port,
+            self.project_path(number)
         );
         sent(proxy.answer(path, &base))
     }
@@ -247,48 +360,84 @@ impl PreviewContent {
         let Some(bytes) = found else {
             return plain(404, "no such host style in this build of the preview");
         };
-        let stylesheet = typed(bytes.to_vec(), content_type(path));
         // The frames have an opaque origin: the stylesheet is theirs to load from any.
-        match header("Access-Control-Allow-Origin", "*") {
-            Some(any) => stylesheet.with_header(any),
-            None => stylesheet,
-        }
+        with_header(
+            typed(bytes.to_vec(), content_type(path)),
+            "Access-Control-Allow-Origin",
+            "*",
+        )
     }
 
-    /// Answers `request` on the frames' port, by the serving contract, and the host styles the frames link.
+    /// Answers `request` on the frames' port: under a project's number, by the serving contract, and the host styles
+    /// the frames link.
     fn frames(&self, request: Request) {
         if !is_own_host(&request, self.frames_port) {
             return drop(request.respond(plain(403, "this isn't the preview's host")));
         }
-        if request.url().starts_with(HOST_STYLES) {
-            let response = self.host_style(request.url());
-            return drop(request.respond(response));
-        }
-        let asked = http::Request::builder()
-            .method(request.method().as_str())
-            .uri(request.url())
-            .body(());
-        let response = match asked {
-            Ok(asked) => sent(respond(&self.files.bundle, self.store.as_ref(), &asked)),
-            Err(_) => plain(400, "not a request the preview reads"),
+        let found = request.url().strip_prefix('/').and_then(|url| {
+            let (number, _) = url.split_once('/')?;
+            let project = self
+                .projects()
+                .get(number.parse::<usize>().ok()?)
+                .cloned()?;
+            Some((project, &url[number.len()..]))
+        });
+        let response = match found {
+            None => plain(404, "not the preview's"),
+            Some((_, path)) if path.starts_with(HOST_STYLES) => self.host_style(path),
+            Some((project, path)) => {
+                let asked = http::Request::builder()
+                    .method(request.method().as_str())
+                    .uri(path)
+                    .body(());
+                match asked {
+                    Ok(asked) => sent(respond(
+                        &self.files.bundle,
+                        project.packs().store.as_ref(),
+                        &asked,
+                    )),
+                    Err(_) => plain(400, "not a request the preview reads"),
+                }
+            }
         };
         drop(request.respond(response));
     }
 }
 
+/// Writes the body of `request`, a `PUT`, as `project`'s file at `path` (its URL's path under `files/`): a use's state
+/// file the page saves (docs/component-state.md, decision 1), up to `SAVE_CAP` bytes. Only another site that knew the
+/// token could ask: the pages' port takes no request without it, and another site's `PUT` can't be sent without the
+/// preflight it doesn't answer.
+fn write(mut request: Request, project: &PreviewedProject, path: &str) {
+    let mut body = Vec::new();
+    let read = request
+        .as_reader()
+        .take(SAVE_CAP + 1)
+        .read_to_end(&mut body);
+    let response = if read.is_err() {
+        plain(400, "the file's contents couldn't be read")
+    } else if u64::try_from(body.len()).unwrap_or(u64::MAX) > SAVE_CAP {
+        plain(413, "the file is larger than the cap of 25 MB")
+    } else {
+        match project.files.write(path, &body) {
+            Ok(()) => Response::from_data(Vec::new()).with_status_code(204),
+            Err(error @ FileWriteError::Io(_)) => plain(500, &error.to_string()),
+            Err(error) => plain(403, &error.to_string()),
+        }
+    };
+    drop(request.respond(response));
+}
+
 impl Preview {
-    /// Starts the preview of `files`, the frames loading the packs the bundle doesn't hold from `store`, the page's
-    /// `registry/` passing on to `proxy`'s registries, and its `files/` serving `project`'s, looked at for a change
-    /// when `looks` says.
+    /// Starts the preview of `files`, showing no document yet; what it needs of the language server goes to `asks`, and
+    /// the files it served are looked at for a change when `looks` says.
     ///
     /// # Errors
     ///
     /// When no port can be had, or the system gives no randomness for the token.
     pub(crate) fn start(
         files: PreviewFiles,
-        store: Box<dyn Store>,
-        proxy: Option<Proxy>,
-        project: ProjectFiles,
+        asks: Sender<PreviewAsk>,
         looks: Box<dyn LookSchedule>,
     ) -> io::Result<Self> {
         let (page, page_port) = listening()?;
@@ -296,11 +445,8 @@ impl Preview {
         let served = Arc::new(PreviewContent {
             token: token().map_err(io::Error::other)?,
             files,
-            store,
-            proxy,
-            project,
-            events: Events::default(),
-            request: Mutex::new(None),
+            projects: Mutex::default(),
+            asks,
             page_port,
             frames_port,
         });
@@ -318,7 +464,7 @@ impl Preview {
             }
         });
         let watched = Arc::downgrade(&served);
-        thread::spawn(move || tell_changed_files(&watched, looks));
+        thread::spawn(move || look_at_projects(&watched, looks));
         Ok(Self {
             served,
             page,
@@ -326,47 +472,80 @@ impl Preview {
         })
     }
 
-    /// The page's address, with its token, which the browser opens.
-    pub(crate) fn url(&self) -> String {
-        format!(
-            "http://127.0.0.1:{}/{}/",
-            self.served.page_port, self.served.token
-        )
-    }
-
-    /// The document changed: its `text`, and the `line` being edited, from 1.
-    pub(crate) fn change(&self, text: &str, line: usize) {
-        self.served.events.change(text, line);
-    }
-
-    /// The document's request but its text: the page fetches it when it opens, and again, told by a `reload`, when it
-    /// changes.
-    pub(crate) fn set_request(&self, request: &Value) {
-        let json = request.to_string();
-        let mut held = self
+    /// The page of the document `name` (its path in the project, `/`-separated) of the project whose root `project`
+    /// has, the reader's `own` or not, its packs now `packs`; and the page's address, which the browser opens.
+    pub(crate) fn show(
+        &self,
+        index: &Arc<crate::project_index::ProjectIndex>,
+        own: bool,
+        packs: ProjectPacks,
+        name: &str,
+    ) -> (Arc<DocumentPage>, String) {
+        let mut projects = self
             .served
-            .request
+            .projects
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        let changed = held.as_ref().is_some_and(|before| *before != json);
-        *held = Some(json);
-        drop(held);
-        if changed {
-            self.served.events.reload();
-        }
+        let known = projects
+            .iter()
+            .position(|project| project.root() == index.root() && project.files.is_own() == own);
+        let number = if let Some(number) = known {
+            projects[number].set_packs(packs);
+            number
+        } else {
+            projects.push(Arc::new(PreviewedProject::new(
+                Arc::clone(index),
+                own,
+                packs,
+            )));
+            projects.len() - 1
+        };
+        let (page, _) = projects[number].page_or_new(name);
+        let address = format!(
+            "http://127.0.0.1:{}{}files/{}",
+            self.served.page_port,
+            self.served.project_path(number),
+            encoded_path(name)
+        );
+        (page, address)
+    }
+
+    /// Whether a page shows, or is about to, the document at `path`: the project it is shown in, when one does.
+    pub(crate) fn shown(&self, path: &Path) -> Option<PreviewedDocument> {
+        self.served.projects().iter().find_map(|project| {
+            let name = project_files::relative_name(path, project.root())?;
+            project.page(&name)?;
+            Some(PreviewedDocument {
+                root: project.root().to_path_buf(),
+                own: project.files.is_own(),
+                path: path.to_path_buf(),
+            })
+        })
     }
 }
 
-/// Tells the pages of the project files they were served that changed, at each of `looks`, until the preview is gone
-/// or the looks end.
-fn tell_changed_files(watched: &Weak<PreviewContent>, mut looks: Box<dyn LookSchedule>) {
+/// At each of `looks`, until the preview is gone or the looks end: tells the pages of the project files they were served
+/// that changed, asks for the documents among them again, and lets go the documents no page shows any more.
+fn look_at_projects(watched: &Weak<PreviewContent>, mut looks: Box<dyn LookSchedule>) {
     while let Some(now) = looks.next_look() {
         let Some(served) = watched.upgrade() else {
             return;
         };
-        let changed = served.project.changed(now);
-        if !changed.is_empty() {
-            served.events.files(&changed);
+        for project in served.projects() {
+            let changed = project.files.changed(now);
+            if !changed.is_empty() {
+                for page in project.pages() {
+                    page.events.files(&changed);
+                }
+            }
+            for name in changed {
+                if project.page(&name).is_some() {
+                    served.ask(PreviewAsk::Changed, &project, &name);
+                }
+            }
+            for name in project.let_go(now) {
+                served.ask(PreviewAsk::Left, &project, &name);
+            }
         }
     }
 }

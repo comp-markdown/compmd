@@ -58,7 +58,7 @@ Type `|` in a table, and its cells are padded so the pipes line up in the file. 
 
 ### The preview
 
-The preview button in the editor's title bar, or *CompMD: Open Preview in the Browser* in the Command Palette, opens the document in your browser, as a site renders it, and follows as you type.
+The preview button in the editor's title bar, or *CompMD: Open Preview in the Browser* in the Command Palette, opens the document in your browser, as a site renders it, and follows as you type. Its links to your other `.md` and `.comp.md` files open them there too, so you can read a folder of notes in the browser.
 
 ### Markdown files
 

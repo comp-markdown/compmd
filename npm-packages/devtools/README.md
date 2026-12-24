@@ -76,15 +76,18 @@ import { mountPreview } from "@compmd/devtools";
 
 const preview = mountPreview(document.getElementById("preview"), {   // not the body: an origin's dialog goes there
   sandbox,                              // as the editor's
-  events: "/<token>/events",            // `change` ({ text, line }) for each change; `reload` when what it reads changed;
+  events: "/events/notes.comp.md",      // `change` ({ text, line }) for each change; `reload` when what it reads changed;
                                         // `files` ({ paths }) when files it was served changed on disk
-  files: new URL("/<token>/files/", location.href).href,   // where the project's files are, which `files`' paths name
-  request: async () => (await fetch("/<token>/request.json")).json(),   // the request but its text
-  registries: { registries: { "*": "/<token>/registry/" }, fetch: "host" },
+  files: new URL("/files/", location.href).href,   // where the project's files are, which `files`' paths name
+  request: async () => (await fetch("/request/notes.comp.md")).json(),   // the request but its text
+  registries: { registries: { "*": "/registry/" }, fetch: "host" },
+  wikiLink: (target) => `/wiki/notes.comp.md?to=${encodeURIComponent(target)}`,   // where a wiki link leads; without it, one is text
   hostStyles: "http://127.0.0.1:<frames' port>/host-styles/",   // the host styles to choose the page's look from
 });
 preview.destroy();
 ```
+
+**Links to other documents** work when the server gives each document's page at its path under `files`: a relative link is then that page's address, in the text and in a component. In host mode a link to a heading scrolls to it, and the reader's place in a page is kept in its history entry, so Back returns to it.
 
 A bar over the page switches its colour scheme (the reader's, light or dark), and, in host mode (`sandbox: { page: "host" }`), **Show boxes** outlines each use's box. **`stylesheets` apply in both modes:** a frame's page links them, and a page in host mode, which is in the preview's shadow root where the host's own sheets don't reach, has them linked there. A built module the request holds empty is one the host's frames load themselves (`@compmd/vite`'s folder packs), so it isn't given as code. `@compmd/pack`'s test page (`compmd-pack dev`) is this preview too, in host mode, its server the pack's dev server.
 

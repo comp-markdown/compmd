@@ -1,27 +1,24 @@
-//! A document's preview, as its worker keeps it ([the language server], decision 13): the server, once the writer opens
-//! it, and what it is given: the document's request after each processing, and each change with the line being
-//! edited. It stops when the document closes.
+//! A document's preview, as its worker keeps it ([the language server], decision 13): its page, once one shows it, and
+//! what the page is given: the document's request after each processing, and each change with the line being edited.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 use std::path::Path;
+use std::sync::Arc;
 
 use compmd_host::registry::{Client, Options, Proxy};
 use compmd_project::{DiskFiles, PackFolders, config_of, integrities};
 use lsp_types::TextDocumentContentChangeEvent;
 
-use crate::preview::{
-    LookInterval, PageRequest, Preview, PreviewFiles, ProjectFiles, ProjectStore,
-};
+use crate::preview::{DocumentPage, PageRequest, ProjectPacks, ProjectStore};
+use crate::previews::Previews;
 use crate::request_timeout::REQUEST_TIMEOUT;
-
-/// Where a preview's page and bundle come from: what the binary embeds ([`PreviewFiles::embedded`]), or a test's.
-pub(crate) type PreviewSource = fn() -> Option<Result<PreviewFiles, String>>;
+use crate::worker::{Document, relative};
 
 /// A document's preview, and what it was last given.
 pub(crate) struct DocumentPreview {
-    source: PreviewSource,
-    preview: Option<Preview>,
+    previews: Previews,
+    page: Option<Arc<DocumentPage>>,
     request: Option<PageRequest>,
     /// The line being edited, from 1.
     line: usize,
@@ -42,6 +39,16 @@ pub(crate) fn line_of(changes: &[TextDocumentContentChangeEvent]) -> Option<usiz
     )
 }
 
+/// The first line, from 1, `text` has otherwise than `before`: where a file saved elsewhere was edited.
+pub(crate) fn line_changed(before: &str, text: &str) -> usize {
+    let same = before
+        .lines()
+        .zip(text.lines())
+        .take_while(|(old, new)| old == new)
+        .count();
+    (same + 1).min(text.lines().count().max(1))
+}
+
 /// The packs found in the project at `root`, for the frames: its folder packs, its installed ones and the library packs
 /// they need.
 fn project_store(root: &Path) -> ProjectStore {
@@ -53,80 +60,71 @@ fn project_store(root: &Path) -> ProjectStore {
 }
 
 impl DocumentPreview {
-    /// A preview not open yet, its page and bundle from `source` when it opens.
-    pub(crate) fn new(source: PreviewSource) -> Self {
+    /// The preview of a document no page shows yet, in `previews`.
+    pub(crate) fn new(previews: Previews) -> Self {
         Self {
-            source,
-            preview: None,
+            previews,
+            page: None,
             request: None,
             line: 1,
         }
     }
 
-    /// The document was processed: its preview, if open, gets the request it makes, and keeps it for when it opens.
+    /// The document was processed: its page, if there is one, gets the request it makes, kept for when there is.
     pub(crate) fn processed(&mut self, request: PageRequest) {
-        if let Some(preview) = &self.preview {
-            preview.set_request(&request.json());
+        if let Some(page) = &self.page {
+            page.set_request(&request.json());
         }
         self.request = Some(request);
     }
 
-    /// What the processor read grew, after an edit: the open preview gets the request again, a `reload` if it changed.
+    /// What the processor read grew, after an edit: the page gets the request again, a `reload` if it changed.
     pub(crate) fn read_more(&self) {
-        if let (Some(preview), Some(request)) = (&self.preview, &self.request) {
-            preview.set_request(&request.json());
+        if let (Some(page), Some(request)) = (&self.page, &self.request) {
+            page.set_request(&request.json());
         }
     }
 
     /// The document's text is now `text`, the line `line` (from 1) being edited, or the one before when unknown.
     pub(crate) fn changed(&mut self, text: &str, line: Option<usize>) {
         self.line = line.unwrap_or(self.line).max(1);
-        if let Some(preview) = &self.preview {
-            preview.change(text, self.line);
+        if let Some(page) = &self.page {
+            page.change(text, self.line);
         }
     }
 
-    /// The preview's address, opening it first when it isn't: for the document at `root` whose text is `text`, the
-    /// page's `registry/` passing on to `registries`. In the reader's `own` project, the page writes its uses' state
-    /// files (docs/component-state.md, decisions 1 and 18).
+    /// Shows `document` in the preview, and gives its page's address: the page gets the document as it is, its
+    /// `registry/` passing on to `registries`. In the reader's own project, the page writes its uses' state files
+    /// (docs/component-state.md, decisions 1 and 18).
     ///
     /// # Errors
     ///
-    /// Why it can't be opened: a build without the preview, or a port or a token it can't have.
-    pub(crate) fn open(
+    /// Why it can't be shown: a build without the preview, or a port or a token it can't have.
+    pub(crate) fn show(
         &mut self,
-        root: &Path,
-        own: bool,
-        text: &str,
+        document: &Document,
         registries: Option<&Options>,
     ) -> Result<String, String> {
-        if let Some(preview) = &self.preview {
-            return Ok(preview.url());
+        let preview = self.previews.started()?;
+        let packs = ProjectPacks {
+            store: Arc::new(project_store(&document.root)),
+            proxy: registries
+                .map(|options| Arc::new(Proxy::new(options.clone(), Client::new(REQUEST_TIMEOUT)))),
+        };
+        let name = relative(&document.path, &document.root);
+        let (page, address) = preview.show(&document.index, document.own, packs, &name);
+        let shown = self
+            .page
+            .as_ref()
+            .is_some_and(|shown| Arc::ptr_eq(shown, &page));
+        if !shown {
+            if let Some(request) = &self.request {
+                page.set_request(&request.json());
+            }
+            page.change(&document.text, self.line);
+            self.page = Some(page);
         }
-        let files = (self.source)().ok_or_else(|| {
-            "this build of compmd-lsp has no preview: its page wasn't built".to_owned()
-        })??;
-        let proxy =
-            registries.map(|options| Proxy::new(options.clone(), Client::new(REQUEST_TIMEOUT)));
-        let preview = Preview::start(
-            files,
-            Box::new(project_store(root)),
-            proxy,
-            if own {
-                ProjectFiles::own(root)
-            } else {
-                ProjectFiles::new(root)
-            },
-            Box::new(LookInterval::default()),
-        )
-        .map_err(|error| format!("the preview can't be started: {error}"))?;
-        if let Some(request) = &self.request {
-            preview.set_request(&request.json());
-        }
-        preview.change(text, self.line.max(1));
-        let url = preview.url();
-        self.preview = Some(preview);
-        Ok(url)
+        Ok(address)
     }
 }
 
@@ -159,14 +157,10 @@ mod tests {
     }
 
     #[test]
-    fn a_build_without_the_preview_says_so() {
-        let mut preview = DocumentPreview::new(|| None);
-        let opened = preview.open(Path::new("/site"), true, "# A\n", None);
-        assert!(opened.is_err_and(|why| why.contains("has no preview")));
-        let broken = || Some(Err("the bundle can't be used".to_owned()));
-        assert_eq!(
-            DocumentPreview::new(broken).open(Path::new("/site"), true, "# A\n", None),
-            Err("the bundle can't be used".to_owned())
-        );
+    fn a_saved_files_edit_is_at_its_first_other_line() {
+        assert_eq!(line_changed("a\nb\nc\n", "a\nx\nc\n"), 2);
+        assert_eq!(line_changed("a\n", "a\nb\nc\n"), 2);
+        assert_eq!(line_changed("a\nb\nc\n", "a\n"), 1, "cut short");
+        assert_eq!(line_changed("a\n", ""), 1);
     }
 }

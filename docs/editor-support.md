@@ -141,13 +141,13 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      page as server-sent events; the page renders it and scrolls to the block that holds that line (the renderer marks
      each block with the line it starts on, from the processor's positions). *Settled with the user (CMD-425):* the
      events carry only those (`change`), and `reload` when what the document reads changed; the page fetches the rest
-     from the server's routes beside it, as frames fetch `packs/`: `request.json`, the document's request but its text
+     from the server's routes, as frames fetch `packs/`: `request/`, the document's request but its text
      (its path, the files and the packs' files the server's processor read, its policy), and `registry/`, the proxy of
      the registries its configuration names (`compmd-host`'s `registry::Proxy`), for a pack the request doesn't hold yet.
      The frames' port serves the project's packs to the frames, by the serving contract. *Settled with the user
      (2026-11-26):* the page's `files/` serves the project's files, as a site serves what is beside its documents
      (images, fonts, data files, components' files, pack folders), never a file outside the project's folder; the
-     page's base is the document's folder under it, so the document's relative addresses load as they would on a site.
+     page is at the document's path under it, so the document's relative addresses load as they would on a site.
      *Settled with the user (2026-12-07, CMD-635):* the server watches the files it served under `files/`, and once a
      file's size and time have been still for half a second it sends `files` with their paths, so the page shows an
      image or a component's file as the writer saved it ([a component's files](component-files.md), decision 14).
@@ -157,6 +157,22 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
      The file is written beside its place and then moved there, so the editor and the watch never read half of it, and
      the watch takes it as written: only someone else's change to it comes back as `files`. For any other document the
      uses are in `view` (`not-own`), and the server refuses a `PUT`.
+   - **Links between documents** (*settled with the user, 2026-12-24, CMD-852*): one server serves every document's
+     page, on its two ports, and each page is at its document's path under its project's `files/`
+     (`/<token>/<project>/files/notes/tides.md`), so a relative link leads to the other document's page as on a site,
+     with the browser's Back. The page reads its routes from what the server gives it first (`__COMPMD__.routes`):
+     `events/` and `request/`, each followed by the document's path, `registry/`, `files/` and `wiki/`, which redirects
+     to where the project index resolves a wiki link. A `.md` file is its page when the browser goes to it (it accepts
+     HTML), and the file itself when a page reads it.
+     - A document the editor has open shows as the editor has it, passed between its worker and the saved file's as
+       the editor opens and closes it. Any other gets a worker of its own on the saved file, which posts nothing to the
+       editor, follows the file's changes, and stops a minute after the last page of it closes.
+     - A project's number starts its addresses on the frames' port too (`/<project>/packs/…`), so two projects with
+       different packs of one name and version stay apart.
+     - A project's file the browser shows as a page (an HTML file) is sandboxed: it runs no script at the pages'
+       origin, which now reaches every project the preview shows.
+     - Not in it: backlinks, search, a list of files, and moving the editor along with the browser, which are the
+       note-taking app's to design (CMD-637).
    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
      An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).

@@ -1,7 +1,7 @@
 //! The preview, as an editor opens it (decision 13): `compmd.preview` on a document opens its page in the browser the
 //! settings name, and the page gets what the server's processor read, and each change with the line being edited.
 
-use crate::preview::testing::{get, listen, next_event, page_of};
+use crate::preview::testing::{get, go_to, listen, next_event, page_of, route_of};
 
 use super::*;
 
@@ -44,13 +44,13 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
     );
     let again = preview(&client, 4, &uri).result.expect("the address");
     assert_eq!(again, url.as_str(), "the same preview, opened again");
-    let (port, token) = page_of(&url);
-    let (status, _, body) = get(port, &format!("{token}request.json"));
+    let (port, page) = page_of(&url);
+    let (status, _, body) = get(port, &route_of(&page, "request"));
     assert_eq!(status, 200);
     let request: Value = serde_json::from_str(&body).expect("JSON");
     assert_eq!(request["path"], "notes.comp.md");
     assert_eq!(request["files"]["tide.csv"], "level\n2\n");
-    let mut events = listen(port, &token);
+    let mut events = listen(port, &page);
     let (event, change) = next_event(&mut events);
     assert_eq!(
         (event.as_str(), &change["text"]),
@@ -73,14 +73,73 @@ fn the_command_opens_the_documents_preview_with_what_its_processor_read() {
         kinds.contains(&"reload".to_owned()),
         "it reads another file: {kinds:?}"
     );
-    let (_, _, body) = get(port, &format!("{token}request.json"));
+    let (_, _, body) = get(port, &route_of(&page, "request"));
     let request: Value = serde_json::from_str(&body).expect("JSON");
     assert_eq!(request["files"]["wind.csv"], "speed\n12\n");
-    let (_, _, page) = get(port, &token);
+    let (_, _, html) = go_to(port, &page);
     assert!(
-        page.contains("own: false"),
+        html.contains("\"own\":false"),
         "in no folder the editor opened"
     );
+    client.stop();
+}
+
+#[test]
+fn a_linked_document_is_shown_as_it_is_saved_and_as_the_editor_has_it_while_open() {
+    let dir = folder("preview-links");
+    let saved = "# Tides\n\nOut.\n";
+    fs::write(dir.join("tides.md"), saved).expect("written");
+    let uri = |name: &str| uri_of(&dir.join(name));
+    let settings = json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }] });
+    let (client, _) = Client::start(settings);
+    let open = |name: &str, text: &str| {
+        client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri(name), "languageId": "markdown", "version": 1, "text": text } }));
+    };
+    open("index.md", "[Tides](tides.md)\n");
+    let url = preview(&client, 3, &uri("index.md"))
+        .result
+        .expect("the page's address");
+    let (port, index) = page_of(url.as_str().expect("an address"));
+    let tides = index.replace("index.md", "tides.md");
+    assert_eq!(go_to(port, &tides).0, 200);
+    let mut events = listen(port, &tides);
+    let text = |events: &mut _| loop {
+        let (event, data) = next_event(events);
+        if event == "change" {
+            break data["text"].as_str().expect("a text").to_owned();
+        }
+    };
+    assert_eq!(text(&mut events), saved, "not open in the editor");
+    let request = get(port, &route_of(&tides, "request")).2;
+    assert!(request.contains("\"path\":\"tides.md\""), "{request}");
+    fs::write(dir.join("tides.md"), "# Tides\n\nIn, saved.\n").expect("written");
+    assert_eq!(text(&mut events), "# Tides\n\nIn, saved.\n");
+    open("tides.md", "# Tides\n\nIn the editor.\n");
+    assert_eq!(text(&mut events), "# Tides\n\nIn the editor.\n");
+    client.notify(
+        "textDocument/didClose",
+        json!({ "textDocument": { "uri": uri("tides.md") } }),
+    );
+    assert_eq!(text(&mut events), "# Tides\n\nIn, saved.\n", "closed");
+    client.stop();
+}
+
+#[test]
+fn a_page_asked_for_again_of_a_document_open_in_the_editor_shows_it() {
+    let dir = folder("preview-open");
+    let uri = |name: &str| uri_of(&dir.join(name));
+    fs::write(dir.join("tides.md"), "# Saved\n").expect("written");
+    let settings = json!({ "capabilities": {}, "workspaceFolders": [{ "uri": uri_of(&dir), "name": "notes" }] });
+    let (client, _) = Client::start(settings);
+    for (name, text) in [("index.md", "# Index\n"), ("tides.md", "# Unsaved\n")] {
+        client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri(name), "languageId": "markdown", "version": 1, "text": text } }));
+    }
+    let url = preview(&client, 3, &uri("index.md"))
+        .result
+        .expect("the page's address");
+    let (port, index) = page_of(url.as_str().expect("an address"));
+    let mut events = listen(port, &index.replace("index.md", "tides.md"));
+    assert_eq!(next_event(&mut events).1["text"], "# Unsaved\n");
     client.stop();
 }
 
@@ -94,9 +153,9 @@ fn a_document_in_a_folder_the_editor_opened_has_a_preview_that_writes_its_state_
     let url = preview(&client, 3, &uri)
         .result
         .expect("the page's address");
-    let (port, token) = page_of(url.as_str().expect("an address"));
-    let (_, _, page) = get(port, &token);
-    assert!(page.contains("own: true"), "{page}");
+    let (port, page) = page_of(url.as_str().expect("an address"));
+    let (_, _, html) = go_to(port, &page);
+    assert!(html.contains("\"own\":true"), "{html}");
     client.stop();
 }
 

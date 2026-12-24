@@ -138,6 +138,7 @@ const view = sandbox.open(container, {
   components: processed.hostComponents,
   resolve: (to) => new URL(to, documentUrl).href, // the document's relative links, images and fonts' files, against its own address
   files: (url, kind) => app.readFile(url),        // or the file of a relative image, font or file param itself, by that address; undefined loads it
+  wikiLink: (target) => app.pageOf(target),       // the address a wiki link's target stands for, in host mode; without it, one shows its label
 });
 view.render(processed.expanded);              // or view.splice(splices, change, { replace, inputs })
 view.on("set", ({ input, value }) => rerender({ [input]: value }));

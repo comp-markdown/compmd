@@ -5,6 +5,7 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 use std::collections::{HashMap, HashSet};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -33,9 +34,9 @@ use lsp_types::{
     PublishDiagnosticsParams, RegistrationParams, RenameFilesParams, RenameOptions,
     SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
     ServerCapabilities, ServerInfo, ShowMessageParams, SignatureHelpOptions,
-    TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Uri,
-    WorkDoneProgressOptions, WorkspaceFileOperationsServerCapabilities,
-    WorkspaceServerCapabilities, WorkspaceSymbolParams,
+    TextDocumentContentChangeEvent, TextDocumentSyncCapability, TextDocumentSyncKind,
+    TextDocumentSyncOptions, Uri, WorkDoneProgressOptions,
+    WorkspaceFileOperationsServerCapabilities, WorkspaceServerCapabilities, WorkspaceSymbolParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -60,7 +61,7 @@ use crate::object_types::{ObjectTypeDeclarations, SettingTypes};
 use crate::own_packs::NPM;
 use crate::pack_index::INDEX;
 use crate::plain_markdown_file::is_plain_markdown_file;
-use crate::preview::PreviewFiles;
+use crate::preview::{PreviewAsk, PreviewFiles, PreviewedDocument};
 use crate::project_index::ProjectIndex;
 use crate::registry_packs::{RegistryPacks, user_cache};
 use crate::settings::{Settings, Trace};
@@ -71,6 +72,8 @@ use crate::worker_backends::WorkerBackends;
 /// A document open in the editor: its worker's queue.
 struct OpenDocument {
     jobs: Sender<Job>,
+    path: PathBuf,
+    root: PathBuf,
     /// Whether it is a `.md` file, which `markdown.enabled` switches off.
     plain_markdown_file: bool,
 }
@@ -89,12 +92,14 @@ struct Server {
     last_request: i32,
     open: OpenTexts,
     documents: HashMap<String, OpenDocument>,
+    /// The saved files the preview shows, which no editor has open: each one's worker's queue.
+    saved: HashMap<PreviewedDocument, Sender<Job>>,
     output: Sender<Output>,
     /// The fetch thread for registry packs.
     registry: RegistryPacks,
     /// What opens a page in the browser: the system's, or the one the settings name.
     open_page: Opener,
-    /// What each document's worker processes it with, and where its preview gets its page and bundle.
+    /// What each document's worker processes it with, and the preview it is shown in.
     backends: WorkerBackends,
     /// The drawing the client declared, if any.
     drawing: Option<ClientDrawing>,
@@ -660,6 +665,12 @@ impl Server {
                     && let Some(open) = self.documents.remove(text_document.uri.as_str())
                 {
                     let _ = open.jobs.send(Job::Close);
+                    // A page that shows it goes on with the saved file.
+                    if let Some(shown) = self.backends.previews.shown(&open.path)
+                        && shown.root == open.root
+                    {
+                        self.show_saved(shown);
+                    }
                 }
             }
             // A file a document reads changed on the disk (its configuration, its packs, an import), or what the
@@ -704,16 +715,38 @@ impl Server {
         let index = self.index_of(&root);
         let document = Document {
             uri: text_document.uri.clone(),
-            path,
-            root,
+            path: path.clone(),
+            root: root.clone(),
             own,
+            saved: false,
             index,
             text: text_document.text,
             version: text_document.version,
             setting_types: self.setting_types.clone(),
         };
+        let jobs = self.start_worker(document, self.output.clone());
+        // A page that shows the saved file goes on with the editor's text.
+        if let Some(shown) = self.backends.previews.shown(&path)
+            && shown.root == root
+        {
+            self.let_go(&shown);
+            let _ = jobs.send(Job::ShowPreview);
+        }
+        self.documents.insert(
+            text_document.uri.as_str().to_owned(),
+            OpenDocument {
+                jobs,
+                path,
+                root,
+                plain_markdown_file,
+            },
+        );
+    }
+
+    /// Starts the worker of `document`, which posts on `output`, and gives its queue.
+    fn start_worker(&self, document: Document, output: Sender<Output>) -> Sender<Job> {
         let (jobs, received) = unbounded();
-        let (client, open, output) = (self.client, self.open.clone(), self.output.clone());
+        let (client, open) = (self.client, self.open.clone());
         let (sender, registry, backends) =
             (jobs.clone(), self.registry.clone(), self.backends.clone());
         thread::spawn(move || {
@@ -723,18 +756,80 @@ impl Server {
             };
             worker::run_worker(document, client, open, queue, output, registry, backends);
         });
-        self.documents.insert(
-            text_document.uri.as_str().to_owned(),
-            OpenDocument {
-                jobs,
-                plain_markdown_file,
-            },
-        );
+        jobs
+    }
+
+    /// What the preview needs of a document: one the editor has open is shown as the editor has it, any other as it is
+    /// saved, for as long as a page shows it.
+    fn preview_asked(&mut self, ask: PreviewAsk) {
+        match ask {
+            PreviewAsk::Document(asked) => {
+                let open = self
+                    .documents
+                    .values()
+                    .find(|open| open.path == asked.path && open.root == asked.root);
+                if let Some(jobs) = open.map(|open| &open.jobs).or(self.saved.get(&asked)) {
+                    let _ = jobs.send(Job::ShowPreview);
+                } else {
+                    self.show_saved(asked);
+                }
+            }
+            PreviewAsk::Changed(changed) => {
+                if let (Some(jobs), Ok(text)) =
+                    (self.saved.get(&changed), fs::read_to_string(&changed.path))
+                {
+                    let whole = TextDocumentContentChangeEvent {
+                        range: None,
+                        range_length: None,
+                        text,
+                    };
+                    let _ = jobs.send(Job::Change {
+                        version: 0,
+                        changes: vec![whole],
+                    });
+                }
+            }
+            PreviewAsk::Left(left) => self.let_go(&left),
+        }
+    }
+
+    /// Shows the saved file `shown` in the preview, with a worker of its own that posts nothing to the client.
+    fn show_saved(&mut self, shown: PreviewedDocument) {
+        let uri = url::Url::from_file_path(&shown.path)
+            .ok()
+            .and_then(|url| url.as_str().parse::<Uri>().ok());
+        let (Some(uri), Ok(text)) = (uri, fs::read_to_string(&shown.path)) else {
+            return self.log(format!("{} can't be shown", shown.path.display()));
+        };
+        let index = self.index_of(&shown.root);
+        let document = Document {
+            uri,
+            path: shown.path.clone(),
+            root: shown.root.clone(),
+            own: shown.own,
+            saved: true,
+            index,
+            text,
+            version: 0,
+            setting_types: self.setting_types.clone(),
+        };
+        let (silent, _) = unbounded();
+        let jobs = self.start_worker(document, silent);
+        let _ = jobs.send(Job::ShowPreview);
+        self.saved.insert(shown, jobs);
+    }
+
+    /// Stops the worker of the saved file `document`, when it has one.
+    fn let_go(&mut self, document: &PreviewedDocument) {
+        if let Some(jobs) = self.saved.remove(document) {
+            let _ = jobs.send(Job::Close);
+        }
     }
 
     fn reload_all(&self) {
-        for open in self.documents.values() {
-            let _ = open.jobs.send(Job::Reload);
+        let open = self.documents.values().map(|open| &open.jobs);
+        for jobs in open.chain(self.saved.values()) {
+            let _ = jobs.send(Job::Reload);
         }
     }
 
@@ -840,6 +935,7 @@ fn serve_with(
         last_request: 0,
         open: OpenTexts::default(),
         documents: HashMap::new(),
+        saved: HashMap::new(),
         output,
         registry: RegistryPacks::start(cache, own, index),
         open_page,
@@ -862,6 +958,7 @@ fn serve_with(
         server.watch_files();
     }
     server.pull_settings();
+    let asked = server.backends.previews.asked();
     loop {
         select! {
             recv(connection.receiver) -> message => match message {
@@ -878,6 +975,11 @@ fn serve_with(
             recv(posted) -> output => {
                 if let Ok(output) = output {
                     server.send(output);
+                }
+            },
+            recv(asked) -> ask => {
+                if let Ok(ask) = ask {
+                    server.preview_asked(ask);
                 }
             },
         }

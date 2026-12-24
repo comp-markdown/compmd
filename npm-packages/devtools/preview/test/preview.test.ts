@@ -1,14 +1,15 @@
 // The preview page in Chrome and WebKit, built as a site beforehand (`preview.setup.ts`) and served, with the language
-// server's routes played by the test: its events (each change in the writer's editor), the document's request, and the
-// project's files, which the page writes its uses' state files to. The page renders the text in host mode, follows an
-// edit, scrolls to the line being edited, saves a use's state file in the reader's own project, and shows the CompMD
-// Inspector behind its tab.
+// server's part played by the test: each document's page at its path, its events (each change in the writer's editor),
+// its request, where a wiki link leads, and the project's files, which the page writes its uses' state files to. The page
+// renders the text in host mode, follows an edit, scrolls to the line being edited, follows links to other documents and
+// to headings, saves a use's state file in the reader's own project, and shows the CompMD Inspector behind its tab.
 import { guardOutside, outsideOf } from "@compmd/browser-test";
 import { clickIn } from "@compmd/pack/test-page";
 import type { Request } from "@compmd/processor";
+import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright-core";
+import { chromium, webkit, type Browser, type BrowserType, type Locator, type Page } from "playwright-core";
 import { preview, type Plugin, type PreviewServer } from "vite";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { OUT, siteConfig } from "./site-config.ts";
@@ -17,9 +18,26 @@ const PORT = 4251;
 /** The same site on another port, as the language server is when it starts again. */
 const OTHER_PORT = 4252;
 
-/** The pages listening to the events, and the request the server gives. */
+/** The pages listening to the events of the document the test edits. */
 const listening = new Set<ServerResponse>();
-const REQUEST: Request = { path: "notes.comp.md", files: {}, now: "2026-11-26T09:00:00Z" };
+const EDITED = "notes.comp.md";
+
+/** The project's other documents, which no editor has open: their pages get their text as they start listening. */
+const SAVED: Record<string, string> = {
+  "index.comp.md": ["# Index", "[[Tides]] or [below](#below).", ...Array.from({ length: 30 }, (_, i) => `Line ${String(i + 1)}.`), "[Tides](log/tides.comp.md#high-water)", ...Array.from({ length: 30 }, () => "Between."), "## Below", "[Up](#index)", ...Array.from({ length: 60 }, () => "More.")].join("\n\n"),
+  "log/tides.comp.md": ["# Tides", ...Array.from({ length: 60 }, (_, i) => `Tide ${String(i + 1)}.`), "## High water", "At noon.", ...Array.from({ length: 60 }, () => "Later.")].join("\n\n"),
+};
+
+const requestOf = (path: string): Request => ({ path, files: {}, now: "2026-11-26T09:00:00Z" });
+
+/** The page of the document at `path`, as the language server gives it; `own` when the project is the reader's own. */
+function documentPage(path: string, own: boolean, host: string): string {
+  const routes = { events: `/events/${path}`, request: `/request/${path}`, registry: "/registry/", files: "/files/", wiki: `/wiki/${path}` };
+  const given = JSON.stringify({ origin: `http://${host}/0`, own, routes });
+  return readFileSync(join(OUT, "site/index.html"), "utf8")
+    .replaceAll('"./', '"/')
+    .replace("<head>", `<head><script>globalThis.__COMPMD__ = Object.freeze(${given});</script>`);
+}
 
 /** The project's files the page wrote, by their path under `files/`. */
 const written = new Map<string, string>();
@@ -43,35 +61,54 @@ function projectFile(request: IncomingMessage, response: ServerResponse, path: s
   else response.writeHead(200, { "content-type": "application/octet-stream" }).end(file);
 }
 
-/** The language server's routes beside the page: `events`, `request.json` and `files/`. */
+/** The events of the document at `path`: the edited one's are the test's changes, another's its text. */
+function events(request: IncomingMessage, response: ServerResponse, path: string): void {
+  response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
+  response.write(": open\n\n");
+  const text = SAVED[path];
+  if (text !== undefined) {
+    response.write(changeEvent(text, 1));
+    return;
+  }
+  listening.add(response);
+  request.on("close", () => listening.delete(response));
+}
+
+/** The language server's routes: `files/`, where a document's page is too, `events/`, `request/` and `wiki/`. */
 const server: Plugin = {
   name: "language-server",
+  // Before CompMD's own, which gives the frames' files their headers by the path they are asked at.
+  enforce: "pre",
   configurePreviewServer(preview) {
     preview.middlewares.use((request, response, next) => {
-      if (request.url?.startsWith("/files/")) {
-        projectFile(request, response, request.url.slice("/files/".length));
-        return;
+      const url = new URL(request.url ?? "/", "http://localhost");
+      const [, route, path] = /^\/(files|events|request|wiki)\/(.*)$/.exec(url.pathname) ?? [];
+      if (route === undefined || path === undefined) {
+        // The frames' files and the host styles, under the project's number, from where the build has them.
+        if (url.pathname.startsWith("/0/host-styles/")) request.url = url.pathname.slice("/0".length);
+        else if (url.pathname.startsWith("/0/")) request.url = `/compmd${url.pathname.slice("/0".length)}`;
+        next();
+      } else if (route === "events") {
+        events(request, response, path);
+      } else if (route === "request") {
+        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(requestOf(path)));
+      } else if (route === "wiki") {
+        response.writeHead(302, { location: `/files/log/${String(url.searchParams.get("to")).toLowerCase()}.comp.md` }).end();
+      } else if (path.endsWith(".md") && request.headers.accept?.includes("text/html")) {
+        response.writeHead(200, { "content-type": "text/html" }).end(documentPage(path, url.searchParams.has("own"), request.headers.host ?? ""));
+      } else {
+        projectFile(request, response, path);
       }
-      if (request.url === "/events") {
-        response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
-        response.write(": open\n\n");
-        listening.add(response);
-        request.on("close", () => listening.delete(response));
-        return;
-      }
-      if (request.url === "/request.json") {
-        response.setHeader("content-type", "application/json");
-        response.end(JSON.stringify(REQUEST));
-        return;
-      }
-      next();
     });
   },
 };
 
+/** The event of the change `text`, with `line` being edited. */
+const changeEvent = (text: string, line: number): string => `event: change\ndata: ${JSON.stringify({ text, line })}\n\n`;
+
 /** Sends each page listening the change `text`, with `line` being edited. */
 function change(text: string, line: number): void {
-  for (const response of listening) response.write(`event: change\ndata: ${JSON.stringify({ text, line })}\n\n`);
+  for (const response of listening) response.write(changeEvent(text, line));
 }
 
 let site: PreviewServer;
@@ -145,20 +182,24 @@ describe.each([
   /** A new page of the preview of a document in the reader's own project, as the server says it in the page's head. */
   async function openedOwn(): Promise<Page> {
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
-    await page.addInitScript(() => {
-      (globalThis as { __COMPMD__?: unknown }).__COMPMD__ = Object.freeze({ own: true });
-    });
-    await goTo(page, PORT);
+    await goTo(page, PORT, "?own");
     return page;
   }
 
-  /** `page` at the preview on `port`, once it listens to the events. */
-  async function goTo(page: Page, port: number): Promise<void> {
-    // The page before it gone, so the one listening is this one: it listens only once it has the request.
+  /** `page` at the edited document's page on `port`, once it listens to the events. */
+  async function goTo(page: Page, port: number, query = ""): Promise<void> {
+    // The page before it gone, so the one listening is this one.
     await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(0);
-    await page.goto(`http://localhost:${String(port)}/`);
+    await page.goto(`http://localhost:${String(port)}/files/${EDITED}${query}`);
     await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(1);
   }
+
+  /** Whether `heading` is at the top of the pane the page scrolls in, within 2px for the pixels a pane rounds to. */
+  const atTop = (heading: Locator) =>
+    heading.evaluate((element) => {
+      const pane = element.closest(".host-body") ?? document.documentElement;
+      return pane.scrollTop > 0 && Math.abs(element.getBoundingClientRect().top - pane.getBoundingClientRect().top) <= 2;
+    });
 
   /** The document's page, in the preview's own page (host mode), in its shadow root, which locators reach. */
   const shown = (page: Page) => page.locator(".host-page");
@@ -200,6 +241,64 @@ describe.each([
     await expect.poll(inView, { timeout: 4_000 }).toBe(true);
     expect(await pane.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     await page.close();
+  });
+
+  it("follows a link to another document's heading in the same tab, and Back returns to where the reader was", async () => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    try {
+      await page.goto(`http://localhost:${String(PORT)}/files/index.comp.md`);
+      const link = shown(page).getByRole("link", { name: "Tides" });
+      await expect.poll(() => link.isVisible(), { timeout: 4_000 }).toBe(true);
+      // In the middle of the pane, so the click scrolls nothing.
+      await link.evaluate((element) => {
+        element.scrollIntoView({ block: "center" });
+      });
+      const top = () => page.locator(".host-body").evaluate((pane) => pane.scrollTop);
+      const left = await top();
+      expect(left).toBeGreaterThan(0);
+      await link.click();
+      const heading = shown(page).getByRole("heading", { name: "High water" });
+      await expect.poll(async () => (await heading.count()) === 1 && (await atTop(heading)), { timeout: 4_000 }).toBe(true);
+      expect(await page.title()).toBe("tides.comp.md");
+      await page.goBack();
+      await expect.poll(async () => (await shown(page).getByRole("heading", { name: "Index" }).count()) === 1 && (await top()), { timeout: 4_000 }).toBe(left);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it("follows a link to a heading of the document, and a wiki link where the server says it leads", async () => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+    try {
+      await page.goto(`http://localhost:${String(PORT)}/files/index.comp.md`);
+      const below = shown(page).getByRole("link", { name: "below" });
+      await expect.poll(() => below.isVisible(), { timeout: 4_000 }).toBe(true);
+      await below.click();
+      const atBelow = () => atTop(shown(page).getByRole("heading", { name: "Below" }));
+      await expect.poll(atBelow, { timeout: 4_000 }).toBe(true);
+      await page.goBack();
+      const pane = page.locator(".host-body");
+      await expect.poll(() => pane.evaluate((element) => element.scrollTop), { timeout: 4_000 }).toBe(0);
+      await page.goForward();
+      await expect.poll(atBelow, { timeout: 4_000 }).toBe(true);
+      // The same link again, from elsewhere in the page.
+      await pane.evaluate((element) => (element.scrollTop = 0));
+      await below.click();
+      await expect.poll(atBelow, { timeout: 4_000 }).toBe(true);
+      // The document opts in to wiki links; without, `[[Tides]]` is text.
+      expect(await shown(page).getByText("[[Tides]]").count()).toBe(1);
+      await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(0);
+      await page.goto(`http://localhost:${String(PORT)}/files/${EDITED}`);
+      await expect.poll(() => listening.size, { timeout: 4_000 }).toBe(1);
+      change("---\nmd:\n  syntax: [wiki-links]\n---\n\nSee [[Tides|the tides]].\n", 1);
+      const wiki = shown(page).getByRole("link", { name: "the tides" });
+      await expect.poll(() => wiki.count(), { timeout: 4_000 }).toBe(1);
+      await wiki.click();
+      await expect.poll(() => shown(page).getByRole("heading", { name: "Tides" }).count(), { timeout: 4_000 }).toBe(1);
+      expect(new URL(page.url()).pathname).toBe("/files/log/tides.comp.md");
+    } finally {
+      await page.close();
+    }
   });
 
   it("draws a table's cells bordered, its header apart and its rows banded", async () => {

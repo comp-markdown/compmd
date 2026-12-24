@@ -27,11 +27,16 @@ impl LookSchedule for ScriptedLooks {
     }
 }
 
-/// The page's port and the path under its token, from a preview's address `url`.
+/// The pages' port and the page's path, from a document's address `url`.
 pub(crate) fn page_of(url: &str) -> (u16, String) {
     let rest = url.strip_prefix("http://127.0.0.1:").expect("on 127.0.0.1");
     let (port, path) = rest.split_once('/').expect("a path");
     (port.parse().expect("a port"), format!("/{path}"))
+}
+
+/// The path of the route `kind` of the document whose page is at `page`.
+pub(crate) fn route_of(page: &str, kind: &str) -> String {
+    page.replacen("/files/", &format!("/{kind}/"), 1)
 }
 
 /// A connection to `port`, its answers waited for no longer than a load takes.
@@ -98,12 +103,24 @@ pub(crate) fn get(port: u16, path: &str) -> (u16, String, String) {
     ask(port, "GET", path, Some(&format!("127.0.0.1:{port}")))
 }
 
-/// The events stream of the page at `token` on `port`, its head read.
-pub(crate) fn listen(port: u16, token: &str) -> BufReader<TcpStream> {
+/// A `GET` of `path` on `port`, as a browser goes to a page: by its address, or a link the reader clicks.
+pub(crate) fn go_to(port: u16, path: &str) -> (u16, String, String) {
     let mut stream = connected(port);
     write!(
         stream,
-        "GET {token}events HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAccept: text/html,*/*;q=0.8\r\nConnection: close\r\n\r\n"
+    )
+    .expect("asked");
+    answer_of(stream)
+}
+
+/// The events stream of the document whose page is at `page` on `port`, its head read.
+pub(crate) fn listen(port: u16, page: &str) -> BufReader<TcpStream> {
+    let mut stream = connected(port);
+    let events = route_of(page, "events");
+    write!(
+        stream,
+        "GET {events} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
     )
     .expect("asked");
     let mut reader = BufReader::new(stream);

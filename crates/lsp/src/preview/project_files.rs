@@ -26,7 +26,7 @@ pub(crate) struct ProjectFiles {
 
 /// The path `url_path` names under a folder, its parts decoded; `None` when a part is empty, `.`, `..`, or holds a
 /// separator, which a file's path in a URL never needs.
-fn relative_path(url_path: &str) -> Option<PathBuf> {
+pub(super) fn relative_path(url_path: &str) -> Option<PathBuf> {
     url_path
         .split('/')
         .map(|part| {
@@ -39,7 +39,7 @@ fn relative_path(url_path: &str) -> Option<PathBuf> {
 }
 
 /// `path` under `root`, with `/` between its parts, as the page names it.
-fn relative_name(path: &Path, root: &Path) -> Option<String> {
+pub(super) fn relative_name(path: &Path, root: &Path) -> Option<String> {
     let parts = path.strip_prefix(root).ok()?.iter();
     Some(
         parts
@@ -125,18 +125,35 @@ impl ProjectFiles {
         Ok(())
     }
 
-    /// The file at `url_path` (its URL's path under `files/`), when it is a file inside the root; it is watched from now.
-    pub(crate) fn file(&self, url_path: &str) -> Option<Vec<u8>> {
+    /// The real path of the file at `url_path` (its URL's path under `files/`) and its path under the root, when it is a
+    /// file inside the root.
+    fn inside(&self, url_path: &str) -> Option<(PathBuf, String)> {
         let root = fs::canonicalize(&self.root).ok()?;
         let path = fs::canonicalize(root.join(relative_path(url_path)?)).ok()?;
         if !path.starts_with(&root) || !path.is_file() {
             return None;
         }
+        let relative = relative_name(&path, &root)?;
+        Some((path, relative))
+    }
+
+    /// The file at `url_path` (its URL's path under `files/`), when it is a file inside the root; it is watched from now.
+    pub(crate) fn file(&self, url_path: &str) -> Option<Vec<u8>> {
+        let (path, relative) = self.inside(url_path)?;
         let stamp = FileStamp::of(&path);
         let bytes = fs::read(&path).ok()?;
-        let relative = relative_name(&path, &root)?;
         self.lock().served(&path, &relative, stamp);
         Some(bytes)
+    }
+
+    /// Whether there is a file inside the root at `url_path` (its URL's path under `files/`); it is watched from now, as
+    /// a document's page shows it.
+    pub(crate) fn holds(&self, url_path: &str) -> bool {
+        let Some((path, relative)) = self.inside(url_path) else {
+            return false;
+        };
+        self.lock().served(&path, &relative, FileStamp::of(&path));
+        true
     }
 
     /// The paths under the root of the files served whose change has settled by `now` (`FileWatch::changed`).

@@ -22,6 +22,14 @@ export interface DocumentFolderOptions {
   resolve?: DestinationResolver | undefined;
   /** The file of a relative image or font the host gives itself, by its address. */
   files?: DocumentFileSource | undefined;
+  /**
+   * The address a wiki link's target (`Page#Heading`, spec §2.3) stands for, as `@compmd/render`'s `wikiLink`: in host
+   * mode only. Without it, or an answer, a wiki link shows its label as text, as it always does in a page's frame.
+   *
+   * @example
+   * wikiLink: (target) => `/wiki?to=${encodeURIComponent(target)}`
+   */
+  wikiLink?: ((target: string) => string | undefined) | undefined;
 }
 
 /**
@@ -40,7 +48,11 @@ export class DocumentFolder {
   /** The addresses images and fonts' files resolved to, with what each is for: `files` is asked for these alone. */
   readonly #addresses = new Map<string, FileKind>();
 
-  constructor({ resolve, files }: DocumentFolderOptions = {}, packs?: string) {
+  /** The address a wiki link's target stands for, when the host gives one. */
+  readonly wikiLink: DocumentFolderOptions["wikiLink"];
+
+  constructor({ resolve, files, wikiLink }: DocumentFolderOptions = {}, packs?: string) {
+    this.wikiLink = wikiLink;
     this.#resolve = resolve;
     this.#files = files;
     this.#packs = packs;

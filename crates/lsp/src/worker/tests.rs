@@ -63,6 +63,7 @@ fn worker_processing(
         path,
         root: root.to_owned(),
         own: true,
+        saved: false,
         index: crate::project_index::ProjectIndex::new(root.to_path_buf()),
         text: text.to_owned(),
         version: 1,
@@ -91,7 +92,7 @@ fn worker_processing(
             output,
             registry,
             WorkerBackends {
-                previews: || None,
+                previews: crate::previews::Previews::new(|| None),
                 processor,
             },
         );
