@@ -1,5 +1,5 @@
 //! The editor's settings ([the language server], decision 12), in one namespace, `compmd`: the suggested scopes and
-//! the network switch (decision 7), the preview's browser (decision 13), the trace level, and the drawing's and the
+//! the network switch (decision 7), the preview's browser and port (decision 13), the trace level, and the drawing's and the
 //! tables' ([a document drawn in the editor], decisions 6 and 7). How a document renders comes from its `compmd.config.json`, never
 //! from settings.
 //!
@@ -59,6 +59,8 @@ impl Default for PackSettings {
 pub(crate) struct PreviewSettings {
     /// The browser to open it in; the system's when absent.
     pub(crate) browser: Option<String>,
+    /// The pages' port, the frames' the next one; ports the system chooses when absent or 0.
+    pub(crate) port: Option<u16>,
 }
 
 /// Markdown files' settings ([a document drawn in the editor], decision 13; read by the Markdown files' task).
@@ -117,7 +119,7 @@ mod tests {
     fn settings_have_defaults_and_come_under_compmd_or_alone() {
         assert_eq!(Settings::from_value(&json!(null)), Settings::default());
         assert!(Settings::default().packs.network);
-        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false, "index": "" }, "preview": { "browser": "firefox" }, "trace": "verbose", "other": 1 } });
+        let given = json!({ "compmd": { "packs": { "suggest": ["@acme"], "network": false, "index": "" }, "preview": { "browser": "firefox", "port": 4173 }, "trace": "verbose", "other": 1 } });
         let settings = Settings::from_value(&given);
         assert_eq!(
             settings.packs,
@@ -133,6 +135,7 @@ mod tests {
             "CompMD's, by default"
         );
         assert_eq!(settings.preview.browser.as_deref(), Some("firefox"));
+        assert_eq!(settings.preview.port, Some(4173));
         assert_eq!(settings.trace, Trace::Verbose);
         assert_eq!(
             Settings::from_value(&given["compmd"]),

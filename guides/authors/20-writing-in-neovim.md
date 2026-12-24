@@ -77,7 +77,7 @@ Type `|` in a table, and its cells are padded so the pipes line up in the file; 
 
 ### The preview
 
-`:LspCompmdPreview` (or the code action *Open preview*) opens the document in your browser, as a site renders it, and follows as you type, scrolling to the part you edit. Its links to your other `.md` and `.comp.md` files open them there too, so you can read a folder of notes in the browser.
+`:LspCompmdPreview` (or the code action *Open preview*) opens the document in your browser, as a site renders it, and follows as you type, scrolling to the part you edit. Its links to your other `.md` and `.comp.md` files open them there too, so you can read a folder of notes in the browser. With Neovim on another machine over SSH, it gives you the address to open in your own browser; [the plugin's README](https://github.com/comp-markdown/compmd.nvim#the-preview-over-ssh) has the two lines of setup.
 
 ### Markdown files
 

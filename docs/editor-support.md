@@ -175,11 +175,13 @@ A CompMD document's own ```` ```compmd ```` blocks are highlighted the same way,
        note-taking app's to design (CMD-637).
    - **How it opens:** the server offers it as a command (`compmd.preview`) and a code action (*Open preview*) on any
      line, and opens the system browser at the page; so every editor with a language server client has it, Helix too.
-     An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key).
+     An editor package adds a button or a key where its editor has one (VS Code's title bar, Emacs's key). In an SSH
+     session it shows the address instead, for the browser on the writer's own machine
+     ([the language server](language-server.md), decision 13).
    - **What it trusts:** the page and the frames are the document's host, with the trust its configuration gives
      (`compmd.config.json`: its packs, its registry, its allowed origins), remote images and data asked about as any
      host asks ([remote images](remote-images.md)). Only the writer's machine reaches it: it listens on `127.0.0.1` alone, on a port
-     chosen when it starts, at a path with a random token the server opens the browser at, and it refuses a request
+     chosen when it starts or the one the settings name, at a path with a random token the server opens the browser at, and it refuses a request
      whose `Host` isn't its own (so a web page can't reach it by renaming a domain to `127.0.0.1`).
    - **Where the page renders:** in host mode, with no trusted component (*settled with the maintainer, CMD-776,
      2026-12-15*). The document's page is in the preview's page, and each use of a strict or permissive component is a

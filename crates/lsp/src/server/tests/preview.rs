@@ -179,6 +179,56 @@ fn a_browser_that_cant_be_started_is_an_error_saying_where_the_page_is() {
     client.stop();
 }
 
+/// Opens the preview of a document in the folder `name`, with the `preview` settings given: the messages the writer is
+/// shown until the answer, and the address it gives.
+fn shown_opening(name: &str, settings: &Value) -> (Vec<String>, String) {
+    let uri = uri_of(&folder(name).join("notes.comp.md"));
+    let (client, _) = Client::start(
+        json!({ "capabilities": {}, "initializationOptions": { "preview": settings } }),
+    );
+    client.notify("textDocument/didOpen", json!({ "textDocument": { "uri": uri, "languageId": "compmd", "version": 1, "text": "# Notes\n" } }));
+    client.send(Message::Request(Request::new(
+        3.into(),
+        "workspace/executeCommand".into(),
+        json!({ "command": "compmd.preview", "arguments": [uri] }),
+    )));
+    let mut messages = Vec::new();
+    let url = loop {
+        match client.next() {
+            Message::Notification(shown) if shown.method == ShowMessage::METHOD => {
+                messages.push(shown.params["message"].as_str().expect("text").to_owned());
+            }
+            Message::Response(answer) => break answer.result.expect("the page's address"),
+            _ => {}
+        }
+    };
+    client.stop();
+    (messages, url.as_str().expect("an address").to_owned())
+}
+
+#[test]
+fn a_page_left_to_the_reader_is_shown_as_its_address() {
+    let (messages, url) = shown_opening("preview-ssh", &json!({ "browser": READERS_BROWSER }));
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(
+        messages[0].starts_with(&format!("The preview is at {url}\n")),
+        "{messages:?}"
+    );
+}
+
+#[test]
+fn a_port_the_settings_ask_for_that_is_taken_is_said_and_the_preview_is_on_another() {
+    let held = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let taken = held.local_addr().expect("its address").port();
+    let (messages, url) = shown_opening("preview-port", &json!({ "port": taken }));
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(
+        messages[0].contains(&format!("can't use port {taken} ")),
+        "{messages:?}"
+    );
+    assert_ne!(page_of(&url).0, taken);
+}
+
 #[test]
 fn a_command_this_server_doesnt_run_or_a_document_not_open_is_an_error() {
     let (client, _) = Client::start(json!({ "capabilities": {} }));

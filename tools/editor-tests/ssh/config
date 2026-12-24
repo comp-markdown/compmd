@@ -1,0 +1,6 @@
+Host my-server
+  HostName compmd-ssh-remote
+  User writer
+  StrictHostKeyChecking accept-new
+  LocalForward 127.0.0.1:8437 127.0.0.1:8437
+  LocalForward 127.0.0.1:8438 127.0.0.1:8438

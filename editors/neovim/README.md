@@ -73,6 +73,35 @@ and `vim.lsp.enable('compmd', false)` turns it off. The server's README lists th
 app's objects (`host:` sources, spec §8.6) needs no setting here: the app writes its object types to a file, and
 `compmd.config.json`'s `editor.objectTypes` names it, so every editor checks the documents as the app does.
 
+## The preview over SSH
+
+With Neovim on a remote machine you reach over SSH, the preview opens in your own machine's browser. It needs a
+`compmd-lsp` later than 1.5.0 on the remote.
+
+1. On the remote, give the preview a port in Neovim's configuration. The pages are on it, and the frames on the next
+   one:
+
+   ```lua
+   vim.lsp.config('compmd', { settings = { compmd = { preview = { port = 8437 } } } })
+   ```
+
+2. On your own machine, forward both ports, under the same numbers, in `~/.ssh/config`:
+
+   ```
+   Host my-server
+     LocalForward 127.0.0.1:8437 127.0.0.1:8437
+     LocalForward 127.0.0.1:8438 127.0.0.1:8438
+   ```
+
+3. Connect again (`ssh my-server`), open the document and run `:LspCompmdPreview`. Neovim shows the page's address
+   instead of opening a browser on the remote; open it in your browser. `:messages` shows it again.
+
+The preview listens on the remote's `127.0.0.1` only, so SSH is the only way in from another machine. A second Neovim
+open at the same time finds the ports taken: its preview is on two others, and a message says which; forward those, or
+give it a port of its own. A second `ssh my-server` says it can't forward the ports, as the first one does: that is
+harmless while the first stays connected. In a tmux session started outside SSH, Neovim can't tell that you came over SSH, and tries
+the remote's browser; the error, when there is none, gives the address too.
+
 ## Markdown files
 
 The server and the drawing serve `markdown` buffers too, by default. A `.md` file is CompMD when its frontmatter has an

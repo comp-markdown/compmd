@@ -82,6 +82,19 @@ Each editor's test takes the same steps, each with its screenshots and its outco
    (`documents/music.comp.md`), each typed in a new file. Change the chart's numbers, add a row, change a note of the
    tune, and check, after each change, that the preview follows it.
 
+## The preview over SSH
+
+`ssh/run.sh` sets the preview up between two containers as the Neovim plugin's README says, and checks it: Neovim on
+one, reached over SSH from the other, whose browser shows the page. It takes no steps by hand, and it tests this
+checkout's plugin and `target/debug/compmd-lsp`, before a release. The two containers share the cap of one, 4 CPUs and
+8 GB.
+
+```sh
+cargo make neovim-build
+sh tools/editor-tests/build.sh neovim
+sh tools/editor-tests/ssh/run.sh <report folder>
+```
+
 ## Windows
 
 The same steps on Windows 11, in a virtual machine in Docker from `dockur/windows` (6.06, pinned), in `windows/`:

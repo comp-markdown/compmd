@@ -4,6 +4,7 @@
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
 use std::path::Path;
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
@@ -17,6 +18,8 @@ pub(crate) type PreviewSource = fn() -> Option<Result<PreviewFiles, String>>;
 #[derive(Clone)]
 pub(crate) struct Previews {
     source: PreviewSource,
+    /// The port the settings ask for, 0 for one the system chooses.
+    port: Arc<AtomicU16>,
     running: Arc<Mutex<Option<Arc<Preview>>>>,
     asks: Sender<PreviewAsk>,
     asked: Receiver<PreviewAsk>,
@@ -28,10 +31,22 @@ impl Previews {
         let (asks, asked) = unbounded();
         Self {
             source,
+            port: Arc::default(),
             running: Arc::default(),
             asks,
             asked,
         }
+    }
+
+    /// The pages' port from now on, the frames' the next one; ports the system chooses for `None` or 0. A preview that
+    /// runs keeps the ports it has.
+    pub(crate) fn set_port(&self, port: Option<u16>) {
+        self.port.store(port.unwrap_or_default(), Ordering::Relaxed);
+    }
+
+    /// What to tell the writer of the running preview's ports, when they aren't the ones asked for.
+    pub(crate) fn port_notice(&self) -> Option<String> {
+        self.lock().as_ref()?.port_notice().map(str::to_owned)
     }
 
     /// What the preview asks of the language server.
@@ -56,9 +71,14 @@ impl Previews {
         let files = (self.source)().ok_or_else(|| {
             "this build of compmd-lsp has no preview: its page wasn't built".to_owned()
         })??;
-        let preview = Preview::start(files, self.asks.clone(), Box::new(LookInterval::default()))
-            .map(Arc::new)
-            .map_err(|error| format!("the preview can't be started: {error}"))?;
+        let preview = Preview::start(
+            files,
+            self.port.load(Ordering::Relaxed),
+            self.asks.clone(),
+            Box::new(LookInterval::default()),
+        )
+        .map(Arc::new)
+        .map_err(|error| format!("the preview can't be started: {error}"))?;
         *running = Some(Arc::clone(&preview));
         Ok(preview)
     }

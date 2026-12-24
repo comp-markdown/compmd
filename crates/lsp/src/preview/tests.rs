@@ -70,7 +70,7 @@ impl TestPreview {
         ];
         let (looks, look) = ScriptedLooks::new();
         let (asks, asked) = unbounded();
-        let preview = Preview::start(PreviewFiles::new(page, bundle), asks, Box::new(looks))
+        let preview = Preview::start(PreviewFiles::new(page, bundle), 0, asks, Box::new(looks))
             .expect("started");
         Self {
             preview,

@@ -1,6 +1,7 @@
 //! Opening a page in the browser ([the language server], decisions 12 and 13): the system's, with its own command and
 //! no dependency (`open` on macOS, `xdg-open` elsewhere on Unix, `start` on Windows), or the one the setting
-//! `compmd.preview.browser` names.
+//! `compmd.preview.browser` names. In an SSH session the system's browser is on the wrong machine, so the page is left
+//! to the reader to open.
 //!
 //! [the language server]: https://github.com/comp-markdown/compmd/blob/main/docs/language-server.md
 
@@ -24,12 +25,46 @@ fn browser_command_on(url: &str, browser: Option<&str>, os: &str) -> Command {
     command
 }
 
+/// Who opens a page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PageOpener {
+    /// A browser was started at it.
+    Browser,
+    /// The reader, given its address: in an SSH session, their browser is on their own machine.
+    Reader,
+}
+
+/// Who opens a page when the settings name `browser`, or none, in an environment where `is_set` says whether a variable
+/// has a value.
+fn page_opener(browser: Option<&str>, is_set: impl Fn(&str) -> bool) -> PageOpener {
+    if browser.is_none() && ["SSH_CONNECTION", "SSH_TTY"].into_iter().any(is_set) {
+        PageOpener::Reader
+    } else {
+        PageOpener::Browser
+    }
+}
+
+/// Opens `url` in `browser`, or in the system's browser, unless this is an SSH session: who opens it.
+///
+/// # Errors
+///
+/// When the browser can't be started.
+pub(crate) fn open_page(url: &str, browser: Option<&str>) -> io::Result<PageOpener> {
+    let opener = page_opener(browser, |name| {
+        env::var_os(name).is_some_and(|value| !value.is_empty())
+    });
+    if opener == PageOpener::Browser {
+        open_in_browser(url, browser)?;
+    }
+    Ok(opener)
+}
+
 /// Opens `url` in `browser`, or the system's browser; the browser goes on on its own.
 ///
 /// # Errors
 ///
 /// When the command's program isn't there, or the command can't be started.
-pub(crate) fn open_in_browser(url: &str, browser: Option<&str>) -> io::Result<()> {
+fn open_in_browser(url: &str, browser: Option<&str>) -> io::Result<()> {
     let mut command = browser_command_on(url, browser, env::consts::OS);
     let program = command.get_program().to_string_lossy().into_owned();
     // Not left to `spawn`: where a process's start is emulated, a program that isn't there may start as if it were.
@@ -153,6 +188,17 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_browser_that_is_there_is_started() {
-        open_in_browser("http://127.0.0.1/", Some("true")).expect("started");
+        let opener = open_page("http://127.0.0.1/", Some("true")).expect("started");
+        assert_eq!(opener, PageOpener::Browser);
+    }
+
+    #[test]
+    fn in_an_ssh_session_the_reader_opens_the_page_unless_the_settings_name_a_browser() {
+        for variable in ["SSH_CONNECTION", "SSH_TTY"] {
+            let over_ssh = |name: &str| name == variable;
+            assert_eq!(page_opener(None, over_ssh), PageOpener::Reader);
+            assert_eq!(page_opener(Some("firefox"), over_ssh), PageOpener::Browser);
+        }
+        assert_eq!(page_opener(None, |_| false), PageOpener::Browser);
     }
 }

@@ -42,7 +42,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::add_registry::AddRegistry;
-use crate::browser::open_in_browser;
+use crate::browser::{PageOpener, open_page};
 use crate::client::Client;
 use crate::encoding::Encoding;
 use crate::error::ServerError;
@@ -115,8 +115,9 @@ struct Server {
     told: HashSet<String>,
 }
 
-/// Opens a page, at the address it is given, in the browser the second argument names, or the system's.
-pub(crate) type Opener = Box<dyn Fn(&str, Option<&str>) -> io::Result<()>>;
+/// Opens a page, at the address it is given, in the browser the second argument names, or the system's, or leaves it to
+/// the reader: who opens it.
+pub(crate) type Opener = Box<dyn Fn(&str, Option<&str>) -> io::Result<PageOpener>>;
 
 /// The path of a `file:` URI.
 fn path_of(uri: &Uri) -> Option<PathBuf> {
@@ -315,6 +316,7 @@ impl Server {
         let markdown_switched = settings.markdown.enabled != self.settings.markdown.enabled;
         let warnings_switched = settings.links.warns() != self.settings.links.warns();
         self.registry.set_network(settings.packs.network);
+        self.backends.previews.set_port(settings.preview.port);
         let index_switched = self.registry.set_index(settings.packs.index.clone());
         if self
             .registry
@@ -472,12 +474,26 @@ impl Server {
         }
     }
 
-    /// The document's preview is at `url`: the browser opens it, and the request `id` is answered with it, or with why
-    /// the browser couldn't be started.
-    fn open_preview(&self, id: RequestId, url: &str) {
+    /// The document's preview is at `url`: the browser opens it, or the writer is told the address when it is theirs to
+    /// open, and the request `id` is answered with it, or with why the browser couldn't be started. The writer is told
+    /// when the preview isn't on the port the settings ask for.
+    fn open_preview(&mut self, id: RequestId, url: &str) {
+        if let Some(notice) = self.backends.previews.port_notice() {
+            self.tell(notice);
+        }
         let browser = self.settings.preview.browser.as_deref();
         let response = match (self.open_page)(url, browser) {
-            Ok(()) => Response::new_ok(id, url),
+            Ok(opener) => {
+                if opener == PageOpener::Reader {
+                    self.notify::<ShowMessage>(ShowMessageParams {
+                        typ: MessageType::INFO,
+                        message: format!(
+                            "The preview is at {url}\nOpen it on your own machine, with the preview's two ports forwarded over SSH (compmd.preview.port)."
+                        ),
+                    });
+                }
+                Response::new_ok(id, url)
+            }
             Err(error) => Response::new_err(
                 id,
                 ErrorCode::RequestFailed as i32,
@@ -881,7 +897,7 @@ pub fn serve(connection: &Connection) -> Result<(), ServerError> {
         connection,
         user_cache(),
         (NPM, INDEX),
-        Box::new(open_in_browser),
+        Box::new(open_page),
         WorkerBackends::compmd(PreviewFiles::embedded),
     )
 }

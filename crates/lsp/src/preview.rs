@@ -1,6 +1,6 @@
 //! The preview's server ([editor support], decision 8; [the language server], decision 13): the pages of the documents in
 //! the browser, a host of its own, one for every document of the language server. It listens on `127.0.0.1` alone, on two
-//! ports chosen when it starts: the pages', under a random token, where each document's page is at its path under its
+//! ports, those the settings ask for or two chosen when it starts: the pages', under a random token, where each document's page is at its path under its
 //! project's `files/`, so its links to the project's other documents are their pages, with the routes a page reads
 //! (`events/`, `request/`, `registry/`, `wiki/`, and the project's files, which it writes its uses' state files to with
 //! `PUT` in the reader's own project); and the frames', so they have an origin of their own, served by `compmd-host`'s
@@ -23,6 +23,7 @@ mod look_schedule;
 mod page_html;
 mod page_request;
 mod page_route;
+mod port_pair;
 mod preview_ask;
 mod previewed_project;
 mod project_files;
@@ -51,6 +52,7 @@ pub(crate) use project_store::ProjectStore;
 use file_write_error::FileWriteError;
 use page_html::{page_globals, page_html};
 use page_route::{PageRoute, ProjectRoute, encoded_path, page_route};
+use port_pair::PortPair;
 use previewed_project::document_name;
 use token::token;
 
@@ -77,17 +79,8 @@ pub(crate) struct Preview {
     served: Arc<PreviewContent>,
     page: Arc<Server>,
     frames: Arc<Server>,
-}
-
-/// A server on `127.0.0.1`, on a port the system chooses, and its port.
-fn listening() -> io::Result<(Server, u16)> {
-    let server = Server::http("127.0.0.1:0").map_err(io::Error::other)?;
-    let port = server
-        .server_addr()
-        .to_ip()
-        .map(|address| address.port())
-        .ok_or_else(|| io::Error::other("the preview's server has no port"))?;
-    Ok((server, port))
+    /// What to tell the writer of its ports, when they aren't the ones asked for.
+    port_notice: Option<String>,
 }
 
 /// The value of `request`'s header `name`.
@@ -429,19 +422,26 @@ fn write(mut request: Request, project: &PreviewedProject, path: &str) {
 }
 
 impl Preview {
-    /// Starts the preview of `files`, showing no document yet; what it needs of the language server goes to `asks`, and
-    /// the files it served are looked at for a change when `looks` says.
+    /// Starts the preview of `files`, showing no document yet, its pages on `port` and its frames on the next (0: ports
+    /// the system chooses); what it needs of the language server goes to `asks`, and the files it served are looked at
+    /// for a change when `looks` says.
     ///
     /// # Errors
     ///
     /// When no port can be had, or the system gives no randomness for the token.
     pub(crate) fn start(
         files: PreviewFiles,
+        port: u16,
         asks: Sender<PreviewAsk>,
         looks: Box<dyn LookSchedule>,
     ) -> io::Result<Self> {
-        let (page, page_port) = listening()?;
-        let (frames, frames_port) = listening()?;
+        let (ports, port_notice) = PortPair::from_port(port)?;
+        let PortPair {
+            page,
+            page_port,
+            frames,
+            frames_port,
+        } = ports;
         let served = Arc::new(PreviewContent {
             token: token().map_err(io::Error::other)?,
             files,
@@ -469,7 +469,13 @@ impl Preview {
             served,
             page,
             frames,
+            port_notice,
         })
+    }
+
+    /// What to tell the writer of the preview's ports, when they aren't the ones the settings ask for.
+    pub(crate) fn port_notice(&self) -> Option<&str> {
+        self.port_notice.as_deref()
     }
 
     /// The page of the document `name` (its path in the project, `/`-separated) of the project whose root `project`

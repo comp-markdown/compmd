@@ -40,6 +40,9 @@ type OpenedPages = Arc<Mutex<Vec<(String, Option<String>)>>>;
 /// The browser a test's server can't start.
 const NO_SUCH_BROWSER: &str = "no-such-browser";
 
+/// The browser a test's server leaves to the reader, as it does the system's in an SSH session.
+const READERS_BROWSER: &str = "the-readers";
+
 /// A client: its side of the connection, the server's thread, and the pages it opened.
 struct Client {
     connection: Connection,
@@ -76,7 +79,11 @@ impl Client {
                     .lock()
                     .expect("recorded")
                     .push((url.to_owned(), browser.map(str::to_owned)));
-                Ok(())
+                Ok(if browser == Some(READERS_BROWSER) {
+                    PageOpener::Reader
+                } else {
+                    PageOpener::Browser
+                })
             });
             serve_with(
                 &server_side,
