@@ -9,7 +9,8 @@ everything of CompMD's is what was published, installed as each README tells a w
 | [VS Code](vscode.md), extension 1.0.5 | pass | pass |
 | [Zed](zed.md), extension 1.0.0 | pass | pass |
 | [Emacs](emacs.md), compmd-ts-mode 1.0.3 | pass, one known problem seen again (CMD-847) | pass, two known problems of Eglot's (CMD-793, CMD-796) |
-| [Neovim](neovim.md), compmd.nvim 1.0.2 | pass, with small problem 2 below | the same |
+| [Neovim](neovim.md), compmd.nvim 1.0.2, no other plugin that draws Markdown | pass, with small problem 2 below | the same |
+| [Neovim in LazyVim](neovim.md#in-lazyvim), its Markdown extra on | **fail**: a `.md` file's tables are drawn twice (CMD-851) | not tested |
 | [Helix](helix.md), the drafts | pass | pass |
 
 ## What was tested
@@ -26,6 +27,10 @@ everything of CompMD's is what was published, installed as each README tells a w
 | **The rest** | Highlighting, drawing, completion, hover, formatting, the preview, and a chart edited beside it, unsaved: all work, in all ten. |
 
 ## Problems
+
+**Missed by this run, and found by the maintainer after it: CMD-851.** In LazyVim with its Markdown extra, a `.md` file's
+tables are drawn twice, by compmd.nvim and by render-markdown.nvim. The run had a bare Neovim, with no other plugin that
+draws Markdown. The LazyVim row above was added after it, on Linux only; the kit now has LazyVim as a step.
 
 New, both small, both also in the screenshots of 2026-12-23, whose report doesn't mention them. Neither has a task yet:
 

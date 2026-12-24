@@ -47,6 +47,16 @@ again. It is on both systems, and the screenshots of 2026-12-23 show it too; tha
 
 ![The rules, two columns short](neovim/10-quick-fix-applied.png)
 
+### In LazyVim
+
+Added after the run, which had no other plugin that draws Markdown: the LazyVim starter with its Markdown extra, which
+has render-markdown.nvim, and the same released compmd.nvim and `compmd-lsp`.
+
+**Outcome:** fail. A `.md` file is drawn by both plugins, so a table has two sets of borders and doubled column lines
+(CMD-851). With either plugin's drawing off, the table is right. A `.comp.md` file is drawn once, by compmd.nvim.
+
+![A table in a .md file, drawn twice](neovim/15-lazyvim-table-twice.png)
+
 ## Windows
 
 | | Version |
