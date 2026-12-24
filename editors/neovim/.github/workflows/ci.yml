@@ -40,8 +40,13 @@ jobs:
         run: npm install --global tree-sitter-cli@0.27.2
       - name: nvim-treesitter's main branch
         run: git clone --depth 1 --branch main https://github.com/nvim-treesitter/nvim-treesitter "$RUNNER_TEMP/nvim-treesitter"
+      # The other plugins that draw Markdown, which the check runs the plugin beside.
+      - name: render-markdown.nvim
+        run: git clone --depth 1 https://github.com/MeanderingProgrammer/render-markdown.nvim "$RUNNER_TEMP/render-markdown.nvim"
+      - name: markview.nvim
+        run: git clone --depth 1 https://github.com/OXY2DEV/markview.nvim "$RUNNER_TEMP/markview.nvim"
       - name: The language server
         run: npm install --global @compmd/lsp
       # `''`: the grammars from comp-markdown/compmd-grammars, as the plugin names them.
       - name: The plugin, the grammars and the server
-        run: nvim --headless -l test/check.lua "$RUNNER_TEMP/nvim-treesitter" '' "$RUNNER_TEMP/site" "$(command -v compmd-lsp)"
+        run: nvim --headless -l test/check.lua "$RUNNER_TEMP/nvim-treesitter" '' "$RUNNER_TEMP/site" "$(command -v compmd-lsp)" "$RUNNER_TEMP"

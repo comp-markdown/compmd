@@ -61,6 +61,7 @@ fn the_plan_is_of_the_servers_version_and_empty_without_a_processor() {
         plan(Viewport::lines(range), &Planning::default(), &asked),
         Plan {
             version: 7,
+            plain_markdown: false,
             marks: Vec::new()
         }
     );
@@ -290,6 +291,21 @@ fn a_plain_markdown_file_is_drawn_as_markdown_unless_markdown_files_is_off() {
     };
     assert_eq!(drawn_in("notes.md", off.clone()), Vec::<String>::new());
     assert_eq!(drawn_in("notes.comp.md", off), compmd, "only `.md` files");
+}
+
+#[test]
+fn the_plan_says_whether_the_document_is_plain_markdown() {
+    let range = Range::new(Position::new(0, 0), Position::new(5, 0));
+    let plain = |name: &str, text: &str| {
+        let processor = crate::features::testing::processed_file(name, text);
+        crate::features::testing::asking_file(name, text, &processor, &[], |asked| {
+            plan(Viewport::lines(range), &Planning::default(), asked).plain_markdown
+        })
+    };
+    let keyed = "---\nmd:\n  version: 1\n---\n\n# Notes\n";
+    assert!(plain("notes.md", "# Notes\n"));
+    assert!(!plain("notes.md", keyed), "an `md` key makes it CompMD");
+    assert!(!plain("notes.comp.md", "# Notes\n"));
 }
 
 #[test]

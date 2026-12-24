@@ -92,10 +92,13 @@ pub(crate) fn read_drawing_params(params: Value) -> Result<(Uri, Viewport), serd
     Ok((params.text_document.uri, viewport))
 }
 
-/// The answer: the plan of the document at `version`.
+/// The answer: the plan of the document at `version`. `plain_markdown` says that it is a `.md` file without an `md`
+/// key, so a renderer can leave it to another plugin that draws Markdown (decision 13).
 #[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Plan {
     pub(crate) version: i32,
+    pub(crate) plain_markdown: bool,
     pub(crate) marks: Vec<Mark>,
 }
 
@@ -110,6 +113,9 @@ pub(crate) fn plan(viewport: Viewport, planning: &Planning, asked: &RequestConte
     };
     Plan {
         version: asked.version,
+        plain_markdown: asked
+            .processor
+            .map_or(asked.plain_markdown_file, Processor::is_plain_markdown),
         marks,
     }
 }

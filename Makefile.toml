@@ -209,7 +209,7 @@ description = "The Neovim plugin (editors/neovim/) in a headless Neovim, install
 clear = true
 dependencies = ["neovim-build"]
 command = "nvim"
-args = ["--headless", "-l", "editors/neovim/test/check.lua", "target/neovim/nvim-treesitter", "grammars/compmd-grammars", "target/neovim/site", "target/debug/compmd-lsp"]
+args = ["--headless", "-l", "editors/neovim/test/check.lua", "target/neovim/nvim-treesitter", "grammars/compmd-grammars", "target/neovim/site", "target/debug/compmd-lsp", "target/neovim"]
 
 [tasks.nvim-interactive]
 description = "An interactive Neovim with the plugin (editors/neovim/) against local builds, in place of your own config: `cargo make nvim-interactive [file]`, the Author's Guide's containers example without one. Needs nvim (0.12 or later), git and the tree-sitter CLI"
@@ -219,12 +219,14 @@ command = "nvim"
 args = ["-u", "editors/neovim/test/interactive.lua", "${@}"]
 
 [tasks.neovim-build]
-description = "What the Neovim plugin is tried with: compmd-lsp with its preview's page built fresh, and nvim-treesitter's main branch in target/neovim, which builds the parsers"
+description = "What the Neovim plugin is tried with: compmd-lsp with its preview's page built fresh, and nvim-treesitter's main branch in target/neovim, which builds the parsers, with the two other plugins that draw Markdown"
 clear = true
 script = [
   "pnpm --filter @compmd/lsp-preview... build",
   "cargo build -p compmd-lsp",
   "test -d target/neovim/nvim-treesitter || git clone --depth 1 --branch main https://github.com/nvim-treesitter/nvim-treesitter target/neovim/nvim-treesitter",
+  "test -d target/neovim/render-markdown.nvim || git clone --depth 1 https://github.com/MeanderingProgrammer/render-markdown.nvim target/neovim/render-markdown.nvim",
+  "test -d target/neovim/markview.nvim || git clone --depth 1 https://github.com/OXY2DEV/markview.nvim target/neovim/markview.nvim",
 ]
 
 [tasks.helix-check]

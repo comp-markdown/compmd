@@ -10,6 +10,7 @@
 -- [a document drawn in the editor]: https://github.com/comp-markdown/compmd/blob/main/docs/editor-rendering.md
 
 local markdown_highlights = require('compmd.markdown_highlights')
+local markdown_plugins = require('compmd.markdown_plugins')
 
 local M = {}
 
@@ -104,7 +105,8 @@ function M.define_groups()
   end
 end
 
---- The drawing of each buffer: its client, its last plan and the mode it was drawn in.
+--- The drawing of each buffer: its `client`, its last `plan`, whether it is `prepared` to be drawn, whether it is
+--- `left` to another plugin that draws Markdown, and the plugins `switched_off` for it.
 local buffers = {}
 
 --- The byte column of `position` in `buffer`, which counts in `encoding`.
@@ -318,8 +320,66 @@ local function view_of(window)
   }
 end
 
---- Draws `buffer`'s last plan again, as the cursor and the mode are now: nothing outside the drawing's modes, and a
---- mark on the cursor's reveal lines left out.
+--- Conceals what the drawing's marks hide in `window`, on the cursor's line too.
+local function conceal_in(window)
+  if window ~= -1 then
+    vim.wo[window][0].conceallevel = 2
+    vim.wo[window][0].concealcursor = 'nvic'
+  end
+end
+
+--- Sets `buffer`'s window and highlighting up for the drawing.
+local function prepare(buffer)
+  buffers[buffer].prepared = true
+  conceal_in(vim.fn.bufwinid(buffer))
+  markdown_highlights.start(buffer)
+end
+
+--- Leaves `buffer`, a plain Markdown file, to the plugins that draw it, those switched off for it on again.
+local function leave(buffer, state)
+  if state.prepared then
+    state.prepared = false
+    markdown_highlights.stop(buffer)
+  end
+  markdown_plugins.switch(state.switched_off or {}, buffer, true)
+  state.left, state.switched_off = true, nil
+end
+
+--- Takes `buffer` over from `others`, the plugins that draw it. They set its window and highlighting back as they are
+--- switched off, some once Neovim is idle, so the drawing's are set after that.
+local function take_over(buffer, state, others)
+  markdown_plugins.switch(others, buffer, false)
+  state.switched_off = vim.list_extend(state.switched_off or {}, others)
+  state.prepared = true
+  vim.schedule(function()
+    if buffers[buffer] == state and state.prepared and vim.api.nvim_buf_is_valid(buffer) then
+      prepare(buffer)
+    end
+  end)
+end
+
+--- Settles who draws `buffer`, for one plugin only to draw it: a plain Markdown file is left to another plugin that
+--- draws Markdown, for as long as it is one, so that plugin's own switch shows the raw text; any other is taken over.
+--- With a server that doesn't say what a `.md` file is (1.5.0 or earlier), every one is left.
+local function settle(buffer, state)
+  local others = markdown_plugins.drawing(buffer)
+  if vim.bo[buffer].filetype == 'markdown' and state.plan.plainMarkdown ~= false then
+    if not state.left and (state.switched_off or #others > 0) then
+      leave(buffer, state)
+    end
+  else
+    state.left = false
+    if #others > 0 then
+      take_over(buffer, state, others)
+    end
+  end
+  if not state.left and not state.prepared then
+    prepare(buffer)
+  end
+end
+
+--- Draws `buffer`'s last plan again, as the cursor and the mode are now: nothing in a buffer left to another plugin or
+--- outside the drawing's modes, and a mark on the cursor's reveal lines left out.
 function M.redraw(buffer)
   local state = buffers[buffer]
   if not state or not vim.api.nvim_buf_is_valid(buffer) then
@@ -327,11 +387,16 @@ function M.redraw(buffer)
   end
   vim.api.nvim_buf_clear_namespace(buffer, namespace, 0, -1)
   local window = vim.fn.bufwinid(buffer)
-  local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
-  if not state.plan or not vim.list_contains(M.modes(state.client), mode) then
+  -- A buffer in no window is settled once it is shown: another plugin can't clear its drawing before that.
+  if not state.plan or window == -1 then
     return
   end
-  local cursor = window ~= -1 and vim.api.nvim_win_get_cursor(window)[1] - 1 or -1
+  settle(buffer, state)
+  local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
+  if state.left or not vim.list_contains(M.modes(state.client), mode) then
+    return
+  end
+  local cursor = vim.api.nvim_win_get_cursor(window)[1] - 1
   local view = view_of(window)
   local shown = vim.tbl_filter(function(mark)
     return not revealed(mark, cursor)
@@ -387,12 +452,6 @@ function M.attach(client, buffer)
     return
   end
   buffers[buffer] = { client = client }
-  local window = vim.fn.bufwinid(buffer)
-  if window ~= -1 then
-    vim.wo[window][0].conceallevel = 2
-    vim.wo[window][0].concealcursor = 'nvic'
-  end
-  markdown_highlights.start(buffer)
   local group = vim.api.nvim_create_augroup('compmd.drawing.' .. buffer, { clear = true })
   local on = function(events, callback, options)
     vim.api.nvim_create_autocmd(events, vim.tbl_extend('force', { group = group, buffer = buffer, callback = callback }, options or {}))
@@ -440,9 +499,10 @@ function M.attach(client, buffer)
     M.redraw(buffer)
   end)
   on('BufWinEnter', function()
-    local shown = vim.fn.bufwinid(buffer)
-    vim.wo[shown][0].conceallevel = 2
-    vim.wo[shown][0].concealcursor = 'nvic'
+    if buffers[buffer].prepared then
+      conceal_in(vim.fn.bufwinid(buffer))
+    end
+    M.redraw(buffer)
   end)
   on('LspDetach', function(event)
     if event.data.client_id == client.id then
@@ -452,13 +512,17 @@ function M.attach(client, buffer)
   M.request(buffer)
 end
 
---- Stops drawing `buffer`, and clears what was drawn.
+--- Stops drawing `buffer`, and clears what was drawn; the plugins switched off for it draw it again.
 function M.detach(buffer)
+  local state = buffers[buffer]
   buffers[buffer] = nil
   pcall(vim.api.nvim_del_augroup_by_name, 'compmd.drawing.' .. buffer)
-  if vim.api.nvim_buf_is_valid(buffer) then
+  if state and vim.api.nvim_buf_is_valid(buffer) then
     vim.api.nvim_buf_clear_namespace(buffer, namespace, 0, -1)
-    markdown_highlights.stop(buffer)
+    if state.prepared then
+      markdown_highlights.stop(buffer)
+    end
+    markdown_plugins.switch(state.switched_off or {}, buffer, true)
   end
 end
 

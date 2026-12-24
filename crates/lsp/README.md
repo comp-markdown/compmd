@@ -51,8 +51,10 @@ A request from the client: the document and the range it shows (with some lines 
 The answer is the plan of the lines of the range, its marks sorted by where they start, every range and position in the encoding agreed at `initialize`:
 
 ```json
-{ "version": 4, "marks": [ … ] }
+{ "version": 4, "plainMarkdown": false, "marks": [ … ] }
 ```
+
+`plainMarkdown` says whether the document is a `.md` file without an `md` key, so a renderer can leave it to another plugin that draws Markdown.
 
 The plan is always of the text as the server holds it, which has every change the client sent before the request; `version` says which. A renderer drops a plan whose version is older than its buffer's; the request's own version isn't checked. A document that isn't open is answered with `null`.
 

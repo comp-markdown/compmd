@@ -65,7 +65,10 @@ Each editor's test takes the same steps, each with its screenshots and its outco
    - **Emacs**: `M-x package-vc-install RET https://github.com/comp-markdown/compmd-ts-mode RET`, the grammars with
      `M-x treesit-install-language-grammar` (`compmd`, `compmd-inline`, `cel`), and `compmd-lsp` from Eglot's offer to
      download it.
-   - **Neovim**: an `init.lua` with the README's `vim.pack.add`, `:TSInstall compmd`, and `npm i -g @compmd/lsp`.
+   - **Neovim**: an `init.lua` with the README's `vim.pack.add`, `:TSInstall compmd`, and `npm i -g @compmd/lsp`. Then
+     again **in LazyVim with its Markdown extra**, whose render-markdown.nvim draws `.md` files too:
+     `sh ~/lazyvim/setup.sh`, in a new container, and a table in a `.md` file, in one with an `md` key and in a
+     `.comp.md` file, each drawn once.
    - **Helix**: the drafts are in place (the image), `hx --grammar fetch`, `hx --grammar build`, and
      `npm i -g @compmd/lsp`. `hx --health compmd` says what it found.
 2. **Basic functionality, from scratch**: a new `notes.comp.md`, typed as `documents/notes.comp.md` is. Check the

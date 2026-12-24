@@ -19,3 +19,4 @@ RUN curl -fsSL -o /tmp/nvim.tar.gz "https://github.com/neovim/neovim/releases/do
  && rm /tmp/tree-sitter.gz
 
 COPY --chown=writer editor-test.lua /home/writer/.config/nvim/plugin/editor-test.lua
+COPY --chown=writer lazyvim /home/writer/lazyvim

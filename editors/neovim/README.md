@@ -61,6 +61,7 @@ which installs `compmd` with the two it needs, `compmd_inline` and `cel`, and th
 | [`ftplugin/compmd.lua`](ftplugin/compmd.lua) | highlights a `compmd` buffer by its grammar, once it is installed |
 | [`lsp/compmd.lua`](lsp/compmd.lua) | `compmd-lsp --stdio` for `compmd` and `markdown` buffers, with `:LspCompmdPreview`, and the drawing |
 | [`lua/compmd/drawing.lua`](lua/compmd/drawing.lua) | the drawing: the server's plan (`compmd/drawing`) as extmarks, and a highlight group per style |
+| [`lua/compmd/markdown_plugins.lua`](lua/compmd/markdown_plugins.lua) | the other plugins that draw Markdown: whether one draws a buffer, and switching it off for that buffer |
 
 The server's settings go where any server's do:
 
@@ -79,10 +80,16 @@ The server and the drawing serve `markdown` buffers too, by default. A `.md` fil
 as they are typed and their code actions, folding and the preview, with the code action *Read as CompMD*. Neovim's
 `markdown` parser still highlights it.
 
-To turn Markdown files off, or only their drawing (for a writer who keeps
-[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) or
-[markview.nvim](https://github.com/OXY2DEV/markview.nvim), which draw Markdown buffers too; with both, the buffer is
-drawn twice, so turn one off):
+**Beside another plugin that draws Markdown**,
+[render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) (LazyVim's Markdown extra has it) or
+[markview.nvim](https://github.com/OXY2DEV/markview.nvim), only one of the two draws a buffer, with nothing to set:
+
+- a plain `.md` file is left to the other plugin, whose own switch turns its drawing off and on;
+- a `.md` file with an `md` key, and a `.comp.md` file, is drawn by this one, and the other is switched off for that
+  buffer only. That needs a `compmd-lsp` later than 1.5.0: with an older one, every `.md` file is left to the other
+  plugin.
+
+To have this plugin draw the plain ones too, disable the other. To turn Markdown files off, or only their drawing:
 
 ```lua
 vim.lsp.config('compmd', { settings = { compmd = { markdown = { enabled = false } } } }) -- no Markdown files at all
@@ -166,7 +173,7 @@ component and its params) go to nvim-treesitter-textobjects the same way.
 
 In `comp-markdown/compmd`, `cargo make neovim-check` builds `compmd-lsp`, clones nvim-treesitter's `main` into `target/neovim/`, and runs
 [`test/check.lua`](test/check.lua) in a headless Neovim with the plugin on its runtime path and the grammars from this
-checkout. It checks:
+checkout. render-markdown.nvim and markview.nvim are cloned there too. It checks:
 
 - the file type;
 - `:TSInstall compmd` installing the three parsers with their queries, and a buffer highlighted by its parser;
@@ -182,6 +189,8 @@ checkout. It checks:
 - an unaligned table drawn as a box, its cells padded, in a window that wraps and one that doesn't;
 - a table with values in its cells lined up with inlay hints off and on, and laid out again as soon as a command
   switches them, in a second Neovim that waits for keys as a writer's does;
+- beside render-markdown.nvim and markview.nvim, each in a Neovim of its own, only one plugin's marks in a buffer: the
+  other's in a plain `.md` file, this one's with an `md` key, as the key comes and goes, and in a `.comp.md` file;
 - a table wider than the window laid out to fit it and shown as written while the cursor is in it, and a long line in
   a box left to wrap with its gutter;
 - the frontmatter's fences drawn as rules, one still drawn while the cursor is on the other, its lines set back over

@@ -84,7 +84,7 @@ fn the_server_draws_only_for_a_client_that_declared_the_drawing() {
     let plan = client.plan_unrefreshed(3, &uri);
     assert_eq!(
         plan,
-        json!({ "version": 1, "marks": [] }),
+        json!({ "version": 1, "plainMarkdown": false, "marks": [] }),
         "nothing it draws"
     );
     client.notify(

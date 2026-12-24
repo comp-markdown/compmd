@@ -222,8 +222,11 @@ too, which no tool today draws the same in two editors.
     markdown-ts-mode, VS Code's, Zed's and Helix's grammars): the packages add the server and the renderer to it and
     replace nothing. *Settled with the user (2026-11-26):* the packages serve `.md` and `.comp.md` files by default,
     drawing both; each package's README says so first and shows how to turn Markdown off (`compmd.markdown.enabled =
-    false`), or only its drawing (`compmd.render.markdownFiles = false`) for a writer who keeps render-markdown's or
-    markview's. A writer who keeps both draws twice; the README says to turn one off. What else is there stays: VS
+    false`), or only its drawing (`compmd.render.markdownFiles = false`). In Neovim, where render-markdown (LazyVim's
+    Markdown extra) or markview may draw the same buffer, only one of them does (*changed 2026-12-24, CMD-851: it was
+    drawn twice, and the README said to turn one off*): a plain `.md` file is left to the other plugin, and a CompMD
+    one is ours, the other switched off for that buffer. The plan says which a file is (`plainMarkdown`), so the
+    renderer doesn't read frontmatter. What else is there stays: VS
     Code's own Markdown features, a Markdown language server (Marksman); the READMEs say which of their features ours
     repeat (decision 14), so a writer turns one off.
 

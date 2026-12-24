@@ -2,12 +2,13 @@
 -- parsers installed through nvim-treesitter with their queries, and the language server through `lsp/compmd.lua`.
 -- `cargo make neovim-check` builds what it needs and runs it:
 --
---   nvim --headless -l editors/neovim/test/check.lua <nvim-treesitter> <compmd-grammars> <install folder> <compmd-lsp>
+--   nvim --headless -l editors/neovim/test/check.lua <nvim-treesitter> <compmd-grammars> <install folder> <compmd-lsp> \
+--     <folder of render-markdown.nvim and markview.nvim>
 --
 -- With `''` for <compmd-grammars>, the grammars come from comp-markdown/compmd-grammars, as a writer's do: the
 -- published plugin's CI runs it so. It exits 0 when everything holds, else 1, saying what didn't.
 
-local treesitter, grammars, site, server = arg[1], arg[2], arg[3], arg[4]
+local treesitter, grammars, site, server, markdown_plugins = arg[1], arg[2], arg[3], arg[4], arg[5]
 local here = vim.fs.dirname(vim.fs.dirname(vim.fs.abspath(arg[0])))
 local failures = {}
 
@@ -427,6 +428,87 @@ check(writer_draws(function(drawn_now)
   return drawn_now == without_hints
 end), 'and without them as soon as one switches them off, before the cursor moves')
 vim.fn.jobstop(writer)
+
+-- Beside another plugin that draws Markdown, each in a Neovim of its own: only one of the two draws a buffer. A plain
+-- `.md` file is the other's; one with an `md` key is CompMD's, and changes hands as the key comes and goes.
+local plain_table = { '# Beds', '', 'Text.', '', '| Bed | Crop |', '| --- | --- |', '| 1 | beans |', '', 'End.' }
+local keyed_table = vim.list_extend({ '---', 'md:', '  version: 1', '---', '' }, plain_table)
+for plugin, its_namespaces in pairs({ ['render-markdown.nvim'] = '^render%-markdown', ['markview.nvim'] = '^markview' }) do
+  local editor = vim.fn.jobstart({ vim.v.progpath, '--embed', '--headless', '--clean', '-n' }, { rpc = true })
+  local function in_editor(code, ...)
+    return vim.rpcrequest(editor, 'nvim_exec_lua', code, { ... })
+  end
+  in_editor([[
+    local runtimepath, server, plugin = ...
+    vim.o.runtimepath = plugin .. ',' .. runtimepath
+    vim.cmd('filetype plugin on')
+    for _, file in ipairs(vim.fn.glob(plugin .. '/plugin/*.lua', false, true)) do
+      vim.cmd.source(file)
+    end
+    vim.cmd.runtime('plugin/compmd.lua')
+    vim.lsp.config('compmd', { cmd = { server, '--stdio' } })
+    vim.api.nvim_create_autocmd('FileType', { pattern = 'markdown', callback = function() vim.treesitter.start() end })
+    vim.api.nvim_create_autocmd('LspRequest', {
+      callback = function(event)
+        if event.data.request.method == 'compmd/drawing' and event.data.request.type == 'complete' then
+          vim.g.plans = (vim.g.plans or 0) + 1
+        end
+      end,
+    })
+  ]], vim.o.runtimepath, vim.fn.exepath(server), vim.fs.abspath(markdown_plugins .. '/' .. plugin))
+  -- How many marks CompMD's drawing and the other plugin's have in the buffer, and the window's `conceallevel`.
+  local function drawn_by()
+    return in_editor([[
+      local compmd, other = 0, 0
+      for name, id in pairs(vim.api.nvim_get_namespaces()) do
+        local count = #vim.api.nvim_buf_get_extmarks(0, id, 0, -1, {})
+        if name == 'compmd.drawing' then
+          compmd = compmd + count
+        elseif name:find(...) then
+          other = other + count
+        end
+      end
+      return { compmd = compmd, other = other, conceallevel = vim.wo.conceallevel, plans = vim.g.plans or 0 }
+    ]], its_namespaces)
+  end
+  -- Whether, once the plan `after` more than now has come, `holds` is so and stays so.
+  local function settles(plans, holds)
+    local function now()
+      local drawn_now = drawn_by()
+      return drawn_now.plans > plans and holds(drawn_now)
+    end
+    return vim.wait(20000, now, 50) and not vim.wait(500, function()
+      return not now()
+    end, 50)
+  end
+  local function the_others(drawn_now)
+    return drawn_now.compmd == 0 and drawn_now.other > 0
+  end
+  local function compmds(drawn_now)
+    return drawn_now.compmd > 0 and drawn_now.other == 0 and drawn_now.conceallevel == 2
+  end
+  local function open(name, lines)
+    local file = folder .. '/' .. plugin .. '-' .. name
+    vim.fn.writefile(lines, file)
+    local plans = drawn_by().plans
+    in_editor('vim.cmd.edit(...) vim.api.nvim_win_set_cursor(0, { 3, 0 })', file)
+    return plans
+  end
+  local function write(lines)
+    local plans = drawn_by().plans
+    in_editor('vim.api.nvim_buf_set_lines(0, 0, -1, false, ...) vim.cmd.doautocmd("TextChanged")', lines)
+    return plans
+  end
+  local function drawn_text()
+    return ' ' .. vim.inspect(drawn_by(), { newline = ' ', indent = '' })
+  end
+  check(settles(open('plain.md', plain_table), the_others), plugin .. ' alone draws a plain .md file:' .. drawn_text())
+  check(settles(write(keyed_table), compmds), 'CompMD alone draws it with an md key:' .. drawn_text())
+  check(settles(write(plain_table), the_others), 'and ' .. plugin .. ' again without:' .. drawn_text())
+  check(settles(open('keyed.md', keyed_table), compmds), 'CompMD alone draws a .md file with an md key:' .. drawn_text())
+  check(settles(open('own.comp.md', plain_table), compmds), 'and a .comp.md file:' .. drawn_text())
+  vim.fn.jobstop(editor)
+end
 
 -- The frontmatter: its fences drawn as rules and its lines set back, both giving way while the cursor is in it.
 local front = folder .. '/front.md'
