@@ -23158,7 +23158,7 @@
       "description": "The VS Code extension 1.0.5, on the language server CompMD 1.5.0 ships (CMD-837), as [RELEASING.md](RELEASING.md), *The VS Code extension*, says. Released when the maintainer says so.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n- The language server 1.5.0: the import's warning in place of the question about npm (CMD-759).\n\n## Before it\n`cargo make vscode-check` in a real VS Code: CMD-760's change to the extension was made where VS Code isn't installed.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98"
@@ -23168,11 +23168,24 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-23T02:34:49Z",
+      "updated_at": "2026-12-24T01:10:58Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 838,
-      "with": "user"
+      "with": "user",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T01:10:57Z"
+        }
+      ],
+      "sprint": "Performance",
+      "started_at": "2026-12-24T01:10:58Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a0b1-54ed-7536-bf34-5f367aa214cd",
@@ -23186,7 +23199,7 @@
       "description": "The Emacs mode 1.0.3, published as [its README](editors/emacs/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n\n## Before it\n`test/check.el` and `test/lint.el` in Emacs 30 or later: CMD-760's change to the mode was made where Emacs isn't installed.",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -23197,11 +23210,24 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-23T09:16:26Z",
+      "updated_at": "2026-12-24T01:11:30Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 839,
-      "with": "user"
+      "with": "user",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T01:10:57Z"
+        }
+      ],
+      "sprint": "Performance",
+      "started_at": "2026-12-24T01:11:30Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a0b1-54ed-7536-bf34-5f37f7dd4ab9",
@@ -23215,7 +23241,7 @@
       "description": "The Neovim plugin 1.0.2, published as [its README](editors/neovim/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted, once they are switched on (CMD-760).\n\n## Before it\nThe plugin's check green (`cargo make neovim-check`, and the published repository's CI).",
       "requirements": [],
       "use_cases": [],
-      "status": "todo",
+      "status": "in_progress",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -23225,11 +23251,24 @@
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-23T09:16:27Z",
+      "updated_at": "2026-12-24T01:21:57Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 840,
-      "with": "user"
+      "with": "user",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T01:10:57Z"
+        }
+      ],
+      "sprint": "Performance",
+      "started_at": "2026-12-24T01:21:57Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a1b2-4438-71ef-b4ff-d8b3b5299698",
