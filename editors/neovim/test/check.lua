@@ -427,6 +427,36 @@ vim.rpcrequest(writer, 'nvim_input', ':lua vim.lsp.inlay_hint.enable(false)<CR>'
 check(writer_draws(function(drawn_now)
   return drawn_now == without_hints
 end), 'and without them as soon as one switches them off, before the cursor moves')
+
+-- The sign column that comes with a sign and goes with it, in the same Neovim: the frontmatter's rules reach the
+-- window's edge both times. A headless Neovim redraws when told to.
+local function ruled_to_edge(textoff)
+  return in_writer([[
+    vim.cmd.redraw()
+    local textoff = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff
+    local rule = vim.api.nvim_buf_get_extmarks(0, require('compmd.drawing').namespace, { 0, 0 }, { 0, -1 }, { details = true })
+    local width = 0
+    for _, mark in ipairs(rule) do
+      for _, chunk in ipairs(mark[4].virt_text_pos == 'overlay' and mark[4].virt_text or {}) do
+        width = width + vim.fn.strdisplaywidth(chunk[1])
+      end
+    end
+    return textoff == ... and width == vim.api.nvim_win_get_width(0) - textoff
+  ]], textoff)
+end
+local function rules_reach_edge(textoff)
+  return vim.wait(20000, function()
+    return ruled_to_edge(textoff)
+  end, 50)
+end
+in_writer([[
+  vim.wo.signcolumn = 'auto'
+  vim.diagnostic.enable(false)
+  vim.api.nvim_buf_set_extmark(0, vim.api.nvim_create_namespace('sign'), 4, 0, { sign_text = 'W' })
+]])
+check(rules_reach_edge(2), "the frontmatter's rules reach the window's edge beside a sign column")
+in_writer("vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace('sign'), 0, -1)")
+check(rules_reach_edge(0), 'and once the last sign, and its column, goes')
 vim.fn.jobstop(writer)
 
 -- Beside another plugin that draws Markdown, each in a Neovim of its own: only one of the two draws a buffer. A plain

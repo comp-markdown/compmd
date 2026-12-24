@@ -432,6 +432,7 @@ function M.request(buffer)
     inlayHints = shows_hints(buffer),
   }
   state.inlay_hints = params.inlayHints
+  state.width = params.window.width
   state.client:request('compmd/drawing', params, function(err, plan)
     if err or not plan or plan == vim.NIL or not buffers[buffer] then
       return
@@ -444,9 +445,24 @@ function M.request(buffer)
   end, buffer)
 end
 
+-- Neovim has no event for a sign, number or fold column that comes or goes (the last diagnostic's sign), which makes a
+-- window's text wider or narrower: the width is looked at after each redraw, the first moment the new one is known.
+vim.api.nvim_set_decoration_provider(vim.api.nvim_create_namespace('compmd.drawing.width'), {
+  on_end = function()
+    for buffer, state in pairs(buffers) do
+      local window = vim.api.nvim_buf_is_valid(buffer) and vim.fn.bufwinid(buffer) or -1
+      if window ~= -1 and state.width ~= view_of(window).width then
+        vim.schedule(function()
+          M.request(buffer)
+        end)
+      end
+    end
+  end,
+})
+
 --- Draws `buffer` with `client`'s plans from now on: asked for when it opens, after each change the client sends, on
---- a scroll, when its window is resized or its wrapping changes, and when the server asks (`compmd/drawing/refresh`);
---- drawn again when the cursor or the mode moves.
+--- a scroll, when its window is resized, its text gets wider or narrower or its wrapping changes, and when the server
+--- asks (`compmd/drawing/refresh`); drawn again when the cursor or the mode moves.
 function M.attach(client, buffer)
   if buffers[buffer] then
     return
