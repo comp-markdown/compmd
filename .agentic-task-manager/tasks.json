@@ -23211,7 +23211,7 @@
       "description": "Asked for by the maintainer on 2026-12-23: the changes waiting for CompMD 1.5.0, tested in every supported editor before the release, on Linux and on Windows, in Docker, with a detailed report and screenshots. The kit is [tools/editor-tests](tools/editor-tests/README.md).\n\n## Editors\n\nVS Code, Zed, Emacs, Neovim and Helix, each on Debian 13 in its container and on Windows 11 in the `dockur/windows` machine.\n\n## What is tested\n\nThe changes aren't released, so each editor gets `compmd-lsp`, and its extension, mode or plugin where that changed, built from `main`. The report names the commit.\n\n1. **The npm question is gone** (CMD-759): a document that imports a pack, typed in a folder with no configuration. No prompt or message asks anything, every character typed is in the document, the import has its warning, and its quick fix writes `compmd.config.json`.\n2. **A table with values in its cells** (CMD-760): `notes.comp.md`'s table, with inlay hints on, then off, then on again, and after a value is edited. The box's right border lines up, as far as each editor's README says it does. Zed and Helix don't draw tables: their hints and text are checked for no change.\n3. **Diagnostics** (CMD-753, CMD-754, released since 1.2.0, not yet shown fixed in a report of every editor): the mark under an unknown param's whole key, and no broken-link warning on `[!NOTE]` in a `.md` file.\n4. **Nothing else broke**: highlighting, drawing, completion, hover, formatting, the preview, and a chart edited beside it.\n5. The editors' own checks: `editors/emacs/test/check.el` and `lint.el`, `cargo make vscode-check`, and Neovim's check.\n\n## Limits\n\nOne container at a time, at most 4 CPUs and 8 GB, the Windows machine too. It is shut down after the test.\n\n## Report\n\n`docs/editor-tests/<date>/README.md` with a table of editors, systems and outcomes, and one report per editor with its screenshots. Every problem is written as it showed, never worked around, and proposed to the maintainer as a task.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a27739-e6d7-747a-b72e-02fe7f0f25fa",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98"
@@ -23221,7 +23221,7 @@
         "tools/editor-tests/README.md"
       ],
       "created_at": "2026-12-23T06:59:03Z",
-      "updated_at": "2026-12-23T09:50:42Z",
+      "updated_at": "2026-12-24T01:06:52Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "sprint_history": [
@@ -23246,15 +23246,39 @@
         }
       ],
       "review_requested_at": "2026-12-23T09:03:10Z",
-      "review_state": "waiting",
       "notes": [
         {
           "at": "2026-12-23T09:03:10Z",
           "kind": "review",
           "text": "CR-594: The editor test of the changes for CompMD 1.5.0, on Linux and Windows",
           "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T01:06:44Z",
+          "kind": "note",
+          "text": "Approved: in CR-594 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T01:06:52Z",
+          "kind": "outcome",
+          "text": "The changes for CompMD 1.5.0 tested in VS Code, Zed, Emacs, Neovim and Helix on Linux and Windows, with a report and screenshots in docs/editor-tests. Approved in CR-594.",
+          "by": "claude:e2b81b5b"
         }
-      ]
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-23T09:03:10Z",
+          "to": "2026-12-24T01:06:44Z",
+          "outcome": "approved"
+        }
+      ],
+      "completed_at": "2026-12-24T01:06:52Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
     },
     {
       "id": "01a2a22a-2814-7729-a319-091019dd6463",
