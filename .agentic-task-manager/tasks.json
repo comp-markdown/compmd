@@ -23199,7 +23199,7 @@
       "description": "The Emacs mode 1.0.3, published as [its README](editors/emacs/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n\n## Before it\n`test/check.el` and `test/lint.el` in Emacs 30 or later: CMD-760's change to the mode was made where Emacs isn't installed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -23210,7 +23210,7 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-24T01:11:30Z",
+      "updated_at": "2026-12-24T01:24:11Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 839,
@@ -23227,7 +23227,24 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "commit": "a745574b4d6540b3193c669af33dd8d1a44f6c9f",
+      "code_reviews": [
+        {
+          "id": "01a2a5a6-09e3-7636-ab2a-9353a6fbada0",
+          "ref": "CR-601"
+        }
+      ],
+      "review_requested_at": "2026-12-24T01:24:11Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-24T01:24:11Z",
+          "kind": "review",
+          "text": "CR-601: compmd-ts-mode 1.0.3, released and tagged",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a2a0b1-54ed-7536-bf34-5f37f7dd4ab9",
@@ -23241,7 +23258,7 @@
       "description": "The Neovim plugin 1.0.2, published as [its README](editors/neovim/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted, once they are switched on (CMD-760).\n\n## Before it\nThe plugin's check green (`cargo make neovim-check`, and the published repository's CI).",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "in_review",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -23251,7 +23268,7 @@
         "editors/neovim/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-24T01:21:57Z",
+      "updated_at": "2026-12-24T01:24:12Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 840,
@@ -23268,7 +23285,23 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a5a6-0c9e-7585-8d1c-4ac611791362",
+          "ref": "CR-602"
+        }
+      ],
+      "review_requested_at": "2026-12-24T01:24:12Z",
+      "review_state": "waiting",
+      "notes": [
+        {
+          "at": "2026-12-24T01:24:12Z",
+          "kind": "review",
+          "text": "CR-602: compmd.nvim 1.0.2, released and tagged",
+          "by": "claude:e2b81b5b"
+        }
+      ]
     },
     {
       "id": "01a2a1b2-4438-71ef-b4ff-d8b3b5299698",
