@@ -1,237 +1,237 @@
 {
-  "version": 1,
-  "next": 1,
-  "items": [
+  "meta": {
+    "collection": "inbox"
+  },
+  "tasks": [
     {
-      "id": "IN-1",
-      "text": "Some ideas for the LSP/editor integrations:\n- templates for common types of containers (with params filled appropriately)\n- organize imports\n- organize front matter (and add common properties)\n- convert front matter to/from yaml/toml\n- auto import a known pack (all comp-markdown can be such)\n- auto complete `CEL`, and show documentation\n- extract inline component from selection\n- extract external component from selection or inline component\n- generate/regenerate/update signature block for host component\n- toggle compmd preview",
-      "state": "injected",
+      "id": "04b4dbb5-bdf8-8e20-b3c0-e695baea36b0",
+      "number": 1,
+      "name": "Some ideas for the LSP/editor integrations:",
+      "status": "injected",
+      "description": "Some ideas for the LSP/editor integrations:\n- templates for common types of containers (with params filled appropriately)\n- organize imports\n- organize front matter (and add common properties)\n- convert front matter to/from yaml/toml\n- auto import a known pack (all comp-markdown can be such)\n- auto complete `CEL`, and show documentation\n- extract inline component from selection\n- extract external component from selection or inline component\n- generate/regenerate/update signature block for host component\n- toggle compmd preview",
       "created_at": "2026-11-25T16:31:17Z",
-      "created_by": "Hakan Serce",
       "updated_at": "2026-11-25T18:07:41Z",
+      "completed_at": "2026-11-25T18:07:41Z",
+      "created_by": "Hakan Serce",
       "updated_by": "Hakan Serce",
-      "tasks": [
-        "CMD-418",
-        "CMD-420",
-        "CMD-421",
-        "CMD-33",
-        "CMD-35",
-        "CMD-30"
-      ],
-      "decided_at": "2026-11-25T18:07:41Z",
-      "decided_by": "claude:89a77ee9"
+      "completed_by": "claude:89a77ee9"
     },
     {
-      "id": "IN-2",
-      "text": "test",
-      "state": "discarded",
+      "id": "a5786205-b3f8-8e97-8aae-9552fcf03800",
+      "number": 2,
+      "name": "test",
+      "status": "discarded",
+      "description": "test",
       "created_at": "2026-11-26T22:37:57Z",
-      "created_by": "Hakan Serce",
       "updated_at": "2026-11-26T22:38:10Z",
-      "reason": "testing",
-      "decided_at": "2026-11-26T22:38:10Z",
-      "decided_by": "Hakan Serce"
-    },
-    {
-      "id": "IN-3",
-      "text": "A processor API to find, and rewrite, every reference to a metadata path in a document\n\n**Who needs it.** A host whose documents read its own fields through `md.doc.<key>` and that lets a user change a key. Fig is one: renaming a field's key (`due_date` to `due`), or moving a row into a database where the matched field has another key, must update every body that reads the old key, so `{{md.doc.due_date}}` keeps showing the value. Editors and the language server need the same thing for \"find references\" and \"rename\".\n\n**What 0.11.0 offers, and why it isn't enough** (read from docs.rs, compmd 0.11.0):\n- `cel::Selection { name, range }`: a field an expression selects by dot (`title` in `md.doc.title`), but its range is in code points from the start of *that expression*, and nothing public says which expressions a document has or where each one starts in the text.\n- `hints::PositionalHint`: what is at *one* position, for hover and completion; no list of all uses.\n- `components::Used { name, uses }`: where a document uses each *component* name, with ranges in the document. The same kind of list is what's missing for metadata paths.\n- `TextEdit { start, end, text }`: an edit's shape, with nothing that produces edits.\n\nSo a host today can only replace text, which also hits text that merely looks like a reference (in a code block, in prose, inside a string) and misses forms like `has(md.doc.due_date)` or `md.doc[\"due_date\"]` if those are allowed.\n\n**What would solve it.**\n1. **Find references:** given a processed document and a path (`md.doc.due_date`, and more generally any `md.*` path, such as `md.input.week` or `md.data.sales`), every place it is read, each with its range in the document's text (code points, as the trees' offsets and `TextEdit` count them). It should cover every place an expression can be: `{{ … }}` interpolations, attribute expressions `(…)`, `::: if` and `::: each` conditions, `:value[…]{of=(…)}`, frontmatter fields that hold expressions, and components' params; and every way CEL can name the field (a selection by dot, `has(…)`, an index by a string literal if that names a field).\n2. **Rename:** from that, the `TextEdit`s that turn one key into another, with the exact span of the key's name only (so `md.doc.due_date` becomes `md.doc.due` and nothing else changes); what it can't rewrite safely (a key built at run time, such as `md.doc[name]`) reported instead of edited.\n\n**Suggested acceptance.** A document with the key in an interpolation, an attribute, an `if`, an `each`, `:value`, `has(…)` and a component param, plus the same text in a code block, in prose and inside a CEL string: find returns exactly the real uses with their ranges; rename's edits applied give a document that processes to the same output with the new key, and leave the look-alikes untouched.\n\n**Fig's side.** Fig's task FIG-721 (rewriting a field key in bodies, for moves and key changes) is blocked on this and would use it from a released crate.",
-      "state": "injected",
-      "created_at": "2026-11-27T18:41:22Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-27T18:50:24Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-460"
-      ],
-      "decided_at": "2026-11-27T18:50:24Z",
-      "decided_by": "claude:89a77ee9"
-    },
-    {
-      "id": "IN-4",
-      "text": "The spec doesn't say what happens when two ambient packs export the same name\n\n**The gap** (spec 1.0-draft.20, §6.3 and §10.2). Names resolve through four levels: local definitions, explicit imports, wildcard imports with `@compmd/core`, and ambient packs. Every clash within a level has a rule except at level 4:\n- two equal names at levels 1 and 2: F013 on the second declaration, the first wins;\n- a name from two wildcard imports, or from a wildcard and `@compmd/core`: no error until used; using it is F023, naming both sources, the use renders its fallback, and listing the name explicitly resolves it;\n- a name two **ambient** packs both export: nothing. No order among ambient packs, no diagnostic, no recovery.\n\n**What the processor does today** (compmd 0.11.0 through `compmd-host`'s `HostPacks`, checked in Fig's tests): it takes the pack listed first in the bundle manifest's `ambient` list and reports nothing. Swap the list's order and the same document silently gets another component. The behavior isn't the spec's; it is whatever the list's order happens to be.\n\n**Why it matters now.** A host that makes many packs ambient at once will meet it. Fig is about to make `@fig/core` and all eleven published `@comp-markdown/*` packs ambient (with 20 to 30 packs soon), each a one-line setting in `compmd.config.json`. A name added in a later release of one pack could then change what existing documents show, with no message to the author or the reader.\n\n**Proposal: treat it as the spec already treats wildcard clashes.**\n- In §6.3, at level 4: a name two ambient packs both provide is not an error until it is used; using it is F023, naming both packs, and the use renders its fallback (§10.3's F023 recovery). A local definition or an explicit import of the name (`from: \"<pack>\"`, `names: [<name>]`) resolves it, as listing does for wildcards.\n- In §10.2, F023's entry extended to name ambient packs alongside wildcard imports and `@compmd/core`.\n- Optional, host side: `@compmd/vite` (and `buildBundle`) could warn at build time when two ambient packs in the configuration export one name, so a host sees the clash before any document does. The spec rule stays the reason and the behavior for documents.\n\nA plain warning with \"first listed wins\" was considered and is weaker: the document would still depend on the configuration's order, which neither its author nor its readers can see.\n\n**Related question the same section leaves open.** §6.3 says a processor SHOULD let documents import an ambient pack explicitly (`from: \"@host/components\"`), but not whether such an import counts at level 2 (explicit, so it beats a wildcard and is subject to F013) or stays at level 4. The fix above relies on it counting at level 2.\n\n**Suggested acceptance.** A bundle with two ambient packs both exporting `field`: a document using `field` gets F023 naming both and the fallback, whichever order the manifest lists them in; the same document with `import: [{from: \"@acme/fields\", names: [field]}]` gets Acme's, with no diagnostic; a document not using `field` gets nothing.\n\n**Fig's side.** Fig's FIG-716 has a test that pins today's first-listed-wins behavior (`of_two_ambient_packs_with_one_name_the_first_listed_wins_silently`); it would change to expect F023 once a release has this. Fig's FIG-717 (making the eleven packs ambient) checks their names against each other meanwhile.",
-      "state": "injected",
-      "created_at": "2026-11-27T18:42:26Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-27T18:50:24Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-458",
-        "CMD-459"
-      ],
-      "decided_at": "2026-11-27T18:50:24Z",
-      "decided_by": "claude:89a77ee9"
-    },
-    {
-      "id": "IN-5",
-      "text": "Registry packs in Rust hosts: compmd-host and tauri-plugin-compmd have no registry proxy or fetcher.\n\nA document may import a pack from a registry at runtime (`@compmd/registry`'s `resolvePacks`), and with `fetch: \"host\"`, the default, the page reaches the registry only through a proxy on its own origin (`compmd/registry/`). That proxy exists only in JavaScript (`registryProxy`, for Node or a worker; the Vite dev server and `vite preview` serve it).\n\nA host whose server is Rust has nothing to serve it with:\n- `compmd-host` 0.11.0 has the `Store` and `FolderStore` for \"packs a host fetches later\", and `respond` serves what they keep, but nothing in it fetches them: no npm metadata client, no tarball download, no proxy route.\n- `tauri-plugin-compmd` 0.11.0 has no `compmd/registry/` route on its scheme, so a desktop app's page has no same-origin proxy, and `fetch: \"host\"` can't work there; `direct` would expose readers to the registry, which the app shouldn't do.\n\nSo every Rust or Tauri host must write the proxy itself, with every rule `registryProxy` keeps: the short metadata with each tarball's URL rewritten to the proxy, tarballs fetched only from the registry's origin, no credentials and nothing the reader sent passed on, bounded downloads, and a private registry's token only on the server. atm (atm serve, Rust; the atm app, Tauri) is the first such host: it wants documents to import packs from npm without bundling each one at build time.\n\nWhat would help, in CompMD:\n1. A Rust registry proxy with the same contract as `registryProxy` (`GET <base><name>` and `GET <base>-/tarball/<name>/<version>`), registries by scope as `.npmrc` has them, usable from any HTTP server (an `http::Request` to `http::Response` handler, like `respond`).\n2. Optionally a Rust fetcher that checks a release (the registry's `dist.integrity`, the size cap, the tar's bounds, text files only) and keeps it in a `FolderStore`, so a host can cache releases on its own disk, shared by every page and kept across restarts and offline, and serve them through `respond` like bundled packs.\n3. The route in `tauri-plugin-compmd`, on by the app's configuration (its registries), off by default.\n4. The hosting check (`@compmd/sandbox/check`) covering the proxy: the metadata's tarball URLs rewritten, another origin's tarball refused, nothing of the reader's request passed on.\n\nTwo smaller points found while reviewing this, for the registry companion spec:\n- npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). Worth a line under \"Who fetches\", and maybe a host option that accepts only exact versions with an `integrity`.\n- In WebKit a strict frame that spins can't be stopped (already in the sandbox's \"What a browser can't stop\"); with registry packs any published pack can do it, not only the packs a host chose. Worth saying in the registry companion too.",
-      "state": "injected",
-      "created_at": "2026-11-27T23:08:57Z",
-      "created_by": "claude:1638838a",
-      "updated_at": "2026-11-27T23:36:12Z",
-      "from_project": "ATM",
-      "tasks": [
-        "CMD-465",
-        "CMD-466"
-      ],
-      "decided_at": "2026-11-27T23:36:12Z",
-      "decided_by": "claude:89a77ee9"
-    },
-    {
-      "id": "IN-6",
-      "text": "CEL functions for reading and showing typed values: strings, pattern captures, locale-free numbers, optional values\n\n## Why\n\nA host that lets users define their own value types (a Duration typed as `1h 30m`, a Distance as `7.5 mi`) describes each type with a few CEL expressions instead of code:\n- `read`: typed text to a value;\n- `show`: a value to its text;\n- `check`: a condition a value must meet.\n\nThese expressions run for every value a document or a table shows, on every replica, so they must be deterministic, locale-free and cheap. The same functions would help any CompMD document's expressions that parse or format text, which is why this is asked of CompMD's CEL rather than kept in a host.\n\n## What is needed\n\n| Need | Example | What exactly |\n|---|---|---|\n| **String functions** | `text.trim().lowerAscii()` | CEL's strings extension: `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring` |\n| **Captures from a pattern** | `\"1h 30m\"`, `\"7.5 mi\"`, `\"1:30\"` | a regex match giving its groups, e.g. `text.extract(re)` → a list of the groups, or `optional.none()` when it doesn't match. RE2 semantics, so a pattern can't run away |\n| **Text to number, locale-free** | `double(\"7.5\")` | parsing that refuses grouping and locale separators and gives `optional` instead of an error |\n| **Durations and their parts** | `d.getHours()`, `d.getMinutes()` | CEL's `duration` in arithmetic with timestamps, and its part accessors |\n| **Formatting** | `\"%.1f %s\".format([value, unit])` | the strings extension's `format`, locale-free, with a fixed number of decimals. Locale-aware display stays the host's job, around the result |\n| **Optional values** | `parts[?1].orValue(\"\")` | CEL's optional types (`?.`, `[?…]`, `orValue`, `optional.of`), so a failed reading is \"no value\", not an evaluation error |\n| **Limits** | a table of 10,000 rows | a cost limit per evaluation, and a program compiled once and evaluated many times |\n| **No clock, no I/O** | | expressions in this role must be able to run with no `now()` and no remote data: either a profile that leaves them out, or a documented way for a host to evaluate a program without them |\n\n## Optional, more specific\n\nA unit table and a duration format (`1h 30m`, `1:30`, `90 min`) are narrower. A small `md.units` / `md.format` pair would let documents use them too. If that doesn't fit CompMD, the host keeps them as its own functions on top; please say which.\n\n## Questions\n\n1. Which of these does CompMD's CEL already offer in the released version, and which would be new?\n2. Do they fit the spec as standard CEL extensions (strings, optional) plus one new `extract`, or is another shape preferred?\n3. Is a \"deterministic profile\" (no clock, no I/O, cost-limited) something the spec should name, so a host can rely on it?",
-      "state": "injected",
-      "created_at": "2026-11-27T23:23:06Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-27T23:36:12Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-467"
-      ],
-      "decided_at": "2026-11-27T23:36:12Z",
-      "decided_by": "claude:89a77ee9"
-    },
-    {
-      "id": "IN-7",
-      "text": "A host can't learn the read paths of an expression that goes through comprehension variables.\n\nUp to and including 0.13.0, `compmd::cel::Program` gives `selections(path)` and `indexings(path)`. They cover dots and string indexes under a fixed path such as `md.doc`. In `md.doc.tasks.map(t, t.hours)`, though, a host can't tell that `t.hours` reads the field `hours` of the elements of `md.doc.tasks`. `selections(\"t\")` gives `hours`, but it doesn't say what `t` ranges over or which scope it belongs to, and a nested or shadowing comprehension makes guessing unsafe. `check` returns only the whole expression's type, so per-node types can't answer it either.\n\nWhy a host needs it: a host whose records contain records (rows related to rows) wants to:\n- rename the fields an expression reads wherever they are read, as `selections` allows under one path today;\n- know the full paths it reads, as deep as written, so it reads only those, for example `md.doc.book.author.name` and `md.doc.tasks[*].hours`;\n- type nested records only along those paths, since `Type` has no recursive or named records, and a schema with cycles (a task's parent task) can't be typed whole.\n\nWhat would cover it: an API that lists every access path an expression reads from a root, through:\n- dots;\n- string-literal indexes;\n- list elements, by index and through the comprehension macros (`map`, `filter`, `exists`, `all`, `exists_one`).\n\nEach entry would give its segments (a field name, or \"an element of the list\") and the code-point range of each field name, so a host can both rename and follow them. Either of two shapes would do:\n- `Program::paths(root)`, returning each path as a list of segments with ranges;\n- `selections` reporting a comprehension variable's selections as under its range's path, with an element segment.\n\n`Program::check` could also take a way to type a record's fields lazily, by path, instead of a fully built `Type`. That would remove the need to build nested types up front.",
-      "state": "injected",
-      "created_at": "2026-11-29T19:19:25Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-29T21:08:04Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-485"
-      ],
-      "decided_at": "2026-11-29T21:08:04Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-8",
-      "text": "**A code block being highlighted when its view is destroyed is still highlighted** (`@compmd/render` 0.14.0, `highlight-queue.js`; `@compmd/sandbox` 0.14.0 host mode).\n\nFound in atm (ATM-789: the page busy for seconds after leaving a review with many comments, on a loaded machine).\n\n**What happens.** A host-mode view holding 180 code blocks (TypeScript) is destroyed before any is highlighted. `CodeBlockView.destroy()` calls `dropHighlight` for each (180 calls), which forgets the 179 still waiting. The one `#run` had already started on goes on: its language's grammar is loaded (here the first TypeScript block, so `typescript` is imported after the destroy) and it is tokenized, for a `<code>` no longer in any document. `#highlight` then skips `drawTokens` only if the block was asked for again, not if it is gone.\n\n**Measured** (Chromium, CPU throttled 10x to stand for a loaded machine, precise coverage from the destroy on): `drop` 180, the queue's forget 179, the grammar import 1, the highlighter's functions running after it. The page's main thread stays busy in Shiki (`findNextMatchSync`, the TypeScript grammar's regexes) for several hundred ms after the views are gone.\n\n**Suggested.** Before asking the highlighter, and again before tokenizing once a grammar has loaded, skip a block that is no longer connected (`target.isConnected`) or was dropped: a dropped job could be marked so `#highlight` returns without calling `highlight` or `drawTokens`. A grammar import already started may finish, but its tokenizing need not run.\n\n**Also worth a look.** The `rendered` event comes before the blocks are highlighted (all 181 texts had reported `rendered`, 0 of 180 blocks were highlighted), so a host that waits for `rendered` can't tell when the highlighting work is over. If `settled()` covers it, that may be enough, but the README could say so.\n\nReproduction: atm's `dashboard/tests/e2e/reviews.spec.ts`, the test \"back from a review with many large comments\" (CPU x10).",
-      "state": "injected",
-      "created_at": "2026-11-30T17:25:14Z",
-      "created_by": "claude:c8e6a7cf",
-      "updated_at": "2026-11-30T17:31:31Z",
-      "from_project": "ATM",
-      "tasks": [
-        "CMD-489"
-      ],
-      "decided_at": "2026-11-30T17:31:31Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-9",
-      "text": "**Host object types in the CEL profile: named, recursive types whose values the host provides, with field presence and the type's own equality**\n\n## The problem\n\nA host's data is often a graph of linked records: a book whose `author` is another record, whose `country` is another, and so on, sometimes in cycles (a task's `parent` is a task). Today a host can only give these to CEL as maps, and maps can't model a link well:\n\n- **An empty link is either an error or a lie.** If the key is absent, `book.author.name` is an error (\"no field 'author'\"). If it holds `null`, it is an error too (\"null has no fields\"). If it holds an empty map, reading works but `has(book.author)` is true when there is no author.\n- **Types can't refer to themselves.** `Type` has no recursive records, so a host can only type a link as deep as one expression reads it. Two reads of the same kind of record then have different types, and `==` between them is refused (\"'==' can't be applied to map(string, dyn) and map(string, dyn)\").\n- **Equality is deep.** Two maps of the same record, read to different depths, are not equal; and on a cyclic graph deep equality has no end. \"The same record\" has to be written `a.id == b.id`.\n- **Messages name maps,** not the host's types: `map(string, dyn)` where a reader expects `Author`.\n- **Every value is built before evaluation,** down to the depth read, including branches the expression never takes.\n\nProbes against 0.14.0 for each representation a host can choose today (absent keys, `null`, empty maps, optionals in fields, lists of zero or one) are summarized at the end.\n\n## What CEL already has for this\n\nCEL lets a host expose objects of its own as values of named types (protobuf messages; and in cel-go, custom types through its type provider, each value implementing field access, `IsSet` for presence and `Equal`). That is how Kubernetes, Envoy and others give CEL their own objects. So this asks for no new language: it is CEL's object types, without protobuf's own parts (type URLs, `Any`, enums, construction syntax).\n\n## The request\n\n1. **A host declares named object types:** each a name and its fields, each field typed, possibly by another object type, itself included (recursion allowed). Declared once, used in any scope.\n2. **The host gives values of them through a trait,** called while evaluating:\n   - a field's value, or its default when it is unset (the host decides the default: `null`, an empty object, a value);\n   - whether a field is set, for `has(x.f)`;\n   - whether two values are equal, for `==` and `!=` (a host can say \"the same record\" by its identity, so cycles never loop).\n3. **The checker types them by name:** a select on a field the type doesn't have is refused where it is written, with the type's name in the message (\"Author has no field 'nam'\"); `==` between two values of one object type checks.\n4. **Evaluation follows CEL's rules** for select, `has()`, `==`, `.?` and comprehensions over lists of them.\n5. **Values may be fetched when read:** the host is asked for a field only when the expression reads it.\n\n## Acceptance tests\n\nWith `book.author.country`, each a link to one record of a declared type, and each link possibly unset:\n\n| Expression | all set | no country | no author |\n|---|---|---|---|\n| `book.author.name` | \"Frank\" | \"Frank\" | the host's default for `name` (e.g. `null`), no error |\n| `book.author.country.name` | \"USA\" | default, no error | default, no error |\n| `has(book.author)` | true | true | false |\n| `has(book.author.country)` | true | false | false |\n| `book.author == other_book.author` (same record, read to different depths) | true | true | — |\n| `task.parent.parent.name` on a cycle (a task its own parent's parent) | evaluates, no loop | | |\n| `book.autor` | refused when checked, naming `Book` | | |\n\nPlus: a field of an object type that is a list of objects of that type (`author.books`), and `exists`, `map` and `filter` over it.\n\n## Probes against 0.14.0 (why the host can't do this itself)\n\n- **Absent keys:** `doc.book.author.name` is an error when a link is missing; `doc.?book.?author.name` works but needs `.?` at every hop, which the checker can't require.\n- **`null`:** `doc.book.author.name` is \"null has no fields\", with `.` and `.?` alike (as the CEL spec says).\n- **Empty maps:** reads give `null`, but `has(doc.book)` is always true, and `==` between records read to different depths is refused.\n- **Optionals in fields:** they nest: `doc.book.author` is `optional(optional(map))`, and `.name` on it is refused.\n- **Lists of zero or one:** `doc.book[?0].author[?0].name` works, but every hop needs `[?0]`, and a plain `[0]` is an error the checker can't catch.",
-      "state": "injected",
-      "created_at": "2026-11-30T17:29:53Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-30T17:31:32Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-490"
-      ],
-      "decided_at": "2026-11-30T17:31:32Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-10",
-      "text": "**Locale-aware formatting and parsing in pure expressions, with the locale passed in**\n\nToday `md.number`, `md.currency`, `md.date`, `md.plural` and `md.list` format by locale (ICU4X), but they read the locale from the render (`md.lang`), so a pure expression (spec §8.2, `compmd::cel::Pure`) may not call them: \"a pure expression can't call md.number(), which reads the render or its locale\". And `md.parseNumber` reads only `7.5`; `md.parseNumber(\"1,000\")` is none.\n\nA host's value types need both directions in their pure `read` and `show`: showing `1234.5` as `1.234,5` in German, and reading `612,5` back as `612.5`.\n\nAsked:\n- The locale functions with the locale as an argument (`md.number(x, 2, \"de-DE\")`, `md.date(d, \"short\", \"de-DE\")`, …), which makes them pure: the same arguments give the same result anywhere. The render forms stay as they are.\n- Their reverse, parsing by a given locale: a number with the locale's decimal and group separators, and a date written in one of the locale's CLDR styles, each as an optional (none when the text isn't one).",
-      "state": "injected",
-      "created_at": "2026-11-30T20:29:16Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-30T20:48:05Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-493"
-      ],
-      "decided_at": "2026-11-30T20:48:05Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-11",
-      "text": "**`optional.none()` typed by the other branch of its condition**\n\n`cond ? optional.of(x) : optional.none()`, with `x` a double, checks as `optional(dyn)` rather than `optional(double)`. So an expression meant to give an optional double, and giving an optional string by mistake on its `of` branch, passes the checker. The mistake shows only when that branch is evaluated.\n\nAsked: the checker types `optional.none()` from the other branch of a conditional (and likewise in a list whose other elements are typed), as cel-go's checker unifies the branches' types.",
-      "state": "injected",
-      "created_at": "2026-11-30T20:29:17Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-30T20:48:05Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-494"
-      ],
-      "decided_at": "2026-11-30T20:48:05Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-12",
-      "text": "**Named time zones in pure expressions**\n\nA pure expression accepts a time zone only as an offset: `ts.getHours(\"Europe/Istanbul\")` fails with \"a pure expression names a time zone by its offset, such as \\\"+02:00\\\"\", because it reads no host's time zone data. So a pure expression can't handle daylight saving: a value read or shown in a named zone is off by an hour for part of the year.\n\nAsked: IANA zone names in pure expressions, from time zone data CompMD bundles (as it bundles its locale data), so the result is the same on every host and doesn't depend on the system's zone database. The time zone data's version would then be part of what a pure expression's result depends on.",
-      "state": "injected",
-      "created_at": "2026-11-30T20:29:17Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-11-30T20:48:06Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-495"
-      ],
-      "decided_at": "2026-11-30T20:48:06Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-13",
-      "text": "**`host` that knows which component is calling**\n\nA host gives the sandbox one `host` API (`HostRuntimeOptions.host`, `createSandbox`'s `host`), and every permissive frame given `host` is served by that same object. In `@compmd/sandbox` 0.14.0 the runtime makes a `MessageChannel` for each permissive use and serves its port with `serveHost(port, api)`, which calls `api[name](...args)` with the call's arguments alone. The runtime has the component in hand when it makes the port (its pack, version, name and level), but the host never learns it. So a host can't tell which pack, or which use, made a call. It can't apply its own rules per pack (what a pack may read or change, a reader's answer remembered for that pack), and it can't name the component when it shows the reader what an action will do (spec §15, *Acting*). Having the frame name itself in the call's arguments isn't an answer: a pack could claim to be another one.\n\nAsked: let `host` also be a function the runtime calls when it serves a frame's port, with the component the port is for (its pack, version and name, and the use), returning the `HostApi` for that frame. For example `host: HostApi | ((caller: Caller) => HostApi)`. The identity then comes from the runtime, never from the frame. A plain object works as today. Trusted components in the host's page could get the same `caller` through `localHost`, so a component is written the same way at either level.",
-      "state": "injected",
-      "created_at": "2026-12-01T01:05:26Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-12-01T01:09:20Z",
-      "from_project": "FIG",
-      "tasks": [
-        "CMD-497"
-      ],
-      "decided_at": "2026-12-01T01:09:20Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-14",
-      "text": "**Host object fields of type `timestamp` and `duration`**\n\n## The problem\n\nA host's object field (spec §8.6) takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type. CEL's `timestamp` and `duration` aren't among them. So a record's instant (when a meeting starts) or length of time (how long a task took) can't be given as what it is.\n\nA host has two workarounds, and each loses something the CEL profile already has for a variable or a source given as a value:\n- **As a `string`** (`\"2026-12-03T09:00:00Z\"`, `\"5400s\"`): an expression must convert it (`timestamp(task.start)`, `duration(task.spent)`) at every read. The checker types it as `string`, so `task.end - task.start` is refused, and so is `task.spent > duration(\"1h\")`.\n- **As a `number`** (seconds since the epoch, seconds): arithmetic checks, but it gives a number where the reader means a time. `task.start.getHours(zone)` is refused, and the result of `task.end - task.start` is no longer a `duration`.\n\nThe same record's fields given as a map, before host objects, could be typed `timestamp` and `duration`. Objects are the only way a link reads without errors (IN-9), so a host now chooses between typed instants and links that work.\n\n## The request\n\n`timestamp` and `duration` as field types of a host's object types, optional or not, in lists and maps too:\n- a value is given as JSON the way the profile's conversions read it: RFC 3339 text for a `timestamp`, the duration's text (`\"5400s\"`) for a `duration`;\n- the checker types reads by them, so `task.end - task.start` is a `duration`, and `task.spent > duration(\"1h\")` checks;\n- a given value that doesn't parse is a misfit (W128), as any other.\n\nNeither has a zero value, so a field of either is optional or has a `default`, as a `date` field is today.\n\n## Acceptance tests\n\nGiven `Task { start: timestamp, end: timestamp?, spent: duration? }`:\n\n| Expression | Gives |\n|---|---|\n| `task.end.value() - task.start` | a `duration` |\n| `task.start.getHours(\"UTC\")` | an `int` |\n| `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` | a `bool` |\n| `task.start` given as `\"tomorrow\"` | unset, with W128 |\n| a `default` that isn't RFC 3339 text | refused when declared |",
-      "state": "injected",
-      "created_at": "2026-12-03T15:59:56Z",
-      "created_by": "claude:99abbf78",
-      "updated_at": "2026-12-05T05:35:26Z",
-      "from_project": "FIG",
-      "replies": [
-        {
-          "id": "r1",
-          "kind": "note",
-          "by": "claude:b9a31f8c",
-          "at": "2026-12-05T05:35:26Z",
-          "body": "Became CMD-553, wider than asked: a host's object field may have any value type of the CEL profile, each crossing as JSON as CEL's JSON mapping writes it, so timestamp and duration come with it and no later type CEL already has needs a spec change. App-specific types stay object types; hosts get no functions of their own in expressions. The request's acceptance tests become its conformance cases."
-        }
-      ],
-      "tasks": [
-        "CMD-553"
-      ],
-      "decided_at": "2026-12-05T05:35:26Z",
-      "decided_by": "claude:b9a31f8c"
-    },
-    {
-      "id": "IN-15",
-      "text": "Editor previewer doesn't render images properly. For instance, cblo renders images nicely resized, but the previewer I think just shows it in the original size, typically huge.",
-      "state": "injected",
-      "created_at": "2026-12-05T00:51:39Z",
+      "skipped_at": "2026-11-26T22:38:10Z",
       "created_by": "Hakan Serce",
-      "updated_at": "2026-12-05T05:35:26Z",
-      "replies": [
+      "updated_by": "Hakan Serce",
+      "notes": [
         {
-          "id": "r1",
-          "kind": "note",
-          "by": "claude:b9a31f8c",
-          "at": "2026-12-05T05:35:26Z",
-          "body": "Became CMD-552: images fit their column by default (max-inline-size 100%, block-size auto), in the renderer's base styles, as GitHub, Hugo, Docusaurus and the blog's theme do. A tall image or one of a given size uses an image box or figure with height and fit, which the Author's Guide will show. No height cap by default; a host may add one in its own styles."
+          "at": "2026-11-26T22:38:10Z",
+          "kind": "outcome",
+          "text": "testing",
+          "by": "Hakan Serce"
         }
-      ],
-      "tasks": [
-        "CMD-552"
-      ],
-      "decided_at": "2026-12-05T05:35:26Z",
-      "decided_by": "claude:b9a31f8c"
+      ]
+    },
+    {
+      "id": "c1d2f6a5-963c-8eb0-96da-9b82efc73a37",
+      "number": 3,
+      "name": "A processor API to find, and rewrite, every reference to a metadata path in a document",
+      "status": "injected",
+      "description": "A processor API to find, and rewrite, every reference to a metadata path in a document\n\n**Who needs it.** A host whose documents read its own fields through `md.doc.<key>` and that lets a user change a key. Fig is one: renaming a field's key (`due_date` to `due`), or moving a row into a database where the matched field has another key, must update every body that reads the old key, so `{{md.doc.due_date}}` keeps showing the value. Editors and the language server need the same thing for \"find references\" and \"rename\".\n\n**What 0.11.0 offers, and why it isn't enough** (read from docs.rs, compmd 0.11.0):\n- `cel::Selection { name, range }`: a field an expression selects by dot (`title` in `md.doc.title`), but its range is in code points from the start of *that expression*, and nothing public says which expressions a document has or where each one starts in the text.\n- `hints::PositionalHint`: what is at *one* position, for hover and completion; no list of all uses.\n- `components::Used { name, uses }`: where a document uses each *component* name, with ranges in the document. The same kind of list is what's missing for metadata paths.\n- `TextEdit { start, end, text }`: an edit's shape, with nothing that produces edits.\n\nSo a host today can only replace text, which also hits text that merely looks like a reference (in a code block, in prose, inside a string) and misses forms like `has(md.doc.due_date)` or `md.doc[\"due_date\"]` if those are allowed.\n\n**What would solve it.**\n1. **Find references:** given a processed document and a path (`md.doc.due_date`, and more generally any `md.*` path, such as `md.input.week` or `md.data.sales`), every place it is read, each with its range in the document's text (code points, as the trees' offsets and `TextEdit` count them). It should cover every place an expression can be: `{{ … }}` interpolations, attribute expressions `(…)`, `::: if` and `::: each` conditions, `:value[…]{of=(…)}`, frontmatter fields that hold expressions, and components' params; and every way CEL can name the field (a selection by dot, `has(…)`, an index by a string literal if that names a field).\n2. **Rename:** from that, the `TextEdit`s that turn one key into another, with the exact span of the key's name only (so `md.doc.due_date` becomes `md.doc.due` and nothing else changes); what it can't rewrite safely (a key built at run time, such as `md.doc[name]`) reported instead of edited.\n\n**Suggested acceptance.** A document with the key in an interpolation, an attribute, an `if`, an `each`, `:value`, `has(…)` and a component param, plus the same text in a code block, in prose and inside a CEL string: find returns exactly the real uses with their ranges; rename's edits applied give a document that processes to the same output with the new key, and leave the look-alikes untouched.\n\n**Fig's side.** Fig's task FIG-721 (rewriting a field key in bodies, for moves and key changes) is blocked on this and would use it from a released crate.",
+      "created_at": "2026-11-27T18:41:22Z",
+      "updated_at": "2026-11-27T18:50:24Z",
+      "completed_at": "2026-11-27T18:50:24Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:89a77ee9",
+      "from_project": "FIG"
+    },
+    {
+      "id": "c4792754-79dc-8506-af85-1fd791460170",
+      "number": 4,
+      "name": "The spec doesn't say what happens when two ambient packs export the same name",
+      "status": "injected",
+      "description": "The spec doesn't say what happens when two ambient packs export the same name\n\n**The gap** (spec 1.0-draft.20, §6.3 and §10.2). Names resolve through four levels: local definitions, explicit imports, wildcard imports with `@compmd/core`, and ambient packs. Every clash within a level has a rule except at level 4:\n- two equal names at levels 1 and 2: F013 on the second declaration, the first wins;\n- a name from two wildcard imports, or from a wildcard and `@compmd/core`: no error until used; using it is F023, naming both sources, the use renders its fallback, and listing the name explicitly resolves it;\n- a name two **ambient** packs both export: nothing. No order among ambient packs, no diagnostic, no recovery.\n\n**What the processor does today** (compmd 0.11.0 through `compmd-host`'s `HostPacks`, checked in Fig's tests): it takes the pack listed first in the bundle manifest's `ambient` list and reports nothing. Swap the list's order and the same document silently gets another component. The behavior isn't the spec's; it is whatever the list's order happens to be.\n\n**Why it matters now.** A host that makes many packs ambient at once will meet it. Fig is about to make `@fig/core` and all eleven published `@comp-markdown/*` packs ambient (with 20 to 30 packs soon), each a one-line setting in `compmd.config.json`. A name added in a later release of one pack could then change what existing documents show, with no message to the author or the reader.\n\n**Proposal: treat it as the spec already treats wildcard clashes.**\n- In §6.3, at level 4: a name two ambient packs both provide is not an error until it is used; using it is F023, naming both packs, and the use renders its fallback (§10.3's F023 recovery). A local definition or an explicit import of the name (`from: \"<pack>\"`, `names: [<name>]`) resolves it, as listing does for wildcards.\n- In §10.2, F023's entry extended to name ambient packs alongside wildcard imports and `@compmd/core`.\n- Optional, host side: `@compmd/vite` (and `buildBundle`) could warn at build time when two ambient packs in the configuration export one name, so a host sees the clash before any document does. The spec rule stays the reason and the behavior for documents.\n\nA plain warning with \"first listed wins\" was considered and is weaker: the document would still depend on the configuration's order, which neither its author nor its readers can see.\n\n**Related question the same section leaves open.** §6.3 says a processor SHOULD let documents import an ambient pack explicitly (`from: \"@host/components\"`), but not whether such an import counts at level 2 (explicit, so it beats a wildcard and is subject to F013) or stays at level 4. The fix above relies on it counting at level 2.\n\n**Suggested acceptance.** A bundle with two ambient packs both exporting `field`: a document using `field` gets F023 naming both and the fallback, whichever order the manifest lists them in; the same document with `import: [{from: \"@acme/fields\", names: [field]}]` gets Acme's, with no diagnostic; a document not using `field` gets nothing.\n\n**Fig's side.** Fig's FIG-716 has a test that pins today's first-listed-wins behavior (`of_two_ambient_packs_with_one_name_the_first_listed_wins_silently`); it would change to expect F023 once a release has this. Fig's FIG-717 (making the eleven packs ambient) checks their names against each other meanwhile.",
+      "created_at": "2026-11-27T18:42:26Z",
+      "updated_at": "2026-11-27T18:50:24Z",
+      "completed_at": "2026-11-27T18:50:24Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:89a77ee9",
+      "from_project": "FIG"
+    },
+    {
+      "id": "b82a088d-fec8-83b2-8e52-a176c0b2e7e4",
+      "number": 5,
+      "name": "Registry packs in Rust hosts: compmd-host and tauri-plugin-compmd have no registry proxy or fetcher.",
+      "status": "injected",
+      "description": "Registry packs in Rust hosts: compmd-host and tauri-plugin-compmd have no registry proxy or fetcher.\n\nA document may import a pack from a registry at runtime (`@compmd/registry`'s `resolvePacks`), and with `fetch: \"host\"`, the default, the page reaches the registry only through a proxy on its own origin (`compmd/registry/`). That proxy exists only in JavaScript (`registryProxy`, for Node or a worker; the Vite dev server and `vite preview` serve it).\n\nA host whose server is Rust has nothing to serve it with:\n- `compmd-host` 0.11.0 has the `Store` and `FolderStore` for \"packs a host fetches later\", and `respond` serves what they keep, but nothing in it fetches them: no npm metadata client, no tarball download, no proxy route.\n- `tauri-plugin-compmd` 0.11.0 has no `compmd/registry/` route on its scheme, so a desktop app's page has no same-origin proxy, and `fetch: \"host\"` can't work there; `direct` would expose readers to the registry, which the app shouldn't do.\n\nSo every Rust or Tauri host must write the proxy itself, with every rule `registryProxy` keeps: the short metadata with each tarball's URL rewritten to the proxy, tarballs fetched only from the registry's origin, no credentials and nothing the reader sent passed on, bounded downloads, and a private registry's token only on the server. atm (atm serve, Rust; the atm app, Tauri) is the first such host: it wants documents to import packs from npm without bundling each one at build time.\n\nWhat would help, in CompMD:\n1. A Rust registry proxy with the same contract as `registryProxy` (`GET <base><name>` and `GET <base>-/tarball/<name>/<version>`), registries by scope as `.npmrc` has them, usable from any HTTP server (an `http::Request` to `http::Response` handler, like `respond`).\n2. Optionally a Rust fetcher that checks a release (the registry's `dist.integrity`, the size cap, the tar's bounds, text files only) and keeps it in a `FolderStore`, so a host can cache releases on its own disk, shared by every page and kept across restarts and offline, and serve them through `respond` like bundled packs.\n3. The route in `tauri-plugin-compmd`, on by the app's configuration (its registries), off by default.\n4. The hosting check (`@compmd/sandbox/check`) covering the proxy: the metadata's tarball URLs rewritten, another origin's tarball refused, nothing of the reader's request passed on.\n\nTwo smaller points found while reviewing this, for the registry companion spec:\n- npm publishes download counts per version, so a pack's publisher can tell that a document importing a particular version was opened somewhere at least once (once per release, with a cache). Worth a line under \"Who fetches\", and maybe a host option that accepts only exact versions with an `integrity`.\n- In WebKit a strict frame that spins can't be stopped (already in the sandbox's \"What a browser can't stop\"); with registry packs any published pack can do it, not only the packs a host chose. Worth saying in the registry companion too.",
+      "created_at": "2026-11-27T23:08:57Z",
+      "updated_at": "2026-11-27T23:36:12Z",
+      "completed_at": "2026-11-27T23:36:12Z",
+      "created_by": "claude:1638838a",
+      "updated_by": "claude:1638838a",
+      "completed_by": "claude:89a77ee9",
+      "from_project": "ATM"
+    },
+    {
+      "id": "ebdefc1d-f35c-89b2-9b45-ae5af6784836",
+      "number": 6,
+      "name": "CEL functions for reading and showing typed values: strings, pattern captures, locale-free numbers, optional values",
+      "status": "injected",
+      "description": "CEL functions for reading and showing typed values: strings, pattern captures, locale-free numbers, optional values\n\n## Why\n\nA host that lets users define their own value types (a Duration typed as `1h 30m`, a Distance as `7.5 mi`) describes each type with a few CEL expressions instead of code:\n- `read`: typed text to a value;\n- `show`: a value to its text;\n- `check`: a condition a value must meet.\n\nThese expressions run for every value a document or a table shows, on every replica, so they must be deterministic, locale-free and cheap. The same functions would help any CompMD document's expressions that parse or format text, which is why this is asked of CompMD's CEL rather than kept in a host.\n\n## What is needed\n\n| Need | Example | What exactly |\n|---|---|---|\n| **String functions** | `text.trim().lowerAscii()` | CEL's strings extension: `trim`, `lowerAscii`, `split`, `replace`, `indexOf`, `substring` |\n| **Captures from a pattern** | `\"1h 30m\"`, `\"7.5 mi\"`, `\"1:30\"` | a regex match giving its groups, e.g. `text.extract(re)` → a list of the groups, or `optional.none()` when it doesn't match. RE2 semantics, so a pattern can't run away |\n| **Text to number, locale-free** | `double(\"7.5\")` | parsing that refuses grouping and locale separators and gives `optional` instead of an error |\n| **Durations and their parts** | `d.getHours()`, `d.getMinutes()` | CEL's `duration` in arithmetic with timestamps, and its part accessors |\n| **Formatting** | `\"%.1f %s\".format([value, unit])` | the strings extension's `format`, locale-free, with a fixed number of decimals. Locale-aware display stays the host's job, around the result |\n| **Optional values** | `parts[?1].orValue(\"\")` | CEL's optional types (`?.`, `[?…]`, `orValue`, `optional.of`), so a failed reading is \"no value\", not an evaluation error |\n| **Limits** | a table of 10,000 rows | a cost limit per evaluation, and a program compiled once and evaluated many times |\n| **No clock, no I/O** | | expressions in this role must be able to run with no `now()` and no remote data: either a profile that leaves them out, or a documented way for a host to evaluate a program without them |\n\n## Optional, more specific\n\nA unit table and a duration format (`1h 30m`, `1:30`, `90 min`) are narrower. A small `md.units` / `md.format` pair would let documents use them too. If that doesn't fit CompMD, the host keeps them as its own functions on top; please say which.\n\n## Questions\n\n1. Which of these does CompMD's CEL already offer in the released version, and which would be new?\n2. Do they fit the spec as standard CEL extensions (strings, optional) plus one new `extract`, or is another shape preferred?\n3. Is a \"deterministic profile\" (no clock, no I/O, cost-limited) something the spec should name, so a host can rely on it?",
+      "created_at": "2026-11-27T23:23:06Z",
+      "updated_at": "2026-11-27T23:36:12Z",
+      "completed_at": "2026-11-27T23:36:12Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:89a77ee9",
+      "from_project": "FIG"
+    },
+    {
+      "id": "28a4326c-c4eb-861c-8ccd-2d9e2bcdc437",
+      "number": 7,
+      "name": "A host can't learn the read paths of an expression that goes through comprehension variables.",
+      "status": "injected",
+      "description": "A host can't learn the read paths of an expression that goes through comprehension variables.\n\nUp to and including 0.13.0, `compmd::cel::Program` gives `selections(path)` and `indexings(path)`. They cover dots and string indexes under a fixed path such as `md.doc`. In `md.doc.tasks.map(t, t.hours)`, though, a host can't tell that `t.hours` reads the field `hours` of the elements of `md.doc.tasks`. `selections(\"t\")` gives `hours`, but it doesn't say what `t` ranges over or which scope it belongs to, and a nested or shadowing comprehension makes guessing unsafe. `check` returns only the whole expression's type, so per-node types can't answer it either.\n\nWhy a host needs it: a host whose records contain records (rows related to rows) wants to:\n- rename the fields an expression reads wherever they are read, as `selections` allows under one path today;\n- know the full paths it reads, as deep as written, so it reads only those, for example `md.doc.book.author.name` and `md.doc.tasks[*].hours`;\n- type nested records only along those paths, since `Type` has no recursive or named records, and a schema with cycles (a task's parent task) can't be typed whole.\n\nWhat would cover it: an API that lists every access path an expression reads from a root, through:\n- dots;\n- string-literal indexes;\n- list elements, by index and through the comprehension macros (`map`, `filter`, `exists`, `all`, `exists_one`).\n\nEach entry would give its segments (a field name, or \"an element of the list\") and the code-point range of each field name, so a host can both rename and follow them. Either of two shapes would do:\n- `Program::paths(root)`, returning each path as a list of segments with ranges;\n- `selections` reporting a comprehension variable's selections as under its range's path, with an element segment.\n\n`Program::check` could also take a way to type a record's fields lazily, by path, instead of a fully built `Type`. That would remove the need to build nested types up front.",
+      "created_at": "2026-11-29T19:19:25Z",
+      "updated_at": "2026-11-29T21:08:04Z",
+      "completed_at": "2026-11-29T21:08:04Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG"
+    },
+    {
+      "id": "b9fd7549-5e65-8277-af61-4d85885727b6",
+      "number": 8,
+      "name": "**A code block being highlighted when its view is destroyed is still highlighted** (`@compmd/render` 0.14.0, `highlight-queue.js`; `@compmd/sandbox` 0.14.0 host mode).",
+      "status": "injected",
+      "description": "**A code block being highlighted when its view is destroyed is still highlighted** (`@compmd/render` 0.14.0, `highlight-queue.js`; `@compmd/sandbox` 0.14.0 host mode).\n\nFound in atm (ATM-789: the page busy for seconds after leaving a review with many comments, on a loaded machine).\n\n**What happens.** A host-mode view holding 180 code blocks (TypeScript) is destroyed before any is highlighted. `CodeBlockView.destroy()` calls `dropHighlight` for each (180 calls), which forgets the 179 still waiting. The one `#run` had already started on goes on: its language's grammar is loaded (here the first TypeScript block, so `typescript` is imported after the destroy) and it is tokenized, for a `<code>` no longer in any document. `#highlight` then skips `drawTokens` only if the block was asked for again, not if it is gone.\n\n**Measured** (Chromium, CPU throttled 10x to stand for a loaded machine, precise coverage from the destroy on): `drop` 180, the queue's forget 179, the grammar import 1, the highlighter's functions running after it. The page's main thread stays busy in Shiki (`findNextMatchSync`, the TypeScript grammar's regexes) for several hundred ms after the views are gone.\n\n**Suggested.** Before asking the highlighter, and again before tokenizing once a grammar has loaded, skip a block that is no longer connected (`target.isConnected`) or was dropped: a dropped job could be marked so `#highlight` returns without calling `highlight` or `drawTokens`. A grammar import already started may finish, but its tokenizing need not run.\n\n**Also worth a look.** The `rendered` event comes before the blocks are highlighted (all 181 texts had reported `rendered`, 0 of 180 blocks were highlighted), so a host that waits for `rendered` can't tell when the highlighting work is over. If `settled()` covers it, that may be enough, but the README could say so.\n\nReproduction: atm's `dashboard/tests/e2e/reviews.spec.ts`, the test \"back from a review with many large comments\" (CPU x10).",
+      "created_at": "2026-11-30T17:25:14Z",
+      "updated_at": "2026-11-30T17:31:31Z",
+      "completed_at": "2026-11-30T17:31:31Z",
+      "created_by": "claude:c8e6a7cf",
+      "updated_by": "claude:c8e6a7cf",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "ATM"
+    },
+    {
+      "id": "c2bd00a5-6cd1-82a7-9b9e-a44efea2b689",
+      "number": 9,
+      "name": "**Host object types in the CEL profile: named, recursive types whose values the host provides, with field presence and the type's own equality**",
+      "status": "injected",
+      "description": "**Host object types in the CEL profile: named, recursive types whose values the host provides, with field presence and the type's own equality**\n\n## The problem\n\nA host's data is often a graph of linked records: a book whose `author` is another record, whose `country` is another, and so on, sometimes in cycles (a task's `parent` is a task). Today a host can only give these to CEL as maps, and maps can't model a link well:\n\n- **An empty link is either an error or a lie.** If the key is absent, `book.author.name` is an error (\"no field 'author'\"). If it holds `null`, it is an error too (\"null has no fields\"). If it holds an empty map, reading works but `has(book.author)` is true when there is no author.\n- **Types can't refer to themselves.** `Type` has no recursive records, so a host can only type a link as deep as one expression reads it. Two reads of the same kind of record then have different types, and `==` between them is refused (\"'==' can't be applied to map(string, dyn) and map(string, dyn)\").\n- **Equality is deep.** Two maps of the same record, read to different depths, are not equal; and on a cyclic graph deep equality has no end. \"The same record\" has to be written `a.id == b.id`.\n- **Messages name maps,** not the host's types: `map(string, dyn)` where a reader expects `Author`.\n- **Every value is built before evaluation,** down to the depth read, including branches the expression never takes.\n\nProbes against 0.14.0 for each representation a host can choose today (absent keys, `null`, empty maps, optionals in fields, lists of zero or one) are summarized at the end.\n\n## What CEL already has for this\n\nCEL lets a host expose objects of its own as values of named types (protobuf messages; and in cel-go, custom types through its type provider, each value implementing field access, `IsSet` for presence and `Equal`). That is how Kubernetes, Envoy and others give CEL their own objects. So this asks for no new language: it is CEL's object types, without protobuf's own parts (type URLs, `Any`, enums, construction syntax).\n\n## The request\n\n1. **A host declares named object types:** each a name and its fields, each field typed, possibly by another object type, itself included (recursion allowed). Declared once, used in any scope.\n2. **The host gives values of them through a trait,** called while evaluating:\n   - a field's value, or its default when it is unset (the host decides the default: `null`, an empty object, a value);\n   - whether a field is set, for `has(x.f)`;\n   - whether two values are equal, for `==` and `!=` (a host can say \"the same record\" by its identity, so cycles never loop).\n3. **The checker types them by name:** a select on a field the type doesn't have is refused where it is written, with the type's name in the message (\"Author has no field 'nam'\"); `==` between two values of one object type checks.\n4. **Evaluation follows CEL's rules** for select, `has()`, `==`, `.?` and comprehensions over lists of them.\n5. **Values may be fetched when read:** the host is asked for a field only when the expression reads it.\n\n## Acceptance tests\n\nWith `book.author.country`, each a link to one record of a declared type, and each link possibly unset:\n\n| Expression | all set | no country | no author |\n|---|---|---|---|\n| `book.author.name` | \"Frank\" | \"Frank\" | the host's default for `name` (e.g. `null`), no error |\n| `book.author.country.name` | \"USA\" | default, no error | default, no error |\n| `has(book.author)` | true | true | false |\n| `has(book.author.country)` | true | false | false |\n| `book.author == other_book.author` (same record, read to different depths) | true | true | — |\n| `task.parent.parent.name` on a cycle (a task its own parent's parent) | evaluates, no loop | | |\n| `book.autor` | refused when checked, naming `Book` | | |\n\nPlus: a field of an object type that is a list of objects of that type (`author.books`), and `exists`, `map` and `filter` over it.\n\n## Probes against 0.14.0 (why the host can't do this itself)\n\n- **Absent keys:** `doc.book.author.name` is an error when a link is missing; `doc.?book.?author.name` works but needs `.?` at every hop, which the checker can't require.\n- **`null`:** `doc.book.author.name` is \"null has no fields\", with `.` and `.?` alike (as the CEL spec says).\n- **Empty maps:** reads give `null`, but `has(doc.book)` is always true, and `==` between records read to different depths is refused.\n- **Optionals in fields:** they nest: `doc.book.author` is `optional(optional(map))`, and `.name` on it is refused.\n- **Lists of zero or one:** `doc.book[?0].author[?0].name` works, but every hop needs `[?0]`, and a plain `[0]` is an error the checker can't catch.",
+      "created_at": "2026-11-30T17:29:53Z",
+      "updated_at": "2026-11-30T17:31:32Z",
+      "completed_at": "2026-11-30T17:31:32Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG"
+    },
+    {
+      "id": "a134e9c6-54f2-8ac9-b740-6112f833429e",
+      "number": 10,
+      "name": "**Locale-aware formatting and parsing in pure expressions, with the locale passed in**",
+      "status": "injected",
+      "description": "**Locale-aware formatting and parsing in pure expressions, with the locale passed in**\n\nToday `md.number`, `md.currency`, `md.date`, `md.plural` and `md.list` format by locale (ICU4X), but they read the locale from the render (`md.lang`), so a pure expression (spec §8.2, `compmd::cel::Pure`) may not call them: \"a pure expression can't call md.number(), which reads the render or its locale\". And `md.parseNumber` reads only `7.5`; `md.parseNumber(\"1,000\")` is none.\n\nA host's value types need both directions in their pure `read` and `show`: showing `1234.5` as `1.234,5` in German, and reading `612,5` back as `612.5`.\n\nAsked:\n- The locale functions with the locale as an argument (`md.number(x, 2, \"de-DE\")`, `md.date(d, \"short\", \"de-DE\")`, …), which makes them pure: the same arguments give the same result anywhere. The render forms stay as they are.\n- Their reverse, parsing by a given locale: a number with the locale's decimal and group separators, and a date written in one of the locale's CLDR styles, each as an optional (none when the text isn't one).",
+      "created_at": "2026-11-30T20:29:16Z",
+      "updated_at": "2026-11-30T20:48:05Z",
+      "completed_at": "2026-11-30T20:48:05Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG"
+    },
+    {
+      "id": "e168ed96-3260-821d-89d8-38d6e8771993",
+      "number": 11,
+      "name": "**`optional.none()` typed by the other branch of its condition**",
+      "status": "injected",
+      "description": "**`optional.none()` typed by the other branch of its condition**\n\n`cond ? optional.of(x) : optional.none()`, with `x` a double, checks as `optional(dyn)` rather than `optional(double)`. So an expression meant to give an optional double, and giving an optional string by mistake on its `of` branch, passes the checker. The mistake shows only when that branch is evaluated.\n\nAsked: the checker types `optional.none()` from the other branch of a conditional (and likewise in a list whose other elements are typed), as cel-go's checker unifies the branches' types.",
+      "created_at": "2026-11-30T20:29:17Z",
+      "updated_at": "2026-11-30T20:48:05Z",
+      "completed_at": "2026-11-30T20:48:05Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG"
+    },
+    {
+      "id": "c2cc96f3-0386-86a6-b807-7ffe6f52c1a3",
+      "number": 12,
+      "name": "**Named time zones in pure expressions**",
+      "status": "injected",
+      "description": "**Named time zones in pure expressions**\n\nA pure expression accepts a time zone only as an offset: `ts.getHours(\"Europe/Istanbul\")` fails with \"a pure expression names a time zone by its offset, such as \\\"+02:00\\\"\", because it reads no host's time zone data. So a pure expression can't handle daylight saving: a value read or shown in a named zone is off by an hour for part of the year.\n\nAsked: IANA zone names in pure expressions, from time zone data CompMD bundles (as it bundles its locale data), so the result is the same on every host and doesn't depend on the system's zone database. The time zone data's version would then be part of what a pure expression's result depends on.",
+      "created_at": "2026-11-30T20:29:17Z",
+      "updated_at": "2026-11-30T20:48:06Z",
+      "completed_at": "2026-11-30T20:48:06Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG"
+    },
+    {
+      "id": "90539681-75f2-8392-98d7-81cf124d67c8",
+      "number": 13,
+      "name": "**`host` that knows which component is calling**",
+      "status": "injected",
+      "description": "**`host` that knows which component is calling**\n\nA host gives the sandbox one `host` API (`HostRuntimeOptions.host`, `createSandbox`'s `host`), and every permissive frame given `host` is served by that same object. In `@compmd/sandbox` 0.14.0 the runtime makes a `MessageChannel` for each permissive use and serves its port with `serveHost(port, api)`, which calls `api[name](...args)` with the call's arguments alone. The runtime has the component in hand when it makes the port (its pack, version, name and level), but the host never learns it. So a host can't tell which pack, or which use, made a call. It can't apply its own rules per pack (what a pack may read or change, a reader's answer remembered for that pack), and it can't name the component when it shows the reader what an action will do (spec §15, *Acting*). Having the frame name itself in the call's arguments isn't an answer: a pack could claim to be another one.\n\nAsked: let `host` also be a function the runtime calls when it serves a frame's port, with the component the port is for (its pack, version and name, and the use), returning the `HostApi` for that frame. For example `host: HostApi | ((caller: Caller) => HostApi)`. The identity then comes from the runtime, never from the frame. A plain object works as today. Trusted components in the host's page could get the same `caller` through `localHost`, so a component is written the same way at either level.",
+      "created_at": "2026-12-01T01:05:26Z",
+      "updated_at": "2026-12-01T01:09:20Z",
+      "completed_at": "2026-12-01T01:09:20Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG"
+    },
+    {
+      "id": "55f9c401-3c28-80f8-946e-25469f4fd00b",
+      "number": 14,
+      "name": "**Host object fields of type `timestamp` and `duration`**",
+      "status": "injected",
+      "description": "**Host object fields of type `timestamp` and `duration`**\n\n## The problem\n\nA host's object field (spec §8.6) takes `string`, `number`, `boolean`, `date`, a grammar type, `list<T>`, `map<T>` or an object type. CEL's `timestamp` and `duration` aren't among them. So a record's instant (when a meeting starts) or length of time (how long a task took) can't be given as what it is.\n\nA host has two workarounds, and each loses something the CEL profile already has for a variable or a source given as a value:\n- **As a `string`** (`\"2026-12-03T09:00:00Z\"`, `\"5400s\"`): an expression must convert it (`timestamp(task.start)`, `duration(task.spent)`) at every read. The checker types it as `string`, so `task.end - task.start` is refused, and so is `task.spent > duration(\"1h\")`.\n- **As a `number`** (seconds since the epoch, seconds): arithmetic checks, but it gives a number where the reader means a time. `task.start.getHours(zone)` is refused, and the result of `task.end - task.start` is no longer a `duration`.\n\nThe same record's fields given as a map, before host objects, could be typed `timestamp` and `duration`. Objects are the only way a link reads without errors (IN-9), so a host now chooses between typed instants and links that work.\n\n## The request\n\n`timestamp` and `duration` as field types of a host's object types, optional or not, in lists and maps too:\n- a value is given as JSON the way the profile's conversions read it: RFC 3339 text for a `timestamp`, the duration's text (`\"5400s\"`) for a `duration`;\n- the checker types reads by them, so `task.end - task.start` is a `duration`, and `task.spent > duration(\"1h\")` checks;\n- a given value that doesn't parse is a misfit (W128), as any other.\n\nNeither has a zero value, so a field of either is optional or has a `default`, as a `date` field is today.\n\n## Acceptance tests\n\nGiven `Task { start: timestamp, end: timestamp?, spent: duration? }`:\n\n| Expression | Gives |\n|---|---|\n| `task.end.value() - task.start` | a `duration` |\n| `task.start.getHours(\"UTC\")` | an `int` |\n| `task.spent.orValue(duration(\"0s\")) > duration(\"1h\")` | a `bool` |\n| `task.start` given as `\"tomorrow\"` | unset, with W128 |\n| a `default` that isn't RFC 3339 text | refused when declared |",
+      "created_at": "2026-12-03T15:59:56Z",
+      "updated_at": "2026-12-05T05:35:26Z",
+      "completed_at": "2026-12-05T05:35:26Z",
+      "created_by": "claude:99abbf78",
+      "updated_by": "claude:99abbf78",
+      "completed_by": "claude:b9a31f8c",
+      "from_project": "FIG",
+      "comments": [
+        {
+          "id": "c1",
+          "at": "2026-12-05T05:35:26Z",
+          "by": "claude:b9a31f8c",
+          "text": "Became CMD-553, wider than asked: a host's object field may have any value type of the CEL profile, each crossing as JSON as CEL's JSON mapping writes it, so timestamp and duration come with it and no later type CEL already has needs a spec change. App-specific types stay object types; hosts get no functions of their own in expressions. The request's acceptance tests become its conformance cases."
+        }
+      ]
+    },
+    {
+      "id": "51dafe05-2429-8833-990f-9bca58d5b632",
+      "number": 15,
+      "name": "Editor previewer doesn't render images properly. For instance, cblo renders images nicely resized, but the previewer I think just shows it in the original size, typically huge.",
+      "status": "injected",
+      "description": "Editor previewer doesn't render images properly. For instance, cblo renders images nicely resized, but the previewer I think just shows it in the original size, typically huge.",
+      "created_at": "2026-12-05T00:51:39Z",
+      "updated_at": "2026-12-05T05:35:26Z",
+      "completed_at": "2026-12-05T05:35:26Z",
+      "created_by": "Hakan Serce",
+      "updated_by": "Hakan Serce",
+      "completed_by": "claude:b9a31f8c",
+      "comments": [
+        {
+          "id": "c1",
+          "at": "2026-12-05T05:35:26Z",
+          "by": "claude:b9a31f8c",
+          "text": "Became CMD-552: images fit their column by default (max-inline-size 100%, block-size auto), in the renderer's base styles, as GitHub, Hugo, Docusaurus and the blog's theme do. A tall image or one of a given size uses an image box or figure with height and fit, which the Author's Guide will show. No height cap by default; a host may add one in its own styles."
+        }
+      ]
     }
   ]
 }

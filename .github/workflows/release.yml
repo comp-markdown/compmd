@@ -66,9 +66,10 @@ jobs:
     strategy:
       matrix:
         include:
-          - { runner: macos-15, target: aarch64-apple-darwin, runs: true }
-          # Cross-compiled on Apple silicon, so not run here.
-          - { runner: macos-15, target: x86_64-apple-darwin, runs: false }
+          # Both on Intel: GitHub is short of Apple silicon runners, and drops a job that gets none in 15 minutes
+          # (CMD-860). Apple silicon's is cross-compiled, so not run here.
+          - { runner: macos-15-intel, target: aarch64-apple-darwin, runs: false }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin, runs: true }
           - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, runs: true }
           - { runner: ubuntu-24.04, target: x86_64-unknown-linux-musl, runs: true }
           - { runner: windows-11-arm, target: aarch64-pc-windows-msvc, runs: true }
@@ -108,6 +109,13 @@ jobs:
               *) echo "::error::$binary answered '$answered', not $version"; exit 1 ;;
             esac
           fi
+      # Apple silicon runs no unsigned binary, and this one isn't run here: the linker's signature is checked instead.
+      - if: matrix.target == 'aarch64-apple-darwin'
+        name: The Apple silicon binary is arm64 and signed
+        run: |
+          binary="target/${{ matrix.target }}/release/compmd-lsp"
+          lipo "$binary" -verify_arch arm64
+          codesign --verify --strict --verbose "$binary"
       # A fresh Windows has no Visual C++ runtime, so a binary that imports its DLLs doesn't start there (CMD-784). The
       # runner has them, so `--version` above can't tell: the binary's imports can.
       - if: contains(matrix.target, 'windows')

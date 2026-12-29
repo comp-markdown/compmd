@@ -6,7 +6,7 @@
     "key": "CMD",
     "review": "async",
     "format": 2,
-    "next_number": 850,
+    "next_number": 861,
     "id": "0bd2033e",
     "repository": "https://github.com/comp-markdown/compmd",
     "workflow": {
@@ -23158,7 +23158,7 @@
       "description": "The VS Code extension 1.0.5, on the language server CompMD 1.5.0 ships (CMD-837), as [RELEASING.md](RELEASING.md), *The VS Code extension*, says. Released when the maintainer says so.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n- The language server 1.5.0: the import's warning in place of the question about npm (CMD-759).\n\n## Before it\n`cargo make vscode-check` in a real VS Code: CMD-760's change to the extension was made where VS Code isn't installed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_progress",
+      "status": "done",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98"
@@ -23168,7 +23168,7 @@
         "RELEASING.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-24T01:10:58Z",
+      "updated_at": "2026-12-24T07:09:21Z",
       "created_by": "claude:e2b81b5b",
       "updated_by": "claude:e2b81b5b",
       "number": 838,
@@ -23185,7 +23185,47 @@
       "started_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
-      }
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a623-5c0f-720e-ac7a-f11d07ac8882",
+          "ref": "CR-604"
+        }
+      ],
+      "review_requested_at": "2026-12-24T03:41:04Z",
+      "notes": [
+        {
+          "at": "2026-12-24T03:41:04Z",
+          "kind": "review",
+          "text": "CR-604: The VS Code extension 1.0.5, on language server 1.5.0, released",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T07:09:15Z",
+          "kind": "note",
+          "text": "Approved: in CR-604 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T07:09:21Z",
+          "kind": "outcome",
+          "text": "The VS Code extension 1.0.5, on language server 1.5.0, is on the Marketplace and Open VSX for all six platforms. CR-604 approved.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T07:09:21Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T03:41:04Z",
+          "to": "2026-12-24T07:09:15Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a2a0b1-54ed-7536-bf34-5f367aa214cd",
@@ -23199,7 +23239,7 @@
       "description": "The Emacs mode 1.0.3, published as [its README](editors/emacs/README.md) says. Released when the maintainer says so, after CompMD 1.5.0 (CMD-837), whose language server counts the hints.\n\n## What it ships\n- A table with values in its cells is padded with its inlay hints counted (CMD-760).\n\n## Before it\n`test/check.el` and `test/lint.el` in Emacs 30 or later: CMD-760's change to the mode was made where Emacs isn't installed.",
       "requirements": [],
       "use_cases": [],
-      "status": "in_review",
+      "status": "done",
       "dependencies": [
         "01a2a08a-798d-73cd-bec5-437a839cac16",
         "01a27739-e6d7-747a-b72e-02ffe7cfef98",
@@ -23210,9 +23250,9 @@
         "editors/emacs/README.md"
       ],
       "created_at": "2026-12-23T02:18:25Z",
-      "updated_at": "2026-12-24T02:12:26Z",
+      "updated_at": "2026-12-24T03:09:04Z",
       "created_by": "claude:e2b81b5b",
-      "updated_by": "Hakan Serce",
+      "updated_by": "claude:e2b81b5b",
       "number": 839,
       "with": "user",
       "sprint_history": [
@@ -23240,7 +23280,6 @@
         }
       ],
       "review_requested_at": "2026-12-24T01:24:11Z",
-      "review_state": "approved",
       "notes": [
         {
           "at": "2026-12-24T01:24:11Z",
@@ -23253,9 +23292,33 @@
           "kind": "note",
           "text": "Approved: in CR-601 (round 1)",
           "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T03:08:57Z",
+          "kind": "note",
+          "text": "Approved: in CR-603 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T03:09:04Z",
+          "kind": "outcome",
+          "text": "compmd-ts-mode 1.0.3 released: pushed to comp-markdown/compmd-ts-mode (9be82bf2), CI green on Emacs 30.1 and 31.1, tagged v1.0.3. Approved in CR-601, and the version commit here (a745574b) in CR-603.",
+          "by": "claude:e2b81b5b"
         }
       ],
-      "reviewed_at": "2026-12-24T02:12:26Z"
+      "completed_at": "2026-12-24T03:09:04Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T01:24:11Z",
+          "to": "2026-12-24T03:08:57Z",
+          "outcome": "approved"
+        }
+      ]
     },
     {
       "id": "01a2a0b1-54ed-7536-bf34-5f37f7dd4ab9",
@@ -23879,6 +23942,775 @@
       "completed_by_person": {
         "name": "Hakan Serce",
         "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a2a6e4-a261-75ab-a075-8ecfbf195075",
+      "number": 850,
+      "name": "Editor test of the released CompMD 1.5.0 and editor releases, on Linux and Windows, with a report and screenshots",
+      "type": "test",
+      "status": "done",
+      "description": "Asked for by the maintainer on 2026-12-24: the test of CMD-841 again, now with what was released: `compmd-lsp` 1.5.0, the VS Code extension 1.0.5, compmd-ts-mode 1.0.3 and compmd.nvim 1.0.2, each installed as its README tells a writer to. The kit is [tools/editor-tests](tools/editor-tests/README.md).\n\n## Editors\n\nVS Code, Zed, Emacs, Neovim and Helix, each on Debian 13 in its container and on Windows 11 in the `dockur/windows` machine.\n\n## What is tested\n\nThe steps of [the run of 2026-12-23](docs/editor-tests/2026-12-23/README.md):\n\n1. **Installation** of the released versions, and the version of the server that runs.\n2. **A table with values in its cells**, with inlay hints on, off and on again, and a value edited.\n3. **Diagnostics**: an unknown param, and `[!NOTE]` in a `.md` file.\n4. **No npm question** for a document that imports a pack; the import's warning and its quick fix.\n5. **The two fixes** since: a file opened after the quick fix has its server in Emacs (CMD-844), and a table is laid out again when hints are switched off in Neovim (CMD-845).\n6. **The rest**: highlighting, drawing, completion, hover, formatting, the preview, and a chart edited beside it.\n\n## Limits\n\nOne container at a time, at most 4 CPUs and 8 GB, the Windows machine too. It is shut down after the test.\n\n## Report\n\n`docs/editor-tests/2026-12-24/README.md`, with one report per editor and its screenshots, shared as a code review. Every problem is written as it showed, never worked around, and proposed to the maintainer as a task.",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "docs/editor-tests/2026-12-24/"
+      ],
+      "created_at": "2026-12-24T07:12:11Z",
+      "updated_at": "2026-12-24T17:52:36Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T07:12:11Z"
+        }
+      ],
+      "started_at": "2026-12-24T07:12:16Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a718-a178-76b1-a941-a85939c63e6f",
+          "ref": "CR-605"
+        }
+      ],
+      "review_requested_at": "2026-12-24T08:08:59Z",
+      "notes": [
+        {
+          "at": "2026-12-24T08:08:59Z",
+          "kind": "review",
+          "text": "CR-605: The editor test of the released CompMD 1.5.0, on Linux and Windows",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:30Z",
+          "kind": "note",
+          "text": "Approved: in CR-605 (round 2)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T17:52:36Z",
+          "kind": "outcome",
+          "text": "The editor test report of CompMD 1.5.0 on Linux and Windows, corrected for LazyVim. Approved in CR-605.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T17:52:36Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T08:08:59Z",
+          "to": "2026-12-24T17:52:30Z",
+          "outcome": "approved"
+        }
+      ]
+    },
+    {
+      "id": "01a2a759-74ff-7625-89e3-a92945cb7bf4",
+      "number": 851,
+      "name": "Neovim: a .md file's tables are drawn twice beside render-markdown.nvim (LazyVim's Markdown extra)",
+      "type": "bugfix",
+      "status": "done",
+      "description": "With LazyVim's Markdown extra, which includes `render-markdown.nvim`, a `.md` buffer is drawn by both plugins: a table has two sets of borders and doubled column lines. A `.comp.md` buffer is fine. Reproduced in the editor test's Neovim container with the released `compmd.nvim` 1.0.2 and `compmd-lsp` 1.5.0. The editor test (CMD-850) missed it: it runs a bare Neovim.\n\n## Change\n\nWhen `render-markdown.nvim` or `markview.nvim` draws a `markdown` buffer:\n\n- a plain `.md` file is left to that plugin;\n- a `.md` file whose frontmatter has an `md` key is drawn by `compmd.nvim`, and the other plugin is turned off for that buffer only.\n\nNo setting is needed for either.\n\n## Tests and docs\n\n- `editors/neovim/test/check.lua` checks both files beside the other plugins.\n- The editor test also runs LazyVim with its Markdown extra (`tools/editor-tests/`).\n- The plugin's README and `docs/editor-rendering.md` say what happens, and CMD-850's report says what it didn't cover.",
+      "priority": "P1",
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "editors/neovim/lua/compmd/drawing.lua",
+        "editors/neovim/lsp/compmd.lua",
+        "editors/neovim/test/check.lua",
+        "editors/neovim/README.md",
+        "docs/editor-rendering.md",
+        "tools/editor-tests/README.md"
+      ],
+      "created_at": "2026-12-24T09:19:47Z",
+      "updated_at": "2026-12-24T17:52:24Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T09:19:47Z"
+        }
+      ],
+      "started_at": "2026-12-24T09:20:14Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a769-d742-76c4-b8da-26a28be57d90",
+          "ref": "CR-606"
+        }
+      ],
+      "review_requested_at": "2026-12-24T09:37:41Z",
+      "notes": [
+        {
+          "at": "2026-12-24T09:37:41Z",
+          "kind": "review",
+          "text": "CR-606: Neovim: a .md file is drawn by one plugin only",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:18Z",
+          "kind": "note",
+          "text": "Approved: in CR-606 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T17:52:24Z",
+          "kind": "outcome",
+          "text": "Neovim: a .md file is drawn by one plugin only, beside render-markdown.nvim or markview.nvim. Approved in CR-606, ships with CompMD 1.6.0 and compmd.nvim 1.0.3.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T17:52:24Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T09:37:41Z",
+          "to": "2026-12-24T17:52:18Z",
+          "outcome": "approved"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8a45252522e",
+      "number": 852,
+      "name": "Preview: one server for every document, and links between documents work",
+      "type": "feature",
+      "status": "done",
+      "description": "In the editors' preview, a link to another document of the project does nothing useful: the page's base is the project's `files/`, so a link to `other.md` is the raw file, which the browser downloads, and a wiki link is drawn as text. Each document also has a server of its own, on two random ports.\n\n## Change\n\n- One preview server for each language server, on two ports: the pages of every document on one, the frames on the other.\n- A link to a `.md` or `.comp.md` file of the project opens that document's preview in the same tab. Back and `#heading` work.\n- `[[Wiki links]]` lead where the language server resolves them, and stay text where they are switched off.\n- A document open in the editor shows its unsaved text; any other shows the saved file and follows its changes.\n- A file outside the project isn't opened; a link to a missing file says so.\n\nNot in it: backlinks, search, a file list, a graph, moving the editor along with the browser ([the note-taking app's design](docs/note-app.md), CMD-637).\n\n## To settle in the design first\n\nTwo projects may have different packs of one name and version: how the shared frames' port keeps them apart.\n\n## Tests\n\nThe server's routes, and following links between documents in Chrome and WebKit.",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "crates/lsp/src/preview.rs",
+        "crates/lsp/src/document_preview.rs",
+        "npm-packages/devtools/preview/src/main.ts",
+        "npm-packages/devtools/src/Preview.svelte",
+        "docs/editor-support.md",
+        "docs/language-server.md",
+        "crates/lsp/README.md"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T17:52:46Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ],
+      "started_at": "2026-12-24T10:18:18Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a7a5-c78d-735d-b006-563f20b43972",
+          "ref": "CR-607"
+        }
+      ],
+      "review_requested_at": "2026-12-24T10:43:09Z",
+      "notes": [
+        {
+          "at": "2026-12-24T10:43:09Z",
+          "kind": "review",
+          "text": "CR-607: Preview: one server for every document, and links between documents work",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:41Z",
+          "kind": "note",
+          "text": "Approved: in CR-607 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T17:52:46Z",
+          "kind": "outcome",
+          "text": "One preview server for every document, and links between documents work. Approved in CR-607, ships with CompMD 1.6.0.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T17:52:46Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T10:43:09Z",
+          "to": "2026-12-24T17:52:41Z",
+          "outcome": "approved"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8a5658f378c",
+      "number": 853,
+      "name": "Preview: use it from another machine over SSH",
+      "type": "feature",
+      "status": "done",
+      "description": "With the editor on a remote machine, the preview's two random ports can't be forwarded in advance, and the browser is started on the remote.\n\n## Change\n\n- A setting `preview.port`: the page on that port, the frames on the next one. Without it, the ports are random as now.\n- When the ports are taken (a second Neovim), random ones, and a message says so.\n- It listens on `127.0.0.1` only, as now: the way in is SSH.\n- In an SSH session, Neovim shows the preview's address instead of starting a browser on the remote.\n- The READMEs give the `~/.ssh/config` lines and the setup.\n\n## Tests\n\nThe setting, the taken port, and the whole setup between two containers over SSH.",
+      "priority": "P1",
+      "labels": [
+        "editors"
+      ],
+      "dependencies": [
+        "01a2a78e-e517-7324-ba55-f8a45252522e"
+      ],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "crates/lsp/src/preview.rs",
+        "crates/lsp/src/settings.rs",
+        "crates/lsp/README.md",
+        "editors/neovim/lsp/compmd.lua",
+        "editors/neovim/README.md"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T20:24:46Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ],
+      "started_at": "2026-12-24T17:52:58Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a947-1dec-73d9-aef5-03863442047a",
+          "ref": "CR-611"
+        }
+      ],
+      "review_requested_at": "2026-12-24T18:19:00Z",
+      "notes": [
+        {
+          "at": "2026-12-24T18:19:00Z",
+          "kind": "review",
+          "text": "CR-611: The preview over SSH: a port of the settings, and the address shown",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T20:24:40Z",
+          "kind": "note",
+          "text": "Approved: in CR-611 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T20:24:46Z",
+          "kind": "outcome",
+          "text": "CR-611 approved. The preview takes a port from the settings and shows its address in an SSH session. Ships in CompMD 1.6.0.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T20:24:46Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T18:19:00Z",
+          "to": "2026-12-24T20:24:40Z",
+          "outcome": "approved"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8a61d924877",
+      "number": 854,
+      "name": "Release: CompMD 1.6.0",
+      "type": "infra",
+      "status": "todo",
+      "description": "The npm packages and the crates, `compmd-lsp` among them, as [RELEASING.md](RELEASING.md) says: the drawing plan's `plainMarkdown` (CMD-851), the preview's one server with links between documents, and `preview.port`. A minor version, since it adds a setting. The dry run and the tag need the maintainer's go.",
+      "priority": "P1",
+      "labels": [
+        "release"
+      ],
+      "dependencies": [
+        "01a2a759-74ff-7625-89e3-a92945cb7bf4",
+        "01a2a78e-e517-7324-ba55-f8a45252522e",
+        "01a2a78e-e517-7324-ba55-f8a5658f378c",
+        "01a2a78e-e517-7324-ba55-f8a985b5ad79",
+        "01a2a78e-e517-7324-ba55-f8aa86c332a6"
+      ],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "RELEASING.md"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-29T10:30:29Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:230be460",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-24T21:48:39Z",
+          "kind": "note",
+          "text": "Pushed f5d116d6: CI 51666767627, Tauri 51666767790 and Pages 51666767740 are green. The packs dry run found nothing to release. The release dry run 51670056321 stopped: GitHub gave the job lsp (macos-15, x86_64-apple-darwin) no runner, so build, stage, crates and github-release did not run. The same happened in the dry run of 1.5.0.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T22:28:04Z",
+          "kind": "note",
+          "text": "The release dry run 51670056321 passed at f5d116d6: its failed part was run again, with the go of the maintainer, and the Intel Mac job got a runner. CMD-860 is about needing one Mac runner instead of two. Next: the tag v1.6.0, on the go of the maintainer.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T22:58:42Z",
+          "kind": "note",
+          "text": "Tagged v1.6.0 at f5d116d6, release run 51679586538. It stopped before anything was staged: GitHub gave neither Mac job a runner (not acquired by Runner of type hosted, capacity constraints). The other four language server builds and the Tauri check passed.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-25T08:09:05Z",
+          "kind": "note",
+          "text": "Release run 51679586538: the failed part started again on 25 December, with the go of the maintainer, after both Mac jobs got no runner the evening before.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-25T08:24:14Z",
+          "kind": "note",
+          "text": "Release run 51679586538, second attempt: the Apple silicon Mac build passed and is kept. The Intel Mac build got no runner within 15 minutes, the same GitHub shortage. Nothing staged or published. Only that one build is left before the packages are built.",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-25T08:47:29Z",
+          "kind": "failure",
+          "text": "lease expired (claude:e2b81b5b)"
+        },
+        {
+          "id": "01a2c159-f988-74c3-b553-51113e4a3537",
+          "at": "2026-12-29T10:30:29Z",
+          "kind": "note",
+          "text": "Release run 51679586538, third attempt (29 December, with the go of the maintainer): the Intel Mac build on macos-15 got no runner in 15 minutes again. Nothing staged or published. The binaries built already expire from 31 December, 22:39 UTC. The dry run of the fix in CMD-860 is 52500581682.",
+          "by": "claude:230be460"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-24T20:25:01Z",
+          "to": "2026-12-25T08:24:14Z",
+          "outcome": "lapsed",
+          "by": "claude:e2b81b5b"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8a77b0ede1a",
+      "number": 855,
+      "name": "Release: compmd.nvim 1.0.3",
+      "type": "infra",
+      "status": "todo",
+      "description": "The published plugin (`comp-markdown/compmd.nvim`) from `editors/neovim/`: a `.md` file drawn by one plugin only (CMD-851), and the preview's address shown over SSH. After CompMD 1.6.0 is on npm: the plugin's CI installs the released `compmd-lsp`. The push and the tag need the maintainer's go.",
+      "priority": "P1",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "dependencies": [
+        "01a2a759-74ff-7625-89e3-a92945cb7bf4",
+        "01a2a78e-e517-7324-ba55-f8a5658f378c",
+        "01a2a78e-e517-7324-ba55-f8a61d924877",
+        "01a2a78e-e517-7324-ba55-f8a985b5ad79",
+        "01a2a78e-e517-7324-ba55-f8ab0d15c750"
+      ],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "editors/neovim/README.md"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T10:18:09Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8a88d8911ff",
+      "number": 856,
+      "name": "Release: VS Code extension 1.0.6",
+      "type": "infra",
+      "status": "todo",
+      "description": "The extension with CompMD 1.6.0's language server built in, on the Marketplace and Open VSX, as [RELEASING.md](RELEASING.md) says. The publishing needs the maintainer's go.",
+      "priority": "P2",
+      "labels": [
+        "release",
+        "editors"
+      ],
+      "dependencies": [
+        "01a2a78e-e517-7324-ba55-f8a61d924877"
+      ],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "editors/vscode/package.json"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T10:18:09Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8a985b5ad79",
+      "number": 857,
+      "name": "Neovim: a table in a box has its top and bottom borders two columns too far left",
+      "type": "bugfix",
+      "status": "done",
+      "description": "In Neovim, a table inside a `::: box` has its rows after the box's gutter, but its top and bottom borders start at the window's edge, two columns to the left of them. Seen in LazyVim while testing CMD-851, in a `.md` file with an `md` key. The cause isn't known yet: the plugin or the server's plan.\n\n## Tests\n\n`editors/neovim/test/check.lua`: a table in a box lines up as drawn.",
+      "priority": "P2",
+      "labels": [
+        "editors"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "editors/neovim/lua/compmd/drawing.lua",
+        "editors/neovim/test/check.lua"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T17:53:08Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ],
+      "started_at": "2026-12-24T10:43:18Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a7b5-883f-75b7-b26c-2d6d1d273402",
+          "ref": "CR-608"
+        }
+      ],
+      "review_requested_at": "2026-12-24T11:00:21Z",
+      "notes": [
+        {
+          "at": "2026-12-24T11:00:21Z",
+          "kind": "review",
+          "text": "CR-608: A table in a box has its borders after the gutter",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:55Z",
+          "kind": "note",
+          "text": "Approved: in CR-608 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T17:53:08Z",
+          "kind": "outcome",
+          "text": "A table in a box has its borders after the gutter of the box. Approved in CR-608, ships with CompMD 1.6.0.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T17:53:08Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T11:00:21Z",
+          "to": "2026-12-24T17:52:55Z",
+          "outcome": "approved"
+        }
+      ]
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8aa86c332a6",
+      "number": 858,
+      "name": "The warning on {{ with no path after it marks a point, not the braces",
+      "type": "bugfix",
+      "status": "done",
+      "description": "W106 (`{{` not followed by a path) is given only the place where `{{` starts, so each editor widens it its own way: VS Code underlines around the first brace, Emacs the space before it. It should mark the braces. Found in [the editor test of 2026-12-24](docs/editor-tests/2026-12-24/README.md).",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "crates/processor/src/parse/inlines.rs"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T17:52:58Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ],
+      "started_at": "2026-12-24T17:52:51Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a7b5-9587-7268-9dc2-1a685e4fc48c",
+          "ref": "CR-610"
+        }
+      ],
+      "notes": [
+        {
+          "at": "2026-12-24T11:00:25Z",
+          "kind": "review",
+          "text": "CR-610: W106 marks the braces, not only where they start",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:50Z",
+          "kind": "note",
+          "text": "Approved: in CR-610 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T17:52:57Z",
+          "kind": "review",
+          "text": "approved in CR-610",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:58Z",
+          "kind": "note",
+          "text": "Approved: approved in CR-610",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:58Z",
+          "kind": "outcome",
+          "text": "W106 marks the braces, not only where they start. Approved in CR-610, ships with CompMD 1.6.0.",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "reviews": [
+        {
+          "from": "2026-12-24T11:00:25Z",
+          "to": "2026-12-24T17:52:50Z",
+          "outcome": "approved"
+        },
+        {
+          "from": "2026-12-24T17:52:57Z",
+          "to": "2026-12-24T17:52:58Z",
+          "outcome": "approved"
+        }
+      ],
+      "review_requested_at": "2026-12-24T17:52:57Z",
+      "completed_at": "2026-12-24T17:52:58Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      }
+    },
+    {
+      "id": "01a2a78e-e517-7324-ba55-f8ab0d15c750",
+      "number": 859,
+      "name": "Neovim: the frontmatter's rules end two columns short after the last diagnostic goes",
+      "type": "bugfix",
+      "status": "done",
+      "description": "When the last diagnostic goes, Neovim takes the sign column away and the text gets two columns wider, but the rules drawn for the frontmatter's fences keep their old width until the window is resized. Found in [the editor test of 2026-12-24](docs/editor-tests/2026-12-24/neovim.md).\n\n## Tests\n\n`editors/neovim/test/check.lua`: the rules reach the window's edge after the sign column goes.",
+      "priority": "P3",
+      "labels": [
+        "editors"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        "editors/neovim/lua/compmd/drawing.lua",
+        "editors/neovim/test/check.lua"
+      ],
+      "created_at": "2026-12-24T10:18:09Z",
+      "updated_at": "2026-12-24T17:52:19Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:e2b81b5b",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-24T10:18:09Z"
+        }
+      ],
+      "started_at": "2026-12-24T10:46:00Z",
+      "started_by": "claude:e2b81b5b",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "code_reviews": [
+        {
+          "id": "01a2a7b5-89ff-7254-bef0-80c7aefdc095",
+          "ref": "CR-609"
+        }
+      ],
+      "review_requested_at": "2026-12-24T11:00:22Z",
+      "notes": [
+        {
+          "at": "2026-12-24T11:00:22Z",
+          "kind": "review",
+          "text": "CR-609: The frontmatter rules follow the width of the text",
+          "by": "claude:e2b81b5b"
+        },
+        {
+          "at": "2026-12-24T17:52:13Z",
+          "kind": "note",
+          "text": "Approved: in CR-609 (round 1)",
+          "by": "Hakan Serce"
+        },
+        {
+          "at": "2026-12-24T17:52:19Z",
+          "kind": "outcome",
+          "text": "Neovim: the frontmatter rules follow the text width when the sign column goes. Approved in CR-609, ships with compmd.nvim 1.0.3 (CMD-855).",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "completed_at": "2026-12-24T17:52:19Z",
+      "completed_by": "claude:e2b81b5b",
+      "completed_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "reviews": [
+        {
+          "from": "2026-12-24T11:00:22Z",
+          "to": "2026-12-24T17:52:13Z",
+          "outcome": "approved"
+        }
+      ]
+    },
+    {
+      "id": "01a2aa1c-4dda-7637-8273-068805c21ed4",
+      "number": 860,
+      "name": "Release: build both Mac language server binaries on Intel runners",
+      "type": "infra",
+      "status": "in_progress",
+      "description": "The release's `lsp` job builds the two Mac binaries on `macos-15`, GitHub's Apple silicon runners. GitHub is short of them, and drops a job that has no runner after 15 minutes (\"The job was not acquired by Runner of type hosted even after multiple attempts\"), so the run stops before anything is packed.\n\n## Evidence\n\n- Since 14 December it stopped releases or dry runs of 1.1.0, 1.2.0, 1.2.1, 1.5.0 and 1.6.0, and the grammars' dry run of 1.0.0. Each dropped job has no steps and no runner, and ended 902 or 903 seconds after it was created. Linux and Windows jobs start in seconds.\n- GitHub's message names macOS arm64 runners only. In a sample of public repositories since 22 December, 10 of 101 arm64 Mac jobs were dropped this way, and none of 60 Intel ones.\n\n## Change\n\n- Both Mac binaries are built on `macos-15-intel`. The Intel one is run there; the Apple silicon one is cross-compiled, so its architecture and signature are checked instead. Both are still released, under the same names.\n- [The releases' design](docs/releases.md), decision 9, says so.\n\n## Check\n\nThe release's dry run passes, with the six binaries in its artifacts under the same names as now, and the Apple silicon binary answers `--version` on a Mac.\n",
+      "priority": "P2",
+      "labels": [
+        "release"
+      ],
+      "dependencies": [],
+      "requirements": [],
+      "use_cases": [],
+      "files": [
+        ".github/workflows/release.yml",
+        "docs/releases.md"
+      ],
+      "created_at": "2026-12-24T22:11:51Z",
+      "updated_at": "2026-12-29T10:14:27Z",
+      "created_by": "claude:e2b81b5b",
+      "updated_by": "claude:230be460",
+      "sprint": "Performance",
+      "sprint_history": [
+        {
+          "sprint": "Performance",
+          "from": "2026-12-25T08:47:20Z"
+        }
+      ],
+      "attempts": [
+        {
+          "from": "2026-12-25T08:47:29Z",
+          "to": "2026-12-25T08:47:29Z",
+          "outcome": "lapsed",
+          "by": "claude:e2b81b5b"
+        }
+      ],
+      "notes": [
+        {
+          "id": "01a2c14a-9420-7903-9510-79f184567ff2",
+          "at": "2026-12-29T10:13:40Z",
+          "kind": "failure",
+          "text": "lease expired (claude:e2b81b5b)"
+        }
+      ],
+      "started_at": "2026-12-29T10:14:27Z",
+      "started_by": "claude:230be460",
+      "started_by_person": {
+        "name": "Hakan Serce",
+        "email": "hakanserce@gmail.com"
+      },
+      "worker": {
+        "who": "claude:230be460",
+        "since": "2026-12-29T10:14:27Z"
       }
     }
   ]
